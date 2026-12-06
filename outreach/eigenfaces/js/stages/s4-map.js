@@ -25,6 +25,9 @@ const SHADOW_ALPHA = 0.07;    // a single shadow is faint; where many fall, they
 const ARROW_INSET = 0.04;     // the arrow stops this far, in brightness, inside the square
 const OVAL_SPREADS = 2;       // the oval reaches this many times the spread of the shadows
 const OVAL_POINTS = 72;       // points of the line that draws the oval
+const SMALL_MAP = 200;        // px: on a smaller map the names of the oval's sides are smaller
+const ROOMIER = 10;           // px more room beyond the lower end of the short side that takes
+                              // those names there
 export const ARROW_COLOR = COLOR.a3;
 export const SHADOW_COLOR = COLOR.curve;
 
@@ -151,9 +154,8 @@ function turnedLabel(ctx, text, x, y, angle, options) {
 
 /* The square, the strips that say which way each dot grows brighter, the name of each axis,
    the line where the two dots are equally bright, and the title above.
-   axisName(name): the name of the axis of the dot with that name. sameName: the name of the
-   line of equal brightness. */
-export function drawMapFrame(ctx, map, pair, axisName, sameName) {
+   axisName(name): the name of the axis of the dot with that name. */
+export function drawMapFrame(ctx, map, pair, axisName) {
   const { left, top, size } = map;
   const bottom = top + size;
   outlineRect(ctx, left, top, size, size, { color: COLOR.ink, alpha: 0.25, width: 1 });
@@ -169,62 +171,114 @@ export function drawMapFrame(ctx, map, pair, axisName, sameName) {
   label(ctx, pair.title, left + size / 2, top - 9, { size: 14, align: 'center', alpha: 0.9 });
 
   pencilLine(ctx, left, bottom, left + size, top, COLOR.ink, 0.45);
-  // near the dark corner, where faces are few, but clear of the strips
-  const along = Math.max(0.14, 45 / size);
-  turnedLabel(ctx, sameName, left + size * along, bottom - size * along - 6, -Math.PI / 4, {
-    size: 12, align: 'center', alpha: 0.7, italic: true,
-  });
 }
 
-/* A name written along a line of the figure, turned as the line is but never upside down,
-   on a patch of background so that it reads over the points. (x, y): its middle. */
-function nameAlong(ctx, text, x, y, direction, color, alpha) {
-  let angle = Math.atan2(direction[1], direction[0]);
+/* The name of the line of equal brightness, over the points, just above the line near the
+   dark corner, where faces are few. */
+export function nameSameLine(ctx, map, text) {
+  const { left, top, size } = map;
+  const name = nameOf(ctx, text, 12, true);
+  const along = Math.max(0.14, 26 / size);
+  const aside = (name.halfHeight + 1) / Math.SQRT2;
+  writeAlong(ctx, map, name, [left + size * along - aside, top + size * (1 - along) - aside],
+    [Math.SQRT1_2, -Math.SQRT1_2], COLOR.ink, 0.75);
+}
+
+/* A name to write along a line of the figure, on a patch of background so that it reads over
+   the points: { text, size, italic, halfWidth, halfHeight }, the half sides of the patch in
+   px. */
+function nameOf(ctx, text, size, italic = false) {
+  const halfWidth = labelWidth(ctx, text, size) / 2 + 3;
+  return { text, size, italic, halfWidth, halfHeight: 0.65 * size };
+}
+
+/* Writes a name (see nameOf) with its middle at `at`, turned along the unit `step` but never
+   upside down, and moved as little as needed for its patch to stay inside the square. */
+function writeAlong(ctx, map, name, at, step, color, alpha) {
+  const { halfWidth, halfHeight } = name;
+  const [across, down] = step.map(Math.abs);
+  const reach = [across * halfWidth + down * halfHeight, down * halfWidth + across * halfHeight];
+  const x = clamp(at[0], map.left + reach[0] + 1, map.left + map.size - reach[0] - 1);
+  const y = clamp(at[1], map.top + reach[1] + 1, map.top + map.size - reach[1] - 1);
+  let angle = Math.atan2(step[1], step[0]);
   if (angle > Math.PI / 2) angle -= Math.PI;
   if (angle <= -Math.PI / 2) angle += Math.PI;
-  const halfWidth = labelWidth(ctx, text, 13) / 2 + 3;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  fillRect(ctx, -halfWidth, -9, 2 * halfWidth, 17, COLOR.bg, 0.75 * alpha);
-  label(ctx, text, 0, 0, { size: 13, align: 'center', base: 'middle', color, alpha });
+  fillRect(ctx, -halfWidth, -halfHeight, 2 * halfWidth, 2 * halfHeight, COLOR.bg, 0.85 * alpha);
+  label(ctx, name.text, 0, 0, {
+    size: name.size, italic: name.italic, align: 'center', base: 'middle', color, alpha,
+  });
   ctx.restore();
 }
 
-/* The shape of the cloud: a pencil oval around most of its points (OVAL_SPREADS times the
-   spread of the shadows each way), and across it its two sides: the long side, along
-   bestAngle, and the short side, square to it. The long side is named beside its upper half,
-   just outside the oval; the short side beyond its upper end.
-   names: [long side, short side]. alpha: from 0 to 1, to fade it all in. longColor: of the
-   long side and its name. */
-export function drawOval(ctx, map, cloud, names, { alpha = 1, longColor = COLOR.ink } = {}) {
+/* How far, in px, the square goes on from `from` in the direction of the unit `step`. */
+function roomBeyond(map, from, step) {
+  const room = [Infinity];
+  [0, 1].forEach((axis) => {
+    const low = axis === 0 ? map.left : map.top;
+    if (step[axis] > 1e-9) room.push((low + map.size - from[axis]) / step[axis]);
+    if (step[axis] < -1e-9) room.push((low - from[axis]) / step[axis]);
+  });
+  return Math.min(...room);
+}
+
+/* Where the oval of a cloud is drawn on a map (see drawOval):
+     at(alongLong, alongShort)   the point of the canvas so far, in brightness, from the middle
+                                 of the cloud along its long side and along its short side
+     longReach, shortReach       how far the oval reaches along each, in brightness
+     long, short                 the upper end of each side, as upperEnd returns it */
+function ovalOf(map, cloud) {
   const longAngle = cloud.bestAngle;
   const shortAngle = longAngle + Math.PI / 2;
-  const longReach = OVAL_SPREADS * cloud.bestSpread;
-  const shortReach = OVAL_SPREADS * cloud.spreadAt(shortAngle);
   const at = (alongLong, alongShort) => toCanvas(map, [
     cloud.centre[0] + alongLong * Math.cos(longAngle) + alongShort * Math.cos(shortAngle),
     cloud.centre[1] + alongLong * Math.sin(longAngle) + alongShort * Math.sin(shortAngle),
   ]);
+  const longReach = OVAL_SPREADS * cloud.bestSpread;
+  const shortReach = OVAL_SPREADS * cloud.spreadAt(shortAngle);
   const middle = at(0, 0);
-  /* Of the two ends of a side (one is given), the one higher on the canvas, or the right one
-     if they are level: { end, length: from the middle, in px, step: the unit step on the
-     canvas from the middle towards it }. */
-  const upperEnd = ([x, y]) => {
-    const other = [2 * middle[0] - x, 2 * middle[1] - y];
-    const isUpper = Math.abs(y - other[1]) > 1 ? y < other[1] : x > other[0];
-    const end = isUpper ? [x, y] : other;
-    const across = end[0] - middle[0];
-    const down = end[1] - middle[1];
-    const length = Math.hypot(across, down) || 1;
-    return { end, length, step: [across / length, down / length] };
+  return {
+    at, longReach, shortReach,
+    long: upperEnd(middle, at(longReach, 0)),
+    short: upperEnd(middle, at(0, shortReach)),
   };
+}
 
+/* Of the two ends of a side through `middle` (one end is given), the one higher on the
+   canvas, or the right one if they are level: { end, length: from the middle, in px,
+   step: the unit step on the canvas from the middle towards it }. */
+function upperEnd(middle, [x, y]) {
+  const other = [2 * middle[0] - x, 2 * middle[1] - y];
+  const isUpper = Math.abs(y - other[1]) > 1 ? y < other[1] : x > other[0];
+  const end = isUpper ? [x, y] : other;
+  const across = end[0] - middle[0];
+  const down = end[1] - middle[1];
+  const length = Math.hypot(across, down) || 1;
+  return { end, length, step: [across / length, down / length] };
+}
+
+/* A line over the cloud: first a wider one in the colour of the background, so that it reads
+   over the points. */
+function strokeOverCloud(ctx, style, buildPath) {
+  stroke(ctx, { ...style, color: COLOR.bg, alpha: 0.7 * style.alpha, width: style.width + 3 },
+    buildPath);
+  stroke(ctx, style, buildPath);
+}
+
+/* The shape of the cloud: a pencil oval around most of its points (OVAL_SPREADS times the
+   spread of the shadows each way), and across it its two sides: the long side, along
+   bestAngle, and the short side, square to it. nameOvalSides names them.
+   alpha: from 0 to 1, to fade it in. longColor: of the long side. */
+export function drawOval(ctx, map, cloud, { alpha = 1, longColor = COLOR.ink } = {}) {
+  const { at, longReach, shortReach } = ovalOf(map, cloud);
   ctx.save();
   ctx.beginPath();
   ctx.rect(map.left, map.top, map.size, map.size);
   ctx.clip();
-  stroke(ctx, { color: COLOR.ink, alpha: 0.85 * alpha, width: 1.5, dash: [7, 4, 1.4, 4] }, () => {
+  const ovalLook = { color: COLOR.ink, alpha, width: 1.8, dash: [7, 4, 1.4, 4] };
+  strokeOverCloud(ctx, ovalLook, () => {
     for (let i = 0; i <= OVAL_POINTS; i++) {
       const turn = TAU * i / OVAL_POINTS;
       const [x, y] = at(longReach * Math.cos(turn), shortReach * Math.sin(turn));
@@ -233,7 +287,7 @@ export function drawOval(ctx, map, cloud, names, { alpha = 1, longColor = COLOR.
     }
   });
   const drawSide = (from, to, color) => {
-    stroke(ctx, { color, alpha: 0.9 * alpha, width: 1.5, dash: [5, 4] }, () => {
+    strokeOverCloud(ctx, { color, alpha, width: 1.8, dash: [6, 4] }, () => {
       ctx.moveTo(...from);
       ctx.lineTo(...to);
     });
@@ -241,17 +295,34 @@ export function drawOval(ctx, map, cloud, names, { alpha = 1, longColor = COLOR.
   drawSide(at(-longReach, 0), at(longReach, 0), longColor);
   drawSide(at(0, -shortReach), at(0, shortReach), COLOR.ink);
   ctx.restore();
+}
 
-  const long = upperEnd(at(longReach, 0));
-  const short = upperEnd(at(0, shortReach));
-  // beside the upper half of the long side, just out of the oval, towards the short side's
-  // upper end
-  const [longNameX, longNameY] = [0, 1].map((axis) => middle[axis]
-    + 0.5 * long.length * long.step[axis] + (short.length + 12) * short.step[axis]);
-  nameAlong(ctx, names[0], longNameX, longNameY, long.step, longColor, alpha);
-  const shortGap = labelWidth(ctx, names[1], 13) / 2 + 8;
-  nameAlong(ctx, names[1], short.end[0] + shortGap * short.step[0],
-    short.end[1] + shortGap * short.step[1], short.step, COLOR.ink, alpha);
+/* The names of the two sides of the oval, both towards the end of the short side with more
+   room beyond it (the upper end, unless the other has clearly more): the short side's beyond
+   that end; the long side's beside the upper half of the long side, just out of the oval,
+   and far enough along not to touch the other name. Each stays inside the square.
+   names: [long side, short side]; alpha and longColor as in drawOval. */
+export function nameOvalSides(ctx, map, cloud, names, { alpha = 1, longColor = COLOR.ink } = {}) {
+  const { at, long, short } = ovalOf(map, cloud);
+  const middle = at(0, 0);
+  const textSize = map.size < SMALL_MAP ? 11 : 13;
+  const [longName, shortName] = names.map((text) => nameOf(ctx, text, textSize));
+  const lowerEnd = {
+    end: short.end.map((value, axis) => 2 * middle[axis] - value),
+    step: short.step.map((value) => -value),
+  };
+  const isLowerRoomier = roomBeyond(map, lowerEnd.end, lowerEnd.step)
+    > roomBeyond(map, short.end, short.step) + ROOMIER;
+  const { end, step } = isLowerRoomier ? lowerEnd : short;
+
+  const shortGap = shortName.halfWidth + 5;
+  writeAlong(ctx, map, shortName, end.map((value, axis) => value + shortGap * step[axis]), step,
+    COLOR.ink, alpha);
+  const along = Math.max(0.5 * long.length, longName.halfWidth + shortName.halfHeight + 4);
+  const aside = short.length + longName.halfHeight + 3;
+  writeAlong(ctx, map, longName,
+    middle.map((value, axis) => value + along * long.step[axis] + aside * step[axis]),
+    long.step, longColor, alpha);
 }
 
 /* The first `count` points of the cloud, as small squares. */

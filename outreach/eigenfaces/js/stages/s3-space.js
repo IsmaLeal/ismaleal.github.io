@@ -54,12 +54,12 @@ const TRAVEL_SECONDS = 1.6;        // free play: a trip from one face to another
 const PEN_FACE_START = [0.5, 0.75, 0.35];   // stage 1's slider face, as its sliders start
 
 /* The sketch, in units of its side, x to the right and y down from its top left corner.
-   The cloud is stretched one way, as clouds of real points are (stage 4). */
+   The cloud is longer one way than the other, as clouds of real points are (stage 4). */
 const SKETCH_SEED = 3;
 const CLOUD_DOTS = 90;
 const CLOUD_CENTRE = [0.64, 0.36];
 const CLOUD_SPREAD = { long: 0.085, short: 0.03, angle: -0.6 };
-const AWAY = 3.5;                  // a random point lands at least this many spreads from it
+const AWAY = 5;                    // a random point lands at least this many spreads from it
 const MOST_RANDOM_DOTS = 40;
 
 /* Layout, in px. */
@@ -70,7 +70,7 @@ const TRIP_LABEL_ROOM = 52;        // under the face of free play: up to three l
 const SKETCH_LABEL_ROOM = 34;      // under the sketch, for its name
 const LABEL_SIZE = 13;
 const SMALLEST_LABEL = 10;         // a label too wide for its place shrinks down to this size
-const NAMED_TILE = { w: 48, h: 44 };   // a tile this large or more shows its person's name
+const NAMED_TILE = { w: 40, h: 40 };   // a tile this large or more shows its person's name
 
 const STATIC_COLOR = COLOR.a1;
 const A_COLOR = COLOR.a2;
@@ -647,12 +647,21 @@ export default function setup() {
       const newest = index === randomDots.length - 1;
       const [dotX, dotY] = at(point);
       dot(ctx, dotX, dotY, newest ? 4 : 2.8, STATIC_COLOR, newest ? 1 : 0.7);
-      if (newest) {
-        const onLeft = point[0] > 0.7;   // near the right side, the name goes to the left
-        label(ctx, t('s3static'), dotX + (onLeft ? -9 : 9), dotY + 4, {
-          ...small, color: STATIC_COLOR, align: onLeft ? 'right' : 'left',
+      if (!newest) return;
+      // the name on the side of the dot away from the cloud; above or under the dot where
+      // that side has no room
+      const text = t('s3static');
+      const room = labelWidth(ctx, text, small.size) + 12;
+      const away = point[0] < CLOUD_CENTRE[0] ? -1 : 1;
+      if (away < 0 ? dotX - room > x : dotX + room < x + side) {
+        label(ctx, text, dotX + 9 * away, dotY + 4, {
+          ...small, color: STATIC_COLOR, align: away < 0 ? 'right' : 'left',
         });
+        return;
       }
+      const nameX = clamp(dotX, x + room / 2, x + side - room / 2);
+      const nameY = point[1] > CLOUD_CENTRE[1] ? dotY + 18 : dotY - 9;
+      label(ctx, text, nameX, nameY, { ...small, color: STATIC_COLOR, align: 'center' });
     });
 
     if (step === STEP_BETWEEN) {

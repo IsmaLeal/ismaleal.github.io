@@ -2,14 +2,14 @@
 export default {
   s5h: { es: 'Caras propias', en: 'Eigenfaces' },
   s5p1: {
-    es: 'En la etapa 4 mirábamos solo 2 puntitos de cada cara, y la nube de caras era más larga en una dirección. Ahora, con los unos 5000 puntitos de cada cara, el ordenador busca lo mismo: la dirección en la que la nube de caras es más larga.',
-    en: 'In stage 4 we looked at only 2 dots of each face, and the cloud of faces was longest in one direction. Now, with all of about 5000 dots of each face, the computer looks for the same thing: the direction in which the cloud of faces is longest.',
+    es: 'En la etapa 4 mirábamos solo 2 puntitos de cada cara, y la nube tenía un lado largo. Ahora, con todos los puntitos de cada cara, unos 5000, el ordenador busca lo mismo: la dirección del lado largo de la nube de caras.',
+    en: 'In stage 4 we looked at only 2 dots of each face, and the cloud had a long side. Now, with all the dots of each face, about 5000, the computer looks for the same thing: the direction of the long side of the cloud of faces.',
   },
 
   /* key ideas */
   s5k0: {
-    es: 'Las direcciones en las que la nube de caras es más larga parecen caras. En mates: caras propias.',
-    en: 'The directions in which the cloud of faces is longest look like faces. In maths: eigenfaces.',
+    es: 'Las direcciones de los lados largos de la nube de caras parecen caras. En mates: caras propias.',
+    en: 'The directions of the long sides of the cloud of faces look like faces. In maths: eigenfaces.',
   },
   s5k1light: {
     es: 'Lo que más cambia de una foto a otra no es la persona: es la luz.',
@@ -34,20 +34,20 @@ export default {
 
   /* step 0: the eigenfaces, one at a time */
   s5c0: {
-    es: 'Con 5000 puntitos, una dirección es una foto. Esta es la dirección en la que la nube de caras es más larga: la 1. Pulsa + una más.',
-    en: 'With 5000 dots, a direction is a photo. This is the direction in which the cloud of faces is longest: number 1. Press + one more.',
+    es: 'Esta es la dirección del lado más largo de la nube de caras, como foto: la 1. Pulsa + una más.',
+    en: 'This is the direction of the longest side of the cloud of faces, as a photo: number 1. Press + one more.',
   },
   s5c0two: {
-    es: 'La 2: de las direcciones que no repiten nada de la 1, aquella en la que la nube es más larga. Pulsa + una más.',
-    en: 'Number 2: of the directions that repeat nothing of number 1, the one in which the cloud is longest. Press + one more.',
+    es: 'La 2: el lado más largo entre las direcciones que no repiten nada de la 1. Pulsa + una más.',
+    en: 'Number 2: the longest side among the directions that repeat nothing of number 1. Press + one more.',
   },
   s5c0more: {
     es: (number) => `La ${number}: igual, sin repetir nada de las anteriores. Pulsa + una más.`,
     en: (number) => `Number ${number}: the same, repeating nothing of the ones before. Press + one more.`,
   },
   s5c0done: {
-    es: 'La nube es cada vez más corta: mira sus rayas. Y todas parecen caras fantasma. Pulsa siguiente.',
-    en: 'The cloud gets shorter and shorter: look at their lines. And they all look like ghost faces. Press next.',
+    es: 'Los lados son cada vez más cortos: mira sus rayas. Y todas parecen caras fantasma. Pulsa siguiente.',
+    en: 'The sides get shorter and shorter: look at their lines. And they all look like ghost faces. Press next.',
   },
 
   /* step 1: travelling with the sliders */
@@ -89,7 +89,7 @@ export default {
   /* step 3: the identity line */
   s5c3: {
     es: (name) => `Una línea recta va de la cara media, que no es nadie, a ${name}. Arrastra el punto hasta ${name}.`,
-    en: (name) => `A straight line goes from the mean face, which is nobody, to ${name}. Drag the dot to ${name}.`,
+    en: (name) => `A straight line goes from the mean face, which is nobody, to ${name}. Drag the point to ${name}.`,
   },
   s5c3person: {
     es: (name, short) => `La cara de ${name}: la media de sus fotos. Sigue más allá, hasta súper-${short}.`,
@@ -153,8 +153,8 @@ export default {
     en: 'each picture is a direction: grey, no change · light, gets brighter · dark, gets darker',
   },
   s5legendlength: {
-    es: 'su raya: cuánto de larga es la nube de caras en esa dirección',
-    en: 'its line: how long the cloud of faces is in that direction',
+    es: 'su raya: lo largo que es ese lado de la nube de caras',
+    en: 'its line: how long that side of the cloud of faces is',
   },
   s5mean: { es: 'la cara media', en: 'the mean face' },
   s5moved: { es: 'la cara media + las barras', en: 'the mean face + the sliders' },

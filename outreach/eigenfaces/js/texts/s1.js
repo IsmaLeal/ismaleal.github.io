@@ -13,10 +13,6 @@ export default {
   },
   s1k2: { es: 'Una cara = un punto de esta caja.', en: 'A face = a point in this box.' },
   s1k3: { es: 'Un color = 3 números.', en: 'A colour = 3 numbers.' },
-  s1k4: {
-    es: 'Un color: 3 números. Una foto de una cara en blanco y negro: un número por cada puntito… miles de números.',
-    en: 'A colour: 3 numbers. A black-and-white photo of a face: one number per dot… thousands of numbers.',
-  },
 
   /* captions: one per step, and within a step one per thing to do next */
   s1c0: {
@@ -30,7 +26,7 @@ export default {
   s1c1: { es: 'Otra barra: la sonrisa. Muévela.', en: 'Another slider: the smile. Move it.' },
   s1c1b: {
     es: 'En el mapa, los ojos mueven el punto de lado y la sonrisa, arriba y abajo. Arrastra tú el punto.',
-    en: 'On the map, the eyes move the dot sideways and the smile moves it up and down. Drag the dot yourself.',
+    en: 'On the map, the eyes move the point sideways and the smile moves it up and down. Drag the point yourself.',
   },
   s1c1c: {
     es: 'Dos barras, dos dimensiones: cada punto del mapa es una cara. Pulsa siguiente.',
@@ -42,7 +38,7 @@ export default {
   },
   s1c2b: {
     es: 'La nariz lleva el punto hacia el fondo de la caja. Arrastra la caja para girarla.',
-    en: 'The nose takes the dot towards the back of the box. Drag the box to turn it.',
+    en: 'The nose takes the point towards the back of the box. Drag the box to turn it.',
   },
   s1c2c: {
     es: 'En cada esquina, una cara extrema: cada barra a tope o a cero. Pulsa siguiente.',

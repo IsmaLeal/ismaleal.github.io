@@ -1,28 +1,29 @@
 /* Stage 7 · your face among the celebrities, told step by step.
    Step 0  a photo of the reader's face (the camera, a file, or an example face): the computer
            finds the eyes, or the reader drags two circles onto them, and the face is cut out
-           as the faces of the celebrities were; next to the photo, how the computer sees it
-   Step 1  your numbers: your face rebuilt from the mean face and more and more eigenfaces
-           (the game of stage 6), and the bars of your ID card
-   Step 2  your look-alikes: the 5 celebrities nearest your face, with their photos, and a line
+           as the faces of the celebrities were; next to the photo, how the computer sees it.
+           An example face is shown alone: it already is a face picture as the computer sees it
+   Step 1  your look-alikes: the 5 celebrities nearest your face, with their photos, and a line
            of distance on which every celebrity is a dot; a tap on a dot says who it is
-   Step 3  a chain of look-alikes from you to any celebrity the reader picks: a filmstrip, then
-           a flight along it
-   Step 4  your anti-you: a slider along the line from your face through the mean face and
-           beyond (anti-you, nobody, you, super-you), and the celebrity nearest your anti-you
-   Step 5  something that is not a face: its photo is cut out in the middle, with no eyes to
+   Step 2  a chain of look-alikes from you to any celebrity the reader picks: a filmstrip of
+           real people, and hop by hop, the two faces of the hop side by side
+   Step 3  something that is not a face: its photo is cut out in the middle, with no eyes to
            look for; rebuilt from eigenfaces it becomes a ghost of a face, and a meter says
            whether it looks like a face
-   Step 6  the honest note, and free play: new photos, and how the look-alikes change
+   Step 4  the honest note, and free play: a new photo, with its look-alikes under those of
+           the photo before, and the ones in both marked
 
+   Nothing here shows again what an earlier stage shows: a face rebuilt from more and more
+   eigenfaces is stage 6's, the line through the mean face stage 5's, a face that travels into
+   another stage 3's.
    In every step the caption gives one instruction, and the control it names pulses.
    Without a photo of the reader, the steps after the first use an example face.
    The faces of the celebrities come from ../faces.js; finding the eyes and cutting the face out,
    from ../align.js. The reader's photo never leaves the browser. */
-import { clamp, smoothStep } from '../math.js';
+import { clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, pencilLine, arrow, dot, label, labelWidth,
-  pulseAt,
+  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, pencilLine, arrow, dot, label,
+  labelWidth, pulseAt,
 } from '../draw.js';
 import {
   byId, setVisible, setPressed, setHighlighted, pointerPosition, showKeyIdea, createSteps,
@@ -31,53 +32,25 @@ import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
 import { findEyes, alignFace, prepareEyes } from '../align.js';
 import {
-  drawPicture, fitInside, drawFilling, drawName, drawPerson, faceOfPerson,
+  drawPicture, fitInside, drawName, drawPerson, faceOfPerson,
 } from './s7-pictures.js';
 import {
-  createCamera, photoFromFile, middleBox, eyesForBox, pictureAsPhoto, upsideDown, staticPicture,
-  mugPhoto,
+  createCamera, photoFromFile, middleBox, eyesForBox, pictureAsPhoto, upsideDown, mugPhoto,
 } from './s7-photos.js';
 
 const STEP_PHOTO = 0;
-const STEP_NUMBERS = 1;
-const STEP_LOOKALIKES = 2;
-const STEP_CHAIN = 3;
-const STEP_ANTI = 4;
-const STEP_OBJECT = 5;
-const STEP_HONEST = 6;
+const STEP_LOOKALIKES = 1;
+const STEP_CHAIN = 2;
+const STEP_OBJECT = 3;
+const STEP_PLAY = 4;
 
-/* Step 1: the stops of the slider, how many eigenfaces rebuild the face; the last is all of
-   them (faces.count), as in stage 6. */
-const USED_COUNTS = [1, 2, 5, 10, 20, 50, Infinity];
-/* How alike the rebuilt face and the face are, from 0 to 1, in the words of the caption:
-   the caption uses the first of these that the likeness does not reach. */
-const LIKENESS_LEVELS = [0.3, 0.65, 0.92];
-const ALIKE_LEVEL = 2;           // from this level on, the caption sends the reader on
-/* Measured on the 16 faces of faces.samples: with all 200 eigenfaces, from 0.67 to 0.91; with
-   50, from 0.43 to 0.78. A face from another camera may stay below ALIKE_LEVEL even with all
-   of them: then the caption says so, and sends the reader on. */
-const MOST_BAR = 3;              // a bar of the ID card is drawn up to this many spreads
-
-const LOOKALIKES = 5;            // step 2: how many look-alikes have a card
+const LOOKALIKES = 5;            // how many look-alikes have a card
+// the example faces leave out the faces that stages 2, 3 and 6 start with: none is seen twice
+const SHOWN_EARLIER = ['Jennifer Aniston', 'Tiger Woods', 'Halle Berry'];
 const DOT_REACH = 16;            // px: a tap this near a dot picks it
 
-/* Step 3: the flight stays at each stop, then moves on to the next. */
-const STAY_SECONDS = 0.7;
-const MOVE_SECONDS = 1.1;
-
-/* Step 4: the line through the mean face. Each coordinate of a face on it is the reader's
-   times the position: -1 anti-you, 0 nobody (the mean face), 1 you, 2 super-you. The first
-   coordinates are mostly the light of the photo, not the person: they keep the reader's. */
-const LINE_STOPS = [
-  { at: -1, name: 's7anti' }, { at: 0, name: 's7nobody' }, { at: 1, name: 's7you' },
-  { at: 2, name: 's7super' },
-];
-const LIGHT_COORDS = 2;
-const LINE_SNAP = 0.08;          // a position this near a stop goes to the stop
-const AT_STOP = 0.1;             // the caption speaks of a stop within this distance of it
-
-/* Step 5: the examples of things that are not faces, by the key of their name. */
-const OBJECT_EXAMPLES = ['s7mug', 's7static', 's7upside'];
+/* Step 3: the examples of things that are not faces, by the key of their name. */
+const OBJECT_EXAMPLES = ['s7mug', 's7upside'];
 /* A picture with less detail than this (see detailOf) is too plain to be a face. The eigenfaces
    rebuild a flat or smoothly shaded picture better than any face (they are made of smooth
    shading too), so such a picture must be told apart by its lack of detail. Measured: the 16
@@ -142,42 +115,34 @@ export default function setup() {
   const uploadButton = byId('s7upload');
   const fileInput = byId('s7file');
   const exampleButton = byId('s7example');
-  const usedControl = byId('s7usedl');
-  const usedSlider = byId('s7used');
-  const usedReadout = byId('s7usedval');
   const targetControl = byId('s7targetl');
   const targetInput = byId('s7target');
   const peopleList = byId('s7people');
   const randomButton = byId('s7random');
-  const flyButton = byId('s7fly');
-  const lineControl = byId('s7linel');
-  const lineSlider = byId('s7line');
+  const hopButton = byId('s7hop');
 
   const camera = createCamera();
 
   let faces = null;          // the data, once loaded (see ../faces.js)
   let failed = false;        // the data could not be loaded
   let face = null;           // the face on show; see setFace
+  let earlier = null;        // step 4: the face shown before it, once the reader gives another
   let pendingPhoto = null;   // a photo whose eyes are being looked for
   let finderReady = false;   // the face finder of ../align.js has been downloaded
   let photoCount = 0;        // counts the photos: the eyes found in an older one are dropped
   let draggedEyes = false;   // the reader has moved a circle of the eyes of this photo
   let eyesMoved = false;     // … since the face was last cut out
-  let exampleCount = 0;      // example faces shown so far: the next is the sample after them
-  let object = null;         // step 5: the thing that is not a face; see setObject
-  let objectExample = 0;     // step 5: the example on show, in OBJECT_EXAMPLES
+  let examples = [];         // the samples of ../faces.js that can be the example face
+  let exampleCount = 0;      // example faces shown so far: the next is the one after them
+  let object = null;         // step 3: the thing that is not a face; see setObject
+  let objectExample = 0;     // step 3: the example on show, in OBJECT_EXAMPLES
   let cameraFor = '';        // what the camera is open for: '', 'face' or 'object'
   let statusKey = '';        // what the status line says, as a key of texts/s7.js
-  let usedStop = 0;          // step 1: the stop of the slider, in USED_COUNTS
-  let usedTouched = false;   // step 1: the reader has moved the slider for this face
-  let tapped = null;         // steps 2 and 6: the person of the dot tapped last
-  let target = null;         // step 3: the person at the end of the chain
-  let wellKnown = [];        // step 3: people whom the general public knows
-  let flight = 0;            // step 3: where the flight is: 0 at you, 1 at the first stop, …
-  let flightClock = -1;      // seconds since the flight began; -1 while it does not fly
-  let flown = false;         // step 3: the flight has reached the end of this chain
-  let lineAt = 1;            // step 4: the position on the line through the mean face
-  let sawAnti = false;       // step 4: the reader has reached the anti-you of this face
+  let tapped = null;         // step 1: the person of the dot tapped last
+  let target = null;         // step 2: the person at the end of the chain
+  let wellKnown = [];        // step 2: people whom the general public knows
+  let hop = 1;               // step 2: the hop on show, from stop hop - 1 to stop hop
+  let walked = false;        // step 2: the reader has reached the last hop of this chain
   let dragging = '';         // what the pointer drags: '', 'left' or 'right' (an eye), 'film'
   let layout = {};           // where the last frame put things, for the pointer
 
@@ -186,28 +151,25 @@ export default function setup() {
   /* Puts a face on show. photo: a canvas; eyes: { left, right }, points of the photo;
      found: the computer found the eyes; example: the person of an example face, or null. */
   function setFace(photo, eyes, found, example) {
+    earlier = face;
     face = { photo, eyes, found, example };
     draggedEyes = false;
-    usedStop = 0;
-    usedSlider.value = 0;
-    usedTouched = false;
     tapped = null;
-    flight = 0;
-    flightClock = -1;
-    flown = false;
-    lineAt = 1;
-    lineSlider.value = 100;
-    sawAnti = false;
+    hop = 1;
+    walked = false;
     cutOut();
   }
 
-  /* Cuts the face out of the photo, with its eyes where they are now, and works out its
-     coordinates. Everything else is worked out from those when first needed (face.made). */
+  /* Cuts the face out of the photo, with its eyes where they are now, works out its
+     coordinates and its look-alikes. Everything else is worked out from those when first
+     needed (face.made). */
   function cutOut() {
     const [first, second] = [face.eyes.left, face.eyes.right].sort((a, b) => a[0] - b[0]);
     face.pixels = alignFace(face.photo, { left: first, right: second }, faces.width, faces.height);
     face.normalized = faces.normalized(face.pixels);
     face.coords = faces.coordsOf(face.pixels);
+    // the nearest people with a Wikipedia photo: [{ index, person, distance }]
+    face.lookalikes = faces.nearest(face.coords, LOOKALIKES, { wikiOnly: true });
     face.made = {};
   }
 
@@ -215,16 +177,6 @@ export default function setup() {
   function made(name, work) {
     if (!(name in face.made)) face.made[name] = work();
     return face.made[name];
-  }
-
-  /* The same for what changes all the time (the face on a slider, on a flight): only the last
-     one is kept, under its name; key says which one it is. */
-  function madeLast(name, key, work) {
-    const last = face.made[name];
-    if (last && last.key === key) return last.value;
-    const value = work();
-    face.made[name] = { key, value };
-    return value;
   }
 
   /* Where the eyes may be when the computer cannot find them: the middle of the photo,
@@ -257,7 +209,7 @@ export default function setup() {
   }
 
   function showExampleFace() {
-    const sample = faces.samples[exampleCount % faces.samples.length];
+    const sample = examples[exampleCount % examples.length];
     exampleCount++;
     photoCount++;   // an older photo still looking for its eyes is dropped
     pendingPhoto = null;
@@ -272,60 +224,12 @@ export default function setup() {
 
   /* ---------- what is worked out from the face ---------- */
 
-  function usedCount() {
-    return Math.min(USED_COUNTS[usedStop], faces.count);
-  }
-
-  /* The face rebuilt from the mean face and the first `used` eigenfaces. */
-  function rebuiltWith(used) {
-    return made(`rebuilt${used}`, () => faces.faceFrom(face.coords, used));
-  }
-
-  /* How alike the face and its rebuilt face are: 1 - (what the rebuilt face misses) / (what
-     sets the face apart from the mean face), from 0 to 1. */
-  function likenessWith(used) {
-    return made(`likeness${used}`, () => {
-      const rebuilt = rebuiltWith(used);
-      let missed = 0;
-      let apart = 1e-12;
-      for (let i = 0; i < rebuilt.length; i++) {
-        missed += (face.normalized[i] - rebuilt[i]) ** 2;
-        apart += (face.normalized[i] - faces.mean[i]) ** 2;
-      }
-      return clamp(1 - Math.sqrt(missed / apart), 0, 1);
-    });
-  }
-
-  function usesAll() {
-    return usedStop === USED_COUNTS.length - 1;
-  }
-
-  function likenessLevel() {
-    const level = LIKENESS_LEVELS.findIndex((reached) => likenessWith(usedCount()) < reached);
-    return level < 0 ? LIKENESS_LEVELS.length : level;
-  }
-
-  /* The LOOKALIKES nearest people with a Wikipedia photo: [{ index, person, distance }]. */
-  function lookalikes() {
-    return made('lookalikes', () => faces.nearest(face.coords, LOOKALIKES, { wikiOnly: true }));
-  }
-
   /* Every usable person, nearest first: [{ index, person, distance }]. */
   function everyone() {
     return made('everyone', () => faces.nearest(face.coords, faces.people.length));
   }
 
-  /* The coordinates at a position of the line through the mean face (see LINE_STOPS). */
-  function lineCoords(at) {
-    return face.coords.map((value, k) => (k < LIGHT_COORDS ? value : value * at));
-  }
-
-  /* The celebrity with a Wikipedia photo nearest the anti-you. */
-  function opposite() {
-    return made('opposite', () => faces.nearest(lineCoords(-1), 1, { wikiOnly: true })[0]);
-  }
-
-  /* The stops of the flight to the target: you, then the people of the chain. Each stop is
+  /* The stops of the chain to the target: you, then the people of the chain. Each stop is
      { person (null for you), coords }. null when there is no chain to the target. */
   function chainStops() {
     return made(`chain${target.index}`, () => {
@@ -341,23 +245,18 @@ export default function setup() {
     });
   }
 
-  /* The face at a point of the flight: between two stops, a mix of their coordinates. */
-  function faceOnFlight(stops, at) {
-    const key = `${target.index}:${Math.round(at * 100)}`;
-    return madeLast('flight', key, () => {
-      const from = Math.min(Math.floor(at), stops.length - 2);
-      const along = at - from;
-      const start = stops[from].coords;
-      const end = stops[from + 1].coords;
-      return faces.faceFrom(start.map((value, k) => value + (end[k] - value) * along));
-    });
-  }
-
   function residualOfFace() {
     return made('residual', () => faces.distanceFromFaceSpace(face.pixels));
   }
 
-  /* ---------- step 5: something that is not a face ---------- */
+  /* Step 4: the indexes of the people who are look-alikes of both the face before and this. */
+  function inBoth() {
+    if (!earlier) return new Set();
+    const before = new Set(earlier.lookalikes.map(({ index }) => index));
+    return new Set(face.lookalikes.map(({ index }) => index).filter((index) => before.has(index)));
+  }
+
+  /* ---------- step 3: something that is not a face ---------- */
 
   /* Puts on show a photo of something that is not a face, cut out in its middle.
      kind: 'mine' for the reader's photo, or the name key of an example. */
@@ -382,18 +281,13 @@ export default function setup() {
   function showExampleObject() {
     const kind = OBJECT_EXAMPLES[objectExample % OBJECT_EXAMPLES.length];
     objectExample++;
-    if (kind === 's7mug') {
-      setObject(mugPhoto(), kind);
-    } else {
-      const pixels = kind === 's7static'
-        ? staticPicture(faces.width, faces.height) : upsideDown(face.pixels);
-      setObject(pictureAsPhoto(pixels, faces).photo, kind);
-    }
+    if (kind === 's7mug') setObject(mugPhoto(), kind);
+    else setObject(pictureAsPhoto(upsideDown(face.pixels), faces).photo, kind);
   }
 
   /* ---------- the camera and the photos ---------- */
 
-  /* The camera and the file are for a face, except in step 5. */
+  /* The camera and the file are for a face, except in step 3. */
   function photoPurpose() {
     return steps.step === STEP_OBJECT ? 'object' : 'face';
   }
@@ -446,26 +340,25 @@ export default function setup() {
     else useFacePhoto(photo);
   }
 
-  /* ---------- step 3: the target of the chain ---------- */
+  /* ---------- step 2: the chain ---------- */
 
   function setTarget(person) {
     target = person;
     targetInput.value = person.name;
-    flight = 0;
-    flightClock = -1;
-    flown = false;
+    hop = 1;
+    walked = false;
   }
 
   /* A well known person, other than the target and the reader's look-alikes. */
   function pickRandomTarget() {
-    const near = new Set(lookalikes().map(({ index }) => index));
+    const near = new Set(face.lookalikes.map(({ index }) => index));
     const choices = wellKnown.filter((person) => person !== target && !near.has(person.index));
     setTarget(choices[Math.floor(Math.random() * choices.length)]);
   }
 
   /* Lower case and without accents, so that "jose" finds "José". */
   function simplified(name) {
-    return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   }
 
   function useTypedTarget() {
@@ -476,31 +369,25 @@ export default function setup() {
     if (person && person !== target) setTarget(person);
   }
 
-  function fly() {
-    flight = 0;
-    flightClock = 0;
+  /* Shows the hop `to` (from 1 to the number of hops). */
+  function showHop(to, hops) {
+    hop = clamp(to, 1, hops);
+    if (hop === hops) walked = true;
   }
 
-  /* Moves the flight on by dt seconds: it stays STAY_SECONDS at each stop, then takes
-     MOVE_SECONDS to reach the next. */
-  function moveFlight(dt, stops) {
-    if (flightClock < 0 || !stops) return;
-    flightClock += dt;
-    const hop = Math.floor(flightClock / (STAY_SECONDS + MOVE_SECONDS));
-    const within = flightClock - hop * (STAY_SECONDS + MOVE_SECONDS);
-    flight = hop + smoothStep((within - STAY_SECONDS) / MOVE_SECONDS);
-    if (flight >= stops.length - 1) {
-      flight = stops.length - 1;
-      flightClock = -1;
-      flown = true;
-    }
+  /* The next hop; after the last, the first again. */
+  function nextHop() {
+    const stops = chainStops();
+    if (!stops) return;
+    const hops = stops.length - 1;
+    showHop(hop < hops ? hop + 1 : 1, hops);
   }
 
   /* ---------- steps ---------- */
 
-  /* What the reader should do next: 'camera', 'shoot', 'eyes', 'used', 'dot', 'target', 'fly',
-     'line', 'next', or '' for nothing in particular. 'eyes' and 'dot' are gestures on the
-     figure: what to touch pulses there. */
+  /* What the reader should do next: 'camera', 'shoot', 'eyes', 'dot', 'target', 'hop', 'next',
+     or '' for nothing in particular. 'eyes' and 'dot' are gestures on the figure: what to
+     touch pulses there. */
   function nextAction(step) {
     if (!faces) return '';
     if (cameraFor) return camera.isOn() ? 'shoot' : '';
@@ -510,28 +397,21 @@ export default function setup() {
       return face.found || draggedEyes ? 'next' : 'eyes';
     }
     if (!face) return '';
-    if (step === STEP_NUMBERS) {
-      const alike = likenessLevel() >= ALIKE_LEVEL || usesAll();
-      return usedTouched && alike ? 'next' : 'used';
-    }
     if (step === STEP_LOOKALIKES) return tapped ? 'next' : 'dot';
     if (step === STEP_CHAIN) {
       if (!target || !chainStops()) return 'target';
-      return flown ? 'next' : 'fly';
+      return walked ? 'next' : 'hop';
     }
-    if (step === STEP_ANTI) return sawAnti ? 'next' : 'line';
     if (step === STEP_OBJECT) return object && object.kind === 'mine' ? 'next' : 'camera';
-    return '';
+    return earlier ? '' : 'camera';
   }
 
   function showGuidance(step) {
     const action = nextAction(step);
     setHighlighted(cameraButton, action === 'camera');
     setHighlighted(shootButton, action === 'shoot');
-    setHighlighted(usedControl, action === 'used');
     setHighlighted(targetControl, action === 'target');
-    setHighlighted(flyButton, action === 'fly');
-    setHighlighted(lineControl, action === 'line');
+    setHighlighted(hopButton, action === 'hop');
     setHighlighted(steps.nextButton, action === 'next');
     setPressed(cameraButton, cameraFor !== '');
     setVisible(shootButton, camera.isOn());
@@ -539,12 +419,10 @@ export default function setup() {
 
     let idea = '';
     if (step === STEP_PHOTO && action === 'next') idea = 's7k0';
-    if (step === STEP_NUMBERS && usedTouched) idea = 's7k1';
-    if (step === STEP_LOOKALIKES && face) idea = 's7k2';
-    if (step === STEP_CHAIN && flown) idea = 's7k3';
-    if (step === STEP_ANTI && sawAnti) idea = 's7k4';
-    if (step === STEP_OBJECT && object) idea = 's7k5';
-    if (step === STEP_HONEST) idea = 's7k6';
+    if (step === STEP_LOOKALIKES && face) idea = 's7k1';
+    if (step === STEP_CHAIN && walked) idea = 's7k2';
+    if (step === STEP_OBJECT && object) idea = 's7k3';
+    if (step === STEP_PLAY) idea = 's7k4';
     if (cameraFor || pendingPhoto) idea = '';
     showKeyIdea(keyIdea, idea);
   }
@@ -552,22 +430,15 @@ export default function setup() {
   function chainCaption() {
     if (!target) return '';
     const stops = chainStops();
-    if (!stops) return t('s7c3none')(target.name);
-    if (flightClock >= 0) return t('s7c3flying');
-    if (flown) return t('s7c3done');
-    return t('s7c3')(stops.length - 1, target.name);
-  }
-
-  function lineCaption() {
-    if (Math.abs(lineAt + 1) < AT_STOP) return t('s7c4anti')(opposite().person.name);
-    if (Math.abs(lineAt) < AT_STOP) return t('s7c4nobody');
-    if (Math.abs(lineAt - 2) < AT_STOP) return t('s7c4super');
-    return t('s7c4');
+    if (!stops) return t('s7c2none')(target.name);
+    if (walked) return t('s7c2done');
+    if (hop === 1) return t('s7c2')(stops.length - 1, target.name);
+    return t('s7c2hop');
   }
 
   function objectCaption() {
-    if (!object || object.kind !== 'mine') return t('s7c5');
-    return t({ face: 's7c5yes', notface: 's7c5no', plain: 's7c5plain' }[object.verdict]);
+    if (!object || object.kind !== 'mine') return t('s7c3');
+    return t({ face: 's7c3yes', notface: 's7c3no', plain: 's7c3plain' }[object.verdict]);
   }
 
   function showCaption() {
@@ -576,7 +447,7 @@ export default function setup() {
     if (!faces) {
       text = '';
     } else if (cameraFor) {
-      text = t(cameraFor === 'object' ? 's7c5live' : 's7c0live');
+      text = t(cameraFor === 'object' ? 's7c3live' : 's7c0live');
     } else if (pendingPhoto) {
       text = t(finderReady ? 's7c0find' : 's7c0prepare');
     } else if (step === STEP_PHOTO) {
@@ -585,20 +456,14 @@ export default function setup() {
       else text = t(face.example ? 's7c0example' : 's7c0ok');
     } else if (!face) {
       text = '';
-    } else if (step === STEP_NUMBERS) {
-      if (!usedTouched) text = t('s7c1');
-      else if (usesAll() && likenessLevel() < ALIKE_LEVEL) text = t('s7c1all')(usedCount());
-      else text = t('s7c1n')(usedCount(), likenessLevel());
     } else if (step === STEP_LOOKALIKES) {
-      text = t(tapped ? 's7c2b' : 's7c2');
+      text = t(tapped ? 's7c1b' : 's7c1');
     } else if (step === STEP_CHAIN) {
       text = chainCaption();
-    } else if (step === STEP_ANTI) {
-      text = lineCaption();
     } else if (step === STEP_OBJECT) {
       text = objectCaption();
     } else {
-      text = t('s7c6');
+      text = earlier ? t('s7c4b')(inBoth().size, LOOKALIKES) : t('s7c4');
     }
     steps.say(text);
   }
@@ -612,27 +477,19 @@ export default function setup() {
     } else setText(statusElement, '');
   }
 
-  function showHonestNote() {
-    if (!faces) return;
-    const { malePhotos, whitePhotos } = faces.about;
-    say(honestNote, t('s7honest')(Math.round(10 * malePhotos), Math.round(10 * whitePhotos)));
-  }
-
-  const steps = createSteps('s7', STEP_HONEST, (step) => {
+  const steps = createSteps('s7', STEP_PLAY, (step) => {
     closeCamera();
     statusKey = '';
-    const takesPhotos = step === STEP_PHOTO || step === STEP_OBJECT || step === STEP_HONEST;
+    if (step === STEP_PLAY) earlier = null;   // the comparison starts with the next photo
+    const takesPhotos = step === STEP_PHOTO || step === STEP_OBJECT || step === STEP_PLAY;
     for (const button of [cameraButton, uploadButton, exampleButton]) {
       setVisible(button, takesPhotos);
     }
     setText(exampleButton, step === STEP_OBJECT ? 's7exampleobject' : 's7example');
-    setVisible(usedControl, step === STEP_NUMBERS);
-    setVisible(usedReadout, step === STEP_NUMBERS);
-    for (const control of [targetControl, randomButton, flyButton]) {
+    for (const control of [targetControl, randomButton, hopButton]) {
       setVisible(control, step === STEP_CHAIN);
     }
-    setVisible(lineControl, step === STEP_ANTI);
-    setVisible(honestNote, step === STEP_HONEST);
+    setVisible(honestNote, step === STEP_PLAY);
     // dragging the eyes or along the filmstrip must not scroll the page
     canvas.style.touchAction = step === STEP_PHOTO || step === STEP_CHAIN ? 'none' : '';
     dragging = '';
@@ -675,14 +532,15 @@ export default function setup() {
   function isOverFilm(x, y) {
     const film = layout.film;
     return Boolean(film) && steps.step === STEP_CHAIN
-      && y >= film.top && y <= film.bottom && x >= film.left - 20 && x <= film.right + 20;
+      && y >= film.top && y <= film.bottom && x >= film.left && x <= film.right;
   }
 
+  /* The frame of the filmstrip under x becomes the end of the hop on show (the first frame,
+     you, is the start of the first hop). */
   function moveFilmTo(x) {
     const { left, right, stopCount } = layout.film;
-    flightClock = -1;
-    flight = clamp((x - left) / Math.max(1, right - left), 0, 1) * (stopCount - 1);
-    if (flight >= stopCount - 1) flown = true;
+    const frame = Math.floor(clamp((x - left) / (right - left), 0, 0.999) * stopCount);
+    showHop(frame, stopCount - 1);
   }
 
   function moveEyeTo(which, x, y) {
@@ -748,17 +606,18 @@ export default function setup() {
     return fitInside(faces.width, faces.height, x, y, width, height);
   }
 
-  /* The reader's photo, cut to the part that the face picture covers (but not turned, even
-     if the head is), in the face-shaped box. Next to the photos of the celebrities. */
-  function drawYourPhoto(box) {
-    const [left, right] = [face.eyes.left, face.eyes.right].sort((a, b) => a[0] - b[0]);
+  /* The photo of a face of the reader (shown: a face as setFace makes it), cut to the part that
+     the face picture covers (but not turned, even if the head is), in the face-shaped box.
+     Next to the photos of the celebrities. */
+  function drawPhotoOf(shown, box) {
+    const [left, right] = [shown.eyes.left, shown.eyes.right].sort((a, b) => a[0] - b[0]);
     const { template } = faces;
     // photo pixels per pixel of the face picture
     const unit = Math.hypot(right[0] - left[0], right[1] - left[1])
       / (template.right[0] - template.left[0]);
     const sourceX = (left[0] + right[0]) / 2 - unit * (template.left[0] + template.right[0]) / 2;
     const sourceY = (left[1] + right[1]) / 2 - unit * template.left[1];
-    ctx.drawImage(face.photo, sourceX, sourceY, unit * faces.width, unit * faces.height,
+    ctx.drawImage(shown.photo, sourceX, sourceY, unit * faces.width, unit * faces.height,
       box.x, box.y, box.width, box.height);
     outlineRect(ctx, box.x, box.y, box.width, box.height, { color: COLOR.ink, alpha: 0.5 });
   }
@@ -839,16 +698,24 @@ export default function setup() {
       return;
     }
 
-    // the photo at the left, with the circles of the eyes
+    // an example face is already a face picture, as the computer sees it: just that, in the
+    // middle, with its name
     const top = 26;
+    if (face.example) {
+      const box = faceBoxInside(PAD, top, width - 2 * PAD, height - top - 30);
+      drawPicture(ctx, face.normalized, faces, box.x, box.y, box.width, box.height);
+      centredLabel(face.example.name, box.x + box.width / 2, box.y - 9);
+      return;
+    }
+
+    // the photo at the left, with the circles of the eyes
     const photoWidth = width * 0.56;
     const box = fitInside(face.photo.width, face.photo.height, PAD, top, photoWidth - PAD,
       height - top - 30);
     layout.photoBox = box;
     ctx.drawImage(face.photo, box.x, box.y, box.width, box.height);
     outlineRect(ctx, box.x, box.y, box.width, box.height, { color: COLOR.ink, alpha: 0.5 });
-    const photoName = face.example ? face.example.name : t('s7photo');
-    centredLabel(photoName, box.x + box.width / 2, box.y - 9);
+    centredLabel(t('s7photo'), box.x + box.width / 2, box.y - 9);
     const pulsing = nextAction(STEP_PHOTO) === 'eyes';
     const radius = 10 + (pulsing ? 3 * pulseAt(steps.seconds) : 0);
     for (const which of ['left', 'right']) {
@@ -882,64 +749,49 @@ export default function setup() {
       seen.y + seen.height / 2, COLOR.ink, 1.4);
   }
 
-  /* ---------- drawing: step 1, the rebuilt face and the ID card ---------- */
+  /* ---------- drawing: the cards of the look-alikes (steps 1 and 4) ---------- */
 
-  function drawNumbersStep() {
-    const { width, height } = view;
-    const used = usedCount();
-    const picturesBottom = height * 0.58;
-    const half = (width - 2 * PAD) / 2;
-    const you = faceBoxInside(PAD + 20, 24, half - 40, picturesBottom - 24);
-    const rebuilt = faceBoxInside(PAD + half + 20, 24, half - 40, picturesBottom - 24);
-    drawNamedPicture(face.normalized, t('s7you'), you);
-    drawNamedPicture(rebuiltWith(used), t('s7rebuilt')(used), rebuilt, COLOR.curve);
-    label(ctx, '≈', width / 2, you.y + you.height / 2 + 9, { size: 28, align: 'center' });
-
-    // the ID card: one bar per eigenface, as many spreads up or down as the face takes of it
-    const cardTop = picturesBottom + 26;
-    const cardBottom = height - 22;
-    const middle = (cardTop + cardBottom) / 2;
-    const halfHeight = (cardBottom - cardTop) / 2 - 2;
-    const left = PAD;
-    const right = width - PAD;
-    const barWidth = (right - left) / faces.count;
-    label(ctx, t('s7card'), left, cardTop - 10, { size: 12, color: COLOR.curve, alpha: 0.95 });
-    pencilLine(ctx, left, middle, right, middle, COLOR.ink, 0.4);
-    for (let k = 0; k < faces.count; k++) {
-      const size = clamp(face.coords[k] / faces.spread[k], -MOST_BAR, MOST_BAR) / MOST_BAR;
-      const barHeight = Math.abs(size) * halfHeight;
-      const x = left + barWidth * k;
-      const isUsed = k < used;
-      fillRect(ctx, x, size > 0 ? middle - barHeight : middle, Math.max(1, barWidth - 0.6),
-        Math.max(1, barHeight), isUsed ? COLOR.curve : COLOR.ink, isUsed ? 1 : 0.2);
-    }
-    const scale = { size: 11, alpha: 0.75 };
-    label(ctx, t('s7first'), left, height - 6, scale);
-    label(ctx, `${faces.count}`, right, height - 6, { ...scale, align: 'right' });
+  function slotWidth() {
+    return (view.width - 2 * PAD) / (LOOKALIKES + 1);
   }
 
-  /* ---------- drawing: steps 2 and 6, the look-alikes ---------- */
+  function nameSize() {
+    return view.width < 500 ? 10 : 12;
+  }
+
+  /* The centre of a slot of a row of cards: 0 for the reader, then the look-alikes. */
+  function slotCentre(slot) {
+    return PAD + slotWidth() * (slot + 0.5);
+  }
+
+  /* A row of cards from `top`, cardHeight high: the reader's photo (shown: a face as setFace
+     makes it), named yourName, then its look-alikes with their rank above and name below.
+     The cards of the people in `marked` (a Set of indexes) are framed. */
+  function drawCards(shown, yourName, top, cardHeight, marked = new Set()) {
+    const you = faceBox(slotCentre(0), top + cardHeight / 2, cardHeight);
+    drawPhotoOf(shown, you);
+    centredLabel(yourName, you.x + you.width / 2, you.y - 7, { color: COLOR.curve });
+    shown.lookalikes.forEach(({ index, person }, rank) => {
+      const box = faceBox(slotCentre(rank + 1), top + cardHeight / 2, cardHeight);
+      drawPerson(ctx, faces, person, box.x, box.y, box.width, box.height);
+      const color = marked.has(index) ? COLOR.a2 : COLOR.ink;
+      if (marked.has(index)) {
+        outlineRect(ctx, box.x - 3, box.y - 3, box.width + 6, box.height + 6,
+          { color, width: 2 });
+      }
+      centredLabel(`${rank + 1}`, box.x + box.width / 2, box.y - 7, { color: COLOR.a1, alpha: 1 });
+      drawName(ctx, person.name, box.x + box.width / 2, box.y + box.height + 4, slotWidth() - 4,
+        { size: nameSize(), color });
+    });
+  }
+
+  /* ---------- drawing: step 1, the look-alikes and the line of distance ---------- */
 
   function drawLookalikesStep() {
     const { width, height } = view;
-    const nearest = lookalikes();
-    const slots = nearest.length + 1;   // you, then the look-alikes
-    const slotWidth = (width - 2 * PAD) / slots;
-    const cardHeight = Math.min((slotWidth - 10) / FACE_SHAPE, height * 0.36);
+    const cardHeight = Math.min((slotWidth() - 10) / FACE_SHAPE, height * 0.36);
     const cardTop = 22;
-    const nameSize = width < 500 ? 10 : 12;
-    const slotCentre = (slot) => PAD + slotWidth * (slot + 0.5);
-
-    const you = faceBox(slotCentre(0), cardTop + cardHeight / 2, cardHeight);
-    drawYourPhoto(you);
-    centredLabel(t('s7you'), you.x + you.width / 2, you.y - 7, { color: COLOR.curve });
-    nearest.forEach(({ person }, rank) => {
-      const box = faceBox(slotCentre(rank + 1), cardTop + cardHeight / 2, cardHeight);
-      drawPerson(ctx, faces, person, box.x, box.y, box.width, box.height);
-      centredLabel(`${rank + 1}`, box.x + box.width / 2, box.y - 7, { color: COLOR.a1, alpha: 1 });
-      drawName(ctx, person.name, box.x + box.width / 2, box.y + box.height + 4, slotWidth - 4,
-        { size: nameSize });
-    });
+    drawCards(face, t('s7you'), cardTop, cardHeight);
 
     // the line of distance: you at its left end, every person a dot at their distance
     const people = everyone();
@@ -947,7 +799,7 @@ export default function setup() {
     const rulerLeft = PAD + 8;
     const rulerRight = width - PAD - 8;
     const rulerY = height - 24;
-    const bandTop = cardTop + cardHeight + 2 * nameSize + 34;
+    const bandTop = cardTop + cardHeight + 2 * nameSize() + 34;
     const bandHeight = Math.max(20, rulerY - 8 - bandTop);
     const xOf = (distance) => rulerLeft + (rulerRight - rulerLeft) * distance / farthest;
     const dotY = (index) => rulerY - 5 - liftOf(index) * bandHeight;
@@ -964,10 +816,10 @@ export default function setup() {
     ctx.restore();
 
     const pulsing = nextAction(steps.step) === 'dot';
-    nearest.forEach(({ index, distance }, rank) => {
+    face.lookalikes.forEach(({ index, distance }, rank) => {
       const x = xOf(distance);
       const y = dotY(index);
-      pencilLine(ctx, slotCentre(rank + 1), cardTop + cardHeight + 2 * nameSize + 8, x, y,
+      pencilLine(ctx, slotCentre(rank + 1), cardTop + cardHeight + 2 * nameSize() + 8, x, y,
         COLOR.a1, 0.45);
       dot(ctx, x, y, 4, COLOR.a1);
       if (pulsing) {
@@ -1004,7 +856,13 @@ export default function setup() {
     });
   }
 
-  /* ---------- drawing: step 3, the chain ---------- */
+  /* ---------- drawing: step 2, the chain ---------- */
+
+  /* The face of a stop of the chain in a box: the reader's photo, or the person's photo. */
+  function drawStop(stop, box) {
+    if (stop.person) drawPerson(ctx, faces, stop.person, box.x, box.y, box.width, box.height);
+    else drawPhotoOf(face, box);
+  }
 
   function drawChainStep() {
     const { width, height } = view;
@@ -1012,112 +870,59 @@ export default function setup() {
     if (!target) return;
     const stops = chainStops();
     if (!stops) {
-      drawMessage(t('s7c3none')(target.name));
+      drawMessage(t('s7c2none')(target.name));
       return;
     }
-    const count = stops.length;
-    const slotWidth = (width - 2 * PAD) / count;
-    const frameHeight = Math.min((slotWidth - 12) / FACE_SHAPE, 84, height * 0.24);
-    const filmTop = 8;
-    const nameSize = 10;
-    const centreOf = (index) => PAD + slotWidth * (index + 0.5);
-    const nearestStop = Math.round(flight);
 
+    // the filmstrip: every stop as the computer sees it; the two of the hop on show framed
+    const count = stops.length;
+    const frameSlot = (width - 2 * PAD) / count;
+    const frameHeight = Math.min((frameSlot - 12) / FACE_SHAPE, 84, height * 0.24);
+    const filmTop = 8;
+    const filmNameSize = 10;
+    const centreOf = (index) => PAD + frameSlot * (index + 0.5);
     stops.forEach((stop, index) => {
       const box = faceBox(centreOf(index), filmTop + frameHeight / 2, frameHeight);
       const pixels = stop.person ? faceOfPerson(faces, stop.person) : face.normalized;
       drawPicture(ctx, pixels, faces, box.x, box.y, box.width, box.height);
-      if (index === nearestStop) {
+      const onShow = index === hop - 1 || index === hop;
+      if (onShow) {
         outlineRect(ctx, box.x - 3, box.y - 3, box.width + 6, box.height + 6,
           { color: COLOR.a1, width: 2 });
       }
       const name = stop.person ? stop.person.name : t('s7you');
-      drawName(ctx, name, centreOf(index), box.y + box.height + 4, slotWidth - 2,
-        { size: nameSize, color: index === nearestStop ? COLOR.a1 : COLOR.ink });
+      drawName(ctx, name, centreOf(index), box.y + box.height + 4, frameSlot - 2,
+        { size: filmNameSize, color: onShow ? COLOR.a1 : COLOR.ink });
       if (index > 0) {
         const gapLeft = centreOf(index - 1) + box.width / 2 + 1;
         const gapRight = box.x - 1;
         if (gapRight - gapLeft > 7) {
           arrow(ctx, gapLeft, box.y + box.height / 2, gapRight, box.y + box.height / 2,
-            COLOR.ink, 1.1);
+            index === hop ? COLOR.a1 : COLOR.ink, index === hop ? 1.8 : 1.1);
         }
       }
     });
-
-    // the track of the flight under the filmstrip, and where the flight is on it
-    const trackY = filmTop + frameHeight + 2 * nameSize + 16;
-    const trackLeft = centreOf(0);
-    const trackRight = centreOf(count - 1);
-    pencilLine(ctx, trackLeft, trackY, trackRight, trackY, COLOR.a1, 0.6);
-    dot(ctx, trackLeft + (trackRight - trackLeft) * flight / (count - 1), trackY, 5, COLOR.a1);
+    const filmBottom = filmTop + frameHeight + 2 * filmNameSize + 8;
     layout.film = {
-      left: trackLeft, right: trackRight, top: filmTop, bottom: trackY + 12, stopCount: count,
+      left: PAD, right: width - PAD, top: filmTop, bottom: filmBottom, stopCount: count,
     };
 
-    // below: the face at the point of the flight, and the person of the nearest stop
-    const flightTop = trackY + 22;
-    const flightHeight = height - flightTop - 8;
-    const flying = faceBoxInside(PAD, flightTop, width / 2 - PAD - 8, flightHeight);
-    drawPicture(ctx, faceOnFlight(stops, flight), faces, flying.x, flying.y, flying.width,
-      flying.height);
-    const stopBox = faceBoxInside(width / 2 + 8, flightTop, width / 2 - PAD - 8,
-      flightHeight - 30);
-    const stop = stops[nearestStop];
-    if (stop.person) {
-      drawPerson(ctx, faces, stop.person, stopBox.x, stopBox.y, stopBox.width, stopBox.height);
-      drawName(ctx, stop.person.name, stopBox.x + stopBox.width / 2,
-        stopBox.y + stopBox.height + 6, width / 2 - PAD, { size: 13, color: COLOR.a1 });
-    } else {
-      drawYourPhoto(stopBox);
-      drawName(ctx, t('s7you'), stopBox.x + stopBox.width / 2, stopBox.y + stopBox.height + 6,
-        width / 2 - PAD, { size: 13, color: COLOR.a1 });
-    }
+    // below: the two faces of the hop on show, as photos, side by side
+    const pairTop = filmBottom + 30;
+    const pairHeight = height - pairTop - 34;
+    const half = (width - 2 * PAD) / 2;
+    centredLabel(t('s7hopof')(hop, count - 1), width / 2, pairTop - 12,
+      { color: COLOR.a1, alpha: 1, size: 13 });
+    [stops[hop - 1], stops[hop]].forEach((stop, side) => {
+      const box = faceBoxInside(PAD + side * half + 14, pairTop, half - 28, pairHeight);
+      drawStop(stop, box);
+      drawName(ctx, stop.person ? stop.person.name : t('s7you'), box.x + box.width / 2,
+        box.y + box.height + 6, half - 8, { size: 13, color: COLOR.a1 });
+    });
+    label(ctx, '≈', width / 2, pairTop + pairHeight / 2 + 9, { size: 28, align: 'center' });
   }
 
-  /* ---------- drawing: step 4, the line through the mean face ---------- */
-
-  function drawAntiStep() {
-    const { width, height } = view;
-    const lineY = height - 26;
-    const stopHeight = Math.min(70, height * 0.2);
-    const left = PAD + stopHeight * FACE_SHAPE / 2 + 4;
-    const right = width - PAD - stopHeight * FACE_SHAPE / 2 - 4;
-    const first = LINE_STOPS[0].at;
-    const last = LINE_STOPS[LINE_STOPS.length - 1].at;
-    const xOf = (at) => left + (right - left) * (at - first) / (last - first);
-
-    // the line, with a small face at each stop and a dot where the slider is
-    pencilLine(ctx, left, lineY, right, lineY, COLOR.ink, 0.6);
-    for (const { at, name } of LINE_STOPS) {
-      const box = faceBox(xOf(at), lineY - 10 - stopHeight / 2, stopHeight);
-      const pixels = made(`stop${at}`, () => faces.faceFrom(lineCoords(at)));
-      drawPicture(ctx, pixels, faces, box.x, box.y, box.width, box.height, 0.85);
-      label(ctx, t(name), xOf(at), lineY + 6,
-        { size: 12, align: 'center', base: 'top', alpha: 0.85 });
-    }
-    dot(ctx, xOf(lineAt), lineY, 6, COLOR.a1);
-
-    // above: the face where the slider is, and near the anti-you, the celebrity nearest it
-    const bigBottom = lineY - stopHeight - 26;
-    const big = faceBoxInside(PAD, 8, width * 0.55 - PAD, bigBottom - 8);
-    const pixels = madeLast('line', lineAt, () => faces.faceFrom(lineCoords(lineAt)));
-    drawPicture(ctx, pixels, faces, big.x, big.y, big.width, big.height);
-    const nearAnti = clamp(1 - (lineAt + 1) / 0.6, 0, 1);   // 1 at the anti-you, 0 from -0.4
-    if (nearAnti > 0) {
-      const { person } = opposite();
-      const cardLeft = width * 0.6;
-      const card = faceBoxInside(cardLeft, 26, width - cardLeft - PAD, bigBottom - 70);
-      ctx.save();
-      ctx.globalAlpha = nearAnti;
-      drawPerson(ctx, faces, person, card.x, card.y, card.width, card.height);
-      centredLabel(t('s7opposite'), card.x + card.width / 2, card.y - 9, { color: COLOR.a1 });
-      drawName(ctx, person.name, card.x + card.width / 2, card.y + card.height + 6,
-        width - cardLeft - PAD, { size: 13, color: COLOR.a1 });
-      ctx.restore();
-    }
-  }
-
-  /* ---------- drawing: step 5, something that is not a face ---------- */
+  /* ---------- drawing: step 3, something that is not a face ---------- */
 
   function drawObjectStep() {
     const { width, height } = view;
@@ -1195,6 +1000,36 @@ export default function setup() {
     mark(object.residual, t('s7this'), verdictColor, false);
   }
 
+  /* ---------- drawing: step 4, the look-alikes of two photos ---------- */
+
+  function drawPlayStep() {
+    const { width, height } = view;
+    const legendHeight = 22;
+    const cardHeight = Math.min((slotWidth() - 10) / FACE_SHAPE,
+      (height - legendHeight) / 2 - 2 * nameSize() - 34);
+    // the two rows, each a card with its rank above and its name below, in the middle
+    const rowHeight = cardHeight + 2 * nameSize() + 34;
+    const firstTop = Math.max(22, (height - legendHeight - 2 * rowHeight) / 2 + 22);
+    const secondTop = firstTop + rowHeight;
+    if (!earlier) {
+      drawCards(face, t('s7now'), firstTop, cardHeight);
+      outlineRect(ctx, PAD, secondTop - 8, width - 2 * PAD, cardHeight + 2 * nameSize() + 16,
+        { color: COLOR.ink, alpha: 0.4, dash: [6, 5] });
+      centredLabel(t('s7nextphoto'), width / 2, secondTop + cardHeight / 2,
+        { size: 13, alpha: 0.8 });
+      return;
+    }
+    const both = inBoth();
+    drawCards(earlier, t('s7before'), firstTop, cardHeight, both);
+    drawCards(face, t('s7now'), secondTop, cardHeight, both);
+    if (both.size > 0) {
+      const legendY = height - legendHeight / 2;
+      outlineRect(ctx, PAD, legendY - 6, 12, 12, { color: COLOR.a2, width: 2 });
+      label(ctx, t('s7inboth'), PAD + 20, legendY,
+        { size: 12, color: COLOR.a2, alpha: 1, base: 'middle' });
+    }
+  }
+
   /* ---------- drawing: every frame ---------- */
 
   function draw(dt) {
@@ -1208,14 +1043,10 @@ export default function setup() {
         cutOut();
         eyesMoved = false;
       }
-      if (step === STEP_CHAIN && face && target) moveFlight(dt, chainStops());
-      if (step === STEP_ANTI && face && Math.abs(lineAt + 1) < AT_STOP) sawAnti = true;
     }
     showCaption();
     showGuidance(step);
     showStatus();
-    showHonestNote();
-    usedReadout.textContent = faces ? usedCount() : '';
 
     clear(view);
     layout = {};
@@ -1227,15 +1058,14 @@ export default function setup() {
       drawCamera();
       return;
     }
-    if (step === STEP_PHOTO || (pendingPhoto && step === STEP_HONEST)) {
+    if (step === STEP_PHOTO || (pendingPhoto && step === STEP_PLAY)) {
       drawPhotoStep();
       return;
     }
     if (!face) return;
-    if (step === STEP_NUMBERS) drawNumbersStep();
-    else if (step === STEP_LOOKALIKES || step === STEP_HONEST) drawLookalikesStep();
+    if (step === STEP_LOOKALIKES) drawLookalikesStep();
     else if (step === STEP_CHAIN) drawChainStep();
-    else if (step === STEP_ANTI) drawAntiStep();
+    else if (step === STEP_PLAY) drawPlayStep();
     else if (object) drawObjectStep();
   }
 
@@ -1244,7 +1074,8 @@ export default function setup() {
   function useFaces(loaded) {
     faces = loaded;
     failed = false;
-    exampleCount = Math.floor(Math.random() * faces.samples.length);
+    examples = faces.samples.filter(({ name }) => !SHOWN_EARLIER.includes(name));
+    exampleCount = Math.floor(Math.random() * examples.length);
     const known = new Map();
     for (const person of [...faces.mystery.map((entry) => entry.person),
       ...faces.samples.map((sample) => sample.person)]) {
@@ -1277,23 +1108,13 @@ export default function setup() {
     if (photoPurpose() === 'object') showExampleObject();
     else showExampleFace();
   });
-  usedSlider.max = USED_COUNTS.length - 1;
-  usedSlider.addEventListener('input', () => {
-    usedStop = Number(usedSlider.value);
-    usedTouched = true;
-  });
   targetInput.addEventListener('input', useTypedTarget);
   targetInput.addEventListener('change', useTypedTarget);
   randomButton.addEventListener('click', () => {
     if (faces && face) pickRandomTarget();
   });
-  flyButton.addEventListener('click', () => {
-    if (faces && face && target && chainStops()) fly();
-  });
-  lineSlider.addEventListener('input', () => {
-    lineAt = Number(lineSlider.value) / 100;
-    const stop = LINE_STOPS.find(({ at }) => Math.abs(at - lineAt) < LINE_SNAP);
-    if (stop) lineAt = stop.at;
+  hopButton.addEventListener('click', () => {
+    if (faces && face && target) nextHop();
   });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
@@ -1318,7 +1139,6 @@ export default function setup() {
       targetInput.placeholder = t('s7typeone');
       showCaption();
       showStatus();
-      showHonestNote();
     },
   };
 }

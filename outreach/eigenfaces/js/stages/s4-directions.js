@@ -39,7 +39,8 @@ import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
 import {
   AXIS_ROOM, TITLE_ROOM, ARROW_COLOR, describeCloud, lineGap, shadowOf, pointAlong, arrowReach,
-  toCanvas, fromCanvas, isOverMap, drawMapFrame, drawPoints, drawOval, ringPoint, drawAddress,
+  toCanvas, fromCanvas, isOverMap, drawMapFrame, nameSameLine, drawPoints, drawOval,
+  nameOvalSides, ringPoint, drawAddress,
   drawArrowWithShadows,
 } from './s4-map.js';
 
@@ -272,7 +273,6 @@ export default function setup() {
     if (step === STEP_FAR && action === 'next') return 's4k1';
     if (step === STEP_TURN && action === 'next') return 's4k2';
     if (step === STEP_PICTURE && action === 'next') return 's4k3';
-    if (step === STEP_PLAY) return 's4k2';
     return '';
   }
 
@@ -581,21 +581,31 @@ export default function setup() {
     label(ctx, text, labelX, labelY, { size: 14, color: COLOR.a1, align: 'center', alpha: 1 });
   }
 
-  /* One map: its frame, the points on it, the point of the face on show ringed and, while
-     that point is being placed, its address. state: as flipState returns it. */
+  /* How the oval of a cloud looks, `oval` as flipState gives it: the long side takes the
+     colour of the full meter while the arrow lies along it. */
+  function ovalLook(oval) {
+    const isArrowAlong = steps.step >= STEP_TURN && isAtBest();
+    return { alpha: oval, longColor: isArrowAlong ? FOUND_COLOR : COLOR.ink };
+  }
+
+  /* One map: its frame, the points on it, the name of the line of equal brightness, the oval
+     of the cloud, the point of the face on show ringed and, while that point is being
+     placed, its address. state: as flipState returns it. */
   function drawMap(map, pair, { face, landed, ringed, address, oval }) {
     const look = lookOf(pair);
-    drawMapFrame(ctx, map, look, t('s4brightness'), t('s4same'));
+    drawMapFrame(ctx, map, look, t('s4brightness'));
     drawPoints(ctx, map, pair.cloud.points, landed);
-    if (oval > 0) {
-      // the long side takes the colour of the full meter while the arrow lies along it
-      const isArrowAlong = steps.step >= STEP_TURN && isAtBest();
-      drawOval(ctx, map, pair.cloud, [t('s4long'), t('s4short')], {
-        alpha: oval, longColor: isArrowAlong ? FOUND_COLOR : COLOR.ink,
-      });
-    }
+    nameSameLine(ctx, map, t('s4same'));
+    if (oval > 0) drawOval(ctx, map, pair.cloud, ovalLook(oval));
     if (address !== null) drawAddress(ctx, map, look, pair.cloud.points[face], address);
     if (ringed >= 0) ringPoint(ctx, map, pair.cloud.points[ringed], COLOR.curve);
+  }
+
+  /* The names of the sides of a map's oval, over everything else on the map. */
+  function nameSides(map, pair, { oval }) {
+    if (oval > 0) {
+      nameOvalSides(ctx, map, pair.cloud, [t('s4long'), t('s4short')], ovalLook(oval));
+    }
   }
 
   /* Under the map: how spread out the shadows are, from none to the most they can be. */
@@ -624,9 +634,12 @@ export default function setup() {
     const { maps } = layout;
     if (step === STEP_FAR) {
       // the neighbours as they ended, with the face on show ringed as in the far map
+      const near = flipState('near');
       const far = flipState('far');
-      drawMap(maps[0], pairs.near, { ...flipState('near'), ringed: far.ringed, address: null });
+      drawMap(maps[0], pairs.near, { ...near, ringed: far.ringed, address: null });
       drawMap(maps[1], pairs.far, far);
+      nameSides(maps[0], pairs.near, near);
+      nameSides(maps[1], pairs.far, far);
       return;
     }
     const pair = pairOnShow();
@@ -634,10 +647,14 @@ export default function setup() {
     const state = flipState(pair.key);
     // in step 3 the face is not on show: the point that walks along the arrow is
     drawMap(map, pair, step === STEP_PICTURE ? { ...state, ringed: -1 } : state);
-    if (step < STEP_TURN) return;
+    if (step < STEP_TURN) {
+      nameSides(map, pair, state);
+      return;
+    }
 
     const { cloud } = pair;
     const [headX, headY] = drawArrowWithShadows(ctx, map, cloud, angle, rayPoints());
+    nameSides(map, pair, state);
     drawMeter(map, cloud);
     const action = nextAction(step);
     if (action === 'turn') drawDragHint(headX, headY);

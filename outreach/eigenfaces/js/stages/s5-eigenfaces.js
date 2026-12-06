@@ -1,8 +1,8 @@
 /* Stage 5 · the main directions of the faces are faces (eigenfaces), and moving along them is
    travelling through the space of faces. Told step by step.
-   Step 0  the directions in which the cloud of faces is longest, as pictures: the reader
-           brings them out one at a time, each with a bar of how long the cloud is in that
-           direction. They look like faces: in maths, eigenfaces
+   Step 0  the directions of the long sides of the cloud of faces, as pictures: the reader
+           brings them out one at a time, each with a bar of how long that side is. They look
+           like faces: in maths, eigenfaces
    Step 1  travel: the mean face, and a slider for each of the first 8 eigenfaces; a slider
            moves the face along its direction. The reader names what number 1 changes and
            learns that it is the light, not the person; then tries and names the others
@@ -728,13 +728,6 @@ export default function setup() {
     return lines;
   }
 
-  /* The type, `most` px at most and 10 at least, in which a text is at most `room` px across. */
-  function fittedSize(text, most, room) {
-    let size = most;
-    while (size > 10 && labelWidth(ctx, text, size) > room) size -= 1;
-    return size;
-  }
-
   /* The largest face that fits in a panel with its name above it and `below` px under it:
      { x, y, height } (the middle of the oval, and its height). */
   function fitFace(panel, below) {
@@ -753,8 +746,8 @@ export default function setup() {
 
   /* ---------- drawing: the steps ---------- */
 
-  /* Step 0: the eigenfaces brought out so far, each with a bar of how long the cloud of faces
-     is in its direction (the spread of its coordinate), and above them two lines that say how
+  /* Step 0: the eigenfaces brought out so far, each with a bar of how long its side of the
+     cloud of faces is (the spread of its coordinate), and above them two lines that say how
      to read them. */
   function drawDirections({ legend, desk }) {
     const style = { size: LEGEND_SIZE, alpha: 0.8 };
@@ -924,11 +917,16 @@ export default function setup() {
      in the same oval as the face on the line, and beside it their Wikipedia picture, small. */
   function drawOpposite(box) {
     const middleX = box.x + box.width / 2;
-    const heading = t('s5opposite')(shortName(person.name));
-    label(ctx, heading, middleX, box.y + 14, {
-      size: fittedSize(heading, 13, box.width), color: COLOR.a3, align: 'center',
+    const heading = wrapped(t('s5opposite')(shortName(person.name)), 13, box.width);
+    heading.forEach((line, index) => {
+      label(ctx, line, middleX, box.y + 14 + 16 * index, {
+        size: 13, color: COLOR.a3, align: 'center',
+      });
     });
-    const room = { x: box.x, y: box.y + 24, width: box.width, height: box.height - 48 };
+    const headingRoom = 8 + 16 * heading.length;
+    const room = {
+      x: box.x, y: box.y + headingRoom, width: box.width, height: box.height - headingRoom - 24,
+    };
     const [faceRoom, photoRoom] = split(room, true, 0.55);
     const height = Math.min(faceRoom.height, (faceRoom.width - 8) / painter.aspect, MOST_PHOTO);
     const picture = cachedPicture('opposite', String(opposite.index),

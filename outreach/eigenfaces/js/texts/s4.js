@@ -42,8 +42,8 @@ export default {
     en: 'Now two dots far apart: C, on the forehead, and D, in a corner of the background. Press ▶ flip through faces.',
   },
   s4c1b: {
-    es: 'Como antes: cuanto más claro C, más a la derecha; cuanto más claro D, más arriba.',
-    en: 'As before: the lighter C, the further right; the lighter D, the higher up.',
+    es: 'Mira qué forma toma esta nube.',
+    en: 'Watch what shape this cloud takes.',
   },
   s4c1c: {
     es: 'Esta nube es mucho más redonda, y su lado largo ya no va por la raya: que C sea claro dice poco de D. Pulsa siguiente.',
@@ -74,8 +74,8 @@ export default {
     en: 'Now play: turn the arrow and watch its photo change. Try the dots far apart too.',
   },
   s4c4b: {
-    es: 'Cada nube tiene su lado largo. Con los 5000 puntitos de una cara, la dirección del lado largo es una foto de 5000 puntitos: lo verás en la etapa siguiente.',
-    en: 'Every cloud has its long side. With the 5000 dots of a face, the direction of the long side is a photo of 5000 dots: you will see it in the next stage.',
+    es: 'Cada nube tiene su lado largo.',
+    en: 'Every cloud has its long side.',
   },
 
   /* buttons */

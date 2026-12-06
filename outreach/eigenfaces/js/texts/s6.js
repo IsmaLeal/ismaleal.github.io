@@ -25,8 +25,12 @@ export default {
 
   /* captions */
   s6c0: {
-    es: (name) => `A la izquierda, una foto de ${name}. A la derecha, la suma: la cara media más 1 cara propia. Mueve la barra para sumar más.`,
-    en: (name) => `On the left, a photo of ${name}. On the right, the sum: the mean face plus 1 eigenface. Move the slider to add more.`,
+    es: (name) => 'La suma, con dibujos: la cara media más un poco de la cara propia 1; '
+      + `la barrita dice cuánto. Al final, para comparar, una foto de ${name}. `
+      + 'Mueve la barra para sumar más caras propias.',
+    en: (name) => 'The sum, drawn out: the mean face plus a little of eigenface 1; '
+      + `the small slider says how much. At the end, to compare, a photo of ${name}. `
+      + 'Move the slider to add more eigenfaces.',
   },
   // level: 0 to 3, how alike the sum and the original are
   s6c0n: {
@@ -39,10 +43,6 @@ export default {
         'the sum is starting to look like it. Add more.',
         'almost the same as the original. Press next.',
         'the same as the original. Press next.'][level],
-  },
-  s6c1: {
-    es: (count, dots) => `Dentro de la suma: la cara media más un poco de cada cara propia; la barrita de cada una dice cuánto. ${count === 1 ? 'Es' : 'Son'} ${numbersEs(count)} en vez de unos ${dots} puntitos. Pulsa siguiente.`,
-    en: (count, dots) => `Inside the sum: the mean face plus a little of each eigenface; the small slider of each says how much. That is ${numbersEn(count)} instead of about ${dots.toLocaleString('en-US')} dots. Press next.`,
   },
   s6c2: {
     es: 'Adivina quién es. Ahora es la cara media: 0 números. Pulsa +1 número.',
@@ -92,7 +92,6 @@ export default {
   s6mean: { es: 'cara media', en: 'mean face' },
   s6eigenface: { es: (k) => `cara propia ${k}`, en: (k) => `eigenface ${k}` },
   s6andmore: { es: (count) => `y ${count} más`, en: (count) => `and ${count} more` },
-  s6howmuch: { es: 'cuánto lleva de cada cara propia', en: 'how much of each eigenface it takes' },
   s6card: {
     es: (name, count) => `carné de ${name}: ${numbersEs(count)}`,
     en: (name, count) => `${name}’s ID card: ${numbersEn(count)}`,

@@ -1,6 +1,6 @@
 /* Stage 5 · a desk of tiles. Each tile is a picture (an eigenface, or a direction with a name),
    its name under it, and under the name either a slider drawn on the canvas or a bar that says
-   how long the cloud of faces is in that direction.
+   how long that side of the cloud of faces is.
 
    A tile is drawn from an item:
      picture     a small canvas of the painter (see s5-pictures.js); null draws an empty oval

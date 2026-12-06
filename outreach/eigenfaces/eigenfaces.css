@@ -228,11 +228,6 @@
 
 /* ---------- stage 7 ---------- */
 
-/* the readout of the eigenfaces slider is a short number */
-#s7usedval {
-  min-width: 2rem;
-}
-
 /* the name of the celebrity at the end of the chain, typed or picked from a list */
 #s7target {
   font: inherit;
@@ -249,20 +244,8 @@
   outline: none;
 }
 
-/* the slider along the line through the mean face takes a whole line, between its two ends */
-#s7linel {
-  flex: 1 1 100%;
-  border-radius: 0.35rem;   /* the round of the glow of "touch this next" */
-}
-
-#s7linel input {
-  flex: 1;
-  min-width: 4rem;
-}
-
-#s7usedl,
 #s7targetl {
-  border-radius: 0.35rem;
+  border-radius: 0.35rem;   /* the round of the glow of "touch this next" */
 }
 
 @media (max-width: 860px) {

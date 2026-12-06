@@ -1,27 +1,22 @@
 /* Stage 2 · a photo is many numbers; a face is a point, told step by step.
-   Step 0  a photo of only 3 dots: three grey squares, each with its number (how light it is,
-           0 black … 255 white) and its slider, and the photo as a point of the box of
-           stage 1, with a 3-dot photo at each corner. Key idea of stage 1: each slider that
-           moves on its own is a dimension
-   Step 1  a real face: the reader zooms in until its dots show as little squares, each with
-           its number inside, and drags the photo to move around it
-   Step 2  each dot has a slider of its own: the reader moves the one of the marked dot, taps
-           another dot and moves its slider; only that dot changes. Key idea: one number per
-           dot, each dot a dimension
-   Step 3  on the cheek, a dot and its four neighbours have almost the same number; the reader
-           taps other dots (at an edge, such as the eye's, the numbers jump). This prepares
-           stage 4, where neighbouring dots go together
-   Step 4  zoomed all the way out: the photo is 64 dots wide and 80 tall, about 5000 dots,
+   Step 0  a real face: the reader zooms in until its dots show as little squares, each with
+           its number inside (how light it is, 0 black … 255 white), and drags the photo to
+           move around it
+   Step 1  each dot has a slider of its own: the reader moves the one of the marked dot, taps
+           another dot and moves its slider; each dot changes without the others. Key idea:
+           each dot is a dimension
+   Step 2  zoomed all the way out: the photo is 64 dots wide and 80 tall, about 5000 dots,
            about 5000 dimensions
-   Step 5  three dots of the face get the three sliders of step 0, and the face is a point of
-           the same box; the other dots are directions that do not fit in a drawing. Key idea:
-           a face is a point in a space of about 5000 dimensions
-   Step 6  free play: another face, zoom, move around, tap a dot and change it
+   Step 3  three dots of the face get a slider each, and the face is a point of the box of
+           stage 1, with a 3-dot photo at each corner; the other dots are directions that do
+           not fit in a drawing. Key idea: a face is a point in a space of about 5000
+           dimensions
+   Step 4  free play: another face, zoom, move around, tap a dot and change it
 
-   Two figures. Steps 0 and 5: a photo and its box, side by side or one above the other,
-   whichever gives the box more room; the box is drawn by s1-box.js, as in stage 1. The other
-   steps: the whole photo, small, at the left, with a frame on the part that the large view
-   at the right enlarges, as the sound page shows a piece of a recording.
+   Two figures. Step 3: the face and its box, side by side or one above the other, whichever
+   gives the box more room; the box is drawn by s1-box.js, as in stage 1. The other steps:
+   the whole photo, small, at the left, with a frame on the part that the large view at the
+   right enlarges, as the sound page shows a piece of a recording.
 
    The faces are real photos, cut out and lined up by the data build (samples in ../faces.js).
    The reader changes a copy of the photo, and every step starts from the photo as it is. */
@@ -37,17 +32,15 @@ import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
 import { STARTING_TURN, fitBox, drawBox, labelBeside } from './s1-box.js';
 
-const STEP_THREE = 0;
-const STEP_ZOOM = 1;
-const STEP_DOT = 2;
-const STEP_NEIGHBOURS = 3;
-const STEP_COUNT = 4;
-const STEP_POINT = 5;
-const STEP_PLAY = 6;
+const STEP_ZOOM = 0;
+const STEP_DOT = 1;
+const STEP_COUNT = 2;
+const STEP_POINT = 3;
+const STEP_PLAY = 4;
 
 const WHITE = 255;   // the number of a white dot; a black one is 0
 
-/* The three sliders of steps 0 and 5. The slider of an axis is the element of index.html with
+/* The three sliders of step 3. The slider of an axis is the element of index.html with
    id 's2' + id, on a line with id 's2' + id + 'l'; its name is the text 's2' + id. */
 const DOT_AXES = [
   { id: 'dot1', color: COLOR.a1 },
@@ -55,8 +48,7 @@ const DOT_AXES = [
   { id: 'dot3', color: COLOR.a3 },
 ];
 const MARK_COLOR = COLOR.a1;        // the marked dot, and the name of its slider
-const NEIGHBOUR_COLOR = COLOR.a2;   // step 3: the four neighbours of the marked dot
-const FRAME_COLOR = COLOR.curve;    // the frame on the whole photo, and the measures of step 4
+const FRAME_COLOR = COLOR.curve;    // the frame on the whole photo, and the measures of step 2
 
 /* The large view */
 const ZOOM_STEPS = 100;        // the zoom slider goes from 0 (far) to this (close)
@@ -69,36 +61,29 @@ const GRID_FULL = 14;          // … and from which they show fully
 const LIGHT_DOT = 0.55;        // the number of a dot lighter than this is written dark
 const GESTURE_STARTS = 6;      // px a pointer must move before a press counts as a drag
 const DRAG_SEEN = 40;          // px dragged after which the reader has moved around the photo
-const EDGE_DIFFERENCE = 40;    // step 3: neighbours that differ by more than this, an edge
-const SMOOTH_SEARCH = 4;       // step 3 starts on the smoothest dot this near the cheek's
 
 /* Layout */
 const LABEL_ROOM = 22;         // px above a figure for its name
 const HINT_ROOM = 24;          // px under the large view for "drag the photo", "tap a dot"
 const GAP = 24;                // px between the whole photo and the large view
-const PHOTO_SHARE = 0.36;      // steps 0 and 5: the part of the figure, across or down,
-                               // that the photo takes; the box has the rest
-const END_NAME_ROOM = 14;      // px above and below the box for the names of its two ends
-const NAME_ROOM = 22;          // px under a photo for the names under it
-const MEASURE_HALF_WIDTH = 9;  // step 4: px from a measure to the edge of its text
+const PHOTO_SHARE = 0.36;      // step 3: the part of the figure, across or down, that the
+                               // photo takes; the box has the rest
+const FAN_NAME_ROOM = 14;      // step 3: px under the box for the name of the fan
+const NAME_ROOM = 22;          // px under a photo for the name of the person
+const MEASURE_HALF_WIDTH = 9;  // step 2: px from a measure to the edge of its text
 
 const FOLLOW_PER_SECOND = 10;  // how fast the drawing follows a slider or a move
 const GLOW_SECONDS = 1.2;      // an edge of the box glows this long after its slider moved
 const TURN_PER_PX = 0.008;     // radians the box turns per px dragged
 const MOST_PITCH = 1.3;        // radians the box may tip forwards or backwards
-const FAN_COUNT = 26;          // step 5: faint directions drawn besides the box's three
-
-function grey(value) {
-  const level = Math.round(WHITE * value);
-  return `rgb(${level}, ${level}, ${level})`;
-}
+const FAN_COUNT = 26;          // step 3: faint directions drawn besides the box's three
 
 function isInside(region, x, y) {
   return x >= region.x && x <= region.x + region.width
     && y >= region.y && y <= region.y + region.height;
 }
 
-/* Step 5: the directions besides the box's three, drawn faint from the corner where every
+/* Step 3: the directions besides the box's three, drawn faint from the corner where every
    number is 0. Each is a mix of the three axes with at least one of them taken backwards, so
    that it leaves the box; reach: how long it is drawn, in sides of the box. */
 function makeFan() {
@@ -135,14 +120,13 @@ export default function setup() {
   let photo = null;          // its dots as they are now, each 0..1, row by row from the top
   const picture = document.createElement('canvas');   // the photo, one pixel per dot
 
-  // steps 0 and 5: the point of the box, three numbers from 0 to 1
-  const threeDots = dotAxes.map(({ slider }) => Number(slider.value) / WHITE);   // step 0
-  let pointDrawn = [...threeDots];   // follows the point smoothly
-  let markedDots = [];       // step 5: the three dots of the face that have the sliders, [x, y]
+  // step 3: the box
+  let markedDots = [];       // the three dots of the face that have the sliders, [x, y]
+  let pointDrawn = [0, 0, 0];   // the point of the box, following their numbers (0 to 1)
   const turn = { ...STARTING_TURN };
   let lit = { axis: -1, since: -Infinity };   // the slider of the box moved last, and when
   const corners = {};        // where each corner of the box fell when last drawn, by its
-                             // numbers: '000', '100', …; for the fan of step 5
+                             // numbers: '000', '100', …; for the fan
 
   // the large view
   let zoomSet = 0;           // from 0 (the whole photo) to 1 (closest), as the slider says
@@ -150,19 +134,17 @@ export default function setup() {
   let aim = [0, 0];          // the place [x, y], in dots, that the view heads for
   let aimDrawn = [0, 0];     // follows aim smoothly
   let marked = null;         // the marked dot, [x, y]; null for none
-  let countShown = 0;        // step 4: how much the measures of the photo show, 0 to 1
+  let countShown = 0;        // step 2: how much the measures of the photo show, 0 to 1
 
   let time = 0;              // seconds, the clock of the figure
   const done = new Set();    // done by the reader in this step: axis ids, 'drag', 'another'
-  const changedDots = new Set();   // step 2: the dots the reader has changed, as indices
-  let taps = 0;              // step 3: how many dots the reader has tapped
-  let tappedEdge = false;    // step 3: the dot tapped last is at an edge
-  let draggedPx = 0;         // how far the reader has dragged the photo, in this step
+  const changedDots = new Set();   // step 1: the dots the reader has changed, as indices
+  let draggedPx = 0;       // how far the reader has dragged the photo, in this step
   let dragging = '';         // '', 'turn', 'overview' or 'large'
   let press = null;          // while the pointer is down on the large view: { x, y, moved }
   let lastPointer = [0, 0];
   let lastLayout = null;     // the layout of the last frame with the large view, for the pointer
-  let lastView = null;       // the large view of that frame (see largeView); null in steps 0, 5
+  let lastView = null;       // the large view of that frame (see largeView); null in step 3
 
   /* ---------- the photo ---------- */
 
@@ -208,30 +190,9 @@ export default function setup() {
     if (faces && marked) markedSlider.value = numberOf(marked);
   }
 
-  function neighboursOf([x, y]) {
-    return [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(isDot);
-  }
-
-  function largestNeighbourDifference(at) {
-    const own = numberOf(at);
-    return Math.max(...neighboursOf(at).map((other) => Math.abs(numberOf(other) - own)));
-  }
-
-  /* The dot within SMOOTH_SEARCH dots of `at` whose neighbours differ from it the least. */
-  function smoothestDotNear([x0, y0]) {
-    let smoothest = [x0, y0];
-    let leastDifference = Infinity;
-    for (let y = y0 - SMOOTH_SEARCH; y <= y0 + SMOOTH_SEARCH; y++) {
-      for (let x = x0 - SMOOTH_SEARCH; x <= x0 + SMOOTH_SEARCH; x++) {
-        if (!isDot([x, y])) continue;
-        const difference = largestNeighbourDifference([x, y]);
-        if (difference < leastDifference) {
-          smoothest = [x, y];
-          leastDifference = difference;
-        }
-      }
-    }
-    return smoothest;
+  /* The numbers of the three dots that have the sliders of step 3, each 0 to 1. */
+  function markedNumbers() {
+    return markedDots.map((at) => photo[indexOf(at)]);
   }
 
   /* About how many dots a photo has, rounded to the thousand. */
@@ -332,10 +293,6 @@ export default function setup() {
      three), 'zoom', 'drag', 'marked' (move the slider of the marked dot), 'tap', 'another',
      'next', or '' for nothing in particular. */
   function nextAction(step) {
-    if (step === STEP_THREE) {
-      const untouched = dotAxes.find(({ id }) => !done.has(id));
-      return untouched ? untouched.id : 'next';
-    }
     if (!faces) return '';
     if (step === STEP_ZOOM) {
       if (!numbersShown()) return 'zoom';
@@ -346,15 +303,13 @@ export default function setup() {
       if (changedDots.size > 1) return 'next';
       return changedDots.has(indexOf(marked)) ? 'tap' : 'marked';
     }
-    if (step === STEP_NEIGHBOURS) return taps > 0 ? 'next' : 'tap';
     if (step === STEP_COUNT) return isZoomedOut() ? 'next' : 'zoom';
     if (step === STEP_POINT) return dotAxes.some(({ id }) => done.has(id)) ? 'next' : 'dots';
     return done.has('another') ? '' : 'another';
   }
 
   function keyIdeaFor(step, action) {
-    if (step === STEP_THREE && action !== 'dot1') return 's1k1';
-    if (step === STEP_DOT && changedDots.size > 0) return 's2k1';
+    if (step === STEP_DOT && action === 'next') return 's2k1';
     if (step === STEP_POINT && action === 'next') return 's2k2';
     if (step === STEP_PLAY) return 's2k2';
     return '';
@@ -375,31 +330,24 @@ export default function setup() {
   }
 
   function captionFor(step, action) {
-    if (step === STEP_THREE) {
-      return t({ dot1: 's2c0', dot2: 's2c0b', dot3: 's2c0c', next: 's2c0d' }[action]);
-    }
     if (!faces) return t(loadFailed ? 's2nodata' : 'loading');
     if (step === STEP_ZOOM) {
-      if (action === 'zoom') return t('s2c1')(sample().name);
-      return t(action === 'drag' ? 's2c1b' : 's2c1c');
+      if (action === 'zoom') return t('s2c0')(sample().name);
+      return t(action === 'drag' ? 's2c0b' : 's2c0c');
     }
     if (step === STEP_DOT) {
-      if (changedDots.size === 0) return t('s2c2');
-      if (action === 'tap') return t('s2c2b');
-      return t(action === 'marked' ? 's2c2c' : 's2c2d');
-    }
-    if (step === STEP_NEIGHBOURS) {
-      if (taps === 0) return t('s2c3');
-      return t(tappedEdge ? 's2c3edge' : 's2c3alike');
+      if (changedDots.size === 0) return t('s2c1');
+      if (action === 'tap') return t('s2c1b');
+      return t(action === 'marked' ? 's2c1c' : 's2c1d');
     }
     if (step === STEP_COUNT) {
-      if (action === 'zoom') return t('s2c4');
-      return t('s2c4b')(faces.width, faces.height, aboutDotCount());
+      if (action === 'zoom') return t('s2c2');
+      return t('s2c2b')(faces.width, faces.height, aboutDotCount());
     }
     if (step === STEP_POINT) {
-      return action === 'dots' ? t('s2c5') : t('s2c5b')(aboutDotCount());
+      return action === 'dots' ? t('s2c3') : t('s2c3b')(aboutDotCount());
     }
-    return t('s2c6');
+    return t('s2c4');
   }
 
   function showCaption() {
@@ -408,7 +356,7 @@ export default function setup() {
   }
 
   function showControls(step) {
-    const withBox = step === STEP_THREE || step === STEP_POINT;
+    const withBox = step === STEP_POINT;
     for (const { line } of dotAxes) setVisible(line, withBox);
     setVisible(zoomLine, !withBox);
     setVisible(markedLine, step === STEP_DOT || step === STEP_PLAY);
@@ -419,11 +367,6 @@ export default function setup() {
   /* Readies the figure for a step that has just begun. comingForward: the reader comes from
      an earlier step (or the faces have just loaded). */
   function prepareStep(step, comingForward) {
-    if (step === STEP_THREE) {
-      dotAxes.forEach(({ slider }, index) => {
-        slider.value = Math.round(WHITE * threeDots[index]);
-      });
-    }
     if (!faces) return;
     restorePhoto();
     const { large } = zoomLayout();
@@ -431,21 +374,16 @@ export default function setup() {
       setZoom(0);
       aim = [...faces.template.left];   // zooming in heads for an eye
     }
-    if (step === STEP_DOT || step === STEP_NEIGHBOURS) {
-      setZoom(Math.max(zoomSet, zoomShowingNumbers(large)));
-    }
+    if (step === STEP_DOT) setZoom(Math.max(zoomSet, zoomShowingNumbers(large)));
     if (step === STEP_DOT || step === STEP_PLAY) {
       const scale = scaleAt(zoomSet, scaleRange(large));
       marked = centreFor(aim, scale, large).map(Math.floor);
-    }
-    if (step === STEP_NEIGHBOURS) {
-      marked = smoothestDotNear(faces.pixelPairs.a);
-      aim = marked.map((value) => value + 0.5);
     }
     if (step === STEP_POINT) {
       markedDots.forEach((at, index) => {
         dotAxes[index].slider.value = numberOf(at);
       });
+      pointDrawn = markedNumbers();
     }
     showMarkedNumber();
   }
@@ -453,8 +391,6 @@ export default function setup() {
   const steps = createSteps('s2', STEP_PLAY, (step, previousStep) => {
     done.clear();
     changedDots.clear();
-    taps = 0;
-    tappedEdge = false;
     draggedPx = 0;
     lit = { axis: -1, since: -Infinity };
     showControls(step);
@@ -464,12 +400,11 @@ export default function setup() {
   /* ---------- pointer: turning the box, moving around the photo, tapping a dot ---------- */
 
   function canTurn() {
-    return steps.step === STEP_THREE || (steps.step === STEP_POINT && faces !== null);
+    return steps.step === STEP_POINT && faces !== null;
   }
 
   function canTap() {
-    const step = steps.step;
-    return step === STEP_DOT || step === STEP_NEIGHBOURS || step === STEP_PLAY;
+    return steps.step === STEP_DOT || steps.step === STEP_PLAY;
   }
 
   function isZoomedIn() {
@@ -508,10 +443,6 @@ export default function setup() {
     if (!at) return;
     marked = at;
     showMarkedNumber();
-    if (steps.step === STEP_NEIGHBOURS) {
-      taps++;
-      tappedEdge = largestNeighbourDifference(at) > EDGE_DIFFERENCE;
-    }
   }
 
   function cursorAt(x, y) {
@@ -670,30 +601,17 @@ export default function setup() {
       FRAME_COLOR, 0.4);
   }
 
-  /* The outline of a dot of the large view, `inset` px inside its edge; on a dot too small to
-     find, a ring around it too. */
-  function outlineDot(large, [x, y], color, inset) {
+  /* The outline of the marked dot of the large view; on a dot too small to find, a ring around
+     it too. */
+  function outlineMarked(large) {
     const { scale } = large;
-    const left = large.originX + x * scale;
-    const top = large.originY + y * scale;
-    outlineRect(ctx, left + inset, top + inset, scale - 2 * inset, scale - 2 * inset, {
-      color, width: 2.5,
-    });
+    const left = large.originX + marked[0] * scale;
+    const top = large.originY + marked[1] * scale;
+    outlineRect(ctx, left, top, scale, scale, { color: MARK_COLOR, width: 2.5 });
     if (scale < 12) {
-      stroke(ctx, { color, width: 2 }, () => {
+      stroke(ctx, { color: MARK_COLOR, width: 2 }, () => {
         ctx.arc(left + scale / 2, top + scale / 2, 9, 0, TAU);
       });
-    }
-  }
-
-  /* Step 3, above the large view: which outline is which. */
-  function drawNeighbourLegend(large) {
-    const y = LABEL_ROOM - 8;
-    let x = large.x;
-    for (const [key, color] of [['s2thisdot', MARK_COLOR], ['s2neighbours', NEIGHBOUR_COLOR]]) {
-      outlineRect(ctx, x, y - 10, 11, 11, { color, width: 2 });
-      label(ctx, t(key), x + 17, y, { size: 12, color, alpha: 0.95 });
-      x += 17 + labelWidth(ctx, t(key), 12) + 20;
     }
   }
 
@@ -717,7 +635,7 @@ export default function setup() {
     ctx.restore();
   }
 
-  /* Step 4: how many dots across and how many down, as measures beside the photo: above it,
+  /* Step 2: how many dots across and how many down, as measures beside the photo: above it,
      and at its right, or at its left where the right has no room. */
   function drawCount(large) {
     const right = large.originX + faces.width * large.scale;
@@ -740,20 +658,14 @@ export default function setup() {
     const step = steps.step;
     drawOverview(layout, large);
     drawPhoto(large.originX, large.originY, large.scale, large);
-    if (step === STEP_NEIGHBOURS) drawNeighbourLegend(large);
-    else label(ctx, t('s2enlarged'), large.x, LABEL_ROOM - 8, { size: 12, alpha: 0.8 });
+    label(ctx, t('s2enlarged'), large.x, LABEL_ROOM - 8, { size: 12, alpha: 0.8 });
 
     if (marked && canTap()) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(large.x, large.y, large.width, large.height);
       ctx.clip();
-      if (step === STEP_NEIGHBOURS) {
-        for (const neighbour of neighboursOf(marked)) {
-          outlineDot(large, neighbour, NEIGHBOUR_COLOR, 2);
-        }
-      }
-      outlineDot(large, marked, MARK_COLOR, 0);
+      outlineMarked(large);
       ctx.restore();
     }
     if (countShown > 0.01) drawCount(large);
@@ -763,11 +675,11 @@ export default function setup() {
     if (action === 'tap') drawHint(large, t('s2tapme'));
   }
 
-  /* ---------- drawing: the steps with the box ---------- */
+  /* ---------- drawing: the step with the box ---------- */
 
-  /* Steps 0 and 5: { photoRegion, boxRegion }, each { x, y, width, height }, side by side or
-     one above the other, whichever gives the box more room. Above and below the box region,
-     END_NAME_ROOM for the names of the box's two ends, which stand there as the box starts. */
+  /* Step 3: { photoRegion, boxRegion }, each { x, y, width, height }, side by side or one
+     above the other, whichever gives the box more room. Under the box region, FAN_NAME_ROOM
+     for the name of the fan, which stands there as the box starts. */
   function boxLayout() {
     const { width, height } = view;
     const photoWidth = width * PHOTO_SHARE;
@@ -775,19 +687,13 @@ export default function setup() {
     const sideBySide = {
       photoRegion: { x: 0, y: 0, width: photoWidth, height },
       boxRegion: {
-        x: photoWidth,
-        y: END_NAME_ROOM,
-        width: width - photoWidth,
-        height: height - 2 * END_NAME_ROOM,
+        x: photoWidth, y: 0, width: width - photoWidth, height: height - FAN_NAME_ROOM,
       },
     };
     const aboveBelow = {
       photoRegion: { x: 0, y: 0, width, height: photoHeight },
       boxRegion: {
-        x: 0,
-        y: photoHeight + END_NAME_ROOM,
-        width,
-        height: height - photoHeight - 2 * END_NAME_ROOM,
+        x: 0, y: photoHeight, width, height: height - photoHeight - FAN_NAME_ROOM,
       },
     };
     const boxSide = ({ boxRegion }) => fitBox(boxRegion, cornerRoom(), 1).side;
@@ -804,42 +710,7 @@ export default function setup() {
     return 4 * cornerDotSide();
   }
 
-  /* Step 0: the photo of 3 dots, big, each dot with its number inside and its name under. */
-  function drawThreeDots(region) {
-    const side = Math.min(region.width * 0.8 / 3, region.height - LABEL_ROOM - NAME_ROOM - 10,
-      120);
-    const left = region.x + (region.width - 3 * side) / 2;
-    const top = region.y + LABEL_ROOM + (region.height - LABEL_ROOM - NAME_ROOM - side) / 2;
-    label(ctx, t('s2photo3'), region.x + region.width / 2, top - 10, {
-      size: 14, align: 'center', alpha: 0.85,
-    });
-    // under a dot too narrow for its name, the number of its name alone, in the same colour
-    const namesFit = dotAxes.every(({ name }) => labelWidth(ctx, t(name), 13) <= side - 4);
-    dotAxes.forEach((axis, index) => {
-      const value = pointDrawn[index];
-      const x = left + side * index;
-      fillRect(ctx, x, top, side, side, grey(value));
-      label(ctx, `${Math.round(WHITE * value)}`, x + side / 2, top + side / 2, {
-        size: clamp(0.3 * side, 12, 28),
-        color: value > LIGHT_DOT ? COLOR.bg : COLOR.ink,
-        align: 'center',
-        base: 'middle',
-        alpha: 1,
-      });
-      label(ctx, namesFit ? t(axis.name) : `${index + 1}`, x + side / 2, top + side + 18, {
-        size: 13, color: axis.color, align: 'center', alpha: 1,
-      });
-    });
-    stroke(ctx, { color: COLOR.bg, width: 2 }, () => {
-      for (const x of [left + side, left + 2 * side]) {
-        ctx.moveTo(x, top);
-        ctx.lineTo(x, top + side);
-      }
-    });
-    outlineRect(ctx, left, top, 3 * side, side, { color: COLOR.ink, alpha: 0.8, width: 1.5 });
-  }
-
-  /* Step 5: the face, with a ring of its slider's colour around each of the three dots that
+  /* Step 3: the face, with a ring of its slider's colour around each of the three dots that
      have a slider, and the person's name under it. */
   function drawMarkedFace(region) {
     const room = { ...region, y: region.y + LABEL_ROOM, height: region.height - LABEL_ROOM };
@@ -864,15 +735,10 @@ export default function setup() {
     });
   }
 
-  /* How far, in px, the name of a corner goes from the corner: past its 3-dot photo. */
-  function cornerNameGap() {
-    return 4.2 * cornerDotSide() + 6;
-  }
-
   /* The mark of a corner of the box: a 3-dot photo with every dot black or white, as the
-     corner says. With nameEnds, the two ends of the box are named. Keeps where the corner
-     falls, and which way is out of the box there, in `corners`. */
-  function drawCornerPhoto(corner, at, outward, alpha, nameEnds) {
+     corner says. Keeps where the corner falls, and which way is out of the box there, in
+     `corners`. */
+  function drawCornerPhoto(corner, at, outward, alpha) {
     const side = cornerDotSide();
     const middleX = at.x + outward.x * 2.2 * side;
     const middleY = at.y + outward.y * 2.2 * side;
@@ -883,43 +749,39 @@ export default function setup() {
     outlineRect(ctx, middleX - 1.5 * side, middleY - side / 2, 3 * side, side, {
       color: COLOR.ink, alpha: 0.8 * alpha, width: 1,
     });
-    let name = '';
-    if (corner.every((value) => value === 0)) name = 's2allblack';
-    if (corner.every((value) => value === 1)) name = 's2allwhite';
-    if (name && nameEnds) {
-      labelBeside(ctx, t(name), at, outward, cornerNameGap(), { size: 13, alpha });
-    }
     corners[corner.join('')] = { at, outward };
   }
 
-  /* The box of steps 0 and 5 in its region, as drawBox of s1-box.js takes it. */
+  /* The box in its region, as drawBox of s1-box.js takes it. */
   function boxIn(boxRegion) {
     return { ...fitBox(boxRegion, cornerRoom(), 1), ...turn, depth: 1 };
   }
 
-  /* The box with the point of the three numbers. nameEnds: name its two ends. */
-  function drawDotBox(box, pointName, nameEnds) {
+  /* The box with the point of the three marked dots. */
+  function drawDotBox(box) {
     drawBox(ctx, box, {
       axes: dotAxes.map((axis) => ({ name: t(axis.name), color: axis.color })),
       glowAxis: lit.axis,
       glow: clamp(1 - (time - lit.since) / GLOW_SECONDS, 0, 1),
       point: pointDrawn,
       pointColor: COLOR.curve,
-      pointName,
-      drawCorner: (corner, at, outward, alpha) => {
-        drawCornerPhoto(corner, at, outward, alpha, nameEnds);
-      },
+      pointName: t('s2thisface'),
+      drawCorner: drawCornerPhoto,
     });
   }
 
-  /* Step 5, under the box: faint directions from the corner where every number is 0, besides
+  /* Under the box: faint directions from the corner where every number is 0, besides
      the box's three: the directions of the other dots, which do not fit in a drawing. They go
      from the corners as the box was last drawn: one frame late while the box turns, too
-     little to see. */
-  function drawFan(box) {
+     little to see. Inside the box region only, off the photo. */
+  function drawFan(box, region) {
     const origin = corners['000'];
     if (!origin) return;
     const axisEnds = [corners['100'].at, corners['010'].at, corners['001'].at];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(region.x, region.y, region.width, region.height + FAN_NAME_ROOM);
+    ctx.clip();
     stroke(ctx, { color: COLOR.ink, alpha: 0.3, width: 1, dash: [3, 4] }, () => {
       for (const { mix, reach } of FAN) {
         let acrossPx = 0;
@@ -934,21 +796,15 @@ export default function setup() {
           origin.at.y + downPx / length * reach * box.side);
       }
     });
+    ctx.restore();
   }
 
-  /* Step 5: the name of the fan, where the name of the corner it leaves from goes in step 0. */
+  /* The name of the fan, beyond its corner and that corner's 3-dot photo. */
   function drawFanName() {
     const { at, outward } = corners['000'];
-    labelBeside(ctx, t('s2more')(aboutDotCount()), at, outward, cornerNameGap(), {
+    labelBeside(ctx, t('s2more')(aboutDotCount()), at, outward, cornerRoom() + 8, {
       size: 13, alpha: 0.85, italic: true,
     });
-  }
-
-  /* The three numbers of the box: step 0, the 3-dot photo; step 5, the three marked dots of
-     the face. */
-  function boxPoint() {
-    if (steps.step === STEP_POINT && faces) return markedDots.map((at) => photo[indexOf(at)]);
-    return threeDots;
   }
 
   /* ---------- drawing ---------- */
@@ -961,12 +817,10 @@ export default function setup() {
     zoomDrawn += (zoomSet - zoomDrawn) * follow;
     if (Math.abs(zoomSet - zoomDrawn) < 0.002) zoomDrawn = zoomSet;
     aimDrawn = aimDrawn.map((value, axis) => value + (aim[axis] - value) * follow);
-    const target = boxPoint();
-    pointDrawn = pointDrawn.map((value, index) => value + (target[index] - value) * follow);
     const counting = step === STEP_COUNT && isZoomedOut();
     countShown += ((counting ? 1 : 0) - countShown) * follow;
 
-    const withBox = step === STEP_THREE || step === STEP_POINT;
+    const withBox = step === STEP_POINT;
     lastLayout = faces && !withBox ? zoomLayout() : null;
     lastView = lastLayout ? largeView(lastLayout.large) : null;
     updateTouchAction();
@@ -974,18 +828,15 @@ export default function setup() {
     showGuidance();
     clear(view);
 
-    if (withBox && (step === STEP_THREE || faces)) {
+    if (withBox && faces) {
+      const target = markedNumbers();
+      pointDrawn = pointDrawn.map((value, index) => value + (target[index] - value) * follow);
       const { photoRegion, boxRegion } = boxLayout();
       const box = boxIn(boxRegion);
-      if (step === STEP_THREE) {
-        drawThreeDots(photoRegion);
-        drawDotBox(box, t('s2thisphoto'), true);
-      } else {
-        drawMarkedFace(photoRegion);
-        drawFan(box);
-        drawDotBox(box, t('s2thisface'), false);
-        drawFanName();
-      }
+      drawMarkedFace(photoRegion);
+      drawFan(box, boxRegion);
+      drawDotBox(box);
+      drawFanName();
     } else if (lastView) {
       drawZoomFigure(lastLayout, lastView);
     }
@@ -1016,9 +867,8 @@ export default function setup() {
   dotAxes.forEach((axis, index) => {
     axis.line.querySelector('.name').style.color = axis.color;   // as its edge in the box
     axis.slider.addEventListener('input', () => {
-      const value = Number(axis.slider.value) / WHITE;
-      if (steps.step === STEP_POINT && faces) setDot(markedDots[index], value);
-      else threeDots[index] = value;
+      if (!faces) return;
+      setDot(markedDots[index], Number(axis.slider.value) / WHITE);
       lit = { axis: index, since: time };
       done.add(axis.id);
     });
@@ -1049,7 +899,7 @@ export default function setup() {
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
 
-  steps.goTo(STEP_THREE);
+  steps.goTo(STEP_ZOOM);
   startLoading();
 
   return {

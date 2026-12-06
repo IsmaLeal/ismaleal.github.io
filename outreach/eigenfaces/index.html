@@ -77,11 +77,11 @@
         <button type="button" id="s2next" class="primary" data-i18n="next"></button>
         <button type="button" id="s2another" data-i18n="s2another"></button>
         <button type="button" id="s2undo" data-i18n="s2undo"></button>
-        <!-- one line per slider: its name, the names of its two ends, and the value it
-             starts at -->
-        <label class="bar" id="s2dot1l"><span class="name" data-i18n="s2dot1"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot1" min="0" max="255" step="1" value="230"><span class="to" data-i18n="s2white"></span></label>
-        <label class="bar" id="s2dot2l"><span class="name" data-i18n="s2dot2"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot2" min="0" max="255" step="1" value="140"><span class="to" data-i18n="s2white"></span></label>
-        <label class="bar" id="s2dot3l"><span class="name" data-i18n="s2dot3"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot3" min="0" max="255" step="1" value="60"><span class="to" data-i18n="s2white"></span></label>
+        <!-- one line per slider: its name and the names of its two ends. The script sets
+             each dot's slider to the number of its dot -->
+        <label class="bar" id="s2dot1l"><span class="name" data-i18n="s2dot1"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot1" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
+        <label class="bar" id="s2dot2l"><span class="name" data-i18n="s2dot2"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot2" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
+        <label class="bar" id="s2dot3l"><span class="name" data-i18n="s2dot3"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot3" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
         <label class="bar" id="s2zooml"><span class="name" data-i18n="s2zoom"></span><span class="from" data-i18n="s2far"></span><input type="range" id="s2zoom" min="0" max="100" step="1" value="0"><span class="to" data-i18n="s2near"></span></label>
         <label class="bar" id="s2markedl"><span class="name" data-i18n="s2marked"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2marked" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
       </div>
@@ -107,15 +107,25 @@
         <button type="button" id="s3random" data-i18n="s3random"></button>
         <button type="button" id="s3mean" data-i18n="s3meanbutton"></button>
         <!-- from one face to the other; the script writes their names at the two ends -->
-        <label class="bar" id="s3mixl"><span class="from" id="s3from"></span><input type="range" id="s3mix" min="0" max="100" step="1" value="0" aria-label="de una cara a la otra"><span class="to" id="s3to"></span></label>
+        <label class="bar" id="s3mixl">
+          <span class="from" id="s3from"></span>
+          <input type="range" id="s3mix" min="0" max="100" step="1" value="0"
+                 aria-label="de una cara a la otra">
+          <span class="to" id="s3to"></span>
+        </label>
         <!-- how many faces go into the average; the script sets max to its last stop -->
-        <label class="bar" id="s3countl"><span data-i18n="s3faces"></span><input type="range" id="s3count" min="0" max="10" step="1" value="0" aria-label="caras en la media"><span class="val" id="s3countval"></span></label>
+        <label class="bar" id="s3countl">
+          <span data-i18n="s3faces"></span>
+          <input type="range" id="s3count" min="0" max="10" step="1" value="0"
+                 aria-label="caras en la media">
+          <span class="val" id="s3countval"></span>
+        </label>
       </div>
       <div class="status" id="s3st" aria-live="polite"></div>
     </div>
   </section>
 
-  <!-- 4 · the direction in which the cloud stretches most: the eigenvector -->
+  <!-- 4 · the long side of the cloud: the eigenvector -->
   <section class="stage" id="s4" aria-labelledby="s4h">
     <div class="txt">
       <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
@@ -192,7 +202,7 @@
       <h2 id="s7h"><span class="num">7</span><span data-i18n="s7h"></span></h2>
       <p data-i18n="s7p1"></p>
       <p class="key" id="s7key" aria-live="polite"></p>
-      <p class="note" id="s7honest"></p>
+      <p class="note" id="s7honest" data-i18n="s7honest"></p>
     </div>
     <div class="fig">
       <div class="cv"><canvas id="c7"></canvas></div>
@@ -205,16 +215,11 @@
         <button type="button" id="s7upload" data-i18n="s7upload"></button>
         <input type="file" id="s7file" accept="image/*" hidden>
         <button type="button" id="s7example" data-i18n="s7example"></button>
-        <!-- step 1: how many eigenfaces rebuild the face -->
-        <label id="s7usedl"><span data-i18n="s7used"></span> <input type="range" id="s7used" min="0" max="6" step="1" value="0"></label>
-        <span class="val" id="s7usedval"></span>
-        <!-- step 3: the celebrity at the end of the chain -->
+        <!-- step 2: the celebrity at the end of the chain, and the hops to it -->
         <label id="s7targetl"><span data-i18n="s7to"></span> <input type="text" id="s7target" list="s7people" autocomplete="off" spellcheck="false"></label>
         <datalist id="s7people"></datalist>
         <button type="button" id="s7random" data-i18n="s7random"></button>
-        <button type="button" id="s7fly" data-i18n="s7fly"></button>
-        <!-- step 4: along the line through the mean face and the reader's face -->
-        <label id="s7linel"><span data-i18n="s7anti"></span><input type="range" id="s7line" min="-100" max="200" step="1" value="100"><span data-i18n="s7super"></span></label>
+        <button type="button" id="s7hop" data-i18n="s7hop"></button>
       </div>
       <div class="status" id="s7st" aria-live="polite"></div>
     </div>

@@ -8,8 +8,8 @@
            the other. Key idea: a face is a point of this box
    Step 3  a screen does the same with colours: a swatch with its three numbers, three sliders
            (red, green, blue), and the colour as a point of a cube with its colour at each corner
-   Step 4  free play: random faces and colours, the sliders, turning the boxes. The last key
-           idea opens stage 2: a black-and-white photo of a face is one number per dot
+   Step 4  free play: random faces and colours, the sliders, turning the boxes; the key idea of
+           step 1 again
 
    The figure: the face, or the swatch, and the map or box, side by side or one above the
    other, whichever gives the box more room. In the box, the edge of a slider glows while the
@@ -152,7 +152,7 @@ export default function setup() {
     if (step === STEP_SMILE && action !== 'smile') return 's1k1';
     if (step === STEP_NOSE) return action === 'next' ? 's1k2' : 's1k1';
     if (step === STEP_COLOR && action === 'next') return 's1k3';
-    if (step === STEP_PLAY) return 's1k4';
+    if (step === STEP_PLAY) return 's1k1';
     return '';
   }
 

@@ -57,7 +57,7 @@ export function fitInside(width, height, x, y, boxWidth, boxHeight) {
 
 /* Draws an image so that it fills the box: what sticks out is cut off, as much from the left as
    from the right, and more from the bottom than from the top, where the head usually is. */
-export function drawFilling(ctx, image, imageWidth, imageHeight, x, y, width, height) {
+function drawFilling(ctx, image, imageWidth, imageHeight, x, y, width, height) {
   const scale = Math.max(width / imageWidth, height / imageHeight);
   const shownWidth = width / scale;
   const shownHeight = height / scale;

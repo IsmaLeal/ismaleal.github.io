@@ -2,7 +2,6 @@
    Every photo becomes a <canvas>, which ../align.js and the figure both read.
    Nothing here sends anything anywhere: the photo stays in the browser. */
 import { TEMPLATE, FACE_WIDTH, FACE_HEIGHT } from '../align.js';
-import { seededRandom } from '../math.js';
 import { pictureCanvas } from './s7-pictures.js';
 
 /* A photo is scaled down to this many pixels on its longer side: plenty for a face, and small
@@ -137,12 +136,6 @@ export function pictureAsPhoto(pixels, faces) {
 /* A face picture turned upside down (the same pixels, in the reverse order). */
 export function upsideDown(pixels) {
   return Float32Array.from(pixels).reverse();
-}
-
-/* TV static: every pixel a random grey. The same every time. */
-export function staticPicture(width, height) {
-  const random = seededRandom(7);
-  return Float32Array.from({ length: width * height }, () => random());
 }
 
 /* A photo of a mug, drawn: a light wall, a darker table, and on it a mug with its handle,
