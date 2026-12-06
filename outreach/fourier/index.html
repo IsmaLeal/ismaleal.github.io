@@ -7,106 +7,90 @@
   <meta name="description" content="Sonido, ondas y frecuencias: una página interactiva.">
   <link rel="stylesheet" href="../vendor/katex/katex.min.css">
   <link rel="stylesheet" href="../outreach.css">
-  <style>
-    /* this page only: the control the story points at, the guitar's per-frequency controls, phones held sideways */
-    .hint { animation: hint 1.3s ease-in-out infinite; border-color: var(--a1) !important; }
-    @keyframes hint { 0%, 100% { box-shadow: 0 0 0 0 rgba(254, 172, 158, 0); } 50% { box-shadow: 0 0 0 5px rgba(254, 172, 158, 0.45); } }
-    @media (prefers-reduced-motion: reduce) { .hint { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); } }
-    /* the key idea of a moment, big, in the text column */
-    .key { font-size: 1.5rem; line-height: 1.3; color: var(--curve); border-left: 3px solid var(--curve); padding: 0.15rem 0 0.15rem 0.9rem; margin-top: 1.6rem; opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease, transform 0.7s ease; }
-    .key.on { opacity: 1; transform: none; }
-    .key:empty { display: none; }
-    @media (max-width: 860px) { .key { font-size: 1.05rem; margin-top: 0.4rem; padding-left: 0.6rem; } }
-    @media (prefers-reduced-motion: reduce) { .key { transition: none; } }
-    #s4 .modes { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.35rem 1.1rem; border-radius: 0.35rem; }
-    #s4 .modes label { white-space: nowrap; min-width: 0; cursor: pointer; }
-    #s4 .modes .nm { min-width: 4.2em; }
-    #s4 .modes .rest { grid-column: 1 / -1; }
-    #s4 .modes.noamp input[type="range"] { display: none; }
-    @media (max-width: 860px) and (orientation: landscape) and (max-height: 520px) {
-      .stage:not(.title):not(.end) { grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 1.3fr); grid-template-rows: none; padding: 2.6rem 2.4rem 0.6rem 1rem; }
-      .stage:not(.title):not(.end) .txt { align-self: center; max-height: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="./fourier.css">
   <script defer src="../vendor/katex/katex.min.js"></script>
-  <script defer src="./fourier.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </head>
 <body>
 
-<a class="chrome home" href="../index.html" data-i18n="home">← divulgación</a>
+<!-- The text of an element with data-i18n="key" is in js/texts.js, under that key. -->
+<a class="chrome home" href="../index.html" data-i18n="home"></a>
 <div class="chrome lang" role="group" aria-label="Idioma / Language">
   <button type="button" data-lang="es" aria-pressed="true">ES</button>
   <button type="button" data-lang="en" aria-pressed="false">EN</button>
 </div>
 <ol class="dots" aria-label="Etapas"></ol>
 <div class="counter" aria-hidden="true"></div>
+<button class="next-stage" type="button">↓</button>
 
 <main class="deck" id="deck">
 
-  <!-- 0 · opening question -->
+  <!-- opening question -->
   <section class="stage title" id="s0" aria-labelledby="s0h">
-    <div class="kicker">FOURIER · 1</div>
-    <h1 id="s0h" data-i18n="s0h">Sonido y ondas</h1>
+    <h1 id="s0h" data-i18n="s0h"></h1>
     <div class="cv"><canvas id="c0" aria-hidden="true"></canvas></div>
-    <p class="q" data-i18n="s0q">Mandar un audio es mandar sonido. Para enviarlo por internet hay que convertirlo en números. ¿Cómo?</p>
-    <p class="hint" data-i18n="s0hint">↓ desliza o usa las flechas del teclado</p>
+    <p class="q" data-i18n="s0q"></p>
+    <p class="hint" data-i18n="s0hint"></p>
   </section>
 
-  <!-- 1 · vibrating air (beats 1, 3) -->
+  <!-- vibrating air (beats 1, 3) -->
   <section class="stage" id="s1" aria-labelledby="s1h">
     <div class="txt">
-      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h">El aire vibra</span></h2>
-      <p data-i18n="s1p1">El sonido es aire que vibra. Las cuerdas vocales vibran y golpean las moléculas de aire, que golpean a sus vecinas. El aire oscila en su sitio; lo que viaja es la onda. Llega al oído, que la convierte en una señal eléctrica.</p>
+      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
+      <p data-i18n="s1p1"></p>
       <p class="key" id="s1key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"><canvas id="c1" role="img" aria-label="Partículas de aire oscilando y gráfica de su desplazamiento"></canvas></div>
       <p class="caption" id="s1cap" aria-live="polite"></p>
       <div class="ctl">
-        <button type="button" id="s1prev" data-i18n="prev">← atrás</button>
-        <button type="button" id="s1next" class="primary" data-i18n="next">siguiente →</button>
-        <button type="button" id="s1play" data-i18n="pause">⏸ pausar</button>
-        <label id="s1slow"><span data-i18n="slow">cámara lenta</span> <input type="range" id="s1speed" min="0" max="0.95" step="0.01" value="0" aria-label="cámara lenta"></label>
-        <button type="button" id="s1again" data-i18n="again">↻ otra vez</button>
+        <button type="button" id="s1prev" data-i18n="prev"></button>
+        <button type="button" id="s1next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s1play" data-i18n="pause"></button>
+        <label id="s1slow"><span data-i18n="slow"></span> <input type="range" id="s1speed" min="0" max="0.95" step="0.01" value="0" aria-label="cámara lenta"></label>
+        <button type="button" id="s1again" data-i18n="again"></button>
       </div>
     </div>
   </section>
 
-  <!-- 2 · a note is a frequency (beat 2) -->
+  <!-- a note is a frequency (beat 2) -->
   <section class="stage" id="s2" aria-labelledby="s2h">
     <div class="txt">
-      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h">Una nota es una frecuencia</span></h2>
-      <p data-i18n="s2p1">Una nota musical se define por su frecuencia: cuántas veces por segundo vibra el aire. 440 veces es un La.</p>
-      <p class="key on" data-i18n="s2k">Cuanto más rápido vibra el aire, más aguda es la nota.</p>
+      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
+      <p data-i18n="s2p1"></p>
+      <p class="key on" data-i18n="s2k"></p>
       <div class="eq" id="s2eq"></div>
     </div>
     <div class="fig">
       <div class="cv"><canvas id="c2" role="img" aria-label="Fila de partículas de aire vibrando a la frecuencia elegida"></canvas></div>
       <div class="ctl">
-        <label><span data-i18n="freq">frecuencia</span> <input type="range" id="s2f" min="0" max="1000" step="1" value="500" aria-label="frecuencia"></label>
+        <label><span data-i18n="freq"></span> <input type="range" id="s2f" min="0" max="1000" step="1" value="500" aria-label="frecuencia"></label>
         <span class="val" id="s2fv">440 Hz</span>
-        <button type="button" id="s2snd" aria-pressed="false" data-i18n="listen">▶ escuchar</button>
-        <button type="button" id="s2real" aria-pressed="false" data-i18n="realspeed">velocidad real</button>
+        <button type="button" id="s2snd" aria-pressed="false" data-i18n="listen"></button>
+        <button type="button" id="s2real" aria-pressed="false" data-i18n="realspeed"></button>
       </div>
     </div>
   </section>
 
-  <!-- 3 · microphone (beat 4) -->
+  <!-- microphone (beat 4) -->
   <section class="stage" id="s3" aria-labelledby="s3h">
     <div class="txt">
-      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h">Un micrófono</span></h2>
-      <p data-i18n="s3p1">Un micrófono mide el desplazamiento del aire en un solo punto, a lo largo del tiempo.</p>
+      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
+      <p data-i18n="s3p1"></p>
       <p class="key" id="s3key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"><canvas id="c3" role="img" aria-label="Micrófono en un punto del aire y gráfica del desplazamiento frente al tiempo"></canvas></div>
       <p class="caption" id="s3cap" aria-live="polite"></p>
       <div class="ctl">
-        <button type="button" id="s3prev" data-i18n="prev">← atrás</button>
-        <button type="button" id="s3next" class="primary" data-i18n="next">siguiente →</button>
-        <button type="button" id="s3rec" class="primary" data-i18n="recvoice">🎙 grabar mi voz</button>
-        <button type="button" id="s3ex" data-i18n="example">▶ grabación de ejemplo</button>
-        <button type="button" id="s3play" data-i18n="listen">▶ escuchar</button>
+        <button type="button" id="s3prev" data-i18n="prev"></button>
+        <button type="button" id="s3next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s3rec" class="primary" data-i18n="recvoice"></button>
+        <button type="button" id="s3ex" data-i18n="example"></button>
+        <button type="button" id="s3play" aria-pressed="false" data-i18n="listen"></button>
+        <button type="button" id="s3pause" data-i18n="pause"></button>
+        <label id="s3slow"><span data-i18n="slow"></span> <input type="range" id="s3speed" min="0" max="1000" step="1" value="1000" aria-label="cámara lenta"></label>
+        <span class="val" id="s3speedv"></span>
       </div>
       <div class="status" id="s3st" aria-live="polite"></div>
     </div>
@@ -115,8 +99,8 @@
   <!-- 4 · guitar string (beat 5) -->
   <section class="stage" id="s4" aria-labelledby="s4h">
     <div class="txt">
-      <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h">Una cuerda de guitarra</span></h2>
-      <p data-i18n="s4p1">Una nota de guitarra tampoco es un seno puro. ¿Por qué?</p>
+      <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
+      <p data-i18n="s4p1"></p>
       <div class="eq" id="s4eq"></div>
       <p class="key" id="s4key" aria-live="polite"></p>
     </div>
@@ -125,11 +109,12 @@
       <p class="caption" id="s4cap" aria-live="polite"></p>
       <div class="modes" id="s4modes"></div>
       <div class="ctl">
-        <button type="button" id="s4prev" data-i18n="prev">← atrás</button>
-        <button type="button" id="s4next" class="primary" data-i18n="next">siguiente →</button>
-        <button type="button" id="s4pluck" class="primary" data-i18n="pluck">▶ pulsar</button>
-        <button type="button" id="s4one" data-i18n="onlyfund">solo la fundamental</button>
-        <button type="button" id="s4six" data-i18n="six">marcar las 6</button>
+        <button type="button" id="s4prev" data-i18n="prev"></button>
+        <button type="button" id="s4next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s4pluck" class="primary" data-i18n="pluck"></button>
+        <button type="button" id="s4one" data-i18n="onlyfund"></button>
+        <button type="button" id="s4six" data-i18n="six"></button>
+        <button type="button" id="s4guitar" data-i18n="asguitar"></button>
       </div>
     </div>
   </section>
@@ -137,18 +122,18 @@
   <!-- 5 · timbre (beat 6) -->
   <section class="stage" id="s5" aria-labelledby="s5h">
     <div class="txt">
-      <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h">El timbre</span></h2>
-      <p data-i18n="s5p1">Qué frecuencias vibran y con qué fuerza es lo que el cerebro oye como una guitarra, o como la voz de una persona.</p>
-      <p data-i18n="s5p2">Arrastra las barras: la nota es la misma, el sonido no.</p>
-      <p class="key on" data-i18n="s5k">Todo sonido es una suma de frecuencias puras.</p>
+      <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h"></span></h2>
+      <p data-i18n="s5p1"></p>
+      <p data-i18n="s5p2"></p>
+      <p class="key on" data-i18n="s5k"></p>
       <div class="eq" id="s5eq"></div>
     </div>
     <div class="fig">
       <div class="cv"><canvas id="c5" role="img" aria-label="Barras de amplitud por frecuencia y la onda resultante"></canvas></div>
       <div class="ctl">
-        <button type="button" id="s5snd" aria-pressed="false" data-i18n="listen">▶ escuchar</button>
-        <button type="button" id="s5pure" data-i18n="pure">nota pura</button>
-        <button type="button" id="s5str" data-i18n="likestring">como la cuerda</button>
+        <button type="button" id="s5snd" aria-pressed="false" data-i18n="listen"></button>
+        <button type="button" id="s5pure" data-i18n="pure"></button>
+        <button type="button" id="s5str" data-i18n="likestring"></button>
       </div>
     </div>
   </section>
@@ -156,51 +141,66 @@
   <!-- 6 · how a voice message travels (beat 7) -->
   <section class="stage" id="s6" aria-labelledby="s6h">
     <div class="txt">
-      <h2 id="s6h"><span class="num">6</span><span data-i18n="s6h">Cómo viaja tu audio</span></h2>
-      <p data-i18n="s6p1">Un móvil encuentra las frecuencias y las amplitudes de una grabación, envía eso como datos comprimidos, y el otro móvil lo vuelve a reproducir.</p>
-      <p class="key on" data-i18n="s6k">Basta con las frecuencias más fuertes.</p>
-      <p class="note" id="s6src"></p>
+      <h2 id="s6h"><span class="num">6</span><span data-i18n="s6h"></span></h2>
+      <p data-i18n="s6p1"></p>
+      <p class="key" id="s6key" aria-live="polite"></p>
     </div>
     <div class="fig">
-      <div class="cv"><canvas id="c6" role="img" aria-label="Frecuencias de una grabación y la grabación reconstruida con las más fuertes"></canvas></div>
+      <div class="cv"><canvas id="c6" role="img" aria-label="Un trocito de una grabación de voz y las frecuencias puras que, sumadas, lo reconstruyen"></canvas></div>
+      <p class="caption" id="s6cap" aria-live="polite"></p>
       <div class="ctl">
-        <label><span data-i18n="keep">frecuencias que se conservan</span> <input type="range" id="s6k" min="0" max="1000" step="1" value="420" aria-label="número de frecuencias"></label>
-        <span class="val" id="s6kv"></span>
-        <button type="button" id="s6orig" data-i18n="playorig">▶ original</button>
-        <button type="button" id="s6rec" data-i18n="playrecon">▶ reconstruida</button>
+        <button type="button" id="s6prev" data-i18n="prev"></button>
+        <button type="button" id="s6next" class="primary" data-i18n="next"></button>
+        <label id="s6waves"><span data-i18n="freqs"></span> <input type="range" id="s6n" min="0" max="12" step="1" value="0" aria-label="número de frecuencias"></label>
+        <span class="val" id="s6count"></span>
+        <button type="button" id="s6orig" aria-pressed="false" data-i18n="playorig"></button>
+        <button type="button" id="s6rec" aria-pressed="false" data-i18n="playrecon"></button>
+        <button type="button" id="s6record" data-i18n="recvoice"></button>
+        <button type="button" id="s6mix" aria-pressed="false" data-i18n="playmix"></button>
+        <button type="button" id="s6low" data-i18n="chooselow"></button>
+        <button type="button" id="s6high" data-i18n="choosehigh"></button>
+        <button type="button" id="s6all" data-i18n="chooseall"></button>
+        <button type="button" id="s6reset" data-i18n="likeoriginal"></button>
       </div>
-      <div class="status" id="s6st"></div>
+      <div class="status" id="s6st" aria-live="polite"></div>
     </div>
   </section>
 
-  <!-- 7 · tides (beat 8) -->
+  <!-- 7 · headphones that remove noise -->
   <section class="stage" id="s7" aria-labelledby="s7h">
     <div class="txt">
-      <h2 id="s7h"><span class="num">7</span><span data-i18n="s7h">Las mareas</span></h2>
-      <p data-i18n="s7p1">La marea sube y baja; a lo largo de un día dibuja una onda. La mueven fuerzas periódicas: la gravedad de la Luna, la del Sol, y más. Cada una es un seno puro.</p>
-      <p class="key on" data-i18n="s7k">Sumando unas pocas ondas puras se predice la marea.</p>
-      <div class="eq" id="s7eq"></div>
+      <h2 id="s7h"><span class="num">7</span><span data-i18n="nch"></span></h2>
+      <p data-i18n="ncp1"></p>
+      <p class="key" id="s7key" aria-live="polite"></p>
+      <p class="note" id="s7note" data-i18n="ncnote"></p>
     </div>
     <div class="fig">
-      <div class="cv"><canvas id="c7" role="img" aria-label="Tres senos y su suma, la marea, con su predicción"></canvas></div>
-      <div class="ctl" id="s7ctl">
-        <label><input type="checkbox" id="s7m1" checked> <span data-i18n="moon">Luna</span></label>
-        <label><input type="checkbox" id="s7m2" checked> <span data-i18n="sun">Sol</span></label>
-        <label><input type="checkbox" id="s7m3" checked> <span data-i18n="rest">resto</span></label>
-        <label><span data-i18n="today">hoy</span> <input type="range" id="s7t" min="0" max="60" step="0.01" value="5" aria-label="día"></label>
-        <button type="button" id="s7run" aria-pressed="false" data-i18n="advance">▶ avanzar</button>
+      <div class="cv"><canvas id="c7" role="img" aria-label="Tres filas de aire: movido por el ruido, movido por la onda del auricular, y movido por las dos a la vez"></canvas></div>
+      <p class="caption" id="s7cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s7prev" data-i18n="prev"></button>
+        <button type="button" id="s7next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s7play" aria-pressed="false" data-i18n="nclisten"></button>
+        <button type="button" id="s7flip" aria-pressed="false" data-i18n="ncflip"></button>
+        <button type="button" id="s7on" aria-pressed="false" data-i18n="ncheadphoneoff"></button>
+        <label id="s7gl"><span class="name" data-i18n="ncstrength"></span><span data-i18n="ncnothing"></span> <input type="range" id="s7g" min="0" max="200" step="1" value="100" aria-label="fuerza de la onda del auricular"> <span data-i18n="ncdouble"></span></label>
+        <label id="s7dl"><span class="name" data-i18n="ncarrives"></span><span data-i18n="ncontime"></span> <input type="range" id="s7d" min="0" max="200" step="1" value="0" aria-label="retraso de la onda del auricular"> <span data-i18n="nclate"></span></label>
+        <button type="button" id="s7pitch" aria-pressed="false" data-i18n="nchigh"></button>
+        <button type="button" id="s7reset" data-i18n="ncperfect"></button>
+        <button type="button" id="s7record" data-i18n="recvoice"></button>
       </div>
+      <div class="status" id="s7st" aria-live="polite"></div>
     </div>
   </section>
 
   <!-- 8 · video -->
   <section class="stage end" id="s8" aria-labelledby="s8h">
-    <h2 id="s8h" data-i18n="s8h">El vídeo</h2>
+    <h2 id="s8h" data-i18n="s8h"></h2>
     <!-- Set data-youtube to the video ID when it exists, e.g. data-youtube="dQw4w9WgXcQ" -->
     <div class="video" id="video" data-youtube="">
-      <span data-i18n="soon">Vídeo próximamente.</span>
+      <span data-i18n="soon"></span>
     </div>
-    <p><a href="../index.html" data-i18n="back">← volver a divulgación</a></p>
+    <p><a href="../index.html" data-i18n="back"></a></p>
   </section>
 
 </main>

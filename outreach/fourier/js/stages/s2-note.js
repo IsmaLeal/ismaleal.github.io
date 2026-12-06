@@ -1,0 +1,207 @@
+/* Stage 2 · a note is a frequency.
+   A slider sets the frequency. The figure shows 3 metres of air vibrating at it (in slow motion,
+   or at its real speed) and, below, the displacement of the air at each position. */
+import { TAU } from '../math.js';
+import {
+  COLOR, openCanvas, clear, stroke, penCurve, pencilLine, arrow, dot, label, mathLabel, axes,
+  directionLabels,
+} from '../draw.js';
+import { byId, renderMath, setHighlighted, setPressed } from '../dom.js';
+import { t, noteName, setText } from '../i18n.js';
+import { startTone } from '../audio.js';
+import { makeAirParticles, NARROW_SCREEN } from '../physics.js';
+
+const SPEED_OF_SOUND = 343;        // m/s, in air
+const LOWEST_FREQUENCY = 5;       // Hz, at the left end of the slider
+const SLIDER_OCTAVES = 13;          // the slider spans 110 Hz to 1760 Hz
+const SLIDER_MAX = 1000;           // the value of the slider at its right end (see index.html)
+const CONCERT_A = 440;             // Hz
+const METRES_SHOWN = 3;            // length of air the figure shows
+const SLOW_MOTION_RATE = 0.5;      // Hz: how fast 440 Hz is drawn in slow motion
+const MARGIN = 24;                 // px, left and right of the figure
+
+export default function setup() {
+  const view = openCanvas('c2');
+  const { ctx } = view;
+  const particles = makeAirParticles(54, 5, 21);
+
+  const slider = byId('s2f');
+  const sliderLabel = slider.closest('label');
+  const frequencyReadout = byId('s2fv');
+  const listenButton = byId('s2snd');
+  const realSpeedButton = byId('s2real');
+  const equation = byId('s2eq');
+
+  let frequency = CONCERT_A;
+  let slowPhase = 0;         // phase of the wave as drawn in slow motion
+  let atRealSpeed = false;
+  let tone = null;           // the sound, while it plays
+
+  /* ---------- controls ---------- */
+
+  /* The slider is exponential, one octave per quarter of its length, and it catches at 440 Hz. */
+  function frequencyFromSlider() {
+    const value = LOWEST_FREQUENCY * Math.pow(2, SLIDER_OCTAVES * slider.value / SLIDER_MAX);
+    return Math.abs(value - CONCERT_A) < 3 ? CONCERT_A : value;
+  }
+
+  function showFrequency() {
+    const hertz = Math.round(frequency);
+    const wavelength = SPEED_OF_SOUND / frequency;
+    frequencyReadout.textContent = `${hertz} Hz · ${noteName(frequency)}`;
+    renderMath(equation, `\\begin{gathered} f = ${hertz}\\ \\mathrm{Hz} \\\\ `
+      + `\\lambda = \\dfrac{c}{f} = \\dfrac{343\\ \\mathrm{m/s}}{${hertz}\\ \\mathrm{Hz}} `
+      + `= ${wavelength.toFixed(2)}\\ \\mathrm{m} \\end{gathered}`);
+  }
+
+  function showListenButton() {
+    setPressed(listenButton, tone !== null);
+    setText(listenButton, tone ? 'stop' : 'listen');
+  }
+
+  function showRealSpeedButton() {
+    setPressed(realSpeedButton, atRealSpeed);
+    setText(realSpeedButton, atRealSpeed ? 'slowmo' : 'realspeed');
+  }
+
+  slider.addEventListener('input', () => {
+    setHighlighted(sliderLabel, false);
+    frequency = frequencyFromSlider();
+    showFrequency();
+    if (tone) tone.setFrequency(frequency);
+  });
+
+  listenButton.addEventListener('click', () => {
+    if (tone) {
+      tone.stop();
+      tone = null;
+    } else {
+      tone = startTone(frequency);
+    }
+    showListenButton();
+  });
+
+  realSpeedButton.addEventListener('click', () => {
+    atRealSpeed = !atRealSpeed;
+    showRealSpeedButton();
+  });
+
+  /* ---------- drawing ---------- */
+
+  function drawAir(layout, amplitude, sine) {
+    const sparse = view.width < NARROW_SCREEN;
+    for (const particle of particles) {
+      if (sparse && !particle.inSparseCloud) continue;
+      const restX = layout.left + particle.u * (layout.right - layout.left);
+      const y = layout.airTop + particle.v * layout.airHeight;
+      dot(ctx, restX + amplitude * sine(restX), y, particle.radius, COLOR.ink, 0.8);
+    }
+  }
+
+  /* A bar one metre long, with a tick at each end. */
+  function drawScaleBar(layout) {
+    const { left, scaleY, pixelsPerMetre } = layout;
+    const right = left + pixelsPerMetre;
+    stroke(ctx, { color: COLOR.ink, alpha: 0.7, width: 1.2 }, () => {
+      ctx.moveTo(left, scaleY);
+      ctx.lineTo(right, scaleY);
+      ctx.moveTo(left, scaleY - 4);
+      ctx.lineTo(left, scaleY + 4);
+      ctx.moveTo(right, scaleY - 4);
+      ctx.lineTo(right, scaleY + 4);
+    });
+    label(ctx, '1 m', left + pixelsPerMetre / 2, scaleY + 16, { size: 12, align: 'center', alpha: 0.75 });
+  }
+
+  /* Displacement against position: the same wave as in the air, as a curve. */
+  function drawGraph(layout, sine) {
+    const { left, right, graphY, graphHeight } = layout;
+    axes(ctx, left, graphY, right + 6, graphHeight * 1.25, graphHeight * 1.15, t('position'), null);
+    directionLabels(ctx, left, graphY, graphHeight * 1.25, graphHeight * 1.15);
+    const curveY = (x) => graphY - graphHeight * sine(x);
+    penCurve(ctx, left, right, curveY, COLOR.curve, 3.6);
+  }
+
+  /* One wavelength, marked on the graph with two pencil lines and λ between them.
+     The marks travel with the wave. */
+  function drawWavelengthMark(layout, wavelengthPixels, waveNumber) {
+    const { left, right, graphY, graphHeight } = layout;
+    let start = left + ((slowPhase / waveNumber) % wavelengthPixels + wavelengthPixels * 0.25);
+    if (start < left + 110) start += wavelengthPixels;   // clear of the "right / left" labels
+    const end = start + wavelengthPixels;
+    if (end >= right) return;                            // the wavelength does not fit: no mark
+
+    const top = graphY - graphHeight * 1.15;
+    const bottom = graphY + graphHeight * 1.05;
+    const arrowY = graphY - graphHeight * 1.12;
+    const middle = (start + end) / 2;
+    pencilLine(ctx, start, top, start, bottom, COLOR.ink, 0.45);
+    pencilLine(ctx, end, top, end, bottom, COLOR.ink, 0.45);
+    arrow(ctx, middle, arrowY, end, arrowY, COLOR.ink, 1);
+    arrow(ctx, middle, arrowY, start, arrowY, COLOR.ink, 1);
+    mathLabel(ctx, [['λ', 'italic']], middle, arrowY - 6, { align: 'center', size: 16 });
+  }
+
+  function draw(dt) {
+    const { width, height } = view;
+    clear(view);
+
+    // where things go: the air on top, the scale bar under it, the graph in what is left
+    const left = MARGIN;
+    const right = width - MARGIN;
+    const airTop = 14;
+    const airHeight = height * 0.46;
+    const scaleY = airTop + airHeight + 14;
+    const graphSpace = height - scaleY - 30;   // what is left under the scale bar and its label
+    const layout = {
+      left,
+      right,
+      airTop,
+      airHeight,
+      scaleY,
+      pixelsPerMetre: (right - left) / METRES_SHOWN,
+      graphY: scaleY + 30 + graphSpace / 2,
+      graphHeight: graphSpace * 0.36,
+    };
+
+    // the wave: the air whose rest position is x is displaced by amplitude · sine(x) pixels
+    const wavelengthPixels = (SPEED_OF_SOUND / frequency) * layout.pixelsPerMetre;
+    const waveNumber = TAU / wavelengthPixels;
+    slowPhase += dt * TAU * SLOW_MOTION_RATE * (frequency / CONCERT_A);
+    // at real speed the phase is that of the true wave at this very moment: far too fast to follow
+    const phase = atRealSpeed ? TAU * frequency * performance.now() / 1000 : slowPhase;
+    // short waves get a small amplitude, so that neighbouring particles never cross
+    const amplitude = Math.min(0.5 / waveNumber, 14);
+    const sine = (x) => Math.sin(waveNumber * (x - left) - phase);
+
+    drawAir(layout, amplitude, sine);
+    drawScaleBar(layout);
+    if (atRealSpeed) {
+      label(ctx, t('realon'), right, scaleY + 16, {
+        size: 13, align: 'right', color: COLOR.a1, alpha: 0.9, italic: true,
+      });
+    }
+    drawGraph(layout, sine);
+    if (!atRealSpeed) drawWavelengthMark(layout, wavelengthPixels, waveNumber);
+  }
+
+  /* ---------- start ---------- */
+
+  setHighlighted(sliderLabel, true);
+  slider.value = 500;   // 440 Hz; a reload can restore the slider where the reader left it
+  showFrequency();
+
+  return {
+    view,
+    draw,
+    leave() {   // the deck has already stopped the sound
+      tone = null;
+      showListenButton();
+    },
+    translate() {
+      showFrequency();
+      showListenButton();
+      showRealSpeedButton();
+    },
+  };
+}

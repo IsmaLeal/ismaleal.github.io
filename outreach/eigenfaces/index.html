@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿A qué famoso te pareces? | Isma Leal</title>
+  <meta name="description" content="Caras, dimensiones y vectores propios: una página interactiva.">
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../outreach.css">
+  <link rel="stylesheet" href="./eigenfaces.css">
+  <script defer src="../vendor/katex/katex.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+
+<!-- The text of an element with data-i18n="key" is in js/texts/, under that key. -->
+<a class="chrome home" href="../index.html" data-i18n="home"></a>
+<div class="chrome lang" role="group" aria-label="Idioma / Language">
+  <button type="button" data-lang="es" aria-pressed="true">ES</button>
+  <button type="button" data-lang="en" aria-pressed="false">EN</button>
+</div>
+<ol class="dots" aria-label="Etapas"></ol>
+<div class="counter" aria-hidden="true"></div>
+<button class="next-stage" type="button">↓</button>
+
+<main class="deck" id="deck">
+
+  <!-- 0 · title -->
+  <section class="stage title" id="s0" aria-labelledby="s0h">
+    <p class="kicker" data-i18n="s0kicker"></p>
+    <h1 id="s0h" data-i18n="s0h"></h1>
+    <div class="cv"><canvas id="c0" aria-hidden="true"></canvas></div>
+    <p class="q" data-i18n="s0q"></p>
+    <p class="hint" data-i18n="s0hint"></p>
+  </section>
+
+  <!-- 1 · a face with sliders, a colour with sliders: dimensions -->
+  <section class="stage" id="s1" aria-labelledby="s1h">
+    <div class="txt">
+      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
+      <p data-i18n="s1p1"></p>
+      <p class="key" id="s1key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c1"></canvas></div>
+      <p class="caption" id="s1cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s1prev" data-i18n="prev"></button>
+        <button type="button" id="s1next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s1randomface" data-i18n="s1randomface"></button>
+        <button type="button" id="s1randomcolor" data-i18n="s1randomcolor"></button>
+        <!-- one line per slider: its name, the names of its two ends (the face's sliders only),
+             and the value it starts at -->
+        <label class="bar" id="s1eyesl"><span class="name" data-i18n="s1eyes"></span><span class="from" data-i18n="s1close"></span><input type="range" id="s1eyes" min="0" max="100" step="1" value="50"><span class="to" data-i18n="s1apart"></span></label>
+        <label class="bar" id="s1smilel"><span class="name" data-i18n="s1smile"></span><span class="from" data-i18n="s1sad"></span><input type="range" id="s1smile" min="0" max="100" step="1" value="75"><span class="to" data-i18n="s1happy"></span></label>
+        <label class="bar" id="s1nosel"><span class="name" data-i18n="s1nose"></span><span class="from" data-i18n="s1short"></span><input type="range" id="s1nose" min="0" max="100" step="1" value="35"><span class="to" data-i18n="s1long"></span></label>
+        <label class="bar" id="s1redl"><span class="name" data-i18n="s1red"></span><input type="range" id="s1red" min="0" max="255" step="1" value="230"></label>
+        <label class="bar" id="s1greenl"><span class="name" data-i18n="s1green"></span><input type="range" id="s1green" min="0" max="255" step="1" value="140"></label>
+        <label class="bar" id="s1bluel"><span class="name" data-i18n="s1blue"></span><input type="range" id="s1blue" min="0" max="255" step="1" value="60"></label>
+      </div>
+      <div class="status" id="s1st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 2 · a photo is many numbers: pixels, a face as a point -->
+  <section class="stage" id="s2" aria-labelledby="s2h">
+    <div class="txt">
+      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
+      <p data-i18n="s2p1"></p>
+      <p class="key" id="s2key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c2"></canvas></div>
+      <p class="caption" id="s2cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s2prev" data-i18n="prev"></button>
+        <button type="button" id="s2next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s2another" data-i18n="s2another"></button>
+        <button type="button" id="s2undo" data-i18n="s2undo"></button>
+        <!-- one line per slider: its name, the names of its two ends, and the value it
+             starts at -->
+        <label class="bar" id="s2dot1l"><span class="name" data-i18n="s2dot1"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot1" min="0" max="255" step="1" value="230"><span class="to" data-i18n="s2white"></span></label>
+        <label class="bar" id="s2dot2l"><span class="name" data-i18n="s2dot2"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot2" min="0" max="255" step="1" value="140"><span class="to" data-i18n="s2white"></span></label>
+        <label class="bar" id="s2dot3l"><span class="name" data-i18n="s2dot3"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot3" min="0" max="255" step="1" value="60"><span class="to" data-i18n="s2white"></span></label>
+        <label class="bar" id="s2zooml"><span class="name" data-i18n="s2zoom"></span><span class="from" data-i18n="s2far"></span><input type="range" id="s2zoom" min="0" max="100" step="1" value="0"><span class="to" data-i18n="s2near"></span></label>
+        <label class="bar" id="s2markedl"><span class="name" data-i18n="s2marked"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2marked" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
+      </div>
+      <div class="status" id="s2st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 3 · almost all of that space is noise; the faces live together; the mean face -->
+  <section class="stage" id="s3" aria-labelledby="s3h">
+    <div class="txt">
+      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
+      <p data-i18n="s3p1"></p>
+      <!-- who is in the cloud of faces, from the data's own shares; the script writes it -->
+      <p class="note" id="s3note"></p>
+      <p class="key" id="s3key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c3"></canvas></div>
+      <p class="caption" id="s3cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s3prev" data-i18n="prev"></button>
+        <button type="button" id="s3next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s3random" data-i18n="s3random"></button>
+        <button type="button" id="s3mean" data-i18n="s3meanbutton"></button>
+        <!-- from one face to the other; the script writes their names at the two ends -->
+        <label class="bar" id="s3mixl"><span class="from" id="s3from"></span><input type="range" id="s3mix" min="0" max="100" step="1" value="0" aria-label="de una cara a la otra"><span class="to" id="s3to"></span></label>
+        <!-- how many faces go into the average; the script sets max to its last stop -->
+        <label class="bar" id="s3countl"><span data-i18n="s3faces"></span><input type="range" id="s3count" min="0" max="10" step="1" value="0" aria-label="caras en la media"><span class="val" id="s3countval"></span></label>
+      </div>
+      <div class="status" id="s3st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 4 · the direction in which the cloud stretches most: the eigenvector -->
+  <section class="stage" id="s4" aria-labelledby="s4h">
+    <div class="txt">
+      <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
+      <p data-i18n="s4p1"></p>
+      <p class="key" id="s4key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c4"></canvas></div>
+      <p class="caption" id="s4cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s4prev" data-i18n="prev"></button>
+        <button type="button" id="s4next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s4flip" data-i18n="s4flip"></button>
+        <button type="button" id="s4near" data-i18n="s4near"></button>
+        <button type="button" id="s4far" data-i18n="s4far"></button>
+      </div>
+      <div class="status" id="s4st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 5 · the main directions of the faces are faces: eigenfaces; travelling through face space -->
+  <section class="stage" id="s5" aria-labelledby="s5h">
+    <div class="txt">
+      <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h"></span></h2>
+      <p data-i18n="s5p1"></p>
+      <p class="key" id="s5key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c5"></canvas></div>
+      <p class="caption" id="s5cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s5prev" data-i18n="prev"></button>
+        <button type="button" id="s5next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s5more" data-i18n="s5more"></button>
+        <!-- the script fills the two menus: the words for an eigenface, and the people -->
+        <label id="s5tagl"><span id="s5tagwho"></span><select id="s5tag"></select></label>
+        <label id="s5whol"><span data-i18n="s5who"></span><select id="s5who"></select></label>
+        <button type="button" id="s5stare" data-i18n="s5stare"></button>
+        <button type="button" id="s5newtarget" data-i18n="s5newtarget"></button>
+        <button type="button" id="s5reset" data-i18n="s5reset"></button>
+      </div>
+      <div class="status" id="s5st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 6 · a face in a hundred numbers: rebuilding a face -->
+  <section class="stage" id="s6" aria-labelledby="s6h">
+    <div class="txt">
+      <h2 id="s6h"><span class="num">6</span><span data-i18n="s6h"></span></h2>
+      <p data-i18n="s6p1"></p>
+      <p class="key" id="s6key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c6"></canvas></div>
+      <p class="caption" id="s6cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s6prev" data-i18n="prev"></button>
+        <button type="button" id="s6next" class="primary" data-i18n="next"></button>
+        <label id="s6countl"><span data-i18n="s6slider"></span> <input type="range" id="s6count" min="0" max="7" step="1" value="0"></label>
+        <span class="val" id="s6countval"></span>
+        <button type="button" id="s6more" data-i18n="s6more"></button>
+        <button type="button" id="s6know" data-i18n="s6know"></button>
+        <button type="button" id="s6another" data-i18n="s6another"></button>
+        <button type="button" id="s6newmystery" data-i18n="s6newmystery"></button>
+        <button type="button" id="s6reset" data-i18n="s6reset"></button>
+      </div>
+      <div class="status" id="s6st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 7 · your face: photo, alignment, your numbers, your celebrity look-alikes -->
+  <section class="stage" id="s7" aria-labelledby="s7h">
+    <div class="txt">
+      <h2 id="s7h"><span class="num">7</span><span data-i18n="s7h"></span></h2>
+      <p data-i18n="s7p1"></p>
+      <p class="key" id="s7key" aria-live="polite"></p>
+      <p class="note" id="s7honest"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c7"></canvas></div>
+      <p class="caption" id="s7cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s7prev" data-i18n="prev"></button>
+        <button type="button" id="s7next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s7camera" aria-pressed="false" data-i18n="s7camera"></button>
+        <button type="button" id="s7shoot" data-i18n="s7shoot"></button>
+        <button type="button" id="s7upload" data-i18n="s7upload"></button>
+        <input type="file" id="s7file" accept="image/*" hidden>
+        <button type="button" id="s7example" data-i18n="s7example"></button>
+        <!-- step 1: how many eigenfaces rebuild the face -->
+        <label id="s7usedl"><span data-i18n="s7used"></span> <input type="range" id="s7used" min="0" max="6" step="1" value="0"></label>
+        <span class="val" id="s7usedval"></span>
+        <!-- step 3: the celebrity at the end of the chain -->
+        <label id="s7targetl"><span data-i18n="s7to"></span> <input type="text" id="s7target" list="s7people" autocomplete="off" spellcheck="false"></label>
+        <datalist id="s7people"></datalist>
+        <button type="button" id="s7random" data-i18n="s7random"></button>
+        <button type="button" id="s7fly" data-i18n="s7fly"></button>
+        <!-- step 4: along the line through the mean face and the reader's face -->
+        <label id="s7linel"><span data-i18n="s7anti"></span><input type="range" id="s7line" min="-100" max="200" step="1" value="100"><span data-i18n="s7super"></span></label>
+      </div>
+      <div class="status" id="s7st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 8 · the end -->
+  <section class="stage end" id="s8" aria-labelledby="s8h">
+    <h2 id="s8h" data-i18n="s8h"></h2>
+    <p class="credits" data-i18n="s8p1"></p>
+    <p><a href="../index.html" data-i18n="back"></a></p>
+  </section>
+
+</main>
+</body>
+</html>

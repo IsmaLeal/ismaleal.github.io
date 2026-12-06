@@ -1,0 +1,733 @@
+/* Stage 6 · a face in a hundred numbers; guess who. Told step by step.
+   Step 0  a photo of a well-known person and, next to it, the sum: the mean face plus the first
+           eigenfaces. A slider adds more, as in stage 6 of the sound page, and the caption says
+           how alike the two are. Under them, how much of each eigenface the face takes: one
+           small slider per number
+   Step 1  the sum written out with pictures: the mean face + (how much) × eigenface 1 + … =
+           the sum. Key idea: those few numbers are the face's ID card
+   Step 2  guess who: a mystery face, a photo the eigenfaces never saw, starts as the mean face;
+           each tap adds its next number; the reader presses "I know!" on recognising it, and
+           the answer comes with the person's Wikipedia photo and how many numbers the computer
+           needed (the count from which nearest in ../faces.js finds the right person with
+           every count up to all the numbers). Only the mysteries that the computer finds with
+           all the numbers are played
+   Step 3  free play: drag over the ID card to change its numbers; another face, another mystery
+
+   In every step the caption gives one instruction, and the control it names pulses.
+
+   The faces are those of ../faces.js. A photo is shown as the computer compares it: brightness
+   and contrast evened out, the face ellipse only; so the original and the sum are drawn alike,
+   grey ovals (./s6-pictures.js makes the pictures). The ID card is drawn the same in every step:
+   a frame at the bottom of the figure, one upright slider per number. */
+import { TAU, clamp } from '../math.js';
+import {
+  COLOR, openCanvas, clear, stroke, fillRect, pencilLine, dot, label, labelWidth, pulseAt,
+} from '../draw.js';
+import {
+  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+} from '../dom.js';
+import { t } from '../i18n.js';
+import { loadFaces } from '../faces.js';
+import {
+  facePicture, eigenfacePicture, ellipseOf, drawPicture, drawPhoto,
+} from './s6-pictures.js';
+
+const STEP_ADD = 0;
+const STEP_SUM = 1;
+const STEP_GUESS = 2;
+const STEP_PLAY = 3;
+
+/* The slider has one stop per entry: how many eigenfaces the sum adds to the mean face. One
+   more stop, all the eigenfaces there are, is added when the faces have loaded. */
+const FEWER_COUNTS = [1, 2, 5, 10, 20, 50, 100];
+
+/* How alike the sum and the original are, from 0 to 1 (see likenessOf), in the words of the
+   caption: the caption uses the first of these that the likeness does not reach. Measured on
+   the sample faces: with 20 eigenfaces most reach 0.3, and look a little like the person;
+   with 100 most reach 0.6, and look almost the same; with all 200, from 0.67 to 0.91. */
+const LIKENESS_LEVELS = [0.3, 0.6, 0.9];
+const ALIKE_LEVEL = 2;          // from this level on, the caption sends the reader on
+
+const SEARCH_PER_FRAME = 2;     // counts of numbers the computer tries per frame (searchFurther)
+
+/* The ID card */
+const SLIDER_REACH = 3;         // a slider goes from -3 to 3 times the spread of its number
+const CARD_SHARE = 0.3;         // of the figure's height, at the bottom
+const CARD_HEIGHTS = [72, 170]; // px, the least and the most
+const WIDEST_SLOT = 28;         // px across for one number, at most
+const TRACK_FROM = 6;           // px: a slot this wide or wider shows its slider's track
+const KNOB_FROM = 9;            // px: … and its knob
+const NUMBERED_FROM = 16;       // px: … and which eigenface it is, under it
+
+/* The pictures */
+const NAME_ROOM = 20;           // px above a picture for its name
+const PAIR_GAP = 28;            // px between two pictures side by side
+const FIGURE_GAP = 14;          // px between the pictures and the ID card
+
+/* Step 1, the sum written out: as many terms as fit with pictures this wide or wider */
+const MOST_TERMS = 5;           // the rest of the terms are "and N more"
+const LARGEST_TILE = 150;       // px across a picture
+const SMALLEST_TILE = 56;
+const OPERATOR_WIDTH = 24;      // px for a "+" or a "="
+const AMOUNT_WIDTH = 30;        // px for the small slider of a term and its "×"
+const ROW_GAP = 8;
+
+export default function setup() {
+  const view = openCanvas('c6');
+  const { ctx, element: canvas } = view;
+
+  const keyIdea = byId('s6key');
+  const countControl = byId('s6countl');   // the slider with its name
+  const countSlider = byId('s6count');
+  const countReadout = byId('s6countval');
+  const moreButton = byId('s6more');
+  const knowButton = byId('s6know');
+  const anotherButton = byId('s6another');
+  const mysteryButton = byId('s6newmystery');
+  const resetButton = byId('s6reset');
+
+  let faces = null;           // the faces of ../faces.js, once loaded
+  let loading = false;
+  let loadFailed = false;
+  let ellipse = null;         // the face ellipse in a picture; see ellipseOf
+  let meanPicture = null;
+  const eigenfacePictures = [];   // eigenfacePictures[k]: the picture of eigenface k, once made
+  let countStops = FEWER_COUNTS;
+  let count = FEWER_COUNTS[0];    // how many eigenfaces the sum adds (steps 0, 1, free play)
+  let countTouched = false;       // has the reader moved the slider?
+
+  let face = null;            // the face of steps 0 and 1 and of free play; see chooseFace
+  let sampleIndex = 0;        // it is faces.samples[sampleIndex]
+  let sum = null;             // its sum: { picture, likeness }
+  let edited = false;         // free play: the reader has changed the face's ID card
+  let guess = null;           // the game of step 2; see chooseMystery
+  let mysteries = [];         // the entries of faces.mystery that are played; see useFaces
+  let mysteryIndex = 0;       // the game is mysteries[mysteryIndex]
+  let playMode = 'face';      // free play: 'face' (the figure of step 0) or 'mystery' (step 2)
+  let dragging = false;       // free play: the pointer is changing the ID card
+  let lastSlot = 0;           // … and was last over this number
+  let lastCard = null;        // the ID card as last drawn: { area, slot, shown }, for the pointer
+
+  /* ---------- the faces ---------- */
+
+  function startLoading() {
+    if (faces || loading) return;
+    loading = true;
+    loadFailed = false;
+    loadFaces().then((loaded) => {
+      loading = false;
+      useFaces(loaded);
+    }, () => {
+      loading = false;
+      loadFailed = true;
+    });
+  }
+
+  function useFaces(loaded) {
+    faces = loaded;
+    ellipse = ellipseOf(faces);
+    meanPicture = facePicture(faces.mean, faces);
+    countStops = [...FEWER_COUNTS.filter((stop) => stop < faces.count), faces.count];
+    countSlider.max = countStops.length - 1;
+    setCount(Number(countSlider.value));
+    // a mystery whom the computer does not find even with all the numbers has no count to give
+    mysteries = faces.mystery.filter(({ coords, index }) => isFound(coords, index));
+    chooseFace(sampleIndex);
+    if (steps.step === STEP_GUESS) chooseMystery(mysteryIndex);
+    showControls();
+  }
+
+  function eigenfacePictureOf(k) {
+    if (!eigenfacePictures[k]) {
+      eigenfacePictures[k] = eigenfacePicture(faces.eigenface(k), faces);
+    }
+    return eigenfacePictures[k];
+  }
+
+  /* About how many dots a face picture has, rounded to thousands. */
+  function dotCount() {
+    return Math.round(faces.width * faces.height / 1000) * 1000;
+  }
+
+  /* ---------- the face of steps 0, 1 and free play ---------- */
+
+  /* Puts on show the sample face with this index: its photo, as the computer compares it, and
+     its numbers (coords; free play changes them, trueCoords keeps them as they are). */
+  function chooseFace(index) {
+    sampleIndex = (index + faces.samples.length) % faces.samples.length;
+    const sample = faces.samples[sampleIndex];
+    const original = faces.normalized(sample.pixels);
+    const trueCoords = faces.coordsOf(sample.pixels);
+    face = {
+      name: sample.name,
+      original,
+      picture: facePicture(original, faces),
+      trueCoords,
+      coords: trueCoords.slice(),
+    };
+    edited = false;
+    updateSum();
+  }
+
+  /* How alike a picture is to the original, from 0 to 1: one minus how much they differ, next
+     to how much the original differs from the mean face. Inside the face ellipse only. */
+  function likenessOf(pixels, original) {
+    const { mask, mean } = faces;
+    let difference = 0;
+    let size = 1e-12;
+    for (let i = 0; i < pixels.length; i++) {
+      if (!mask[i]) continue;
+      difference += (pixels[i] - original[i]) ** 2;
+      size += (original[i] - mean[i]) ** 2;
+    }
+    return clamp(1 - Math.sqrt(difference / size), 0, 1);
+  }
+
+  function updateSum() {
+    const pixels = faces.faceFrom(face.coords, count);
+    sum = { picture: facePicture(pixels, faces), likeness: likenessOf(pixels, face.original) };
+  }
+
+  /* stop: a position of the slider */
+  function setCount(stop) {
+    count = countStops[clamp(stop, 0, countStops.length - 1)];
+    countReadout.textContent = count;
+    if (face) updateSum();
+  }
+
+  function forgetEdits() {
+    face.coords = face.trueCoords.slice();
+    edited = false;
+    updateSum();
+  }
+
+  /* How alike the sum and the original are, as a level from 0 to LIKENESS_LEVELS.length. */
+  function likenessLevel() {
+    const level = LIKENESS_LEVELS.findIndex((reached) => sum.likeness < reached);
+    return level < 0 ? LIKENESS_LEVELS.length : level;
+  }
+
+  /* ---------- guess who ---------- */
+
+  /* Does the computer find who this is? Is the nearest person of ../faces.js to these
+     coordinates the person with this index? */
+  function isFound(coords, personIndex) {
+    return faces.nearest(coords, 1)[0]?.index === personIndex;
+  }
+
+  /* Starts the game with the mystery face of this index in `mysteries`: no numbers yet, so it
+     is the mean face. Its person's Wikipedia photo is asked for now, to be ready for the answer:
+       mystery     the entry of faces.mystery
+       shown       how many of its numbers the sum has
+       picture     that sum
+       knownAt     how many numbers the reader needed; -1 until the reader presses "I know!"
+       computerAt  how many the computer needed; null until searchFurther has found out
+       used        the count of numbers searchFurther tries next, and
+       probe       the mystery's first `used` numbers, the rest 0
+       photo       the Wikipedia photo (an Image) once it has arrived; null without one */
+  function chooseMystery(index) {
+    mysteryIndex = (index + mysteries.length) % mysteries.length;
+    const mystery = mysteries[mysteryIndex];
+    const game = {
+      mystery,
+      shown: 0,
+      picture: null,
+      knownAt: -1,
+      computerAt: null,
+      used: faces.count,
+      probe: mystery.coords.slice(),
+      photo: null,
+    };
+    guess = game;
+    updateGuess();
+    faces.pictureUrl(mystery.person).then((url) => {
+      if (!url) return;
+      const image = new Image();
+      image.addEventListener('load', () => {
+        game.photo = image;
+      });
+      image.src = url;
+    });
+  }
+
+  function updateGuess() {
+    guess.picture = facePicture(faces.faceFrom(guess.mystery.coords, guess.shown), faces);
+  }
+
+  function addNumber() {
+    guess.shown = Math.min(faces.count, guess.shown + 1);
+    updateGuess();
+    showControls();
+  }
+
+  /* The computer's side of the game: from how many numbers on it always finds who the mystery
+     is. It tries the counts of numbers from all of them down, at most `tries` of them in this
+     call; guess.computerAt becomes the count just above the first that fails (with all the
+     numbers none fails: see useFaces), or 1 if none does. A few counts per frame, from the
+     moment the mystery is chosen, so that the answer is ready without a wait. */
+  function searchFurther(tries) {
+    const { mystery, probe } = guess;
+    for (let tried = 0; tried < tries && guess.computerAt === null; tried++) {
+      if (!isFound(probe, mystery.index)) {
+        guess.computerAt = guess.used + 1;
+      } else if (guess.used === 1) {
+        guess.computerAt = 1;
+      } else {
+        guess.used--;
+        probe[guess.used] = 0;
+      }
+    }
+  }
+
+  function reveal() {
+    guess.knownAt = guess.shown;
+    searchFurther(faces.count);
+    showControls();
+  }
+
+  function isGuessing() {
+    return steps.step === STEP_GUESS || (steps.step === STEP_PLAY && playMode === 'mystery');
+  }
+
+  /* ---------- steps ---------- */
+
+  /* What the reader should do next: 'slider', 'more', 'next', 'card' (drag over the ID card),
+     or '' for nothing in particular. */
+  function nextAction(step) {
+    if (!faces) return '';
+    if (step === STEP_ADD) {
+      return countTouched && likenessLevel() >= ALIKE_LEVEL ? 'next' : 'slider';
+    }
+    if (step === STEP_SUM) return 'next';
+    if (isGuessing()) {
+      if (guess.knownAt >= 0) return step === STEP_GUESS ? 'next' : '';
+      return guess.shown === 0 ? 'more' : '';
+    }
+    return edited ? '' : 'card';
+  }
+
+  /* Makes pulse the one control the reader should touch next, and shows the key idea.
+     Called every frame. */
+  function showGuidance(step) {
+    const action = nextAction(step);
+    setHighlighted(countControl, action === 'slider');
+    setHighlighted(moreButton, action === 'more');
+    setHighlighted(steps.nextButton, action === 'next');
+
+    let idea = '';
+    if (step === STEP_SUM && faces) idea = 's6k';
+    if (step === STEP_GUESS && guess && guess.knownAt >= 0) idea = 's6k2';
+    showKeyIdea(keyIdea, idea);
+  }
+
+  /* The controls of the step on show; none until the faces have loaded. */
+  function showControls() {
+    const step = steps.step;
+    const ready = faces !== null;
+    const guessing = ready && isGuessing();
+    const answered = guessing && guess.knownAt >= 0;
+    const choosingCount = ready && !guessing;
+    setVisible(countControl, choosingCount);
+    setVisible(countReadout, choosingCount);
+    setVisible(moreButton, guessing);
+    moreButton.disabled = guessing && guess.shown >= faces.count;
+    setVisible(knowButton, guessing && !answered);
+    setVisible(anotherButton, ready && step === STEP_PLAY);
+    setVisible(mysteryButton, ready && (step === STEP_PLAY || answered));
+    setVisible(resetButton, choosingCount && step === STEP_PLAY);
+    resetButton.disabled = !edited;
+    // in free play the reader drags up and down on the ID card: there, a drag must not scroll
+    canvas.style.touchAction = choosingCount && step === STEP_PLAY ? 'none' : '';
+  }
+
+  const steps = createSteps('s6', STEP_PLAY, (step) => {
+    playMode = 'face';
+    dragging = false;
+    if (faces) {
+      forgetEdits();   // the ID card is the face's own in every step
+      if (step === STEP_GUESS) chooseMystery(mysteryIndex);
+    }
+    showControls();
+  });
+
+  /* Step 2 and the mysteries of free play: what to do, then who it was. */
+  function guessCaption() {
+    const { shown } = guess;
+    if (guess.knownAt < 0) {
+      if (shown === 0) return t('s6c2');
+      return shown < faces.count ? t('s6c2n')(shown) : t('s6c2all')(shown);
+    }
+    const { name } = guess.mystery.person;
+    const answer = t('s6c2x')(name, guess.computerAt, guess.knownAt);
+    return `${answer} ${t(steps.step === STEP_GUESS ? 's6c2next' : 's6c3again')}`;
+  }
+
+  function showCaption() {
+    const step = steps.step;
+    let text = '';
+    if (!faces) {
+      text = t(loadFailed ? 's6nodata' : 'loading');
+    } else if (step === STEP_ADD) {
+      text = countTouched ? t('s6c0n')(count, likenessLevel()) : t('s6c0')(face.name);
+    } else if (step === STEP_SUM) {
+      text = t('s6c1')(count, dotCount());
+    } else if (isGuessing()) {
+      text = guessCaption();
+    } else {
+      text = t(edited ? 's6c3b' : 's6c3');
+    }
+    steps.say(text);
+  }
+
+  /* ---------- pointer: free play, dragging over the ID card ---------- */
+
+  function canDrag() {
+    return faces !== null && steps.step === STEP_PLAY && playMode === 'face' && lastCard !== null;
+  }
+
+  function isOverCard(x, y) {
+    const { area, slot, shown } = lastCard;
+    return x >= area.left - 6 && x <= area.left + slot * shown + 6
+      && y >= area.top - 12 && y <= area.bottom + 12;
+  }
+
+  function slotAt(x) {
+    const { area, slot, shown } = lastCard;
+    return clamp(Math.floor((x - area.left) / slot), 0, shown - 1);
+  }
+
+  /* Sets every number from slot `from` to slot `to` where the pointer, at height y, puts it:
+     a drag sideways paints the sliders it passes over. */
+  function setNumbers(from, to, y) {
+    const { area } = lastCard;
+    const middle = (area.top + area.bottom) / 2;
+    const amount = SLIDER_REACH * clamp((middle - y) / ((area.bottom - area.top) / 2), -1, 1);
+    for (let k = Math.min(from, to); k <= Math.max(from, to); k++) {
+      face.coords[k] = amount * faces.spread[k];
+    }
+    edited = true;
+    updateSum();
+    showControls();
+  }
+
+  function onPointerDown(event) {
+    const [x, y] = pointerPosition(canvas, event);
+    if (!canDrag() || !isOverCard(x, y)) return;
+    dragging = true;
+    lastSlot = slotAt(x);
+    setNumbers(lastSlot, lastSlot, y);
+    canvas.setPointerCapture(event.pointerId);   // the drag goes on outside the canvas
+    event.preventDefault();
+  }
+
+  function onPointerMove(event) {
+    const [x, y] = pointerPosition(canvas, event);
+    if (dragging && canDrag()) {
+      const slot = slotAt(x);
+      setNumbers(lastSlot, slot, y);
+      lastSlot = slot;
+    } else {
+      canvas.style.cursor = canDrag() && isOverCard(x, y) ? 'pointer' : '';
+    }
+  }
+
+  function onPointerRelease() {
+    dragging = false;
+  }
+
+  /* ---------- drawing: where things go ---------- */
+
+  /* The ID card at the bottom, the pictures above it; each { x, y, width, height }. */
+  function computeLayout() {
+    const { width, height } = view;
+    const cardHeight = clamp(height * CARD_SHARE, CARD_HEIGHTS[0], CARD_HEIGHTS[1]);
+    const card = { x: 2, y: height - cardHeight, width: width - 4, height: cardHeight - 2 };
+    const above = { x: 0, y: 0, width, height: card.y - FIGURE_GAP };
+    return { card, above };
+  }
+
+  /* Two places side by side for pictures, as large as fit in the box with room above each for
+     its name: [left, right], each { x, y, width, height }. */
+  function pairIn(box) {
+    const ratio = faces.width / faces.height;
+    let pictureHeight = box.height - NAME_ROOM;
+    let pictureWidth = pictureHeight * ratio;
+    if (2 * pictureWidth + PAIR_GAP > box.width) {
+      pictureWidth = (box.width - PAIR_GAP) / 2;
+      pictureHeight = pictureWidth / ratio;
+    }
+    const left = box.x + (box.width - 2 * pictureWidth - PAIR_GAP) / 2;
+    const top = box.y + NAME_ROOM + (box.height - NAME_ROOM - pictureHeight) / 2;
+    return [0, 1].map((side) => ({
+      x: left + side * (pictureWidth + PAIR_GAP),
+      y: top,
+      width: pictureWidth,
+      height: pictureHeight,
+    }));
+  }
+
+  /* ---------- drawing: the pieces ---------- */
+
+  function nameAbove(text, place, color = COLOR.ink, size = 13) {
+    label(ctx, text, place.x + place.width / 2, place.y - 7, { size, color, align: 'center' });
+  }
+
+  /* One number of a face as a small upright slider at x, between top and bottom: in the middle
+     for the mean face, up for more of its eigenface, down for the opposite. amount: the number
+     divided by its spread. room: px across for it. */
+  function drawAmount(x, top, bottom, amount, room) {
+    const middle = (top + bottom) / 2;
+    const y = middle - (bottom - top) / 2 * clamp(amount / SLIDER_REACH, -1, 1);
+    if (room >= TRACK_FROM) pencilLine(ctx, x, top, x, bottom, COLOR.ink, 0.3);
+    const barWidth = clamp(room * 0.5, 1, 8);
+    const barTop = Math.min(y, middle);
+    fillRect(ctx, x - barWidth / 2, barTop, barWidth, Math.abs(y - middle), COLOR.curve, 0.85);
+    if (room >= KNOB_FROM) dot(ctx, x, y, clamp(room * 0.2, 3, 5), COLOR.curve);
+  }
+
+  /* The ID card: a frame with its title and one small slider per number, the first `shown`
+     numbers of coords. At the left, + and − say which way is more of an eigenface and which
+     its opposite. */
+  function drawCard(box, coords, shown, title) {
+    stroke(ctx, { color: COLOR.ink, alpha: 0.7, width: 1.4 }, () => {
+      ctx.roundRect(box.x, box.y, box.width, box.height, 8);
+    });
+    label(ctx, title, box.x + 12, box.y + 19, { size: 13, color: COLOR.curve });
+
+    const area = {
+      left: box.x + 24,
+      right: box.x + box.width - 14,
+      top: box.y + 30,
+      bottom: box.y + box.height - 10,
+    };
+    const slot = Math.min(WIDEST_SLOT, (area.right - area.left) / Math.max(1, shown));
+    if (slot >= NUMBERED_FROM) area.bottom -= 14;   // room under the sliders for their numbers
+    const middle = (area.top + area.bottom) / 2;
+    const sign = { size: 15, align: 'center', base: 'middle', alpha: 0.7 };
+    label(ctx, '+', box.x + 12, area.top + 5, sign);
+    label(ctx, '−', box.x + 12, area.bottom - 5, sign);
+    pencilLine(ctx, area.left, middle, area.right, middle, COLOR.ink, 0.35);
+    for (let k = 0; k < shown; k++) {
+      const x = area.left + slot * (k + 0.5);
+      drawAmount(x, area.top, area.bottom, coords[k] / faces.spread[k], slot);
+      if (slot >= NUMBERED_FROM) {
+        label(ctx, `${k + 1}`, x, area.bottom + 13, { size: 11, align: 'center', alpha: 0.6 });
+      }
+    }
+    lastCard = { area, slot, shown };
+  }
+
+  /* Free play, until the reader has dragged: "↕ drag" pulses at the right of the card's title. */
+  function drawDragHint(card) {
+    label(ctx, t('s6drag'), card.x + card.width - 12, card.y + 19, {
+      size: 14, color: COLOR.a1, align: 'right', alpha: 0.5 + 0.5 * pulseAt(steps.seconds),
+    });
+  }
+
+  /* ---------- drawing: the figures of the steps ---------- */
+
+  /* Steps 0 and free play: the original and the sum, side by side. */
+  function drawFaceAndSum(box) {
+    const [left, right] = pairIn(box);
+    drawPicture(ctx, face.picture, left, ellipse, COLOR.ink);
+    nameAbove(t('s6original'), left);
+    drawPicture(ctx, sum.picture, right, ellipse, COLOR.curve);
+    nameAbove(t('s6sum'), right, COLOR.curve);
+  }
+
+  /* Step 2 and the mysteries of free play: the answer (until it is given, a dashed oval with a
+     question mark), and the sum of the mystery's numbers so far. */
+  function drawGuess(box) {
+    const [left, right] = pairIn(box);
+    const answered = guess.knownAt >= 0;
+    if (answered && guess.photo) {
+      drawPhoto(ctx, guess.photo, left, COLOR.ink);
+    } else {
+      stroke(ctx, { color: COLOR.ink, alpha: 0.5, width: 1.2, dash: [5, 5] }, () => {
+        ctx.ellipse(left.x + left.width * ellipse.x, left.y + left.height * ellipse.y,
+          left.width * ellipse.rx, left.height * ellipse.ry, 0, 0, TAU);
+      });
+      if (!answered) {
+        label(ctx, '?', left.x + left.width / 2, left.y + left.height * 0.6, {
+          size: Math.round(left.height * 0.3), align: 'center', alpha: 0.6,
+        });
+      }
+    }
+    nameAbove(answered ? guess.mystery.person.name : t('s6who'), left);
+    drawPicture(ctx, guess.picture, right, ellipse, COLOR.curve);
+    nameAbove(t('s6sum'), right, COLOR.curve);
+  }
+
+  /* Step 1, the sum written out. Its pieces, in order:
+       { kind: 'mean' }            the mean face
+       { kind: 'term', k }         + (how much) × eigenface k
+       { kind: 'more', left }      + … and `left` more terms
+       { kind: 'sum' }             = the sum */
+  function equationPieces(terms) {
+    const pieces = [{ kind: 'mean' }];
+    for (let k = 0; k < terms; k++) pieces.push({ kind: 'term', k });
+    if (count > terms) pieces.push({ kind: 'more', left: count - terms });
+    pieces.push({ kind: 'sum' });
+    return pieces;
+  }
+
+  function pieceWidth(piece, tile) {
+    if (piece.kind === 'mean') return tile;
+    if (piece.kind === 'term') return OPERATOR_WIDTH + AMOUNT_WIDTH + tile;
+    if (piece.kind === 'more') {
+      return OPERATOR_WIDTH + Math.max(30, labelWidth(ctx, t('s6andmore')(piece.left), 12) + 8);
+    }
+    return OPERATOR_WIDTH + tile;
+  }
+
+  /* The pieces in rows no wider than `width`, each { pieces, width }; null if a piece alone is
+     wider. */
+  function intoRows(pieces, tile, width) {
+    const rows = [];
+    let row = { pieces: [], width: 0 };
+    for (const piece of pieces) {
+      const pieceSize = pieceWidth(piece, tile);
+      if (pieceSize > width) return null;
+      if (row.width + pieceSize > width) {
+        rows.push(row);
+        row = { pieces: [], width: 0 };
+      }
+      row.pieces.push(piece);
+      row.width += pieceSize;
+    }
+    rows.push(row);
+    return rows;
+  }
+
+  /* The sum written out as large as fits in the box, with as many terms as fit with pictures
+     at least SMALLEST_TILE wide: { rows, tile, rowHeight, height }. */
+  function fitEquation(box) {
+    const ratio = faces.width / faces.height;
+    for (let terms = Math.min(count, MOST_TERMS); terms >= 1; terms--) {
+      const smallest = terms === 1 ? 16 : SMALLEST_TILE;
+      for (let tile = LARGEST_TILE; tile >= smallest; tile -= 2) {
+        const rows = intoRows(equationPieces(terms), tile, box.width);
+        if (!rows) continue;
+        const rowHeight = NAME_ROOM + tile / ratio;
+        const height = rows.length * rowHeight + (rows.length - 1) * ROW_GAP;
+        if (height <= box.height) return { rows, tile, rowHeight, height };
+      }
+    }
+    return null;
+  }
+
+  /* One piece of the sum written out (see equationPieces): its left edge at x, its name at
+     `top` and under the name its picture, `tile` px wide. */
+  function drawPiece(piece, x, top, tile) {
+    const place = { x, y: top + NAME_ROOM, width: tile, height: tile / faces.width * faces.height };
+    const middle = place.y + place.height / 2;
+    const sign = { size: 22, align: 'center' };
+    if (piece.kind !== 'mean') {
+      label(ctx, piece.kind === 'sum' ? '=' : '+', x + OPERATOR_WIDTH / 2, middle + 7, sign);
+      place.x += OPERATOR_WIDTH;
+    }
+    if (piece.kind === 'mean') {
+      drawPicture(ctx, meanPicture, place, ellipse, null);
+      nameAbove(t('s6mean'), place, COLOR.ink, 12);
+    } else if (piece.kind === 'term') {
+      const amount = face.coords[piece.k] / faces.spread[piece.k];
+      const reach = place.height * 0.4;
+      drawAmount(place.x + 7, middle - reach, middle + reach, amount, 14);
+      label(ctx, '×', place.x + 21, middle + 5, { size: 16, align: 'center' });
+      place.x += AMOUNT_WIDTH;
+      drawPicture(ctx, eigenfacePictureOf(piece.k), place, ellipse, null);
+      nameAbove(t('s6eigenface')(piece.k + 1), place, COLOR.ink, 12);
+    } else if (piece.kind === 'more') {
+      place.width = pieceWidth(piece, tile) - OPERATOR_WIDTH;
+      label(ctx, '…', place.x + place.width / 2, middle + 7, sign);
+      nameAbove(t('s6andmore')(piece.left), place, COLOR.ink, 12);
+    } else {
+      drawPicture(ctx, sum.picture, place, ellipse, COLOR.curve);
+      nameAbove(t('s6sum'), place, COLOR.curve, 12);
+    }
+  }
+
+  function drawEquation(box) {
+    const fit = fitEquation(box);
+    if (!fit) return;
+    let top = box.y + (box.height - fit.height) / 2;
+    for (const row of fit.rows) {
+      let x = box.x + (box.width - row.width) / 2;
+      for (const piece of row.pieces) {
+        drawPiece(piece, x, top, fit.tile);
+        x += pieceWidth(piece, fit.tile);
+      }
+      top += fit.rowHeight + ROW_GAP;
+    }
+  }
+
+  function draw(dt) {
+    steps.seconds += dt;
+    if (!faces && !loadFailed) startLoading();
+    showCaption();
+    showGuidance(steps.step);
+    clear(view);
+    if (!faces) return;
+
+    const { card, above } = computeLayout();
+    if (isGuessing()) {
+      searchFurther(SEARCH_PER_FRAME);
+      const { shown, knownAt, mystery } = guess;
+      drawGuess(above);
+      const name = mystery.person.name;
+      const title = knownAt >= 0 ? t('s6card')(name, shown) : t('s6mysterycard')(shown);
+      drawCard(card, mystery.coords, shown, title);
+      return;
+    }
+    const step = steps.step;
+    if (step === STEP_SUM) drawEquation(above);
+    else drawFaceAndSum(above);
+    const title = step === STEP_ADD ? t('s6howmuch') : t('s6card')(face.name, count);
+    drawCard(card, face.coords, count, title);
+    if (nextAction(step) === 'card') drawDragHint(card);
+  }
+
+  /* ---------- start ---------- */
+
+  countSlider.addEventListener('input', () => {
+    countTouched = true;
+    setCount(Number(countSlider.value));
+  });
+  moreButton.addEventListener('click', addNumber);
+  knowButton.addEventListener('click', reveal);
+  anotherButton.addEventListener('click', () => {
+    playMode = 'face';
+    chooseFace(sampleIndex + 1);
+    showControls();
+  });
+  mysteryButton.addEventListener('click', () => {
+    if (steps.step === STEP_PLAY) playMode = 'mystery';
+    chooseMystery(mysteryIndex + 1);
+    showControls();
+  });
+  resetButton.addEventListener('click', () => {
+    forgetEdits();
+    showControls();
+  });
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerRelease);
+  canvas.addEventListener('pointercancel', onPointerRelease);
+
+  countReadout.textContent = count;
+  steps.goTo(STEP_ADD);
+
+  return {
+    view,
+    draw,
+    enter() {   // after a failed load, coming back to the stage tries again
+      if (loadFailed) startLoading();
+    },
+    leave() {
+      dragging = false;
+    },
+    translate() {
+      showCaption();
+    },
+  };
+}
