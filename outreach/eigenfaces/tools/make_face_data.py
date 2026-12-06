@@ -556,7 +556,8 @@ def look_up_lives(titles, cache_path):
 # Wikipedia pages whose lead picture does not show the person: a newspaper, a signature, a trophy
 # case, a group in which the person cannot be told apart. The page shows the picture next to the
 # person's name, so these people get no picture. Found by eye on 2026-12-06 among the lead
-# pictures in which MediaPipe's face landmarker finds no face.
+# pictures in which MediaPipe's face landmarker finds no face, for the pages from A to Gary
+# (alphabetically): Wikimedia stopped the download of the pictures there.
 NOT_THE_PERSON = {"Naji_Sabri", "Curtis_Strange", "Dan_Guerrero", "Eli_Rosenbaum", "Bob_Nardelli",
                   "Darvis_Patton"}
 
