@@ -554,15 +554,15 @@ def look_up_lives(titles, cache_path):
 
 
 # Wikipedia pages whose lead picture does not show the person: a newspaper, a signature, a trophy
-# case, a coat of arms, a logo, a group in which the person cannot be told apart. The page shows the picture next to the
-# person's name, so these people get no picture. Found by eye on 2026-12-06 among the lead
-# pictures in which MediaPipe's face landmarker finds no face, for the pages from A to
-# Philippe_of_Belgium (alphabetically) so far.
+# case, a coat of arms, a logo, a group in which the person cannot be told apart. The page shows
+# the picture next to the person's name, so these people get no picture. Found by eye on
+# 2026-12-06 among the lead pictures in which MediaPipe's face landmarker finds no face.
 NOT_THE_PERSON = {"Naji_Sabri", "Curtis_Strange", "Dan_Guerrero", "Eli_Rosenbaum", "Bob_Nardelli",
                   "Darvis_Patton", "Gerald_Barbarito", "Hal_Sutton", "Hubert_Green",
                   "Jennifer_&_Kevin_McCoy", "John_Gruden", "Joseph_Anthony_Galante",
                   "Justin_Leonard", "Ken_Macha", "Luo_Linquan", "Martin_Bandier",
-                  "Marty_Mornhinweg", "Norodom_Chakrapong"}
+                  "Marty_Mornhinweg", "Norodom_Chakrapong", "Randy_Ferbey", "Richard_Lennon",
+                  "Thomas_Vose_Daily", "Todd_MacCulloch", "Yori_Boy_Campas"}
 
 # words that come before or after a name without being part of it
 TITLES_OF_RANK = {"king", "queen", "prince", "princess", "sheikh", "sultan", "begum", "pope",
