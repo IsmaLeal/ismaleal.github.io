@@ -64,6 +64,7 @@ const LINE_SNAP = 0.1;        // a knob left this near a stop goes to it
 const LIGHT_COORDS = 2;
 const STARE_SECONDS = 8;      // the trick: how long the opposite is shown, then the mean face
 const AFTER_STARE_SECONDS = 5;
+const FIRST_PERSON = 'Emma Watson';   // step 3 starts on her line; the menu, with her name
 const PHOTO_RETRY_SECONDS = 6;   // a Wikipedia picture that did not come is asked for again
 
 /* Free play: each slider of the face to find is at most TARGET_MOST spreads from the mean face,
@@ -196,12 +197,14 @@ export default function setup() {
 
   /* ---------- the faces ---------- */
 
-  /* The well-known people (those of "guess who" and the real faces of the data) first in the
-     menu, then everyone else with a Wikipedia page. */
+  /* The well-known people (FIRST_PERSON, then those of "guess who" and the real faces of the
+     data) first in the menu, then everyone else with a Wikipedia page. */
   function knownPeople() {
+    const entries = [faces.people.find(({ name }) => name === FIRST_PERSON),
+      ...[...faces.mystery, ...faces.samples].map(({ person: entry }) => entry)];
     const known = [];
-    for (const { person: entry } of [...faces.mystery, ...faces.samples]) {
-      if (entry.usable && entry.wiki && !known.includes(entry)) known.push(entry);
+    for (const entry of entries) {
+      if (entry && entry.usable && entry.wiki && !known.includes(entry)) known.push(entry);
     }
     return known;
   }

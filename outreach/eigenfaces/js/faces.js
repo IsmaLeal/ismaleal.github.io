@@ -24,9 +24,10 @@
      spread                          Float32Array(K): standard deviation of each coordinate
                                      over the people
      people                          [{ index, name, wiki, images, usable, coords }]:
-                                     name "George W Bush"; wiki its English Wikipedia title or
-                                     ''; images how many photos coords averages; usable false
-                                     when none of the person's photos was good enough (bad
+                                     name "George W Bush"; wiki its English Wikipedia title, or
+                                     '' (none, or its picture does not show the person); images
+                                     how many photos coords averages; usable false when none of
+                                     the person's photos was good enough (bad
                                      crop, sunglasses, …: such people never come out of
                                      nearest, neighbours or chain); coords Float32Array(K)
      normalized(pixels)              the face picture normalized (Float32Array)
@@ -37,7 +38,7 @@
      nearest(coords, n = 1, { wikiOnly = false } = {})
                                      the n usable people most like coords, nearest first, as
                                      [{ index, person, distance }]; with wikiOnly, only people
-                                     with a Wikipedia page
+                                     with a Wikipedia page whose picture shows them
      neighbours(index)               the 10 people most like person index (indices, nearest
                                      first); [] for an unusable person
      chain(fromCoords, toIndex)      a shortest path of look-alikes from a face to a person:

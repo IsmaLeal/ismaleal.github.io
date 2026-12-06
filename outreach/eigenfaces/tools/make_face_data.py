@@ -33,6 +33,7 @@ Options:
     --work DIR   downloads and caches (default ~/.cache/eigenfaces-build); delete it afterwards
     --out DIR    where faces.json and faces.bin go (default: ../data, next to this folder)
     --thumb PNG  where the card picture goes (default: ../thumb.png)
+    --drop-pictures  only take the pictures of NOT_THE_PERSON out of an existing OUT/faces.json
 
 The data files (js/faces.js reads them; its top comment describes the same format)
   faces.json, the header, a JSON object:
@@ -56,7 +57,8 @@ The data files (js/faces.js reads them; its top comment describes the same forma
                     name    readable ("George W Bush")
                     wiki    English Wikipedia page title (underscores), "" when there is none:
                             no page, a disambiguation page, no lead picture, a redirect to
-                            someone or something else, or not a person alive in 2000 or later
+                            someone or something else, not a person alive in 2000 or later,
+                            or a lead picture that does not show the person
                     images  how many photos the person's coordinates average
                     usable  1, or 0 when none of the person's photos passed the quality checks
                             (then the coordinates average all the photos that could be cut out)
@@ -551,6 +553,13 @@ def look_up_lives(titles, cache_path):
     return cache
 
 
+# Wikipedia pages whose lead picture does not show the person: a newspaper, a signature, a trophy
+# case, a group in which the person cannot be told apart. The page shows the picture next to the
+# person's name, so these people get no picture. Found by eye on 2026-12-06 among the lead
+# pictures in which MediaPipe's face landmarker finds no face.
+NOT_THE_PERSON = {"Naji_Sabri", "Curtis_Strange", "Dan_Guerrero", "Eli_Rosenbaum", "Bob_Nardelli",
+                  "Darvis_Patton"}
+
 # words that come before or after a name without being part of it
 TITLES_OF_RANK = {"king", "queen", "prince", "princess", "sheikh", "sultan", "begum", "pope",
                   "emperor", "empress", "sir", "dame", "lady"}
@@ -608,9 +617,10 @@ def same_person(name, title):
 def wiki_titles(names, work):
     """The Wikipedia title of every LFW name, "" when it has none worth showing: no page, a
     disambiguation page, no lead picture, a page that is about someone or something else
-    (see same_person), or not the page of a person alive in 2000 or later (the LFW photos are
+    (see same_person), not the page of a person alive in 2000 or later (the LFW photos are
     from news of the early 2000s: a namesake who died earlier is someone else; one born later
-    is not caught, but there are few)."""
+    is not caught, but there are few), or a lead picture that does not show the person
+    (NOT_THE_PERSON)."""
     pages = look_up_wikipedia(names, os.path.join(work, "wikipedia.json"))
     candidates = [page["title"] for page in pages.values()
                   if page["type"] == "standard" and page["thumbnail"]]
@@ -619,9 +629,27 @@ def wiki_titles(names, work):
     for name in names:
         page = pages[name]
         good = (page["type"] == "standard" and page["thumbnail"] and alive.get(page["title"])
-                and same_person(name, page["title"]))
+                and same_person(name, page["title"]) and page["title"] not in NOT_THE_PERSON)
         titles.append(page["title"] if good else "")
     return titles
+
+
+def drop_pictures_not_of_the_person(out):
+    """In an existing OUT/faces.json, the title of every person in NOT_THE_PERSON becomes "",
+    and about.peopleWithWiki is counted again; nothing else changes, faces.bin included. For
+    data built before a page was added to NOT_THE_PERSON."""
+    path = os.path.join(out, "faces.json")
+    with open(path, encoding="utf-8") as file:
+        header = json.load(file)
+    people = header["people"]
+    for person in people:
+        if person[1] in NOT_THE_PERSON:
+            print("  no picture for", person[0])
+            person[1] = ""
+    header["about"]["peopleWithWiki"] = sum(1 for person in people if person[1] and person[3])
+    with open(path + ".part", "w", encoding="utf-8") as file:
+        json.dump(header, file, separators=(",", ":"), ensure_ascii=False)
+    os.replace(path + ".part", path)
 
 
 # ---------- comparing faces ----------
@@ -872,7 +900,11 @@ def main():
     parser.add_argument("--out", default=os.path.join(here, "..", "data"))
     parser.add_argument("--thumb", default=os.path.join(here, "..", "thumb.png"))
     parser.add_argument("--stop-after", choices=["wikipedia"], default=None)
+    parser.add_argument("--drop-pictures", action="store_true")
     args = parser.parse_args()
+    if args.drop_pictures:
+        drop_pictures_not_of_the_person(args.out)
+        return
     rng = np.random.default_rng(2002)
     started = time.time()
 
