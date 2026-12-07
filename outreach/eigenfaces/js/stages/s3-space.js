@@ -132,14 +132,21 @@ function inTwoLines(text) {
 
 /* Returns a function that draws a face picture (DOTS brightnesses, row by row from the top,
    0 black and 1 white; beyond that, held at the ends) in a box of a canvas, one square per
-   dot. */
+   dot. Every picture (every array of brightnesses) gets its own small canvas, as in the other
+   stages: with one small canvas for all of them, Firefox showed Jennifer Aniston under Tiger
+   Woods' name, flickering, and the average of step 2 flickered. */
 function makePainter() {
-  const small = document.createElement('canvas');
-  small.width = FACE_WIDTH;
-  small.height = FACE_HEIGHT;
-  const smallContext = small.getContext('2d');
-  const image = smallContext.createImageData(FACE_WIDTH, FACE_HEIGHT);
+  const smalls = new WeakMap();   // pixels → { small, smallContext, image }
   return (ctx, pixels, box) => {
+    if (!smalls.has(pixels)) {
+      const small = document.createElement('canvas');
+      small.width = FACE_WIDTH;
+      small.height = FACE_HEIGHT;
+      const smallContext = small.getContext('2d');
+      const image = smallContext.createImageData(FACE_WIDTH, FACE_HEIGHT);
+      smalls.set(pixels, { small, smallContext, image });
+    }
+    const { small, smallContext, image } = smalls.get(pixels);
     const { data } = image;   // its bytes hold and round what is written into them
     for (let i = 0, at = 0; i < DOTS; i++, at += 4) {
       const grey = 255 * pixels[i];
