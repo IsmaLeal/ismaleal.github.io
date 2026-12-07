@@ -25,7 +25,8 @@ const SHADOW_ALPHA = 0.07;    // a single shadow is faint; where many fall, they
 const ARROW_INSET = 0.04;     // the arrow stops this far, in brightness, inside the square
 const OVAL_SPREADS = 2;       // the oval reaches this many times the spread of the shadows
 const OVAL_POINTS = 72;       // points of the line that draws the oval
-const SMALL_MAP = 200;        // px: on a smaller map the names of the oval's sides are smaller
+const SMALL_MAP = 200;        // px: on a smaller map the names of the oval's sides are smaller,
+                              // and the arrow thicker
 const ROOMIER = 10;           // px more room beyond the lower end of the short side that takes
                               // those names there
 export const ARROW_COLOR = COLOR.a3;
@@ -372,7 +373,7 @@ export function drawArrowWithShadows(ctx, map, cloud, angle, rayPoints) {
   const [centreX, centreY] = toCanvas(map, cloud.centre);
   const [tailX, tailY] = toCanvas(map, pointAlong(cloud, angle, tail));
   const [headX, headY] = toCanvas(map, pointAlong(cloud, angle, head));
-  arrow(ctx, tailX, tailY, headX, headY, ARROW_COLOR, 2.4);
+  arrow(ctx, tailX, tailY, headX, headY, ARROW_COLOR, map.size < SMALL_MAP ? 3.2 : 2.4);
 
   for (const index of rayPoints) {
     const point = cloud.points[index];

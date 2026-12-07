@@ -50,16 +50,16 @@ export default {
     en: 'This cloud is much rounder, and its long side no longer runs along the line: C being light says little about D. Press next.',
   },
   s4c2: {
-    es: 'Una flecha cruza la nube. Cada punto deja su sombra en ella, como bajo una lámpara. Gira la flecha: arrástrala.',
-    en: 'An arrow crosses the cloud. Each point casts its shadow on it, as under a lamp. Turn the arrow: drag it.',
+    es: 'Cada punto baja a la flecha por el camino más corto (las rayas): así cada cara queda en un solo número, dónde cae. Gira la flecha: arrástrala.',
+    en: 'Each point drops onto the arrow the shortest way (the dashed lines): so each face comes down to one number, where it lands. Turn the arrow: drag it.',
   },
   s4c2b: {
-    es: 'Según adónde apunte la flecha, las sombras se esparcen más o menos. Busca dónde se esparcen más.',
-    en: 'Depending on where the arrow points, the shadows spread out more or less. Find where they spread out the most.',
+    es: 'Según adónde apunte la flecha, los puntos caen más juntos o más separados. Cuanto más separados, mejor distingue ese número unas caras de otras. Busca dónde caen más separados.',
+    en: 'Depending on where the arrow points, the points land closer together or further apart. The further apart, the better that one number tells faces apart. Find where they land furthest apart.',
   },
   s4c2c: {
-    es: '¡Ahí! La flecha va justo por el lado largo de la nube, y las sombras se esparcen lo máximo. Ese lado largo es la clave de todo lo que viene. Pulsa siguiente.',
-    en: 'There! The arrow lies exactly along the long side of the cloud, and the shadows spread out the most. That long side is the key to everything that follows. Press next.',
+    es: '¡Ahí! La flecha va justo por el lado largo de la nube: los puntos caen lo más separados posible, y un solo número dice lo máximo de cada cara. Ese lado largo es la clave de todo lo que viene. Pulsa siguiente.',
+    en: 'There! The arrow lies exactly along the long side of the cloud: the points land as far apart as they can, and one number says the most about each face. That long side is the key to everything that follows. Press next.',
   },
   s4c3: {
     es: 'Cada punto del mapa es una foto de dos puntitos. Arrastra el punto por la flecha y mira su foto.',
@@ -96,7 +96,7 @@ export default {
     es: (count) => `y ${count} caras más`,
     en: (count) => `and ${count} more faces`,
   },
-  s4spread: { es: 'cuánto se esparcen las sombras', en: 'how spread out the shadows are' },
+  s4spread: { es: 'cuánto se separan en la flecha', en: 'how far apart they land' },
   s4most: { es: 'lo máximo', en: 'the most' },
   s4dragme: { es: 'arrástrame', en: 'drag me' },
   s4point: { es: 'este punto, como foto', en: 'this point, as a photo' },

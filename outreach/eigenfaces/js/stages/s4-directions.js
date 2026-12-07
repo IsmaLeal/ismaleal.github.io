@@ -9,9 +9,11 @@
            cloud, next to the first one, is much rounder, and its long side does not follow
            that line
    Step 2  back to the neighbours: an arrow through the middle of the cloud, which the reader
-           turns by dragging. Each point casts its shadow on the arrow; a meter says how spread
-           out the shadows are. They spread the most when the arrow lies exactly along the long
-           side of the cloud: in maths, an eigenvector
+           turns by dragging. Each point drops onto the arrow the shortest way (in the code, its
+           shadow): one number per face, the spot where it lands. A meter says how far apart
+           the points land; the further apart, the better that number tells faces apart. They
+           land furthest apart when the arrow lies exactly along the long side of the cloud: in
+           maths, an eigenvector
    Step 3  a point of the map is a photo of two dots: the reader drags a point along the arrow
            and watches A and B grow lighter together. So the arrow itself is a photo
    Step 4  free play: turn the arrow, watch its photo change, switch to the dots far apart
@@ -65,7 +67,7 @@ const RAY_EVERY = 3;               // every this many photos of faces.samples, a
                                    // the line to its shadow
 
 /* The figure (see computeLayout). */
-const NARROW = 560;                // px: a narrower figure has the face above the map
+const NARROW = 560;                // px: a narrower figure may have the face above the map
 const COLUMN_SHARE = 0.3;          // of the width, for the face and its dots at the left
 const COLUMN_SHARE_TWO_MAPS = 0.22;   // the same in step 1, which has two maps
 const BAND_SHARE = 0.3;            // of the height, for the face and its dots at the top
@@ -75,9 +77,20 @@ const METER_ROOM = 58;             // px under the map for the meter
 const LINE_ROOM = 20;              // px for a line of text under the face
 const DRAG_REACH = 40;             // px around a map in which a drag still counts
 const TWO_DOTS_GAP = 0.25;         // between the two squares of a photo of two dots, in squares
-const WORDS_APART = 72;            // px at least between the middles of two squares with words
+const WORDS_APART = 72;            // px at least between the middles of two squares with words,
+                                   // if the panel has the room
+const WORD_SIZE = 12;              // px, the words under the squares
 
 const PAIR_COLORS = [COLOR.a1, COLOR.a2];
+
+/* A text in two lines, split at the space nearest its middle. */
+function inTwoLines(text) {
+  let best = -1;
+  for (let at = text.indexOf(' '); at >= 0; at = text.indexOf(' ', at + 1)) {
+    if (best < 0 || Math.abs(at - text.length / 2) < Math.abs(best - text.length / 2)) best = at;
+  }
+  return best < 0 ? [text] : [text.slice(0, best), text.slice(best + 1)];
+}
 const FOUND_COLOR = ARROW_COLOR;   // of the full meter, and of the long side the arrow lies on
 
 export default function setup() {
@@ -385,20 +398,30 @@ export default function setup() {
 
   /* Where things go:
        panel     { x, y, width, height }: the face and the photos of two dots
-       across    true in a narrow figure: the panel is a band at the top and its things go one
-                 beside another; false: the panel is a column at the left, things one under
-                 another
+       across    true: the panel is a band at the top and its things go one beside another
+                 (in a narrow figure that is tall enough); false: the panel is a column at the
+                 left, things one under another
        maps      one square, or two in step 1: { left, top, size }, with room around each for
                  its axes and its title
        meterTop  from step 2 on, the top of the meter under the map */
   function computeLayout() {
     const { width, height } = view;
+    const columnShare = steps.step === STEP_FAR ? COLUMN_SHARE_TWO_MAPS : COLUMN_SHARE;
+    const inColumn = arrange({ x: 0, y: 0, width: clamp(width * columnShare, 96, 230), height },
+      false);
+    if (width >= NARROW) return inColumn;
+    // a narrow figure has the face above the map, unless that leaves the map smaller than the
+    // face at its left would: on a phone, where the browser's bars leave a short figure
+    const inBand = arrange({ x: 0, y: 0, width, height: clamp(height * BAND_SHARE, 90, 170) },
+      true);
+    return inBand.maps[0].size >= inColumn.maps[0].size ? inBand : inColumn;
+  }
+
+  /* The layout with the panel at `panel`: a band at the top if `across`, else a column at the
+     left. */
+  function arrange(panel, across) {
+    const { width, height } = view;
     const step = steps.step;
-    const across = width < NARROW;
-    const columnShare = step === STEP_FAR ? COLUMN_SHARE_TWO_MAPS : COLUMN_SHARE;
-    const panel = across
-      ? { x: 0, y: 0, width, height: clamp(height * BAND_SHARE, 90, 170) }
-      : { x: 0, y: 0, width: clamp(width * columnShare, 96, 230), height };
     const area = across
       ? { x: 0, y: panel.height + GAP, width, height: height - panel.height - GAP }
       : { x: panel.width + GAP, y: 0, width: width - panel.width - GAP, height };
@@ -436,18 +459,33 @@ export default function setup() {
 
   /* A photo of two dots: two squares side by side, each as bright as its value and outlined
      in the colour of its dot, with the name of the dot under it; a title above, if any, and
-     under each name a word, if any. draw returns the top middle of each square. */
+     under each name a word, if any. In a panel's column too narrow for them, the title and
+     the words go in two lines. draw returns the top middle of each square. */
   function twoDotsBlock(side, values, pair, title = '', words = null) {
-    // with words under them, the squares stand far enough apart for the two words
-    const gap = words ? Math.max(TWO_DOTS_GAP * side, WORDS_APART - side) : TWO_DOTS_GAP * side;
+    const room = layout.across ? Infinity : layout.panel.width;
+    const titleLines = !title ? []
+      : labelWidth(ctx, title, 13) > room ? inTwoLines(title) : [title];
+    const titleRoom = 18 * titleLines.length + (title ? 2 : 0);
+    const widest = (lines, size) => Math.max(0,
+      ...lines.map((line) => labelWidth(ctx, line, size)));
+    let wordLines = words ? words.map((word) => [word]) : [];
+    if (words && WORDS_APART + widest(words, WORD_SIZE) > room) wordLines = words.map(inTwoLines);
+    const wordWidth = widest(wordLines.flat(), WORD_SIZE);
+    const wordRows = Math.max(0, ...wordLines.map((lines) => lines.length));
+    // between the middles of the squares: with words under them, room for the two words
+    const apart = words
+      ? Math.max((1 + TWO_DOTS_GAP) * side, Math.min(WORDS_APART, wordWidth + 10))
+      : (1 + TWO_DOTS_GAP) * side;
+    const gap = apart - side;
     const squaresWidth = 2 * side + gap;
-    const titleRoom = title ? 20 : 0;
-    const width = Math.max(squaresWidth, title ? labelWidth(ctx, title, 13) : 0);
+    const width = Math.max(apart + Math.max(side, wordWidth), widest(titleLines, 13));
     return {
       width,
-      height: titleRoom + side + (words ? 36 : 20),
+      height: titleRoom + side + 20 + 15 * wordRows,
       draw(x, y) {
-        if (title) label(ctx, title, x + width / 2, y + 12, { size: 13, align: 'center' });
+        titleLines.forEach((line, index) => {
+          label(ctx, line, x + width / 2, y + 12 + 18 * index, { size: 13, align: 'center' });
+        });
         const squaresTop = y + titleRoom;
         return values.map((value, index) => {
           const squareX = x + (width - squaresWidth) / 2 + (side + gap) * index;
@@ -460,8 +498,10 @@ export default function setup() {
           label(ctx, pair.names[index], middle, below + 16, {
             size: 15, align: 'center', color, alpha: 1,
           });
-          const wordLook = { size: 12, align: 'center', alpha: 0.85 };
-          if (words) label(ctx, words[index], middle, below + 32, wordLook);
+          const wordLook = { size: WORD_SIZE, align: 'center', alpha: 0.85 };
+          (wordLines[index] || []).forEach((line, row) => {
+            label(ctx, line, middle, below + 32 + 15 * row, wordLook);
+          });
           return [middle, squaresTop];
         });
       },
@@ -608,13 +648,16 @@ export default function setup() {
     }
   }
 
-  /* Under the map: how spread out the shadows are, from none to the most they can be. */
+  /* Under the map: how far apart the points land on the arrow, from not at all to as far as
+     they can. Its name shrinks to fit over the meter. */
   function drawMeter(map, cloud) {
     const { left, size } = map;
     const top = layout.meterTop;
     const share = cloud.spreadAt(angle) / cloud.bestSpread;
     const color = isAtBest() ? FOUND_COLOR : COLOR.curve;
-    label(ctx, t('s4spread'), left, top + 12, { size: 13, color });
+    let nameSize = 13;
+    while (nameSize > 10 && labelWidth(ctx, t('s4spread'), nameSize) > size) nameSize--;
+    label(ctx, t('s4spread'), left, top + 12, { size: nameSize, color });
     fillRect(ctx, left, top + 20, size, 10, COLOR.ink, 0.15);
     fillRect(ctx, left, top + 20, size * share, 10, color, 1);
     pencilLine(ctx, left + size, top + 16, left + size, top + 34, COLOR.ink, 0.9);
