@@ -66,8 +66,8 @@ export default {
     en: 'Each point on the map is a photo of two dots. Drag the point along the arrow and watch its photo.',
   },
   s4c3b: {
-    es: 'Por la flecha, A y B se aclaran a la vez. Así que la flecha misma es una foto: los dos puntitos, más claros. Pulsa siguiente.',
-    en: 'Along the arrow, A and B get lighter together. So the arrow itself is a photo: both dots, lighter. Press next.',
+    es: 'Hacia la punta de la flecha, A y B se aclaran a la vez. Así que la flecha es un cambio de la foto: aclarar A y B. Ese cambio también es una foto, «la flecha, como foto»: gris es que no cambia, claro es que se aclara. Pulsa siguiente.',
+    en: 'Towards the tip of the arrow, A and B get lighter together. So the arrow is a change to the photo: lighten A and B. That change is a photo too, "the arrow, as a photo": grey means no change, light means lighter. Press next.',
   },
   s4c4: {
     es: 'Ahora juega: gira la flecha y mira cómo cambia su foto. Prueba también con los puntitos lejanos.',
