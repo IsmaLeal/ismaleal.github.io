@@ -77,6 +77,7 @@ const METER_ROOM = 58;             // px under the map for the meter
 const LINE_ROOM = 20;              // px for a line of text under the face
 const DRAG_REACH = 40;             // px around a map in which a drag still counts
 const TWO_DOTS_GAP = 0.25;         // between the two squares of a photo of two dots, in squares
+const SMALLEST_TWO_DOTS = 12;      // px, the smallest side of such a square
 const WORDS_APART = 72;            // px at least between the middles of two squares with words,
                                    // if the panel has the room
 const WORD_SIZE = 12;              // px, the words under the squares
@@ -557,27 +558,34 @@ export default function setup() {
   /* The panel, for the step on show: the face, its two dots enlarged, each joined to its dot
      on the face by a line, and in free play the arrow's photo. In step 3 the face gives way to
      the photo of the point that walks along the arrow. The face takes the room the rest
-     leaves. */
+     leaves. In a column too short for them, the squares shrink until the photos fit. */
   function drawPanel() {
     const { panel, across } = layout;
     const step = steps.step;
     const pair = pairOnShow();
-    const side = twoDotSide();
-    const blocks = [];
-    let faceIndex = -1;
-    if (step === STEP_PICTURE) {
-      const point = pointAlong(pair.cloud, angle, walked);
-      blocks.push(twoDotsBlock(1.3 * side, point, pair, t('s4point')));
-    } else {
-      faceIndex = flipState(pair.key).face;
-      blocks.push(twoDotsBlock(side, pair.cloud.points[faceIndex], pair));
-    }
-    if (step === STEP_PLAY || (step === STEP_PICTURE && hasWalked())) {
-      blocks.push(arrowPhotoBlock(side, pair));
-    }
-
     const along = across ? 'width' : 'height';
     const lengthOf = (list) => list.reduce((sum, block) => sum + block[along] + PANEL_GAP, 0);
+    const faceIndex = step === STEP_PICTURE ? -1 : flipState(pair.key).face;
+    const photosOfTwoDots = (side) => {
+      const list = [];
+      if (step === STEP_PICTURE) {
+        list.push(twoDotsBlock(1.3 * side, pointAlong(pair.cloud, angle, walked), pair,
+          t('s4point')));
+      } else {
+        list.push(twoDotsBlock(side, pair.cloud.points[faceIndex], pair));
+      }
+      if (step === STEP_PLAY || (step === STEP_PICTURE && hasWalked())) {
+        list.push(arrowPhotoBlock(side, pair));
+      }
+      return list;
+    };
+    let side = twoDotSide();
+    let blocks = photosOfTwoDots(side);
+    while (!across && side > SMALLEST_TWO_DOTS && lengthOf(blocks) > panel.height) {
+      side = Math.max(SMALLEST_TWO_DOTS, side - 2);
+      blocks = photosOfTwoDots(side);
+    }
+
     if (faceIndex >= 0) {
       const line = flipState(pair.key).raining ? t('s4more')(otherFaces()) : '';
       const lineRoom = line ? LINE_ROOM : 0;

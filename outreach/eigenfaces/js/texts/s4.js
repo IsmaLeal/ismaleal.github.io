@@ -20,8 +20,8 @@ export default {
     en: 'The direction of the long side of the cloud. In maths: an eigenvector.',
   },
   s4k3: {
-    es: 'Una dirección en este espacio es una foto.',
-    en: 'A direction in this space is a photo.',
+    es: 'Una flecha también es una foto: la de lo que hace a cada puntito.',
+    en: 'An arrow is a photo too: the photo of what it does to each dot.',
   },
 
   /* captions: one per step, and within a step one per thing to do next */
@@ -62,16 +62,16 @@ export default {
     en: 'There! The arrow lies exactly along the long side of the cloud: the points land as far apart as they can, and one number says the most about each face. That long side is the key to everything that follows. Press next.',
   },
   s4c3: {
-    es: 'Cada punto del mapa es una foto de dos puntitos. Arrastra el punto por la flecha y mira su foto.',
-    en: 'Each point on the map is a photo of two dots. Drag the point along the arrow and watch its photo.',
+    es: 'Cada punto del mapa es una foto de dos puntitos: «este punto, como foto». Arrastra el punto por la flecha y mira A y B.',
+    en: 'Each point on the map is a photo of two dots: "this point, as a photo". Drag the point along the arrow and watch A and B.',
   },
   s4c3b: {
-    es: 'Hacia la punta de la flecha, A y B se aclaran a la vez. Así que la flecha es un cambio de la foto: aclarar A y B. Ese cambio también es una foto, «la flecha, como foto»: gris es que no cambia, claro es que se aclara. Pulsa siguiente.',
-    en: 'Towards the tip of the arrow, A and B get lighter together. So the arrow is a change to the photo: lighten A and B. That change is a photo too, "the arrow, as a photo": grey means no change, light means lighter. Press next.',
+    es: 'Hacia la punta de la flecha, A y B se aclaran a la vez: eso es lo que hace la flecha. En «lo que hace la flecha», claro es que aclara, oscuro que oscurece y gris que deja igual. Pulsa siguiente.',
+    en: 'Towards the tip of the arrow, A and B get lighter together: that is what the arrow does. In "what the arrow does", light means it makes a dot lighter, dark darker, grey the same. Press next.',
   },
   s4c4: {
-    es: 'Ahora juega: gira la flecha y mira cómo cambia su foto. Prueba también con los puntitos lejanos.',
-    en: 'Now play: turn the arrow and watch its photo change. Try the dots far apart too.',
+    es: 'Ahora juega: gira la flecha y mira cómo cambia «lo que hace la flecha». Prueba también con los puntitos lejanos.',
+    en: 'Now play: turn the arrow and watch "what the arrow does" change. Try the dots far apart too.',
   },
   s4c4b: {
     es: 'Cada nube tiene su lado largo.',
@@ -100,10 +100,10 @@ export default {
   s4most: { es: 'lo máximo', en: 'the most' },
   s4dragme: { es: 'arrástrame', en: 'drag me' },
   s4point: { es: 'este punto, como foto', en: 'this point, as a photo' },
-  s4arrow: { es: 'la flecha, como foto', en: 'the arrow, as a photo' },
-  s4lighter: { es: 'más claro', en: 'lighter' },
-  s4darker: { es: 'más oscuro', en: 'darker' },
-  s4unchanged: { es: 'igual', en: 'the same' },
+  s4arrow: { es: 'lo que hace la flecha', en: 'what the arrow does' },
+  s4lighter: { es: 'aclara', en: 'lighter' },
+  s4darker: { es: 'oscurece', en: 'darker' },
+  s4unchanged: { es: 'igual', en: 'same' },
 
   /* status */
   s4nodata: {

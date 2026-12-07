@@ -34,8 +34,8 @@ export default {
 
   /* step 0: the eigenfaces, one at a time */
   s5c0: {
-    es: 'Esta es la dirección del lado más largo de la nube de caras, como foto: la 1. Pulsa + una más.',
-    en: 'This is the direction of the longest side of the cloud of faces, as a photo: number 1. Press + one more.',
+    es: 'Esta es la dirección del lado más largo de la nube de caras, pintada como en la etapa 4: lo que hace a cada puntito. Es la 1. Pulsa + una más.',
+    en: 'This is the direction of the longest side of the cloud of faces, painted as in stage 4: what it does to each dot. It is number 1. Press + one more.',
   },
   s5c0two: {
     es: 'La 2: el lado más largo entre las direcciones que no repiten nada de la 1. Pulsa + una más.',
