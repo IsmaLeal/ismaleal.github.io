@@ -157,7 +157,18 @@
        "caption": "Antisymmetric norm <span class=\"math inline\">\\left(\\int_\\Omega(a_u^2+a_v^2)\\,\\mathrm{d}\\Omega\\right)^{1/2}</span>, with <span class=\"math inline\">a_u=\\frac{u(x,y)-u(x,-y)}{2}</span> and <span class=\"math inline\">a_v=\\frac{v(x,y)+v(x,-y)}{2}</span>, against the local time <span class=\"math inline\">t_{\\text{tr}}</span> of the transition. The norm is not <span class=\"math inline\">0</span> at <span class=\"math inline\">t_{\\text{tr}}=0</span>: not symmetric."
       }
      ],
-     "attachments": [],
+     "attachments": [
+      {
+       "kind": "html",
+       "src": "data/attach/2026-12-10-2026_12_10_O_ij_vs_t.html",
+       "caption": "2026_12_10_O_ij_vs_t.html"
+      },
+      {
+       "kind": "html",
+       "src": "data/attach/2026-12-10-2026_12_10_mean_transition_field.html",
+       "caption": "2026_12_10_mean_transition_field.html"
+      }
+     ],
      "notes": "data/days/2026-12-10.html"
     },
     {

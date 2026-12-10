@@ -128,7 +128,7 @@
 </ul>
 <p>For all eleven modes, <span class="math inline">c_{ii}</span> goes from <span class="math inline">\leq-0.98</span> to <span class="math inline">\approx1</span>: each mode turns inside its cluster, so a mode of a cluster at time <span class="math inline">t</span> is not the same field as that mode at <span class="math inline">t_{\text{ref}}</span>.</p>
 <p>We can see modes rotating within their clusters and out-of-cluster contributions, as well as mode re-orderings (eigenvalue crossing) in</p>
-<p><code>/home/isma/nektar_src_full/py_utils/sudden_exp_postproc/drafts/2026_12_10_O_ij_vs_t.html</code>.</p>
+<figure class="embed"><iframe loading="lazy" src="data/attach/2026-12-10-2026_12_10_O_ij_vs_t.html" title="interactive figure"></iframe><figcaption><a class="alone" href="data/attach/2026-12-10-2026_12_10_O_ij_vs_t.html" rel="noopener" target="_blank">open on its own</a></figcaption></figure>
 <h6>Mean transition field computation</h6>
 <p>Let <span class="math inline">t_j^{(i)}</span> be the time of the <span class="math inline">j</span>-th transition of particle <span class="math inline">i</span>, i.e., <span class="math inline">A^{(i)}(t_j^{(i)})=0</span>, and <span class="math inline">t_{\text{tr}}\coloneqq t-t_j^{(i)}</span> the local time of that transition. The mean transition field is<span class="math display">\begin{aligned}
         \mathbf{U}(\mathbf{x},t_{\text{tr}})\coloneqq\dfrac{1}{N_{\text{tr}}}\sum_{i=1}^{N_p}\sum_{j=1}^{n_i}\left[\bar{\mathbf{u}}(\mathbf{x},t_j^{(i)}+t_{\text{tr}})+\sum_{k=1}^SY_k^{(i)}(t_j^{(i)}+t_{\text{tr}})\,\mathbf{u}_k(\mathbf{x},t_j^{(i)}+t_{\text{tr}})\right],
@@ -143,6 +143,8 @@
 <p>Only 6 of the 2550 outputs have no transition, so for each <span class="math inline">t_{\text{tr}}</span> we form <span class="math inline">2550-6=2544</span> fields instead of <span class="math inline">N_{\text{tr}}=16404</span> (6.4 times fewer, the mean number of transitions per output). Over the 201 values of <span class="math inline">t_{\text{tr}}</span>: <span class="math inline">2544\times201=511\,344</span> fields instead of <span class="math inline">16404\times201=3\,297\,204</span>.</p>
 <h6>Mean transition field</h6>
 <p>What should I look for? Does it cross through the unstable symmetric state at <span class="math inline">t_{\text{tr}}=0</span>? Does not seem to!</p>
+<p><span class="math inline">u</span> and <span class="math inline">v</span> of <span class="math inline">\mathbf{U}(\mathbf{x},t_{\text{tr}})</span>, with a slider over <span class="math inline">t_{\text{tr}}\in[-100,100]</span>:</p>
+<figure class="embed"><iframe loading="lazy" src="data/attach/2026-12-10-2026_12_10_mean_transition_field.html" title="interactive figure"></iframe><figcaption><a class="alone" href="data/attach/2026-12-10-2026_12_10_mean_transition_field.html" rel="noopener" target="_blank">open on its own</a></figcaption></figure>
 <p>Check <span class="math inline">A(t_{\text{tr}}=0)=0</span> indeed (just in case)</p>
 <figure>
 <a class="zoom" data-kind="image" href="data/fig/2026-12-10-6.png"><img alt="Mean of A(t_{\text{tr}}) over the 16404 transitions against the local time t_{\text{tr}} of the transition, from -100 to 100: the check that A(t_{\text{tr}}=0)=0." height="1125" loading="lazy" src="data/fig/2026-12-10-6.png" width="2000"/></a>
