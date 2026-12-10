@@ -1,0 +1,60 @@
+<h4>What I did</h4>
+<p>Cost of one timestep!!</p>
+<figure>
+<a class="zoom" data-kind="pdf" href="data/fig/2026-11-17-1.pdf"><img alt='The diagram "DOVCS: one time-step", in four parts: units, operations, the functions of one time-step with the cost of each, and the total per-time-step cost.' height="1179" loading="lazy" src="data/fig/2026-11-17-1.png" width="2000"/></a>
+</figure>
+<p>The number of floating-point operations (FLOPS) of any 2D simulation is given by <span class="math display">\begin{aligned}
+        N_{\text{step}}(S,N_p)&amp;=(1+S)a+C(S,N_p),
+    
+\end{aligned}</span>where <span class="math inline">C(S,N_p)</span> is known analytically, and <span class="math inline">a</span> is the number of FLOPS that Nektar++ needs to make one Poisson solve and <span class="math inline">d</span> Helmholtz solves, with <span class="math inline">d=2</span> the number of dimensions.</p>
+<p>The total computation time needed per time-step then depends on <span class="math inline">t_{\text{FLOP}}</span>, the average time needed per FLOP (which will vary across machines, nodes, usage...), via<span class="math display">\begin{aligned}
+        t_{\text{step}}&amp;=t_{\text{FLOP}}\cdot N_{\text{step}}
+    
+\end{aligned}</span></p>
+<p>For a run with <span class="math inline">S_i</span> modes and <span class="math inline">N_{p,i}</span> particles, and with an average (measured) per-step time of <span class="math inline">t_{\text{step}}=t_{\text{log},i}</span> then<span class="math display">\begin{aligned}
+        \dfrac{t_{\text{log},i}}{1+S_i}&amp;=t_{\text{FLOP}}\cdot a+t_{\text{FLOP}}\cdot\dfrac{C(S_i,N_{p,i})}{1+S_i}.
+    
+\end{aligned}</span>We thus achieve an overdetermined linear system on the variables <span class="math inline">t_{\text{FLOP}}\cdot a</span> and <span class="math inline">t_{\text{FLOP}}</span>, with as many equations as DO runs (denote the number of runs by <span class="math inline">n</span>):<span class="math display">\begin{aligned}
+        \underbrace{\begin{bmatrix}
+            1 &amp; \dfrac{C(S_1,N_{p,1})}{1+S_1}\\
+            \vdots &amp; \vdots\\
+            1 &amp; \dfrac{C(S_n,N_{p,n})}{1+S_n}
+        \end{bmatrix}}_{A}\underbrace{\begin{bmatrix}
+            t_{\text{FLOP}}\cdot a\\
+            t_{\text{FLOP}}
+        \end{bmatrix}}_{x}&amp;=\underbrace{\begin{bmatrix}
+            \dfrac{t_{\text{log},1}}{1+S_1}\\
+            \vdots\\
+            \dfrac{t_{\text{log},n}}{1+S_n}.
+        \end{bmatrix}}_{b}
+    
+\end{aligned}</span></p>
+<p>We can minimise <span class="math inline">\|Ax-b\|_2</span> via least-squares by using the thin QR decomposition of <span class="math inline">A</span>. The minimiser is <span class="math inline">x^*=R^{-1}Q^Tb</span>.</p>
+<p>After having fitted <span class="math inline">a</span> and <span class="math inline">t_{\text{FLOP}}</span>, we can plot the theoretical and measured values of <span class="math inline">\frac{t_{\text{step}}}{1+S_i}</span> versus <span class="math inline">\frac{C(S_i,N_{p,i})}{1+S_i}</span>.</p>
+<figure>
+<a class="zoom" data-kind="image" href="data/fig/2026-11-17-2.png"><img alt="Measured values (marks; colour: number of modes S; shape: number of particles N_p) and the prediction (line) of t_{100}/(1+S), vertical axis, against C(S,N_p)/(1+S), horizontal axis, in units of 10^8." height="1857" loading="lazy" src="data/fig/2026-11-17-2.png" width="2000"/></a>
+</figure>
+
+<h4>Next steps</h4>
+<ul>
+<li><p>Plot colourmap of <span class="math inline">D_K</span> (normalise it by <span class="math inline">K</span> before probs) across values of <span class="math inline">S</span> and <span class="math inline">N_p</span>, both for <span class="math inline">A</span> and <span class="math inline">\tau</span>;</p></li>
+<li><p>Sort modes according to their symmetry and whether they are zero-peaked or not;</p></li>
+<li><p>Synchronise <span class="math inline">A(t)</span> when <span class="math inline">A=0</span> for different particles / transitions. Plot vs <span class="math inline">t</span>;</p></li>
+<li><p>Plot blue, yellow, and purple (cost) polynomials separately on the same axes.</p></li>
+</ul>
+
+<h4>References</h4><div class="refs"><div class="csl-entry" id="2026-11-17--ref-Higham2023">
+[6] Nicholas J. Higham. <span>“<span class="nocase">What Is a Flop?</span>”</span> 2023. <a href="https://nhigham.com/2023/09/05/what-is-a-flop/" rel="noopener" target="_blank">https://nhigham.com/2023/09/05/what-is-a-flop/</a>.
+</div><div class="csl-entry" id="2026-11-17--ref-BlackfordDongarra1999">
+[7] Susan Blackford and Jack Dongarra. <span>“<span class="nocase">Installation Guide for <span>LAPACK</span></span>.”</span> LAPACK Working Note 41. University of Tennessee. 1999. <a href="https://www.netlib.org/lapack/lawnspdf/lawn41.pdf" rel="noopener" target="_blank">https://www.netlib.org/lapack/lawnspdf/lawn41.pdf</a>.
+</div><div class="csl-entry" id="2026-11-17--ref-LapackDspev">
+[8] LAPACK. <span>“<span>DSPEV</span>.”</span> <a href="https://www.netlib.org/lapack/double/dspev.f" rel="noopener" target="_blank">https://www.netlib.org/lapack/double/dspev.f</a>.
+</div><div class="csl-entry" id="2026-11-17--ref-Zhou2017">
+[9] Hua Zhou. <span>“<span class="nocase">Eigen-decomposition and <span>SVD</span></span>.”</span> 2017. Lecture notes, BIOSTAT M280, UCLA. <a href="https://hua-zhou.github.io/teaching/biostatm280-2017spring/slides/16-eigsvd/eigsvd.html" rel="noopener" target="_blank">https://hua-zhou.github.io/teaching/biostatm280-2017spring/slides/16-eigsvd/eigsvd.html</a>.
+</div><div class="csl-entry" id="2026-11-17--ref-Giraud2005">
+[10] Luc Giraud, Julien Langou, Miroslav Rozložnı́k and Jasper van den Eshof. <span>“<span class="nocase">Rounding error analysis of the classical <span>G</span>ram-<span>S</span>chmidt orthogonalization process</span>.”</span> <em>Numerische Mathematik</em> 101.1. 2005. pp. 87–100. doi: <a href="https://doi.org/10.1007/s00211-005-0615-4" rel="noopener" target="_blank">10.1007/s00211-005-0615-4</a>.
+</div><div class="csl-entry" id="2026-11-17--ref-Brent1993">
+[11] Richard P. Brent. <span>“<span class="nocase">Fast Normal Random Number Generators for Vector Processors</span>.”</span> TR-CS-93-04. Australian National University. 1993. <a href="https://maths-people.anu.edu.au/~brent/pd/rpb141tr.pdf" rel="noopener" target="_blank">https://maths-people.anu.edu.au/~brent/pd/rpb141tr.pdf</a>.
+</div><div class="csl-entry" id="2026-11-17--ref-CppreferenceGenerateCanonical">
+[12] cppreference. <span>“<span class="nocase">std::generate_canonical</span>.”</span> <a href="https://en.cppreference.com/w/cpp/numeric/random/generate_canonical" rel="noopener" target="_blank">https://en.cppreference.com/w/cpp/numeric/random/generate_canonical</a>.
+</div></div>

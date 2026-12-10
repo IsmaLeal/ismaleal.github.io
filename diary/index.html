@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhD Diary | Ismael Leal Askerova</title>
+  <meta name="description" content="My PhD, day by day: a summary and the figures of each day, and the full notes behind them.">
+  <link rel="stylesheet" href="../outreach/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="./diary.css">
+  <script defer src="../outreach/vendor/katex/katex.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+
+<!-- Every text of the header and of the feed comes from data/diary.json, which tools/build_diary.py
+     builds from the LaTeX notes and from curation.toml. js/main.js has a map of the section. -->
+<a class="home" href="../index.html">← Isma Leal</a>
+
+<header class="top">
+  <h1>PhD Diary</h1>
+  <p class="lead" id="lead" hidden></p>
+  <!-- the glossary of diary.json; the script shows it when it has entries -->
+  <details class="notation" id="notation" hidden>
+    <summary>Notation</summary>
+    <dl id="glossary"></dl>
+  </details>
+  <p class="latest" id="latest"></p>
+</header>
+
+<!-- one button per month with entries, newest first; the script fills it -->
+<nav class="months" id="months" aria-label="Months" hidden></nav>
+
+<!-- the weeks, newest first, each with its days; the script fills it -->
+<main class="feed" id="feed">
+  <p class="status" id="status" role="status">Loading the diary…</p>
+  <noscript><p class="status">This page needs JavaScript to show the diary.</p></noscript>
+</main>
+
+<footer class="foot">
+  <p id="built"></p>
+  <p><a href="../index.html">← Isma Leal</a></p>
+</footer>
+
+<!-- what opens large: a figure, an interactive file or a video (js/overlay.js) -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Enlarged view" hidden>
+  <button type="button" class="close" id="overlayClose" aria-label="Close">✕</button>
+  <div class="shown" id="overlayShown"></div>
+  <p class="about" id="overlayAbout"></p>
+</div>
+
+</body>
+</html>

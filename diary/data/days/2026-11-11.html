@@ -1,0 +1,19 @@
+<h4>What I did</h4>
+<p>If I compute <span class="math inline">D_0</span> as above, then a DO run with distance <span class="math inline">D_K=\sum_{i=1}^K\left\lvert q_i-\hat{q}_i\right\rvert</span>:</p>
+<ul>
+<li><p><span class="math inline">D_K&gt;D_0</span>: DO histogram differs from the pooled DNS histogram by more than the sampling noise from the pooled DNS explains. Either DO error (i.e., low <span class="math inline">S</span>) or sampling noise of the DO run;</p></li>
+<li><p><span class="math inline">D_K\approx D_0</span>: DO histogram is as far from the pooled DNS histogram as the pooled DNS histogram is, on average, from the exact histogram.</p></li>
+</ul>
+<figure>
+<a class="zoom" data-kind="image" href="data/fig/2026-11-11-1.png"><img alt="D_K for each DO A histogram versus S. The different values of N_p are encoded in the colour of the points. The expected distance between the histogram of the pooled DNS is shown as the dashed line." height="1125" loading="lazy" src="data/fig/2026-11-11-1.png" width="2000"/></a>
+<figcaption><span class="fignum">Figure 2: </span><span class="math inline">D_K</span> for each DO <span class="math inline">A</span> histogram versus <span class="math inline">S</span>. The different values of <span class="math inline">N_p</span> are encoded in the colour of the points. The expected distance between the histogram of the pooled DNS is shown as the dashed line.</figcaption>
+</figure>
+<figure>
+<a class="zoom" data-kind="image" href="data/fig/2026-11-11-2.png"><img alt="D_K for each DO \tau histogram versus S. The different values of N_p are encoded in the colour of the points. The expected distance between the histogram of the pooled DNS is shown as the dashed line." height="1125" loading="lazy" src="data/fig/2026-11-11-2.png" width="2000"/></a>
+<figcaption><span class="fignum">Figure 3: </span><span class="math inline">D_K</span> for each DO <span class="math inline">\tau</span> histogram versus <span class="math inline">S</span>. The different values of <span class="math inline">N_p</span> are encoded in the colour of the points. The expected distance between the histogram of the pooled DNS is shown as the dashed line.</figcaption>
+</figure>
+<p>Note, for any bin<span class="math display">\begin{aligned}
+        \min{(q_i,\hat{q}_i)}&amp;=\dfrac{q_i+\hat{q}_i-\left\lvert q_i-\hat{q}_i\right\rvert}{2},\\
+        \Rightarrow \sum_{i=1}^K\min{(q_i,\hat{q}_i)}&amp;=\dfrac{1+1-D_K}{2}=1-\dfrac{D_K}{2},
+    
+\end{aligned}</span>where the LHS is the overlapping area in the histogram plot. Hence, if <span class="math inline">D_K=0.1</span>, then the histograms’ overlap is <span class="math inline">1-0.05=0.95</span>. Actually, <span class="math inline">\frac{D_K}{2}</span> is the total variation distance.</p>

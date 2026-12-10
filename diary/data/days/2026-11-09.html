@@ -1,0 +1,89 @@
+<h4>Literature</h4>
+<h5>(Cao, Petzold, 2006) <em>Accuracy limitations and the measurement of errors in the stochastic simulation of chemically reacting systems</em> <span class="citation" data-cites="CaoPetzold2006">[<a href="#2026-11-09--ref-CaoPetzold2006" role="doc-biblioref">5</a>]</span></h5>
+<p>For a scalar random variable <span class="math inline">X</span></p>
+<ul>
+<li><p>its cumulative distribution function is <span class="math inline">F_X(x)=P(X\leq x)</span>;</p></li>
+<li><p>its pdf is</p>
+<ul>
+<li><p><span class="math inline">p_X(x)\mathrm{d}x=P(x\leq X\leq x+\mathrm{d}x)</span> for continuous distributions;</p></li>
+<li><p><span class="math inline">p_X(x)=\sum_xP(X=x)\delta(X-x)</span> for discrete distributions.</p></li>
+</ul></li>
+</ul>
+<p>Hence, <span class="math inline">F_X(x)=\int_{-\infty}^{x}p_X(s)\mathrm{d}s</span>.</p>
+<p>Given only some samples</p>
+<ul>
+<li><p>the empirical distribution function is <span class="math inline">F_N(x)=\dfrac{1}{N}\sum_{j=1}^{N}\kappa(x-x_j)</span>, where <span class="math inline">\kappa(x)=1,\quad x\geq0</span>, 0 otherwise. This approximates the cdf;</p></li>
+<li><p>supposing all samples are inside <span class="math inline">I=[x_{\text{min}},x_{\text{max}})</span>, and <span class="math inline">L=x_{\text{max}}-x_{\text{min}}</span>.:</p>
+<ul>
+<li><p>divide <span class="math inline">I</span> into <span class="math inline">K</span> subintervals, denoted by <span class="math inline">I_i=[x_{\text{min}}+\dfrac{(i-1)L}{K},x_{\text{min}}+\dfrac{iL}{K})</span>;</p></li>
+<li><p>then the histogram function <span class="math inline">h_X(I_i)=\dfrac{K}{NL}\sum_{j=1}^{N}\chi(x_j,I_i)</span>, where <span class="math inline">\chi(x,I_i)=1</span> if <span class="math inline">x\in I_i</span>, 0 otherwise, approximates the pdf.</p></li>
+</ul></li>
+</ul>
+<h6>Distance measure for pdfs</h6>
+<p>For two groups of samples <span class="math inline">X_i</span> and <span class="math inline">Y_j</span> (e.g., my DNS values of <span class="math inline">A(t)</span> vs the DO ones), the <u>histogram distance</u> is<span class="math display">\begin{aligned}
+        D_K(X,Y)&amp;=\sum_{i=1}^{K}\dfrac{\left\lvert h_X(I_i)-h_Y(I_i)\right\rvert L}{K}\\
+        &amp;=\sum_{i=1}^{K}\left\lvert\dfrac{\sum_{j=1}^{N}\chi(x_j,I_i)}{N}-\dfrac{\sum_{j=1}^{M}\chi(y_J,I_i)}{M}\right\rvert.
+    
+\end{aligned}</span> However, if <span class="math inline">K</span> is large, we need a large number of samples, otherwise large measurement error.<span class="math display">\begin{aligned}
+        \lim_{K,N,M\to\infty}D_K(X,Y)=D(X,Y)
+    
+\end{aligned}</span></p>
+<h6>Theorem 4.1</h6>
+<p><em>For sufficiently large <span class="math inline">N</span> and <span class="math inline">M</span>, the mean of the histogram self-distance is bounded by <span class="math inline">\sqrt{\dfrac{2K}{\pi}\left(\dfrac{1}{N}+\dfrac{1}{M}\right)}</span></em>. Its variance is bounded by <span class="math inline">\dfrac{(\pi-2)K}{\pi}\left(\dfrac{1}{N}+\dfrac{1}{M}\right)</span>.</p>
+<p>Proof based on the fact that for sufficiently large <span class="math inline">K,N,M</span>, the differences inside each bin are sampled from a normal distribution.</p>
+<h4>What I did</h4>
+<p><span class="math inline">q_i=h_i\mathrm{d}x</span> is the DO histogram bin sample fractions, <span class="math inline">\hat{q}_i</span> the DNS one, <span class="math inline">p_i(S)</span> the perfectly converged DO histogram (infinite particles / time), and <span class="math inline">\hat{p}_i</span> the exact pdf (note <span class="math inline">\mathrm{Var}(\hat{p}_i)=0</span>). I want the truncation error<span class="math display">\begin{aligned}
+        \sum_{i=1}^{K}\left\lvert p_i(S)-\hat{p}_i\right\rvert,
+    
+\end{aligned}</span> and the distance above is<span class="math display">\begin{aligned}
+        D_K&amp;=\sum_{i=1}^K\left\lvert q_i-\hat{q}_i\right\rvert,&amp;\text{with }q_i-\hat{q}_i&amp;=(p_i(S)-\hat{p}_i)+\mathrm{noise}_i.
+    
+\end{aligned}</span> Cao and Petzold (2006) argue that noise<span class="math inline">_i\sim\mathcal{N}(0,\sigma_i^2)</span> with <span class="math display" id="2026-11-09--eqsi">\begin{aligned}
+
+        \sigma_i^2&amp;=\mathrm{Var}(q_i)+\mathrm{Var}(\hat{q}_i),
+\end{aligned} \tag{1}</span> implying, because <span class="math inline">p_i(S)-\hat{p}_i</span> is not a random variable, that<span class="math display">\begin{aligned}
+        q_i-\hat{q_i}&amp;\sim\mathcal{N}\left(p_i(S)-\hat{p}_i,\sigma_i^2\right)
+    
+\end{aligned}</span>. Now, for any <span class="math inline">X\sim\mathcal{N}(\mu,\sigma^2)</span>, it holds that<span class="math display">\begin{aligned}
+        \mathbb{E}[\left\lvert X\right\rvert]&amp;=\mu\,\mathrm{erf}\left(\dfrac{\mu}{\sqrt{2}\sigma}\right)+\sigma\sqrt{\dfrac{2}{\pi}}e^{-\dfrac{\mu^2}{2\sigma^2}},\\
+        \Rightarrow\mathbb{E}[\left\lvert q_i-\hat{q}_i\right\rvert]&amp;=\left\lvert p_i(S)-\hat{p}_i\right\rvert\mathrm{erf}\left(\dfrac{\left\lvert p_i(S)-\hat{p}_i\right\rvert}{\sqrt{2}\sigma_i}\right)+\sigma_i\sqrt{\dfrac{2}{\pi}}e^{-\frac{\left(p_i(S)-\hat{p}_i\right)^2}{2\sigma_i^2}}.
+    
+\end{aligned}</span></p>
+<p>Observe <span class="math inline">\mathbb{E}[D_K]=\sum_{i}^{K}\mathbb{E}\left[\left\lvert q_i-\hat{q}_i\right\rvert\right]</span>. Two limits:</p>
+<ul>
+<li><p><span class="math inline">\left\lvert p_i(S)-\hat{p}_i\right\rvert\gg\sigma_i</span>:<span class="math display">\begin{aligned}
+            \mathrm{erf}\left(\dfrac{\left\lvert p_i(S)-\hat{p}_i\right\rvert}{\sqrt{2}\sigma_i}\right)&amp;\to1,&amp;e^{-\frac{\left(p_i(S)-\hat{p}_i\right)^2}{2\sigma_i^2}}&amp;\to0,\\
+            \Rightarrow\mathbb{E}\left[\left\lvert q_i-\hat{q}_i\right\rvert\right]&amp;\to\left\lvert p_i(S)-\hat{p}_i\right\rvert.
+        
+\end{aligned}</span> In other words: if the truncated solution at this <span class="math inline">S</span> is really different from DNS, and more than the noise in each bin, then <span class="math inline">D_K</span> is an unbiased measurement of the real truncation error.</p></li>
+<li><p><span class="math inline">\left\lvert p_i(S)-\hat{p}_i\right\rvert\ll\sigma_i</span> (large <span class="math inline">S</span>):<span class="math display">\begin{aligned}
+            \mathbb{E}\left[\left\lvert q_i-\hat{q}_i\right\rvert\right]&amp;\to\sigma_i\sqrt{\dfrac{2}{\pi}}.
+        
+\end{aligned}</span> So if the truncation error in a bin is almost zero, <span class="math inline">D_K</span> still receives this contribution from it.</p>
+<p>Thus, as <span class="math inline">S</span> grows,<span class="math display">\begin{aligned}
+            \mathbb{E}\left[D_K\right]&amp;\to\sqrt{\dfrac{2}{\pi}}\sum_{i=1}^{K}\sigma_i\neq0.
+        
+\end{aligned}</span></p>
+<p>I can compute <span class="math inline">\sigma_i</span> for every <span class="math inline">(S,N_p)</span> pair using Equation <a href="#2026-11-09--eqsi">(1)</a>, but we lack <span class="math inline">\mathrm{Var}(q_i)</span>:</p>
+<ul>
+<li><p>firstly, the DO histogram bin <span class="math inline">q_i</span> is a binomial, so <span class="math inline">\mathrm{Var}(q_i)=\dfrac{p_i(1-p_i)}{N}</span>, where <span class="math inline">N</span> is the number of independent samples. Furthermore, in this regime <span class="math inline">p_i\approx\hat{p}_i</span>;</p></li>
+<li><p>similarly, <span class="math inline">\mathrm{Var}(\hat{q}_i)=\dfrac{\hat{p}_i(1-\hat{p}_i)}{M}</span>, with <span class="math inline">M</span> independent DNS samples;</p></li>
+<li><p>both points above:<span class="math display">\begin{aligned}
+                \dfrac{\mathrm{Var}(\hat{q}_i)}{\mathrm{Var}(q_i)}&amp;\approx\dfrac{N}{M}
+            
+\end{aligned}</span></p></li>
+<li><p>Assuming particles are independent, and that a DO particle and the DNS give one independent sample every <span class="math inline">\tau</span> time units, with the same <span class="math inline">\tau</span>:</p>
+<ul>
+<li><p><span class="math inline">N\approx N_p\dfrac{T_{DO}}{\tau}</span>;</p></li>
+<li><p><span class="math inline">M\approx\dfrac{T_{DNS}}{\tau}</span>.</p></li>
+</ul>
+<p>The <span class="math inline">N_p</span> particles are not independent, though. Their independent variance is <span class="math inline">\propto1/N</span>, and <span class="math inline">N\propto N_p</span>, so is is also <span class="math inline">\propto1/N_p</span>. Their coupling adds a shared variance of <span class="math inline">\mathcal{O}\left(\frac{1}{N_p}\right)</span> (only through averages in the equations), of the same order as their independent variance.</p>
+<p>What we can do is compute the lower bound <span class="math inline">\sigma_i\geq\sqrt{\mathrm{Var}(\hat{q}_i)}</span> implying<span class="math display">\begin{aligned}
+                \mathbb{E}[D_K]\geq D_0\coloneqq\sqrt{\dfrac{2}{\pi}}\sum_{i=1}^{K}\sqrt{\mathrm{Var}(\hat{q}_i)}.
+            
+\end{aligned}</span><span class="math inline">D_0</span> is the expected distance between the histogram of the pooled DNS and the true distribution.</p></li>
+</ul></li>
+</ul>
+<h4>References</h4><div class="refs"><div class="csl-entry" id="2026-11-09--ref-CaoPetzold2006">
+[5] Yang Cao and Linda Petzold. <span>“<span class="nocase">Accuracy limitations and the measurement of errors in the stochastic simulation of chemically reacting systems</span>.”</span> <em>Journal of Computational Physics</em> 212.1. 2006. pp. 6–24. doi: <a href="https://doi.org/10.1016/j.jcp.2005.06.012" rel="noopener" target="_blank">10.1016/j.jcp.2005.06.012</a>.
+</div></div>

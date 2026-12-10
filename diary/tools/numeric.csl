@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How build_diary.py has pandoc write citations and references: a number in square brackets,
+     in the order of first citation, as the PDF of the diary does (biblatex, numeric, sorting=none). -->
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" default-locale="en-US">
+  <info>
+    <title>PhD Diary, numeric</title>
+    <id>https://ismaleal.github.io/diary/tools/numeric.csl</id>
+    <updated>2026-12-10T00:00:00+00:00</updated>
+  </info>
+  <macro name="author">
+    <names variable="author">
+      <name and="text" delimiter=", " delimiter-precedes-last="never"/>
+    </names>
+  </macro>
+  <macro name="where">
+    <group delimiter=" ">
+      <text variable="container-title" font-style="italic"/>
+      <group delimiter=".">
+        <text variable="volume"/>
+        <text variable="issue"/>
+      </group>
+    </group>
+  </macro>
+  <macro name="report">
+    <group delimiter=" ">
+      <text variable="genre"/>
+      <text variable="number"/>
+    </group>
+  </macro>
+  <citation collapse="citation-number">
+    <sort>
+      <key variable="citation-number"/>
+    </sort>
+    <layout prefix="[" suffix="]" delimiter=", ">
+      <text variable="citation-number"/>
+    </layout>
+  </citation>
+  <bibliography>
+    <layout suffix=".">
+      <text variable="citation-number" prefix="[" suffix="] "/>
+      <group delimiter=". ">
+        <text macro="author"/>
+        <text variable="title" quotes="true"/>
+        <text macro="where"/>
+        <text macro="report"/>
+        <text variable="publisher"/>
+        <date variable="issued">
+          <date-part name="year"/>
+        </date>
+        <text variable="page" prefix="pp. "/>
+        <text variable="note"/>
+        <text variable="DOI" prefix="doi: "/>
+        <text variable="URL"/>
+      </group>
+    </layout>
+  </bibliography>
+</style>

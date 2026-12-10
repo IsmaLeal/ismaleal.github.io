@@ -1,0 +1,19 @@
+<h4>What I did</h4>
+<p>Plotted several signals <span class="math inline">A(t)</span> synchronised in the moment of the transition. First, I found all transitions for all particles, then conditioned on one direction (from <span class="math inline">A&lt;0</span> to <span class="math inline">A&gt;0</span>). Then I find the last timestamp when <span class="math inline">A&lt;0</span> and the first when <span class="math inline">A&gt;0</span>, and interpolate linearly to approximate <span class="math inline">A=0</span>, to set a local time of transition, <span class="math inline">\tau</span>, such that <span class="math inline">A(\tau=0)=0</span>.</p>
+<figure>
+<a class="zoom" data-kind="image" href="data/fig/2026-11-18-1.png"><img alt="Randomly chosen transitions (S=16,N_p=5000) shifted to the same local time \tau=t-t_0 where A(t_0)=0 during the transition." height="1125" loading="lazy" src="data/fig/2026-11-18-1.png" width="2000"/></a>
+<figcaption><span class="fignum">Figure 4: </span>Randomly chosen transitions (<span class="math inline">S=16,N_p=5000</span>) shifted to the same local time <span class="math inline">\tau=t-t_0</span> where <span class="math inline">A(t_0)=0</span> during the transition.</figcaption>
+</figure>
+<figure>
+<a class="zoom" data-kind="image" href="data/fig/2026-11-18-2.png"><img alt="Escape time histograms for different values of h (threshold is hA_{fp})." height="1125" loading="lazy" src="data/fig/2026-11-18-2.png" width="2000"/></a>
+<figcaption><span class="fignum">Figure 5: </span>Escape time histograms for different values of <span class="math inline">h</span> (threshold is <span class="math inline">hA_{fp}</span>).</figcaption>
+</figure>
+
+<h4>Next steps</h4>
+<ul>
+<li><p>Plot colourmap of <span class="math inline">D_K</span>, both for <span class="math inline">A</span> and <span class="math inline">\tau</span>, and of <span class="math inline">\mathbb{E}[\tau]</span> across values of <span class="math inline">S</span> and <span class="math inline">N_p</span>;</p></li>
+<li><p>Sort modes according to their symmetry and whether they are zero-peaked or not;</p></li>
+<li><p>Plot blue, yellow, and purple (cost) polynomials separately on the same axes.</p></li>
+<li><p>Mean path in <span class="math inline">Y_1</span>-<span class="math inline">Y_2</span>, plot <span class="math inline">\bar{\mathbf{u}}(\mathbf{x},t)+Y_1(t)\mathbf{u}_1(\mathbf{x},t)+Y_2(t)\mathbf{u}_2(\mathbf{x},t)</span> along it (adding more modes).</p></li>
+<li><p>Also DNS mean transition, subtract mean field and project on modes, hope to see the mean Yvs tau curve.</p></li>
+</ul>

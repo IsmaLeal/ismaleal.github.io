@@ -1,0 +1,34 @@
+<h4>What I did</h4>
+<p>During the weekend,</p>
+<ul>
+<li><p>received from JED</p>
+<ul>
+<li><p>9 DNS (same seed): <span class="math inline">\mathrm{Re}\in(90,100,110),\,\,\sigma\in(0.0072,0.0144,0.0288)</span>;</p></li>
+<li><p>7 DO at <span class="math inline">\mathrm{Re}=100,\,\,\sigma=0.0144</span></p>
+<ul>
+<li><p><span class="math inline">S=6</span> with <span class="math inline">N_p\in(500,1000,2000,4000)</span> and <span class="math inline">\varepsilon=10^{-2}</span>. Another one with <span class="math inline">N_p=1000</span> and <span class="math inline">\varepsilon=10^{-4}</span>;</p></li>
+<li><p><span class="math inline">S=8</span> and <span class="math inline">S=12</span> with <span class="math inline">N_p=1000</span>;</p></li>
+</ul></li>
+<li><p>2 asymmetric steady states with <span class="math inline">\sigma=0</span> at <span class="math inline">\mathrm{Re}\in(90,110)</span>.</p></li>
+</ul></li>
+<li><p>sent to JED:</p>
+<ul>
+<li><p>9 DNS with <span class="math inline">\sigma\in(0.0072,0.0144,0.0288)</span> and <span class="math inline">\mathrm{Re}\in(90,100,110)</span> and different seeds (the 9 DNS from before had transitions at very similar times across different Reynolds) <strong>3 with big sigma already extracted in my local machine, 3 with mid sigma extracted at midnight on the night of 14-15 sept, 3 with small sigma finish during 15th sept.</strong></p></li>
+<li><p>3 DO at <span class="math inline">\mathrm{Re}=100</span>, <span class="math inline">\sigma=0.0144</span></p>
+<ul>
+<li><p><span class="math inline">S=6</span>, <span class="math inline">\varepsilon=10^{-8}</span> (one run);</p></li>
+<li><p><span class="math inline">S=12</span> <span class="math inline">\varepsilon=\{10^{-4},10^{-8}\}</span> (two runs).</p></li>
+</ul></li>
+</ul></li>
+</ul>
+
+<h4>Next steps</h4>
+<ul>
+<li><p>Confirm our system is ergodic to plot histograms over different seeds / realisations;</p></li>
+<li><p>extract small sigmas when finished tomorrow, send mid and small sigmas to local machine, add to plots.</p></li>
+</ul>
+<h4>Useful to remember</h4>
+<p>Extracted with</p>
+<div class="smallprint">
+<pre><code>sbatch ~/nektar/cases/se/templates/extract.sbatch dns /scratch/lealaske/se_runs/dns_Re110_sig0.0_seed0 none</code></pre>
+</div>

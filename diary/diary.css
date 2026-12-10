@@ -1,0 +1,328 @@
+/* =======================================================
+   PhD Diary — "classic isma" style
+   The palette, the grid and the text font are those of ../outreach/outreach.css.
+   That file is not loaded here: it lays out one screen per stage and stops the page from
+   scrolling, and this page scrolls like a document.
+   Written for a phone first; the wider screens are at the end.
+   ======================================================= */
+
+/* Text font: Berenis ADF Pro (Arkandis Digital Foundry, GPL + font exception), the files of
+   ../outreach/fonts/. */
+@font-face { font-family: "Berenis ADF Pro"; src: url("../outreach/fonts/BerenisADFPro-Regular.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Berenis ADF Pro"; src: url("../outreach/fonts/BerenisADFPro-Italic.otf") format("opentype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Berenis ADF Pro"; src: url("../outreach/fonts/BerenisADFPro-Bold.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Berenis ADF Pro"; src: url("../outreach/fonts/BerenisADFPro-BoldItalic.otf") format("opentype"); font-weight: 700; font-style: italic; font-display: swap; }
+
+:root {
+  --bg: #002147;       /* js/maths.js reads --bg and --ink to choose readable colours */
+  --ink: #F4EFE6;
+  --curve: #CDC87A;
+  --a1: #FEAC9E;
+  --a2: #9BD69C;
+  --a3: #E1AFED;
+  --grid: rgba(244, 239, 230, 0.055);
+  --hairline: rgba(244, 239, 230, 0.18);   /* thin rules and frames */
+  --soft: rgba(244, 239, 230, 0.72);       /* dates, captions, small print */
+  --panel: #07294f;                        /* behind the full notes: a little lighter than --bg */
+  --text: "Berenis ADF Pro", Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --column: 46rem;     /* width of the text column */
+  --side: 1.1rem;      /* room at each side of the column */
+  --bar: 2.5rem;       /* height of the month bar */
+  --indent: 1.55rem;   /* from the left of the column to the text of a day: room for the timeline */
+  /* the pencil of the drawings: a dash, a gap, a dot, a gap (js/draw.js of the outreach pages) */
+  --pencil-down: repeating-linear-gradient(to bottom, var(--pencil) 0 7px, transparent 7px 11px, var(--pencil) 11px 12.4px, transparent 12.4px 16.4px);
+  --pencil-across: repeating-linear-gradient(to right, var(--pencil) 0 7px, transparent 7px 11px, var(--pencil) 11px 12.4px, transparent 12.4px 16.4px);
+  --pencil: rgba(244, 239, 230, 0.5);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* while the overlay is open, the page behind it does not scroll */
+html.overlaid { overflow: hidden; }
+
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+a { color: var(--curve); text-decoration: none; }
+a:hover { color: var(--a1); }
+
+:focus-visible { outline: 1px dashed var(--curve); outline-offset: 3px; }
+
+::selection { background: rgba(205, 200, 122, 0.35); }
+
+[hidden] { display: none !important; }
+
+/* everything sits in one column in the middle of the screen */
+.home, .top, .feed, .foot {
+  display: block;
+  max-width: var(--column);
+  margin-inline: auto;
+  padding-inline: var(--side);
+}
+
+/* ---------- buttons ---------- */
+button {
+  font: inherit; color: var(--ink); background: transparent; cursor: pointer;
+  border: 1px solid var(--ink); border-radius: 0.35rem; padding: 0.25rem 0.8rem;
+}
+button:hover, button:focus-visible { border-color: var(--curve); color: var(--curve); outline: none; }
+button:disabled { opacity: 0.45; cursor: default; }
+
+/* ---------- header ---------- */
+.home { padding-top: 0.9rem; font-size: 0.95rem; }
+
+.top { padding-top: 1.3rem; padding-bottom: 1.1rem; }
+.top h1 { font-weight: 400; font-size: clamp(2.7rem, 12vw, 4.4rem); line-height: 1.05; }
+.lead { margin-top: 0.9rem; font-size: 1.12rem; line-height: 1.45; }
+
+.notation { margin-top: 0.8rem; font-size: 0.95rem; }
+.notation summary { width: fit-content; cursor: pointer; color: var(--curve); }
+.notation summary:hover { color: var(--a1); }
+.notation dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.3rem 1rem; margin-top: 0.6rem; }
+.notation dt { color: var(--curve); }
+
+.latest { margin-top: 0.9rem; font-size: 0.9rem; color: var(--soft); }
+
+/* ---------- the month bar ----------
+   It stays at the top of the screen while the feed scrolls under it. Its buttons line up with
+   the column; on a narrow screen the bar scrolls sideways. */
+.months {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 0.4rem;
+  height: var(--bar);
+  padding-inline: max(var(--side), calc((100% - var(--column)) / 2 + var(--side)));
+  overflow-x: auto; scrollbar-width: none;
+  background: rgba(0, 33, 71, 0.95);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+.months::-webkit-scrollbar { display: none; }
+.months button {
+  flex: none; font-size: 0.85rem; white-space: nowrap; letter-spacing: 0.03em;
+  border-color: rgba(244, 239, 230, 0.35); border-radius: 0.3rem; padding: 0.05rem 0.55rem;
+}
+.months button[aria-current="true"] { border-color: var(--curve); color: var(--curve); }
+
+/* ---------- the feed: weeks ---------- */
+.feed { padding-bottom: 2rem; }
+.status { padding: 2rem 0; color: var(--soft); }
+
+/* an address that names a week or a day stops below the month bar */
+.week { padding-top: 2.3rem; scroll-margin-top: var(--bar); }
+.week:first-of-type { padding-top: 1.6rem; }   /* the newest week, close under the month bar */
+.week h2 {
+  display: flex; align-items: center; gap: 0.9rem;
+  font-weight: 400; font-size: 1.3rem; line-height: 1.2; color: var(--curve);
+}
+/* a pencil line from the dates to the right edge */
+.week h2::after { content: ""; flex: 1; height: 1px; background-image: var(--pencil-across); opacity: 0.7; }
+.weeksum { margin-top: 0.55rem; font-size: 1.08rem; font-style: italic; line-height: 1.45; }
+
+/* ---------- the feed: days ----------
+   The days of a week hang from a pencil line at their left, one small circle per day. */
+.days { position: relative; margin-top: 1.5rem; padding-left: var(--indent); }
+.days::before {
+  content: ""; position: absolute; left: 0.3rem; top: 0.5rem; bottom: 0; width: 1px;
+  background-image: var(--pencil-down);
+}
+.day { position: relative; padding-bottom: 2.3rem; scroll-margin-top: calc(var(--bar) + 0.9rem); }
+.day:last-child { padding-bottom: 0.4rem; }
+.day::before {
+  content: ""; position: absolute; left: calc(0.3rem - var(--indent) - 0.27rem); top: 0.48rem;
+  width: 0.56rem; height: 0.56rem; border-radius: 50%;
+  background: var(--bg); border: 1px solid var(--ink);
+}
+/* the newest day of the diary */
+.week:first-of-type .day:first-child::before { background: var(--curve); border-color: var(--curve); }
+
+.date { font-size: 0.95rem; letter-spacing: 0.04em; }
+.date a { color: var(--soft); }
+.date a:hover { color: var(--a1); }
+.day h3 { font-weight: 400; font-size: 1.5rem; line-height: 1.2; margin: 0.1rem 0 0.45rem; }
+.sum { margin-bottom: 0.9rem; }
+
+/* ---------- figures on a card ---------- */
+.figures { margin-bottom: 0.8rem; }
+.figures figure { min-width: 0; }
+.figures img, .notesbody figure img {
+  display: block; width: 100%; height: auto; border-radius: 0.3rem;
+  background: rgba(244, 239, 230, 0.05);     /* the picture's room, before it loads */
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+/* in the notes a picture narrower than the panel keeps its own width, in the middle */
+.notesbody figure img { width: auto; max-width: 100%; margin-inline: auto; }
+.zoom { display: block; cursor: zoom-in; }
+figcaption { margin-top: 0.45rem; font-size: 0.88rem; line-height: 1.4; color: var(--soft); }
+
+/* several figures: a strip that slides sideways, one figure per stop; each figure leaves room
+   for the edge of the next one, and on a phone the strip runs to the right edge of the screen.
+   position: relative is what js/feed.js measures the figures from. */
+.strip {
+  position: relative;
+  display: flex; align-items: flex-start; gap: 0.8rem;
+  margin-right: calc(-1 * var(--side)); padding: 1px calc(var(--side)) 0.2rem 1px;
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.strip figure { flex: 0 0 86%; scroll-snap-align: start; }
+/* every figure of a strip in a box of one shape (--shape, set by js/feed.js), whole inside it:
+   the captions line up, and the frame goes around the box */
+.strip .zoom {
+  aspect-ratio: var(--shape, 1.778); border-radius: 0.3rem;
+  background: rgba(244, 239, 230, 0.05); box-shadow: 0 0 0 1px var(--hairline);
+}
+.strip img { height: 100%; object-fit: contain; background: none; box-shadow: none; }
+.count { margin: -0.35rem 0 0.8rem; font-size: 0.8rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.attach { border-color: var(--curve); color: var(--curve); }
+.attach:hover, .attach:focus-visible { border-color: var(--a1); color: var(--a1); }
+
+/* ---------- the full notes of a day ----------
+   A panel under the card, as wide as the column: it covers the timeline, because the notes
+   need the room (formulas, tables). */
+.notes {
+  margin: 1rem 0 0 calc(-1 * var(--indent));
+  padding: 0.9rem 0.9rem 1.1rem;
+  background: var(--panel);
+  border: 1px solid var(--hairline); border-radius: 0.5rem;
+}
+.closenotes { margin-top: 1rem; }
+
+.notesbody > :first-child { margin-top: 0; }
+.notesbody [id] { scroll-margin-top: calc(var(--bar) + 1rem); }
+.notesbody h4 { font-weight: 400; font-size: 1.28rem; line-height: 1.25; color: var(--curve); margin: 1.7rem 0 0.5rem; }
+.notesbody h5 { font-weight: 700; font-size: 1.05rem; line-height: 1.3; margin: 1.3rem 0 0.4rem; }
+.notesbody h6 { font-weight: 700; font-size: 1rem; line-height: 1.3; margin: 1.1rem 0 0.35rem; }
+.notesbody p { margin-bottom: 0.7rem; }
+.notesbody ul, .notesbody ol { margin: 0 0 0.7rem 1.25rem; }
+.notesbody li { margin-bottom: 0.3rem; }
+.notesbody li > p { margin-bottom: 0.3rem; }
+.notesbody li > ul, .notesbody li > ol { margin-top: 0.3rem; margin-bottom: 0.3rem; }
+.notesbody a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.notesbody figure { margin: 1rem 0 1.1rem; }
+
+.notesbody code { font-family: var(--mono); font-size: 0.84em; overflow-wrap: anywhere; }
+.notesbody pre {
+  margin-bottom: 0.8rem; padding: 0.7rem 0.8rem; overflow-x: auto;
+  background: rgba(0, 0, 0, 0.28); border-radius: 0.35rem;
+  font-size: 0.8rem; line-height: 1.45;
+}
+.notesbody pre code { font-size: inherit; overflow-wrap: normal; white-space: pre; }
+
+/* a table wider than the panel scrolls sideways inside its wrapper */
+.tablewrap { margin: 0.8rem 0 1rem; overflow-x: auto; }
+.notesbody table { border-collapse: collapse; font-size: 0.92rem; }
+.notesbody th, .notesbody td {
+  padding: 0.28rem 0.7rem; border-bottom: 1px solid var(--hairline);
+  text-align: left; vertical-align: top; white-space: nowrap;
+}
+.notesbody th { font-weight: 700; border-bottom-color: rgba(244, 239, 230, 0.5); }
+
+.smallprint { font-size: 0.88em; }
+.center { text-align: center; }
+.center table { margin-inline: auto; }
+.missing { font-size: 0.92rem; font-style: italic; color: var(--soft); }
+
+/* one step of a derivation: a thin rule above it, and its title */
+.step { margin-top: 1.1rem; padding-top: 0.75rem; border-top: 1px solid var(--hairline); }
+.step > h6:first-child { margin-top: 0; color: var(--curve); }
+
+/* the references cited in the day: small, each hanging from its number */
+.refs { font-size: 0.88rem; line-height: 1.4; }
+.refs .csl-entry { margin-bottom: 0.45rem; padding-left: 2.2em; text-indent: -2.2em; overflow-wrap: anywhere; }
+
+/* an interactive file or a video inside the notes */
+.embed iframe {
+  display: block; width: 100%; height: 70vh;
+  border: 1px solid var(--hairline); border-radius: 0.35rem; background: #fff;
+}
+.embed video { display: block; width: 100%; max-height: 70vh; border-radius: 0.35rem; background: #000; }
+
+/* the place a link has just led to (js/links.js) */
+.aimed { outline: 1px dashed var(--a1); outline-offset: 0.35rem; border-radius: 0.2rem; }
+
+/* ---------- formulas ---------- */
+.katex { font-size: 1.08em; }
+/* a formula on a line of its own: wider than the screen, it scrolls sideways */
+.math.display {
+  display: block; overflow-x: auto; overflow-y: hidden;
+  margin-bottom: 0.7rem; padding: 0.1rem 0 0.3rem;
+  scrollbar-width: thin; scrollbar-color: rgba(244, 239, 230, 0.35) transparent;
+}
+.math.display .katex-display { margin: 0.45em 0; }
+/* a formula, a table or a piece of code with more of it hidden at the right (js/notes.js):
+   its right edge fades out */
+.cut {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.4rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.4rem), transparent);
+}
+/* a highlighted result: a soft panel in the colour of the curves */
+.dkey {
+  padding: 0.3em 0.4em; border-radius: 0.3em;
+  background: rgba(205, 200, 122, 0.17); box-shadow: 0 0 0 1px rgba(205, 200, 122, 0.4);
+}
+
+/* ---------- footer ---------- */
+.foot { margin-top: 1.5rem; padding-top: 1.2rem; padding-bottom: 2.5rem; font-size: 0.9rem; color: var(--soft); }
+.foot::before { content: ""; display: block; height: 1px; margin-bottom: 1.2rem; background-image: var(--pencil-across); }
+.foot p { margin-bottom: 0.4rem; }
+
+/* ---------- the overlay: what opens large (js/overlay.js) ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column;
+  padding: 3.1rem 0.6rem 0.8rem;
+  background: rgba(0, 17, 38, 0.97);
+  overscroll-behavior: contain;   /* scrolling inside it does not pull the page behind */
+}
+.overlay .close {
+  position: absolute; top: 0.6rem; right: 0.7rem;
+  width: 2rem; height: 2rem; padding: 0; line-height: 1; border-radius: 50%;
+}
+.overlay .shown { flex: 1; min-height: 0; display: flex; }
+
+/* a figure fits the room it has; with "natural" it takes its own size and the room scrolls */
+.picture { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+.picture img { margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.2rem; cursor: zoom-in; }
+.picture.natural { overflow: auto; }
+.picture.natural img { max-width: none; max-height: none; cursor: zoom-out; }
+
+.overlay iframe { flex: 1; width: 100%; max-width: 84rem; margin-inline: auto; border: 0; border-radius: 0.35rem; background: #fff; }
+.overlay video { margin: auto; max-width: 100%; max-height: 100%; }
+.overlay .about {
+  flex: none; max-width: var(--column); max-height: 24vh; margin: 0.7rem auto 0; overflow-y: auto;
+  font-size: 0.9rem; line-height: 1.4; color: var(--soft); text-align: center;
+}
+.overlay .hint { display: block; margin-top: 0.3rem; font-size: 0.8rem; font-style: italic; }
+
+/* ---------- wider screens ---------- */
+@media (min-width: 700px) {
+  :root { --side: 1.5rem; --indent: 1.8rem; }
+  body { font-size: 18px; }
+  .top { padding-top: 2.2rem; }
+  .notes { padding: 1.2rem 1.4rem 1.4rem; }
+  /* the strip stays inside the column */
+  .strip { margin-right: 0; padding-right: 1px; }
+  .strip figure { flex-basis: 84%; }
+  .overlay { padding: 3.2rem 1.5rem 1rem; }
+}
+
+/* ---------- a reader who has asked the system for less motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .strip { scroll-behavior: auto; }
+}

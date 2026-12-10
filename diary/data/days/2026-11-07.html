@@ -1,0 +1,57 @@
+<h4>Literature</h4>
+<h5>(Bartlett, 1935) <em>Some Aspects of the Time-Correlation Problem</em> <span class="citation" data-cites="Bartlett1935">[<a href="#2026-11-07--ref-Bartlett1935" role="doc-biblioref">4</a>]</span></h5>
+<p>Notation:</p>
+<ul>
+<li><p><span class="math inline">x_r</span> (<span class="math inline">y_r</span>): <span class="math inline">r</span>-th deviation ,hence <span class="math inline">\mathbb{E}[x_r]=0</span>, of one (or two) time series;</p></li>
+<li><p>Sample autocorrelation at lag <span class="math inline">\tau</span>: <span class="math display">\begin{aligned}
+            r_\tau=\dfrac{\sum_rx_rx_{r+\tau}}{\sum_rx_r^2};
+        
+\end{aligned}</span></p></li>
+<li><p>Standard sample correlation of two time series: <span class="math display">\begin{aligned}
+            r=\dfrac{\sum_rx_ry_r}{\sqrt{\sum_rx_r^2}\sqrt{\sum_ry_r^2}}
+        
+\end{aligned}</span></p></li>
+<li><p>Large-sample theory:</p>
+<ul>
+<li><p>variance of a sum of <em>uncorrelated</em> terms is the sum of variances <span class="math display">\begin{aligned}
+                \mathrm{Var}\left(\sum_rb_r\right)=\mathbb{E}\left[\left(\sum_r(b_r-\mathbb{E}[b_r])\right)^2\right]&amp;=\sum_r\mathbb{E}\left[\left(b_r-\mathbb{E}[b_r]\right)^2\right]+\sum_{r\neq s}\cancel{\mathbb{E}\left[(b_r-\mathbb{E}[b_r])(b_s-\mathbb{E}[b_s])\right]}\\
+                &amp;=\sum_r\mathbb{E}\left[\left(b_r-\mathbb{E}[b_r]\right)^2\right]\\
+                &amp;=\sum_r\mathrm{Var}\left(b_r\right)\\
+                &amp;=n\mathrm{Var}(b).
+            
+\end{aligned}</span></p></li>
+<li><p>so the std: <span class="math inline">\mathrm{std}\left[\sum_rb_r\right]=\sqrt{n}\,\mathrm{std}\left[b\right]</span>;</p></li>
+<li><p>thus mean grows like <span class="math inline">n</span>, spread like <span class="math inline">\sqrt{n}</span>.</p></li>
+<li><p>This implies we can swap <span class="math inline">\sum_rb_r\to n\mathbb{E}[b]</span> (law of large numbers) with a relative error <span class="math inline">\mathcal{O}\left(1/\sqrt{n}\right)</span>.</p></li>
+</ul></li>
+<li><p>So sample correlation (large-sample theory in denominator) of an uncorrelated time series is <span class="math display">\begin{aligned}
+            r_\tau&amp;\approx\dfrac{\sum_rx_rx_{r+\tau}}{n\sigma^2}\\
+            \Rightarrow\mathrm{Var}[r_\tau]&amp;=\mathbb{E}[r_\tau^2]-(\cancel{\mathbb{E}[r_\tau]})^2=\dfrac{1}{n^2\sigma^4}\mathbb{E}\left[\left(\sum_rx_rx_{x+\tau}\right)^2\right]\\
+            &amp;=\dfrac{1}{n^2\sigma^4}\left(\mathbb{E}\left[\sum_rx_r^2x_{r+\tau}^2\right]+2\cancel{\mathbb{E}\left[\sum_{r,s:r\neq s,s&gt;r}x_rx_{r+\tau}x_sx_{s+\tau}\right]}\right)\\
+            &amp;=\dfrac{1}{n^2\sigma^4}\sum_r\mathbb{E}[x_r^2]\mathbb{E}[x_{r+\tau}^2]=\dfrac{1}{n^2\sigma^4}\sigma^4n=\dfrac{1}{n}+\mathcal{O}(\dfrac{1}{n^2}).
+        
+\end{aligned}</span></p></li>
+<li><p>Two <em>uncorrelated</em>, independent, mean-zero time series <span class="math inline">x,y</span> with autocorrelations <span class="math inline">\rho_1,\rho_2</span> at lag 1 respectively (so autocorrelation at lag <span class="math inline">k</span> is <span class="math inline">\rho_i^k</span>), <span class="math display">\begin{aligned}
+            r&amp;\approx\dfrac{\sum_rx_ry_r}{n\sigma_1\sigma_2}\\
+            \Rightarrow\mathrm{Var}\left[r\right]&amp;=\mathbb{E}[r^2]-\left(\cancel{\mathbb{E}[r]}\right)^2=\dfrac{1}{n^2\sigma_1^2\sigma_2^2}\mathbb{E}\left[\sum_rx_r^2y_r^2+2\sum_{r,s:r\neq s,s&gt;r}x_ry_rx_sy_s\right]\\
+            &amp;=\dfrac{1}{n^2\sigma_1^2\sigma_2^2}\left(n\sigma_1^2\sigma_2^2+2\mathbb{E}\left [\left(\sum_rx_rx_{r+1}y_ry_{r+1}+\sum_rx_rx_{r+2}y_ry_{r+2}+\dots\right)\right]\right)\\
+            &amp;=\dfrac{1}{n}+\dfrac{2}{n^2\sigma_1^2\sigma_2^2}\left(n\sigma_1^2\rho_1\sigma_2^2\rho_2+n\sigma_1^2\rho_1^2\sigma_2^2\rho_2^2+\dots\right)=\dfrac{1}{n}+\dfrac{2\rho_1\rho_2}{n}\sum_{n=0}^{\infty}(\rho_1\rho_2)^n\\
+            &amp;=\dfrac{1}{n}\left(1+\dfrac{2\rho_1\rho_2}{1-\rho_1\rho_2}\right)=\dfrac{1}{n}\left(\dfrac{1+\rho_1\rho_2}{1-\rho_1\rho_2}\right)
+        
+\end{aligned}</span></p></li>
+</ul>
+<h4>What I did</h4>
+<p>The Pearson correlation between my coefficients <span class="math display">\begin{aligned}
+        r_{ij}(t)&amp;=\dfrac{\sum_{s=-W}^{W-1}(Y_i(t_s)-\bar{Y}_i(t))(Y_j(t_s)-\bar{Y}_j(t))}{\sqrt{\sum_s(Y_i(t_s)-\bar{Y}_i(t))^2\sum_s(Y_j(t_s)-\bar{Y}_j(t))^2}},\\
+        \bar{Y}_i(t)&amp;\coloneqq\dfrac{1}{2W}\sum_{s=-W}^{W-1}Y_i(t_s).
+    
+\end{aligned}</span> Due to OU noise, the autocorrelation is <span class="math inline">e^{-1/\tau}</span>, where I have <span class="math inline">\tau=25\Rightarrow\rho_1=\rho_2=0.9607</span>. Thus, <span class="math display">\begin{aligned}
+        \mathrm{Var}[r_{ij}]=\dfrac{1}{2W}\left(\dfrac{1+0.9607^2}{1-0.9607^2}\right)\approx0.624\Rightarrow\,\mathrm{std}[r_{ij}(t)]\approx0.8.
+    
+\end{aligned}</span></p>
+
+
+
+<h4>References</h4><div class="refs"><div class="csl-entry" id="2026-11-07--ref-Bartlett1935">
+[4] M. S. Bartlett. <span>“<span class="nocase">Some Aspects of the Time-Correlation Problem in Regard to Tests of Significance</span>.”</span> <em>Journal of the Royal Statistical Society</em> 98.3. 1935. pp. 536–543. doi: <a href="https://doi.org/10.2307/2342284" rel="noopener" target="_blank">10.2307/2342284</a>.
+</div></div>

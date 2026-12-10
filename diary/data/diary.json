@@ -1,0 +1,511 @@
+{
+ "format": 1,
+ "built": "2026-12-10",
+ "lead": "My PhD at EPFL, day by day: the notes I write as I work, with their figures. The work is on noise-induced transitions between the two asymmetric states of a sudden-expansion flow, simulated with dynamically orthogonal (DO) equations and compared with direct numerical simulation (DNS).",
+ "glossary": [
+  [
+   "DO",
+   "dynamically orthogonal equations. The flow of particle <span class=\"math inline\">p</span> of a DO run is <span class=\"math inline\">\\mathbf{u}^{(p)}=\\bar{\\mathbf{u}}+\\sum_{i=1}^{S}Y_i^{(p)}\\mathbf{u}_i</span>: the particles of the run share the mean <span class=\"math inline\">\\bar{\\mathbf{u}}</span> and the <span class=\"math inline\">S</span> modes <span class=\"math inline\">\\mathbf{u}_i</span>, and each particle has its own coefficients <span class=\"math inline\">Y_i^{(p)}</span>."
+  ],
+  [
+   "DNS",
+   "direct numerical simulation."
+  ],
+  [
+   "particle",
+   "one realisation of the flow inside a DO run."
+  ],
+  [
+   "<span class=\"math inline\">S</span>",
+   "number of modes of a DO run."
+  ],
+  [
+   "<span class=\"math inline\">N_p</span>",
+   "number of particles of a DO run."
+  ],
+  [
+   "<span class=\"math inline\">\\mathrm{Re}</span>",
+   "Reynolds number."
+  ],
+  [
+   "<span class=\"math inline\">\\sigma</span>",
+   "noise level of a run: <span class=\"math inline\">0.0072</span>, <span class=\"math inline\">0.0144</span> or <span class=\"math inline\">0.0288</span> in the runs of 14 Sep, and <span class=\"math inline\">\\sigma=0</span> in the two asymmetric steady states."
+  ],
+  [
+   "<span class=\"math inline\">A</span>",
+   "asymmetry measure: <span class=\"math inline\">A=\\langle\\mathbf{u},\\boldsymbol{\\phi}\\rangle</span>, with <span class=\"math inline\">\\boldsymbol{\\phi}</span> the normalised antisymmetric part of the fixed point, so that <span class=\"math inline\">A=\\pm\\bar{A}</span> at the two wells (16 Sep)."
+  ],
+  [
+   "<span class=\"math inline\">A_{fp}</span>",
+   "the value of <span class=\"math inline\">A</span> at the unforced fixed point (5 Nov)."
+  ],
+  [
+   "transition",
+   "a change of well; on 16 Sep, counted every time <span class=\"math inline\">A</span> goes from <span class=\"math inline\">-\\bar{A}/2</span> to <span class=\"math inline\">+\\bar{A}/2</span> or back."
+  ],
+  [
+   "escape time",
+   "the escape times <span class=\"math inline\">\\tau_1^i,\\tau_2^i,\\dots</span> of particle <span class=\"math inline\">i</span> fill the time <span class=\"math inline\">T</span> of the run, <span class=\"math inline\">\\sum_{j=1}^{n_i}\\tau_j^i\\approx T</span>, with <span class=\"math inline\">n_i</span> the number of transitions of particle <span class=\"math inline\">i</span>; the mean escape time is <span class=\"math inline\">\\mu=\\mathbb{E}[\\tau]</span>."
+  ],
+  [
+   "<span class=\"math inline\">\\hat\\mu</span>",
+   "estimator of the mean escape time: <span class=\"math inline\">\\hat\\mu=N_pT/N_{tr}</span>, with <span class=\"math inline\">N_{tr}=n_1+\\dots+n_{N_p}</span> the number of transitions of all the particles of the run."
+  ],
+  [
+   "<span class=\"math inline\">M</span>",
+   "<span class=\"math inline\">M=\\mathrm{sgn}\\,v(2,0)\\,\\big(\\int_0^{40}v(x,0)^2\\,\\mathrm{d}x\\big)^{1/2}</span> (17 Sep): the axis norm of the velocity component <span class=\"math inline\">v</span>, with the sign of <span class=\"math inline\">v</span> at <span class=\"math inline\">x=2</span>."
+  ],
+  [
+   "<span class=\"math inline\">\\varepsilon</span>",
+   "regularisation in the mode equation: <span class=\"math inline\">1/\\mu_i</span> is replaced by <span class=\"math inline\">\\mu_i/(\\mu_i^2+(\\varepsilon\\mu_{\\max})^2)</span>, with <span class=\"math inline\">\\mu_i</span> the variance of the coefficient <span class=\"math inline\">Y_i</span> (17 Sep)."
+  ],
+  [
+   "<span class=\"math inline\">D_K</span>",
+   "histogram distance with <span class=\"math inline\">K</span> bins between the DO and the DNS samples: <span class=\"math inline\">D_K=\\sum_{i=1}^{K}|q_i-\\hat q_i|</span>, with <span class=\"math inline\">q_i</span> and <span class=\"math inline\">\\hat q_i</span> the fractions of the DO and of the DNS samples in bin <span class=\"math inline\">i</span> (9 Nov)."
+  ],
+  [
+   "<span class=\"math inline\">D_0</span>",
+   "the expected distance between the histogram of the pooled DNS and the true distribution (9 Nov)."
+  ],
+  [
+   "PDF",
+   "probability density function."
+  ],
+  [
+   "FLOPS",
+   "floating-point operations."
+  ],
+  [
+   "DOVCS",
+   "DOVelocityCorrectionScheme, the class of the DO solver whose time-step the cost analysis follows."
+  ]
+ ],
+ "colors": {
+  "s0": "#0072B2",
+  "s1": "#009E73",
+  "s2": "#E69F00",
+  "s3": "#D55E00",
+  "s4": "#882255"
+ },
+ "weeks": [
+  {
+   "id": "2026-W50",
+   "from": "2026-12-07",
+   "to": "2026-12-13",
+   "summary": "The statistical error of the estimated mean escape time <span class=\"math inline\">\\hat\\mu</span>: the derivation of <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]\\sim s\\left(\\hat\\mu/(N_pT)\\right)^{1/2}</span> and the 95% error bars. Then whether the modes are static throughout a run, and the mean transition field.",
+   "days": [
+    {
+     "id": "2026-12-10",
+     "date": "2026-12-10",
+     "title": "Error bars, rotating modes, mean transition",
+     "summary": "95% error bars of the estimated mean escape time <span class=\"math inline\">\\hat\\mu</span>. In the clusters of covariance eigenvalues that sometimes cross, each mode turns inside its cluster; and the mean transition field does not seem to cross through the unstable symmetric state at <span class=\"math inline\">t_{\\text{tr}}=0</span>.",
+     "figures": [
+      {
+       "src": "data/fig/2026-12-10-1.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-10-1.png",
+       "kind": "image",
+       "caption": "Estimated mean escape time <span class=\"math inline\">\\hat\\mu</span> against the number of modes <span class=\"math inline\">S</span>, one colour per number of particles <span class=\"math inline\">N_p</span> (<span class=\"math inline\">100</span>, <span class=\"math inline\">500</span>, <span class=\"math inline\">1000</span>, <span class=\"math inline\">2000</span>, <span class=\"math inline\">5000</span>). Capped bars: the time-block interval, with windows of length <span class=\"math inline\">L=800</span>; shaded bars: <span class=\"math inline\">\\pm1.96\\,(\\hat\\mu^3/(N_pT))^{1/2}</span>; horizontal line: DNS."
+      },
+      {
+       "src": "data/fig/2026-12-10-2.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-10-2.png",
+       "kind": "image",
+       "caption": "Covariance eigenvalues vs time for <span class=\"math inline\">S=18</span> and <span class=\"math inline\">N_p=5000</span>."
+      },
+      {
+       "src": "data/fig/2026-12-10-3.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-10-3.png",
+       "kind": "image",
+       "caption": "<span class=\"math inline\">\\left(c_{mi}(t),c_{mj}(t)\\right)</span> for each mode <span class=\"math inline\">m</span> of each cluster <span class=\"math inline\">(i,j)</span> of two modes, one dot per checkpoint, <span class=\"math inline\">t_{\\text{ref}}=1500</span>."
+      },
+      {
+       "src": "data/fig/2026-12-10-4.png",
+       "width": 2000,
+       "height": 815,
+       "full": "data/fig/2026-12-10-4.png",
+       "kind": "image",
+       "caption": "<span class=\"math inline\">\\left(c_{m,8}(t),c_{m,9}(t),c_{m,10}(t)\\right)</span> for <span class=\"math inline\">m=8,9,10</span>, <span class=\"math inline\">t_{\\text{ref}}=1500</span>."
+      },
+      {
+       "src": "data/fig/2026-12-10-5.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-10-5.png",
+       "kind": "image",
+       "caption": "Number of outputs vs number of transitions crossing <span class=\"math inline\">A=0</span> at the same output."
+      },
+      {
+       "src": "data/fig/2026-12-10-6.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-10-6.png",
+       "kind": "image",
+       "caption": "Mean of <span class=\"math inline\">A(t_{\\text{tr}})</span> over the <span class=\"math inline\">16404</span> transitions against the local time <span class=\"math inline\">t_{\\text{tr}}</span> of the transition, from <span class=\"math inline\">-100</span> to <span class=\"math inline\">100</span>: the check that <span class=\"math inline\">A(t_{\\text{tr}}=0)=0</span>."
+      },
+      {
+       "src": "data/fig/2026-12-10-7.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-10-7.png",
+       "kind": "image",
+       "caption": "Antisymmetric norm <span class=\"math inline\">\\left(\\int_\\Omega(a_u^2+a_v^2)\\,\\mathrm{d}\\Omega\\right)^{1/2}</span>, with <span class=\"math inline\">a_u=\\frac{u(x,y)-u(x,-y)}{2}</span> and <span class=\"math inline\">a_v=\\frac{v(x,y)+v(x,-y)}{2}</span>, against the local time <span class=\"math inline\">t_{\\text{tr}}</span> of the transition. The norm is not <span class=\"math inline\">0</span> at <span class=\"math inline\">t_{\\text{tr}}=0</span>: not symmetric."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-12-10.html"
+    },
+    {
+     "id": "2026-12-08-fullderivation",
+     "date": "2026-12-08",
+     "title": "Derivation of <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]</span>",
+     "summary": "Derivation in five steps of the error of the estimator <span class=\"math inline\">\\hat\\mu=N_pT/N_{tr}</span> of the mean escape time: <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]\\sim s\\left(\\hat\\mu/(N_pT)\\right)^{1/2}</span>, with <span class=\"math inline\">s^2</span> the variance of the escape times. On the way: the correlation between the numbers of transitions of two particles scales as <span class=\"math inline\">\\rho\\sim1/N_p</span>.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-12-08-fullderivation.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W49",
+   "from": "2026-11-30",
+   "to": "2026-12-06",
+   "summary": "Convergence of the DO runs to DNS across the number of modes <span class=\"math inline\">S</span> and the number of particles <span class=\"math inline\">N_p</span>: the histogram distance <span class=\"math inline\">D_K</span> shown with colour on a grid of values of <span class=\"math inline\">S</span> and <span class=\"math inline\">N_p</span>.",
+   "days": [
+    {
+     "id": "2026-12-02",
+     "date": "2026-12-02",
+     "title": "Convergence to DNS across <span class=\"math inline\">S</span> and <span class=\"math inline\">N_p</span>",
+     "summary": "Used more DO results to systematically explore the convergence to DNS across the number of modes <span class=\"math inline\">S</span> and the number of particles <span class=\"math inline\">N_p</span>: the histogram distance <span class=\"math inline\">D_K</span> of 11 Nov with colour across a grid of values of <span class=\"math inline\">S</span> and <span class=\"math inline\">N_p</span>, for the histograms of the asymmetry measure <span class=\"math inline\">A</span> and of the escape time <span class=\"math inline\">\\tau</span>.",
+     "figures": [
+      {
+       "src": "data/fig/2026-12-02-1.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-02-1.png",
+       "kind": "image",
+       "caption": "<span class=\"math inline\">A</span> histogram distances heatmap"
+      },
+      {
+       "src": "data/fig/2026-12-02-2.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-12-02-2.png",
+       "kind": "image",
+       "caption": "<span class=\"math inline\">\\tau</span> histogram distances heatmap"
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-12-02.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W48",
+   "from": "2026-11-23",
+   "to": "2026-11-29",
+   "summary": "Relative cost of the realisations at <span class=\"math inline\">S=16</span> modes and <span class=\"math inline\">N_p=5000</span> particles.",
+   "days": [
+    {
+     "id": "2026-11-28",
+     "date": "2026-11-28",
+     "title": "Relative cost of the realisations",
+     "summary": "Relative cost of the realisations at <span class=\"math inline\">S=16</span> modes and <span class=\"math inline\">N_p=5000</span> particles: in the figure, the part of the cost that multiplies <span class=\"math inline\">N_p</span> is <span class=\"math inline\">0.34\\,\\%</span> of the total cost.",
+     "figures": [
+      {
+       "src": "data/fig/2026-11-28-1.png",
+       "width": 1920,
+       "height": 1080,
+       "full": "data/fig/2026-11-28-1.png",
+       "kind": "image",
+       "caption": "Top: <span class=\"math inline\">t_{100}</span> written as a function of the number of modes <span class=\"math inline\">S</span> and the number of particles <span class=\"math inline\">N_p</span>, with <span class=\"math inline\">C(S,N_p)</span> and the total cost marked, and the share of the part that multiplies <span class=\"math inline\">N_p</span> at <span class=\"math inline\">S=16</span>, <span class=\"math inline\">N_p=5000</span>: <span class=\"math inline\">0.34\\,\\%</span>. Bottom: measured values (marks; colour: <span class=\"math inline\">S</span>; shape: <span class=\"math inline\">N_p</span>) and the prediction (line) of <span class=\"math inline\">t_{100}/(1+S)</span> against <span class=\"math inline\">C(S,N_p)/(1+S)</span>, in units of <span class=\"math inline\">10^8</span>."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-11-28.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W47",
+   "from": "2026-11-16",
+   "to": "2026-11-22",
+   "summary": "The cost of one time-step as a formula in the number of modes <span class=\"math inline\">S</span> and the number of particles <span class=\"math inline\">N_p</span>, fitted to the measured per-step times of the DO runs. Then the transitions of all the particles, synchronised at the moment of the transition, <span class=\"math inline\">A=0</span>.",
+   "days": [
+    {
+     "id": "2026-11-18",
+     "date": "2026-11-18",
+     "title": "Synchronised transitions",
+     "summary": "Plotted several signals <span class=\"math inline\">A(t)</span> synchronised at the moment of the transition: found all transitions of all particles, conditioned on one direction (from <span class=\"math inline\">A&lt;0</span> to <span class=\"math inline\">A&gt;0</span>), and shifted each transition to the local time <span class=\"math inline\">\\tau=t-t_0</span>, with <span class=\"math inline\">A(t_0)=0</span>. Also escape time histograms for different values of <span class=\"math inline\">h</span> (the threshold is <span class=\"math inline\">hA_{fp}</span>).",
+     "figures": [
+      {
+       "src": "data/fig/2026-11-18-1.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-11-18-1.png",
+       "kind": "image",
+       "caption": "Randomly chosen transitions (<span class=\"math inline\">S=16,N_p=5000</span>) shifted to the same local time <span class=\"math inline\">\\tau=t-t_0</span> where <span class=\"math inline\">A(t_0)=0</span> during the transition."
+      },
+      {
+       "src": "data/fig/2026-11-18-2.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-11-18-2.png",
+       "kind": "image",
+       "caption": "Escape time histograms for different values of <span class=\"math inline\">h</span> (threshold is <span class=\"math inline\">hA_{fp}</span>)."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-11-18.html"
+    },
+    {
+     "id": "2026-11-17",
+     "date": "2026-11-17",
+     "title": "Cost of one time-step",
+     "summary": "The number of floating-point operations (FLOPS) per time-step of any 2D simulation is <span class=\"math inline\">N_{\\text{step}}(S,N_p)=(1+S)a+C(S,N_p)</span>, with <span class=\"math inline\">C(S,N_p)</span> known analytically. Fitted <span class=\"math inline\">a</span> and the average time per FLOP, <span class=\"math inline\">t_{\\text{FLOP}}</span>, by least squares on the measured per-step times <span class=\"math inline\">t_{\\text{log},i}</span> of the DO runs: <span class=\"math inline\">\\frac{t_{\\text{log},i}}{1+S_i}=t_{\\text{FLOP}}\\,a+t_{\\text{FLOP}}\\,\\frac{C(S_i,N_{p,i})}{1+S_i}</span>.",
+     "figures": [
+      {
+       "src": "data/fig/2026-11-17-2.png",
+       "width": 2000,
+       "height": 1857,
+       "full": "data/fig/2026-11-17-2.png",
+       "kind": "image",
+       "caption": "Measured values (marks; colour: number of modes <span class=\"math inline\">S</span>; shape: number of particles <span class=\"math inline\">N_p</span>) and the prediction (line) of <span class=\"math inline\">t_{100}/(1+S)</span>, vertical axis, against <span class=\"math inline\">C(S,N_p)/(1+S)</span>, horizontal axis, in units of <span class=\"math inline\">10^8</span>."
+      },
+      {
+       "src": "data/fig/2026-11-17-1.png",
+       "width": 2000,
+       "height": 1179,
+       "full": "data/fig/2026-11-17-1.pdf",
+       "kind": "pdf",
+       "caption": "The diagram \"DOVCS: one time-step\", in four parts: units, operations, the functions of one time-step with the cost of each, and the total per-time-step cost."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-11-17.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W46",
+   "from": "2026-11-09",
+   "to": "2026-11-15",
+   "summary": "A distance between histograms, <span class=\"math inline\">D_K</span>, from Cao and Petzold (2006), to compare the DO runs with the pooled DNS; the lower bound <span class=\"math inline\">D_0</span> of the expected <span class=\"math inline\">D_K</span>; and <span class=\"math inline\">D_K</span> against the number of modes <span class=\"math inline\">S</span>.",
+   "days": [
+    {
+     "id": "2026-11-11",
+     "date": "2026-11-11",
+     "title": "<span class=\"math inline\">D_K</span> against the number of modes",
+     "summary": "The histogram distance <span class=\"math inline\">D_K</span> of each DO run against the number of modes <span class=\"math inline\">S</span>, for the histograms of the asymmetry measure <span class=\"math inline\">A</span> and of the escape time <span class=\"math inline\">\\tau</span>, with the expected distance <span class=\"math inline\">D_0</span> as a dashed line. The overlapping area of two histograms is <span class=\"math inline\">1-D_K/2</span>, and <span class=\"math inline\">D_K/2</span> is the total variation distance.",
+     "figures": [
+      {
+       "src": "data/fig/2026-11-11-1.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-11-11-1.png",
+       "kind": "image",
+       "caption": "<span class=\"math inline\">D_K</span> for each DO <span class=\"math inline\">A</span> histogram versus <span class=\"math inline\">S</span>. The different values of <span class=\"math inline\">N_p</span> are encoded in the colour of the points. The expected distance between the histogram of the pooled DNS is shown as the dashed line."
+      },
+      {
+       "src": "data/fig/2026-11-11-2.png",
+       "width": 2000,
+       "height": 1125,
+       "full": "data/fig/2026-11-11-2.png",
+       "kind": "image",
+       "caption": "<span class=\"math inline\">D_K</span> for each DO <span class=\"math inline\">\\tau</span> histogram versus <span class=\"math inline\">S</span>. The different values of <span class=\"math inline\">N_p</span> are encoded in the colour of the points. The expected distance between the histogram of the pooled DNS is shown as the dashed line."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-11-11.html"
+    },
+    {
+     "id": "2026-11-09",
+     "date": "2026-11-09",
+     "title": "Distance measure for pdfs",
+     "summary": "The histogram distance (Cao and Petzold, 2006) between the DO and the DNS samples: <span class=\"math inline\">D_K=\\sum_{i=1}^{K}|q_i-\\hat q_i|</span>, with <span class=\"math inline\">q_i</span> and <span class=\"math inline\">\\hat q_i</span> the fractions of the samples in bin <span class=\"math inline\">i</span>. As the number of modes <span class=\"math inline\">S</span> grows, <span class=\"math inline\">\\mathbb{E}[D_K]</span> does not go to <span class=\"math inline\">0</span>: <span class=\"math inline\">\\mathbb{E}[D_K]\\geq D_0=\\sqrt{2/\\pi}\\sum_{i=1}^{K}\\sqrt{\\mathrm{Var}(\\hat q_i)}</span>, the expected distance between the histogram of the pooled DNS and the true distribution.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-11-09.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W45",
+   "from": "2026-11-02",
+   "to": "2026-11-08",
+   "summary": "The PDF of the asymmetry measure <span class=\"math inline\">A</span> of all the DNS runs together, and notes on Bartlett (1935): the variance of the sample correlation of two autocorrelated series, applied to the Pearson correlation between my coefficients <span class=\"math inline\">Y_i</span> and <span class=\"math inline\">Y_j</span>.",
+   "days": [
+    {
+     "id": "2026-11-07",
+     "date": "2026-11-07",
+     "title": "Variance of a sample correlation",
+     "summary": "Notes on Bartlett (1935): the sample correlation <span class=\"math inline\">r</span> of two independent series of <span class=\"math inline\">n</span> samples, with autocorrelations <span class=\"math inline\">\\rho_1</span> and <span class=\"math inline\">\\rho_2</span> at lag 1, has <span class=\"math inline\">\\mathrm{Var}[r]=\\frac{1}{n}\\left(\\frac{1+\\rho_1\\rho_2}{1-\\rho_1\\rho_2}\\right)</span>. For the Pearson correlation <span class=\"math inline\">r_{ij}(t)</span> between my coefficients <span class=\"math inline\">Y_i</span> and <span class=\"math inline\">Y_j</span>, with <span class=\"math inline\">\\rho_1=\\rho_2=0.9607</span>: <span class=\"math inline\">\\mathrm{Var}[r_{ij}]\\approx0.624</span>, so <span class=\"math inline\">\\mathrm{std}[r_{ij}(t)]\\approx0.8</span>.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-11-07.html"
+    },
+    {
+     "id": "2026-11-05",
+     "date": "2026-11-05",
+     "title": "PDF of <span class=\"math inline\">A</span>, all DNS together",
+     "summary": "Probability density function (PDF) of the asymmetry measure <span class=\"math inline\">A</span> of all the DNS runs together, with the unforced fixed point, denoted by <span class=\"math inline\">A_{fp}</span>, marked. Anything between <span class=\"math inline\">0.5</span> and <span class=\"math inline\">0.8\\,A_{fp}</span> captures most transitions.",
+     "figures": [
+      {
+       "src": "data/fig/2026-11-05-1.png",
+       "width": 1800,
+       "height": 1200,
+       "full": "data/fig/2026-11-05-1.png",
+       "kind": "image",
+       "caption": "PDF of <span class=\"math inline\">A</span> of all the DNS runs together. Signed-conditional means (<span class=\"math inline\">\\bar{A}</span>) marked in red; unforced fixed point denoted by <span class=\"math inline\">A_{fp}</span>. Yellow vertical lines: <span class=\"math inline\">\\pm0.6A_{fp}</span>."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-11-05.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W44",
+   "from": "2026-10-26",
+   "to": "2026-11-01",
+   "summary": "Per-time-step cost analysis: the cost of each operation and of each function of one time-step, in terms of the number of modes <span class=\"math inline\">S</span>, the number of particles <span class=\"math inline\">N_p</span> and mesh-dependent quantities.",
+   "days": [
+    {
+     "id": "2026-10-30",
+     "date": "2026-10-30",
+     "title": "Cost analysis, function by function",
+     "summary": "Continuation of the per-time-step cost analysis: for each of the 22 functions of one time-step, the operations of the function, the cost of each operation and the total cost of the function.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-10-30.html"
+    },
+    {
+     "id": "2026-10-29",
+     "date": "2026-10-29",
+     "title": "Per-time-step cost analysis",
+     "summary": "Expressed the cost of each per-time-step operation in terms of the number of modes <span class=\"math inline\">S</span>, the number of particles <span class=\"math inline\">N_p</span> and the mesh-dependent quantities <span class=\"math inline\">a</span> (the cost of one pressure and of one viscous implicit solve per dimension), <span class=\"math inline\">b</span>, <span class=\"math inline\">c</span> and <span class=\"math inline\">d</span>. Total: <span class=\"math inline\">(1+\\tfrac{5}{3}S)a+b+(92+181S+\\tfrac{95}{2}S^2+4S^3)c+(10+22S)d+(5+61S+17S^2+4S^3)N_p+8S+2S^2+26S^3</span>.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-10-29.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W38",
+   "from": "2026-09-14",
+   "to": "2026-09-20",
+   "summary": "New DNS and DO runs, and ergodicity checks on the 18 DNS and the 7 DO runs: nothing seems to reject ergodicity. Then the reason why the histogram of <span class=\"math inline\">M</span> of the DO differs from the DNS: three things add up.",
+   "days": [
+    {
+     "id": "2026-09-17",
+     "date": "2026-09-17",
+     "title": "Why the histograms of <span class=\"math inline\">M</span> differ",
+     "summary": "Looked for the reason why the histogram of <span class=\"math inline\">M</span> of the DO differs from the DNS (wells at <span class=\"math inline\">|M|=0.187</span> instead of <span class=\"math inline\">0.215</span>, and the middle filled in). Three things add up: <span class=\"math inline\">\\varepsilon=10^{-2}</span> switches modes off, <span class=\"math inline\">M</span> exaggerates the gap, and a DO particle feels only half of its own forcing.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-09-17.html"
+    },
+    {
+     "id": "2026-09-16",
+     "date": "2026-09-16",
+     "title": "Ergodicity checks",
+     "summary": "I cannot prove ergodicity, but I can look for the ways ergodicity would fail, over the 18 DNS and the 7 DO runs. Nothing seems to reject ergodicity, at the precision that <span class=\"math inline\">11</span> to <span class=\"math inline\">34</span> transitions per DNS allow, <span class=\"math inline\">17</span> to <span class=\"math inline\">30\\%</span>.",
+     "figures": [
+      {
+       "src": "data/fig/2026-09-16-1.png",
+       "width": 2000,
+       "height": 677,
+       "full": "data/fig/2026-09-16-1.pdf",
+       "kind": "pdf",
+       "caption": "For the 18 DNS: (a) fraction of time with <span class=\"math inline\">A&gt;0</span> against the number of residences <span class=\"math inline\">n</span>, with the <span class=\"math inline\">1/2\\pm1/(2\\sqrt{n})</span> band; (b) running average of <span class=\"math inline\">A</span>; (c) running average of <span class=\"math inline\">|A|</span>, both over <span class=\"math inline\">\\bar{A}</span>. The lines end at <span class=\"math inline\">4000</span>, <span class=\"math inline\">8000</span> and <span class=\"math inline\">15000</span> time units for <span class=\"math inline\">\\sigma=0.0288</span>, <span class=\"math inline\">0.0144</span> and <span class=\"math inline\">0.0072</span>. Colour: <span class=\"math inline\">\\mathrm{Re}=90</span>, <span class=\"math inline\">100</span> or <span class=\"math inline\">110</span>."
+      },
+      {
+       "src": "data/fig/2026-09-16-2.png",
+       "width": 2000,
+       "height": 1200,
+       "full": "data/fig/2026-09-16-2.pdf",
+       "kind": "pdf",
+       "caption": "For the DO base run: histograms of <span class=\"math inline\">A</span> of three particles over <span class=\"math inline\">t\\in[500,8000]</span> (the most symmetric one and the two at the 10th and 90th percentile of time spent on the <span class=\"math inline\">+</span> side) against the histogram of all <span class=\"math inline\">1000</span> particles at <span class=\"math inline\">t=8000</span>."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-09-16.html"
+    },
+    {
+     "id": "2026-09-14",
+     "date": "2026-09-14",
+     "title": "Runs received, runs sent",
+     "summary": "Received during the weekend: 9 DNS with the same seed (<span class=\"math inline\">\\mathrm{Re}\\in(90,100,110)</span>, <span class=\"math inline\">\\sigma\\in(0.0072,0.0144,0.0288)</span>), 7 DO runs and 2 asymmetric steady states with <span class=\"math inline\">\\sigma=0</span>. Sent: the 9 DNS again with different seeds (the 9 DNS from before had transitions at very similar times across different Reynolds numbers) and 3 more DO runs.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-09-14.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W37",
+   "from": "2026-09-07",
+   "to": "2026-09-13",
+   "summary": "Two more quantities to consider: the recirculation length, from Drikakis (1997), and a pressure difference <span class=\"math inline\">\\Delta p(t)</span>.",
+   "days": [
+    {
+     "id": "2026-09-11",
+     "date": "2026-09-11",
+     "title": "Recirculation length, pressure difference",
+     "summary": "Recirculation length from Drikakis (1997). Also will consider <span class=\"math inline\">\\Delta p(t)=\\int_0^L\\left[p(x,y_{\\text{top}},t)-p(x,y_{\\text{bottom}},t)\\right]\\mathrm{d}x</span>: the pressure at <span class=\"math inline\">y_{\\text{top}}</span> minus the pressure at <span class=\"math inline\">y_{\\text{bottom}}</span>, integrated over <span class=\"math inline\">x</span> from <span class=\"math inline\">0</span> to <span class=\"math inline\">L</span>.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-09-11.html"
+    }
+   ]
+  },
+  {
+   "id": "2026-W36",
+   "from": "2026-08-31",
+   "to": "2026-09-06",
+   "summary": "Literature on the stochastic Navier–Stokes equations and on ergodicity, and a new asymmetry measure for the particles of a DO run: the projection of the flow of a particle onto the leading mode, <span class=\"math inline\">A_p(t)=\\langle\\mathbf{u}^{(p)},\\mathbf{u}_1\\rangle</span>.",
+   "days": [
+    {
+     "id": "2026-09-01",
+     "date": "2026-09-01",
+     "title": "A new asymmetry measure",
+     "summary": "Considered a new asymmetry measure for each particle <span class=\"math inline\">p</span> of a DO run: the projection of the flow of the particle onto the leading mode, <span class=\"math inline\">A_p(t)=\\langle\\mathbf{u}^{(p)},\\mathbf{u}_1\\rangle=a(t)+Y_1^{(p)}(t)</span>, with <span class=\"math inline\">a(t)=\\langle\\bar{\\mathbf{u}},\\mathbf{u}_1\\rangle</span> the projection of the mean. The mean sits in the symmetric state, hence I expect <span class=\"math inline\">A_p(t)\\approx Y_1^{(p)}(t)</span>.",
+     "figures": [
+      {
+       "src": "data/fig/2026-09-01-1.png",
+       "width": 2000,
+       "height": 1317,
+       "full": "data/fig/2026-09-01-1.pdf",
+       "kind": "pdf",
+       "caption": "Histogram of <span class=\"math inline\">M</span> over particles and time; the title of the figure adds: assumes ergodicity. Horizontal axis: <span class=\"math inline\">M</span>; vertical axis: frequency."
+      },
+      {
+       "src": "data/fig/2026-09-01-2.png",
+       "width": 2000,
+       "height": 1056,
+       "full": "data/fig/2026-09-01-2.pdf",
+       "kind": "pdf",
+       "caption": "Five signals against time <span class=\"math inline\">t</span>, from <span class=\"math inline\">0</span> to <span class=\"math inline\">3000</span>, named as in the legend of the figure: <span class=\"math inline\">M_6</span> (mode 1), <span class=\"math inline\">10\\,M_6^{\\mathrm{YM}}</span> (Eq. 25), <span class=\"math inline\">0.5\\,\\Delta L_6</span>, <span class=\"math inline\">Y_1^{(6)}</span> and <span class=\"math inline\">4\\,Y_2^{(6)}</span>."
+      }
+     ],
+     "attachments": [],
+     "notes": "data/days/2026-09-01.html"
+    },
+    {
+     "id": "2026-08-31",
+     "date": "2026-08-31",
+     "title": "Literature: stochastic Navier–Stokes",
+     "summary": "Literature: Flandoli (1994) shows that there is an invariant measure for the 2D stochastic Navier–Stokes equations with white noise in time; Hairer and Mattingly (2006) is on the 2D torus. A system with state <span class=\"math inline\">w_t</span> and an observable <span class=\"math inline\">\\phi</span> is ergodic if <span class=\"math inline\">\\lim_{T\\to\\infty}\\frac{1}{T}\\int_0^T\\phi(w_t)\\,\\mathrm{d}t=\\mathbb{E}[\\phi(w_0)]</span> does not depend on the initial state <span class=\"math inline\">w_0</span>.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-08-31.html"
+    }
+   ]
+  }
+ ]
+}

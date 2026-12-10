@@ -1,0 +1,183 @@
+<h4>What I did</h4>
+<h6>Per-time-step cost analysis</h6>
+<p>Continuation</p>
+<h5>Functions</h5>
+<ul>
+<li><p>GLM integrator, per scalar field of the integrated system</p>
+<ul>
+<li><p>Build buffer array: <span class="math inline">c</span>;</p></li>
+<li><p>Explicit evaluation: <span class="math inline">4c</span>;</p></li>
+<li><p>Implicit solve (DoImplicitSolve, returns the state at <span class="math inline">(n+1)</span>) + explicit next step evaluation of <span class="math inline">N</span> at <span class="math inline">(n+1)</span>: cost not accounted here;</p></li>
+<li><p>Implicit derivative (one subtraction, one scaling): <span class="math inline">2c</span>;</p></li>
+<li><p>Copy of state at <span class="math inline">(n+1)</span> (in first of 4 history slots): <span class="math inline">c</span>;</p></li>
+<li><p>Three other history slots: Nektar’s code rebuilds each as a full linear combination using 2 derivatives and combining the previous slots: 6 operations per slot: <span class="math inline">18c</span>;</p></li>
+<li><p>The same operations above but counted in flops for the <span class="math inline">Y</span>: 45 FLOPS;</p></li>
+<li><p><u>Total cost for mean call</u>: <span class="math inline">26\,\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Calls: VCS 1, DOVCS::v_EvaluateAdvection_SetPressureBCs.</p></li>
+<li><p><u>Total cost for DO call</u>: <span class="math inline">26\,\mathtt{nVel}\,Sc+45N_pS</span>.</p></li>
+<li><p>Calls: DOImplicitSolve, DOExplicitRhs</p></li>
+</ul></li>
+<li><p>v_SolveUnsteadyStokesSystem (VCS 1)</p>
+<ul>
+<li><p>Compute pressure forcing <span class="math inline">\bm{\nabla}\cdot\bar{\hat{\mathbf{u}}}/(2\Delta t/3)</span> (3 derivatives, 2 sums, 1 scaling): <span class="math inline">\mathtt{nVel}\,(c+d)</span>;</p></li>
+<li><p>Poisson solve: contributes to <span class="math inline">a</span>;</p></li>
+<li><p>Compute viscous forcing: BwdTrans + PhysDeriv of pressure, one axpy + scaling per component: <span class="math inline">2(d+\mathtt{nVel}\,c)</span>;</p></li>
+<li><p><code>nVel</code> Helmholtz solves (all contribute to <span class="math inline">a</span>) and <code>nVel</code> BwdTrans: <span class="math inline">\mathtt{nVel}\,d</span>;</p></li>
+<li><p><u>Total per call</u>: <span class="math inline">a + (2\,\mathtt{nVel}+2)d+3\,\mathtt{nVel}\,c</span>.</p></li>
+</ul></li>
+<li><p>v_EvaluateAdvection_SetPressureBCs (VCS 2)</p>
+<ul>
+<li><p>Dealiased advection term: <span class="math inline">b</span>;</p></li>
+<li><p>High-order pressure BCs for next step’s Poisson: boundary stuff, neglegible;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">b</span></p></li>
+</ul></li>
+<li><p>PrecomputeGradients</p>
+<ul>
+<li><p>Per mode, per component: copy, PhysDeriv (gradient), zero, per-direction PhysDeriv (laplacian) and addition: <span class="math inline">(2+\mathtt{nVel})c+(1+\mathtt{nVel})d</span>;</p></li>
+<li><p>Mean gradient (and copy) per component: <span class="math inline">c+d</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">S\,\mathtt{nVel}\,(2+\mathtt{nVel})c + S\,\mathtt{nVel}\,(1+\mathtt{nVel})d+\mathtt{nVel}\,(c+d)</span>.</p></li>
+</ul></li>
+<li><p>ComputeDOMeanCoupling</p>
+<ul>
+<li><p>Zero output: <span class="math inline">\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Convective product with gradients of PG1 (one prod. + one accumulation per component per direction per pair of modes): <span class="math inline">2\,\mathtt{nVel}^2\,S^2c</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">2\,\mathtt{nVel}^2S^2c+\mathtt{nVel}\,c</span>.</p></li>
+</ul></li>
+<li><p>DOVCS::v_EvaluateAdvection_SetPressureBCs</p>
+<ul>
+<li><p>Copy the mean’s next step components (read by DOExplicitRhs): <span class="math inline">\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Zero the coupling array, sum into RHS: <span class="math inline">2\,\mathtt{nVel}\,c</span></p></li>
+<li><p><u>Total cost</u>: <span class="math inline">3\,\mathtt{nVel}\,c</span>.</p></li>
+<li><p>Calls: base v_EvaluateAdvection_SetPressureBCs (VCS 2), PrecomputeGradients 1, ComputeDOMeanCoupling.</p></li>
+</ul></li>
+<li><p>ComputeYMoments</p>
+<ul>
+<li><p>Compute <span class="math inline">Y Y^T</span> for all particles: <span class="math inline">N_pS^2</span>;</p></li>
+<li><p>Average to get <span class="math inline">C</span> (one Dgemm): <span class="math inline">2N_pS^2</span>;</p></li>
+<li><p>Compute <span class="math inline">M</span> triple moment: <span class="math inline">2N_pS^3</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">3N_pS^2+2N_pS^3</span>.</p></li>
+</ul></li>
+<li><p>AdvanceForcingState</p>
+<ul>
+<li><p>update OU: <span class="math inline">5KN_p=5N_p</span></p></li>
+</ul></li>
+<li><p>DOImplicitSolve</p>
+<ul>
+<li><p>Save mean and pressure before the batched solve, restore after (coeffs and physical values of <span class="math inline">\mathtt{nVel}+1</span> fields): <span class="math inline">4(\mathtt{nVel}+1)c</span> (upper bound, coeff arrays are shorter);</p></li>
+<li><p>Copy <span class="math inline">Y</span> out, unchanged: <span class="math inline">N_pS</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">4(\mathtt{nVel}+1)c+N_pS=12c+N_pS</span>.</p></li>
+<li><p>Calls: DOImplicitSolveBatched.</p></li>
+</ul></li>
+<li><p>DOImplicitSolveBatched. Per mode</p>
+<ul>
+<li><p>Zero Poisson RHS: <span class="math inline">c</span>;</p></li>
+<li><p>Poisson RHS: <code>nVel</code> derivatives, <code>nVel</code> sums and one scaling: <span class="math inline">\text{\texttt{nVel}}\,d+(\text{\texttt{nVel}}+1)c</span>;</p></li>
+<li><p>Copy previous <span class="math inline">p_i</span> (warm start): <span class="math inline">c</span>;</p></li>
+<li><p><span class="math inline">S</span> (batched) Poisson solves (<span class="math inline">aS</span> together with the Helmholtz solves);</p></li>
+<li><p>Copy new <span class="math inline">p_i</span> (read by BuildYRhsTensors): <span class="math inline">c</span>;</p></li>
+<li><p>compute <span class="math inline">\bm{\nabla}p_i</span>: BwdTrans + PhysDeriv: <span class="math inline">2d</span>;</p></li>
+<li><p>Helmholtz RHS: field linear comb. and one scaling per component: <span class="math inline">2\,\text{\texttt{nVel}}\,c</span>;</p></li>
+<li><p>Copy previous coeffs per comp (warm start): <span class="math inline">\text{\texttt{nVel}}\,c</span>;</p></li>
+<li><p><span class="math inline">S</span> (batched) Helmholtz solves per component;</p></li>
+<li><p>Copy new coeffs per comp: <span class="math inline">\text{\texttt{nVel}}\,c</span>;</p></li>
+<li><p>Physical values: BwdTrans per comp: <span class="math inline">\text{\texttt{nVel}}\,d</span>;</p></li>
+<li><p><u>Total cost per call</u>: <span class="math inline">aS+(2\,\text{\texttt{nVel}}+2)dS+(5\,\text{\texttt{nVel}}+4)cS</span>.</p></li>
+</ul></li>
+<li><p>ComputeForcingProjections</p>
+<ul>
+<li><p>Project the <span class="math inline">K</span> forcing shapes onto modes: one product by the quadrature weights, then <span class="math inline">S</span> dot products: <span class="math inline">K\,\mathtt{nVel}\,(1+S)c</span>;</p></li>
+<li><p>Cross-correlation of coefficients and OU noise: <span class="math inline">2KN_pS</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">K\,\mathtt{nVel}\,(1+S)c+2KN_pS=\mathtt{nVel}\,(1+S)c+2N_pS</span>.</p></li>
+</ul></li>
+<li><p>DeltaReg</p>
+<ul>
+<li><p><span class="math inline">\delta</span>: largest variance <span class="math inline">\max_q C_{qq}</span> times DOInvCovRegEps: <span class="math inline">S</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">S</span>.</p></li>
+</ul></li>
+<li><p>InvMuReg</p>
+<ul>
+<li><p>Regularised inverse of mode <span class="math inline">i</span> variance, <span class="math inline">C_{ii}/(C_{ii}^2+\delta^2)</span>: <span class="math inline">4</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">4</span>.</p></li>
+<li><p>Calls: DeltaReg.</p></li>
+</ul></li>
+<li><p>ComputeModeConvectiveTerms</p>
+<ul>
+<li><p>Zero triple term of every mode: <span class="math inline">\mathtt{nVel}\,Sc</span>;</p></li>
+<li><p>Per mode pair <span class="math inline">(k,l)</span>: zero (<span class="math inline">\mathtt{nVel}\,c</span>), compute convective product (gradients from PG2, cost only <span class="math inline">2\,\mathtt{nVel}^2\,c</span>), add it weighted by <span class="math inline">M_{kli}</span> to the triple term of each mode <span class="math inline">i</span> (<span class="math inline">\mathtt{nVel}\,Sc</span>), then per-component product by weights <span class="math inline">(\mathtt{nVel}\,c)</span> and <span class="math inline">S</span> dot products (<span class="math inline">\mathtt{nVel}\,Sc</span>): <span class="math inline">(2\,\mathtt{nVel}+2\,\mathtt{nVel}^2+2\,\mathtt{nVel}\,S)c</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">\mathtt{nVel}\,Sc+(2\,\mathtt{nVel}+2\,\mathtt{nVel}^2)S^2c+2\,\mathtt{nVel}\,S^3c</span>.</p></li>
+<li><p>Calls: <span class="math inline">S</span> times InvMuReg.</p></li>
+</ul></li>
+<li><p>ComputeNModeBody. Per mode:</p>
+<ul>
+<li><p>Build 4 buffer arrays: <span class="math inline">4\,\text{\texttt{nVel}}\,c</span>;</p></li>
+<li><p>Cross-convective terms: <span class="math inline">\big[(\bar{\mathbf u}\cdot\nabla)\mathbf u_i\big]_j=\sum_{d=1}^{\mathtt{nVel}}\bar u_d\frac{\partial u_{i,j}}{\partial x_d}</span> has <code>nVel</code> products and sums, <span class="math inline">2\,\mathtt{nVel}\,c</span> per component. Total for 2 cross terms: <span class="math inline">4\,\mathtt{nVel}^2\,c</span>;</p></li>
+<li><p>Stochastic term: one accumulation per channel and component: <span class="math inline">K\,\mathtt{nVel}\,c=\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Build <span class="math inline">\mathbf{F}_i</span>: one field pass per component (read cross, laplacian, write): <span class="math inline">\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Build <span class="math inline">\mathbf{N}_i</span>: read fields, and in the same pass add viscous term: <span class="math inline">2\,\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Projection for coeffs eq. (used in DOExplicitRhs): <span class="math inline">\langle \mathbf{N}_i+\nu\bm{\nabla}^2\mathbf{u}_i,\mathbf{u}_j\rangle</span> is, per component, one scalar product and <span class="math inline">S</span> dot products: <span class="math inline">\mathtt{nVel}\,(1+S)c</span></p></li>
+<li><p><u>Total cost per call</u> (times <span class="math inline">S</span>): <span class="math inline">\left(9\,\mathtt{nVel}+4\,\mathtt{nVel}^2\right)Sc+\mathtt{nVel}S^2c</span></p></li>
+<li><p>Calls: InvMuReg.</p></li>
+</ul></li>
+<li><p>BuildYRhsTensors</p>
+<ul>
+<li><p>Per mode, copy <span class="math inline">\mathbf{F}_i</span> from ComputeNModeBody (<span class="math inline">\mathtt{nVel}\,c</span>), BwdTrans each pressure mode from DOImplicitSolveBatched (<span class="math inline">d</span>), PhysDeriv the pressure modes (<span class="math inline">d</span>), subtract <span class="math inline">\mathbf{F}_i-\bm{\nabla}p_i</span> (<span class="math inline">\mathtt{nVel}\,c)</span>), times weights(<span class="math inline">\mathtt{nVel}\,c)</span>), then <span class="math inline">S</span> dot products: <span class="math inline">(3\,\mathtt{nVel}+\mathtt{nVel}\,S)c+2d</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">3\,\mathtt{nVel}\,Sc+2Sd+\mathtt{nVel}\,S^2c</span>.</p></li>
+</ul></li>
+<li><p>AssembleYRhs</p>
+<ul>
+<li><p>Linear term: one Dgemm <span class="math inline">S\times N_p\times S</span>: <span class="math inline">2N_pS^2</span>;</p></li>
+<li><p>Quadratic term: <span class="math inline">2N_pS^3</span>;</p></li>
+<li><p>Second part of quadratic term: <span class="math inline">2S^3+N_pS</span>;</p></li>
+<li><p>Forcing term: <span class="math inline">2KN_pS</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">2N_pS^2+2N_pS^3+(1+2K)N_pS+2S^3=2N_pS^2+2N_pS^3+3N_pS+2S^3</span>.</p></li>
+</ul></li>
+<li><p>DOExplicitRhs</p>
+<ul>
+<li><p>Copy each mode in and out, copy <span class="math inline">Y</span> in: <span class="math inline">2S\,\mathtt{nVel}\,c+N_pS</span>;</p></li>
+<li><p>Mean swapped: <span class="math inline">3\,\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Project mode RHS <span class="math inline">\mathbf{N}_i\gets\mathbf{N}_i-\sum_j\beta_{ij}\mathbf{u}_j</span>, with <span class="math inline">\beta_{ij}</span> from ComputeNModeBody (total: <span class="math inline">S^2</span> subtractions per component): <span class="math inline">\mathtt{nVel}\,S^2c</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">2S\,\mathtt{nVel}\,c+\mathtt{nVel}\,S^2c+3\,\mathtt{nVel}c+N_pS</span>.</p></li>
+<li><p>Calls: ComputeForcingProjections, ComputeYMoments, PrecomputeGradients 2, ComputeModeConvectiveTerms, <span class="math inline">S</span> times ComputeNModeBody, BuildYRhsTensors, AssembleYRhs.</p></li>
+</ul></li>
+<li><p>DOVCS::v_PostIntegrate</p>
+<ul>
+<li><p>Copy the (advanced) modes, copy <span class="math inline">Y</span>: <span class="math inline">\mathtt{nVel}\,Sc+N_pS</span>;</p></li>
+<li><p>FwdTrans the <span class="math inline">S\,\mathtt{nVel}</span> mode fields (<span class="math inline">d</span> each IProduct). FwdTrans does a mass solve. Because <span class="math inline">a</span> is the cost of <span class="math inline">\mathtt{nVel}+1</span> PDEs, one mass solve is <span class="math inline">a/(\mathtt{nVel}+1)</span>: <span class="math inline">S\,\mathtt{nVel}\,(d+a/(\mathtt{nVel}+1))</span>;</p></li>
+<li><p>After orthonormalising, copy modes and <span class="math inline">Y</span> into integrator solution: <span class="math inline">S\,\mathtt{nVel}\,c+N_pS</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">2S\,\mathtt{nVel}\,c+S\,\mathtt{nVel}\,d+\frac{\mathtt{nVel}}{\mathtt{nVel}+1}aS+2N_pS</span>.</p></li>
+<li><p>Calls: CFL, AdvanceForcing, GLM 2, DiagonaliseCov, ReOrthonormalise.</p></li>
+</ul></li>
+<li><p>DiagonaliseCov</p>
+<ul>
+<li><p>Eigendecomposition: <span class="math inline">9S^3</span>;</p></li>
+<li><p><span class="math inline">V\gets VQ</span>: <span class="math inline">2S^3</span>, plus <span class="math inline">16m^3</span> per degenerate cluster of size <span class="math inline">m</span>;</p></li>
+<li><p>Rotate modes (<span class="math inline">S^2</span> pairs, each mode has <span class="math inline">2\,\mathtt{nVel}+1</span> arrays (physical values, coefficients, pressure)): <span class="math inline">(2\,\mathtt{nVel}+1)S^2c</span>;</p></li>
+<li><p>Zero buffer and copy rotated modes back: <span class="math inline">2(2\,\mathtt{nVel}+1)Sc</span>;</p></li>
+<li><p>Rotate <span class="math inline">Y</span>: <span class="math inline">2N_pS^2</span>;</p></li>
+<li><p>Copy rotated <span class="math inline">Y</span> back: <span class="math inline">N_pS</span>;</p></li>
+<li><p>Rotate <span class="math inline">C</span> (<span class="math inline">V^TCV</span>): <span class="math inline">4S^3</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">(2\,\mathtt{nVel}+1)S^2c+2(2\,\mathtt{nVel}+1)Sc+2N_pS^2+N_pS+15S^3</span>.</p></li>
+</ul></li>
+<li><p>ReOrthonormalise</p>
+<ul>
+<li><p>Save and restore pressure (coeffs and physical values): <span class="math inline">4c</span>;</p></li>
+<li><p>Copy each mode in (coeffs and physical values): <span class="math inline">2\,\mathtt{nVel}\,Sc</span>;</p></li>
+<li><p>Gram–Schmidt, 2 passes (per pass and component, each mode but the first: product by weights, then per previous mode one dot product on physical values and two axpys, on physical values and coeffs): <span class="math inline">3\,\mathtt{nVel}\,S(S-1)c+2\,\mathtt{nVel}\,(S-1)c</span>;</p></li>
+<li><p>Normalise (product by weights, dot product, scaling of physical values and coeffs): <span class="math inline">4\,\mathtt{nVel}\,Sc</span>;</p></li>
+<li><p>Overlap matrix <span class="math inline">G</span> of old and new modes (one product by weights and <span class="math inline">S</span> dot products per mode and component): <span class="math inline">\mathtt{nVel}\,S(S+1)c</span>;</p></li>
+<li><p>Rotate <span class="math inline">Y</span> with <span class="math inline">G</span> (one Dgemm, buffer, copy back): <span class="math inline">2N_pS^2+2N_pS</span>;</p></li>
+<li><p>Rotate <span class="math inline">C</span> with <span class="math inline">G</span> (<span class="math inline">GCG^T</span>): <span class="math inline">4S^3</span>;</p></li>
+<li><p>Rotate pressure modes (triangular solve, buffer, two transposes): <span class="math inline">S^2c/2+3Sc</span> (upper bound);</p></li>
+<li><p>Invert <span class="math inline">G</span>: <span class="math inline">S^3</span>;</p></li>
+<li><p>Compose with <span class="math inline">V</span> from DiagonaliseCov: <span class="math inline">4S^3</span>;</p></li>
+<li><p>Rotate the 4 history slots (per slot and component: copy in, one Dgemm, copy out; for <span class="math inline">Y</span>: one Dgemm and copy back; two buffers): <span class="math inline">4\,\mathtt{nVel}\,(S^2+2S)c+2Sc+8N_pS^2+4N_pS</span>;</p></li>
+<li><p>Copy modes back (coeffs and physical values): <span class="math inline">2\,\mathtt{nVel}\,Sc</span>;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">(8\,\mathtt{nVel}+\tfrac12)S^2c+(16\,\mathtt{nVel}+5)Sc+(4-2\,\mathtt{nVel})c+10N_pS^2+6N_pS+9S^3=16.5S^2c+37Sc+10N_pS^2+6N_pS+9S^3</span>.</p></li>
+</ul></li>
+<li><p>UnsteadySystem::v_DoSolve</p>
+<ul>
+<li><p>Copy mean into fields: <span class="math inline">\mathtt{nVel}\,c</span>;</p></li>
+<li><p>Filters / checkpoints / DO archive;</p></li>
+<li><p><u>Total cost</u>: <span class="math inline">\mathtt{nVel}\,c</span>;</p></li>
+</ul></li>
+</ul>

@@ -1,0 +1,164 @@
+<h4>What I did</h4>
+<h6>Per-time-step cost analysis</h6>
+<p>Expressed the cost of each per-time-step operation in terms of <span class="math inline">S</span>, <span class="math inline">N_p</span>, and three mesh-dependent quantities <span class="math inline">a</span>, <span class="math inline">b</span>, and <span class="math inline">c</span>. Performed a dominant balance. <code>nVel</code> is the number of dimensions.</p>
+<h5>Mesh-dependent quantities</h5>
+<p>All of these are proportional to <span class="math inline">N_{\mathrm{phys}}</span>, the total number of collocation points. For my sudden expansion, <span class="math inline">N_{\mathrm{phys}}=129408</span>.</p>
+<ul>
+<li><p><span class="math inline">a</span>: cost of one VCS step (one pressure and <code>nVel</code> viscous implicit solves);</p></li>
+<li><p><span class="math inline">b</span>: cost of one <span class="math inline">(\mathbf{\bar{u}}\cdot\bm{\nabla})\mathbf{\bar{u}}</span> evaluation;</p></li>
+<li><p><span class="math inline">c</span>: cost of a linear combination of fields (e.g., <span class="math inline">\sum C_{ij}(\mathrm{field}_i)</span>, or <span class="math inline">\langle\cdot,\cdot\rangle</span>). One multiplication and one addition per collocation point: <span class="math inline">c=2N_{\mathrm{phys}}</span> FLOPS by definition;</p></li>
+<li><p><span class="math inline">d</span>: elemental tensor contraction (PhysDeriv, BwdTrans, IProductWRTBase). Per quadrature point, with <span class="math inline">P</span> points per direction, <span class="math inline">d\approx(P+\text{\texttt{nVel}})c</span>, so safe to assume <span class="math inline">5c\leq d\leq 20c</span>;</p></li>
+</ul>
+<p>We can safely assume <span class="math inline">a&gt;b&gt;c\gg1</span>.</p>
+<p>Furthermore, given <span class="math inline">N_{\mathrm{phys}}\gg N_p&gt;S</span>, then <span class="math inline">a&gt;b&gt;c\gg N_p&gt;S\geq1</span>.</p>
+<h5>Each equation’s cost</h5>
+<div class="smallprint">
+<p>Mean equation: <span class="math display">\begin{aligned}
+        \dfrac{\partial\bar{\mathbf{u}}}{\partial t}&amp;=\underbrace{-(\bar{\mathbf{u}}\cdot\bm{\nabla})\bar{\mathbf{u}}}_{\substack{b\\ \text{(VCS 2)}}}\underbrace{-\bm{\nabla}\bar{p}+\dfrac{1}{\mathrm{Re}}\bm{\nabla}^2\bar{\mathbf{u}}}_{\substack{a\\ \text{(VCS 1)}}}-\underbrace{\bm{\nabla}\cdot\left(\sum_{i=1}^{S}\sum_{j=1}^{S}\underbrace{C_{ij}}_{\substack{2N_pS^2\\ \text{(ComputeYMoments)}}}\,\mathbf{u}_i\otimes\mathbf{u}_j\right)}_{\substack{2\,\mathtt{nVel}^2S^2c\\ \text{(ComputeDOMeanCoupling)}}},\\
+    
+\end{aligned}</span> Total per-time-step cost: <span class="math inline">a+b+2\,\mathtt{nVel}^2S^2c+2N_pS^2</span>.</p>
+<p>Mode equation (costs for the <span class="math inline">S</span> PDEs together): <span class="math display">\begin{aligned}
+        \dfrac{\partial\mathbf{u}_i}{\partial t}&amp;=\underbrace{\Pi_{V_S^\perp}}_{\substack{\mathtt{nVel}\,S(1+S)c+\mathtt{nVel}\,S^2c\\ \text{(ComputeNModeBody, DOExplicitRhs)}}}\Bigg[\underbrace{-(\bar{\mathbf{u}}\cdot\bm{\nabla})\mathbf{u}_i-(\mathbf{u}_i\cdot\bm{\nabla})\bar{\mathbf{u}}}_{\substack{4\,\mathtt{nVel}^2Sc\\ \text{(ComputeNModeBody)}}}\underbrace{-\bm{\nabla}p_i+\dfrac{1}{\mathrm{Re}}\bm{\nabla}^2\mathbf{u}_i}_{\substack{aS\\ \text{(DOImplicitSolveBatched)}}}\\\
+        &amp;\underbrace{-\sum_{k=1}^{S}\sum_{l=1}^{S}\underbrace{\left(\sum_{j=1}^{S}C_{ij}^{-1}\,\underbrace{\mathbb{E}\left[Y_jY_kY_l\right]}_{\substack{N_pS^2+2N_pS^3\\ \text{(ComputeYMoments)}}}\right)}_{\substack{2S^2+8S\\ \text{(InvMuReg)}}}\underbrace{(\mathbf{u}_k\cdot\bm{\nabla})\mathbf{u}_l}_{\substack{2\,\mathtt{nVel}^2S^2c\\ \text{(once per pair)}}}}_{\substack{\mathtt{nVel}\,S^3c\\ \text{(ComputeModeConvectiveTerms)}}}+\underbrace{\sum_{m=1}^{K}\underbrace{\left(\sum_{j=1}^{S}C_{ij}^{-1}\,\underbrace{\mathbb{E}\left[\zeta_mY_j\right]}_{\substack{2KN_pS\\ \text{(ComputeForcingProjections)}}}\right)}_{\text{reused}}\mathbf{g}_m\Bigg]}_{\substack{K\,\mathtt{nVel}\,Sc\\ \text{(ComputeNModeBody)}}},
+    
+\end{aligned}</span> Total per-time-step cost for <span class="math inline">S</span> PDEs: <span class="math inline">aS+(4\,\mathtt{nVel}^2+\mathtt{nVel}+K\,\mathtt{nVel})Sc+(2\,\mathtt{nVel}+2\,\mathtt{nVel}^2)S^2c+\mathtt{nVel}\,S^3c+2KN_pS+N_pS^2+2N_pS^3+2S^2+8S</span>.</p>
+<p>Coeff. equation (with costs written already for the <span class="math inline">SN_p</span> ODEs together): <span class="math display">\begin{aligned}
+        \dfrac{\mathrm{d}Y_i}{\mathrm{d}t}&amp;=\underbrace{-\sum_{k=1}^{S}Y_k\,\underbrace{\langle \underbrace{(\bar{\mathbf{u}}\cdot\bm{\nabla})\mathbf{u}_k+(\mathbf{u}_k\cdot\bm{\nabla})\bar{\mathbf{u}}-\dfrac{1}{\mathrm{Re}}\bm{\nabla}^2\mathbf{u}_k}_{\text{reused from ComputeNModeBody}}+\underbrace{\bm{\nabla}p_k}_{2Sd},\mathbf{u}_i\rangle}_{\substack{(3\,\mathtt{nVel}\,S+\mathtt{nVel}\,S^2)c\\ \text{(BuildYRhsTensors)}}}}_{\substack{2N_pS^2\\ \text{(AssembleYRhs)}}}\\
+        &amp;-\sum_{k=1}^{S}\sum_{l=1}^{S}\underbrace{\left(Y_kY_l-C_{kl}\right)}_{\substack{2N_pS^3+N_pS+2S^3\\ \text{(AssembleYRhs)}}}\underbrace{\langle \underbrace{(\mathbf{u}_k\cdot\bm{\nabla})\mathbf{u}_l}_{\text{reused}},\mathbf{u}_i\rangle}_{\substack{\mathtt{nVel}\,S^2c+\mathtt{nVel}\,S^3c\\ \text{(ComputeModeConvectiveTerms)}}}\\
+        &amp;+\underbrace{\sum_{m=1}^{K}\zeta_m\,\underbrace{\langle \mathbf{g}_m,\mathbf{u}_i\rangle}_{\substack{K\,\mathtt{nVel}\,(1+S)c\\ \text{(ComputeForcingProjections)}}}}_{\substack{2KN_pS\\ \text{(AssembleYRhs)}}}.
+    
+\end{aligned}</span> Total per-time-step cost: <span class="math inline">\big(K\,\mathtt{nVel}+(3\,\mathtt{nVel}+K\,\mathtt{nVel})S+2\,\mathtt{nVel}\,S^2+\mathtt{nVel}\,S^3\big)c+2Sd+\big((1+2K)S+2S^2+2S^3\big)N_p+2S^3</span>.</p>
+</div>
+<p>Using <span class="math inline">K=1</span> and <span class="math inline">\texttt{nVel}=2</span>, the total per-time-step time-advancing cost is</p>
+<ul>
+<li><p>mean: <span class="math inline">a+b+8S^2c+2N_pS^2</span>;</p></li>
+<li><p>modes: <span class="math inline">aS+20Sc+12S^2c+2S^3c+2N_pS+N_pS^2+2N_pS^3+2S^2+8S</span>;</p></li>
+<li><p>coeffs.: <span class="math inline">(2+8S+4S^2+2S^3)c+2Sd+(3S+2S^2+2S^3)N_p+2S^3</span>.</p></li>
+</ul>
+<h5>Total per-time-step cost</h5>
+<div class="center">
+<div class="smallprint">
+<div class="tablewrap"><table>
+<thead>
+<tr class="header">
+<th><strong>Function</strong></th>
+<th><strong>Cost</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>UnsteadySystem::v_DoSolve (UnsteadySystem.cpp)</td>
+<td><span class="math inline">\text{--}</span></td>
+</tr>
+<tr class="even">
+<td>  348 <span class="math inline">\vdash</span> GLM 1 (TimeIntegrationAlgorithmGLM::TimeIntegrate)</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{52c}</span></td>
+</tr>
+<tr class="odd">
+<td>    648 <span class="math inline">\vdash</span> VCS 1 (VCS::v_SolveUnsteadyStokesSystem)</td>
+<td><span class="math inline">\htmlClass{dcolor-s0}{a}+\htmlClass{dcolor-s2}{6c}+\htmlClass{dcolor-s3}{6d}</span></td>
+</tr>
+<tr class="even">
+<td>    660 <span class="math inline">\llcorner</span> DOVCS::v_EvaluateAdvection_SetPressureBCs</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{6c}</span></td>
+</tr>
+<tr class="odd">
+<td>      1706 <span class="math inline">\vdash</span> VCS 2 (VCS::v_EvaluateAdvection_SetPressureBCs)</td>
+<td><span class="math inline">\htmlClass{dcolor-s1}{b}</span></td>
+</tr>
+<tr class="even">
+<td>      1751 <span class="math inline">\vdash</span> PrecomputeGradients</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(2+8S)c}+\htmlClass{dcolor-s3}{(2+6S)d}</span></td>
+</tr>
+<tr class="odd">
+<td>      1757 <span class="math inline">\llcorner</span> ComputeDOMeanCoupling</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(2+8S^2)c}</span></td>
+</tr>
+<tr class="even">
+<td>  379 <span class="math inline">\vdash</span> ExpList::SetPhys</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{2c}</span></td>
+</tr>
+<tr class="odd">
+<td>  401 <span class="math inline">\llcorner</span> DOVCS::v_PostIntegrate</td>
+<td><span class="math inline">\htmlClass{dcolor-s0}{\tfrac{2}{3}aS}+\htmlClass{dcolor-s2}{4cS}+\htmlClass{dcolor-s3}{2dS}+\htmlClass{dcolor-s4}{2N_pS}</span></td>
+</tr>
+<tr class="even">
+<td>    2598 <span class="math inline">\vdash</span> AdvanceForcingState</td>
+<td><span class="math inline">\htmlClass{dcolor-s4}{5N_p}</span></td>
+</tr>
+<tr class="odd">
+<td>    2600 <span class="math inline">\vdash</span> GLM 2 (TimeIntegrationAlgorithmGLM::TimeIntegrate)</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{52cS}+\htmlClass{dcolor-s4}{45N_pS}</span></td>
+</tr>
+<tr class="even">
+<td>      648 <span class="math inline">\vdash</span> DOImplicitSolve</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{12c}+\htmlClass{dcolor-s4}{N_pS}</span></td>
+</tr>
+<tr class="odd">
+<td>        2146 <span class="math inline">\llcorner</span> DOImplicitSolveBatched</td>
+<td><span class="math inline">\htmlClass{dcolor-s0}{aS}+\htmlClass{dcolor-s2}{14cS}+\htmlClass{dcolor-s3}{6dS}</span></td>
+</tr>
+<tr class="even">
+<td>      660 <span class="math inline">\llcorner</span> DOExplicitRhs</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(6+4S+2S^2)c}+\htmlClass{dcolor-s4}{N_pS}</span></td>
+</tr>
+<tr class="odd">
+<td>        1925 <span class="math inline">\vdash</span> ComputeForcingProjections</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(2+2S)c}+\htmlClass{dcolor-s4}{2N_pS}</span></td>
+</tr>
+<tr class="even">
+<td>        1941 <span class="math inline">\vdash</span> ComputeYMoments</td>
+<td><span class="math inline">\htmlClass{dcolor-s4}{(3S^2+2S^3)N_p}</span></td>
+</tr>
+<tr class="odd">
+<td>        1947 <span class="math inline">\vdash</span> PrecomputeGradients</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(2+8S)c}+\htmlClass{dcolor-s3}{(2+6S)d}</span></td>
+</tr>
+<tr class="even">
+<td>        1981 <span class="math inline">\vdash</span> ComputeModeConvectiveTerms</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(2S+12S^2+4S^3)c}</span></td>
+</tr>
+<tr class="odd">
+<td>          1525 <span class="math inline">\llcorner</span> InvMuReg (<span class="math inline">\times S</span>)</td>
+<td><span class="math inline">4S</span></td>
+</tr>
+<tr class="even">
+<td>            1221 <span class="math inline">\llcorner</span> DeltaReg</td>
+<td><span class="math inline">S^2</span></td>
+</tr>
+<tr class="odd">
+<td>        1992 <span class="math inline">\vdash</span> ComputeNModeBody (<span class="math inline">\times S</span>)</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(34S+2S^2)c}</span></td>
+</tr>
+<tr class="even">
+<td>          1393 <span class="math inline">\llcorner</span> InvMuReg</td>
+<td><span class="math inline">4S</span></td>
+</tr>
+<tr class="odd">
+<td>            1221 <span class="math inline">\llcorner</span> DeltaReg</td>
+<td><span class="math inline">S^2</span></td>
+</tr>
+<tr class="even">
+<td>        2016 <span class="math inline">\vdash</span> BuildYRhsTensors</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(6S+2S^2)c}+\htmlClass{dcolor-s3}{2dS}</span></td>
+</tr>
+<tr class="odd">
+<td>        2077 <span class="math inline">\llcorner</span> AssembleYRhs</td>
+<td><span class="math inline">\htmlClass{dcolor-s4}{(3S+2S^2+2S^3)N_p}+2S^3</span></td>
+</tr>
+<tr class="even">
+<td>    2623 <span class="math inline">\vdash</span> DiagonaliseCov</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(10S+5S^2)c}+\htmlClass{dcolor-s4}{(S+2S^2)N_p}+15S^3</span></td>
+</tr>
+<tr class="odd">
+<td>    2624 <span class="math inline">\llcorner</span> ReOrthonormalise</td>
+<td><span class="math inline">\htmlClass{dcolor-s2}{(37S+\tfrac{33}{2}S^2)c}+\htmlClass{dcolor-s4}{(6S+10S^2)N_p}+9S^3</span></td>
+</tr>
+<tr class="even">
+<td><strong>Total</strong></td>
+<td><span class="math inline">\htmlClass{dcolor-s0}{(1+\tfrac{5}{3}S)a}+\htmlClass{dcolor-s1}{b}</span> <br/> <span class="math inline">+\htmlClass{dcolor-s2}{(92+181S+\tfrac{95}{2}S^2+4S^3)c}+\htmlClass{dcolor-s3}{(10+22S)d}</span> <br/> <span class="math inline">+\htmlClass{dcolor-s4}{(5+61S+17S^2+4S^3)N_p}+8S+2S^2+26S^3</span></td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>

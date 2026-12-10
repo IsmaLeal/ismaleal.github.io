@@ -1,0 +1,62 @@
+<p><span><strong>Derivation of <span class="math inline">\mathrm{std}[\hat\mu]\sim s\left(\dfrac{\hat\mu}{N_pT}\right)^{1/2}</span></strong></span></p>
+<p>Assume statistical stationarity. Let the true <span class="math inline">\mu\coloneqq\mathbb{E}[\tau]=\dfrac{N_pT}{\mathbb{E}[N_{tr}]}</span>, and its estimator <span class="math inline">\hat{\mu}\coloneqq\dfrac{N_pT}{N_{tr}}</span>, with <span class="math inline">N_{tr}=n_1+\dots+n_{N_p}</span>.</p>
+<div class="step">
+<h6>1. Mean escape time error in terms of total transition number error</h6>
+<p>Let <span class="math inline">m\coloneqq\mathbb{E}[N_{tr}]</span>. In a given DO run, we measure <span class="math inline">N_{tr}=m+d</span> (<span class="math inline">\mathbb{E}[d]=0,\,\mathrm{Var}[d]=\mathrm{Var}[N_{tr}]</span>). Assuming <span class="math inline">\mathrm{std}[d]/m\ll1</span>, <span class="math display">\begin{aligned}
+            \hat{\mu}=\dfrac{N_pT}{m+d}=\mu\left(1-\dfrac{d}{m}+\dots\right)
+            \xRightarrow{\text{to first order}}\mathrm{std}[\hat\mu]=\dfrac{\mu}{m}\mathrm{std}[d]\approx\htmlClass{dkey}{\dfrac{\hat\mu}{N_{tr}}\mathrm{std}[N_{tr}]}
+        
+\end{aligned}</span></p>
+</div>
+<div class="step">
+<h6>2. Mean escape time error in terms of one particle’s transition number error</h6>
+<p>Due to particle interchangeability,<span class="math display">\begin{gathered}
+            \mathrm{Var}[N_{tr}]=\sum_{i=1}^{N_p}\mathrm{Var}[n_i]+\sum_{i\neq j}\mathrm{Cov}[n_i,n_j]=N_p\mathrm{Var}[n_i]+N_p(N_p-1)\mathrm{Cov}[n_i,n_j]\\
+            =N_p\left(1+\left(N_p-1\right)\rho\right)\mathrm{Var}[n_i],\quad\rho\coloneqq\dfrac{\mathrm{Cov}[n_i,n_j]}{\mathrm{Var}[n_i]}
+            \;\Rightarrow\;\htmlClass{dkey}{\mathrm{std}[\hat\mu]\simeq\dfrac{\hat\mu}{N_{tr}}\sqrt{N_p\left(1+\left(N_p-1\right)\rho\right)}\,\mathrm{std}[n_i]}
+        
+\end{gathered}</span></p>
+<div class="smallprint">
+<p>The Taylor expansion of <span class="math inline">\hat\mu</span> needs <span class="math inline">\mathrm{std}[N_{tr}]\ll\mathbb{E}[N_{tr}]</span> (i.e., <span class="math inline">d\ll m</span>). With <span class="math inline">\mathbb{E}[N_{tr}]=N_p\mathbb{E}[n_i]</span>,<span class="math display">\begin{aligned}
+            \dfrac{\mathrm{std}[N_{tr}]}{\mathbb{E}[N_{tr}]}=\dfrac{\mathrm{std}[n_i]}{\mathbb{E}[n_i]}\sqrt{\dfrac{1+\left(N_p-1\right)\rho}{N_p}}\leq\dfrac{\mathrm{std}[n_i]}{\mathbb{E}[n_i]},
+        
+\end{aligned}</span> so <span class="math inline">\mathrm{std}[n_i]\ll\mathbb{E}[n_i]</span> is enough for any <span class="math inline">\rho</span>.</p>
+</div>
+</div>
+<div class="step">
+<h6>3. One particle’s transition number error</h6>
+<p>Let <span class="math inline">\tau_j^i</span> denote the <span class="math inline">j</span>-th escape time of particle <span class="math inline">i</span>; assume they are independent; let <span class="math inline">\mathbb{E}[\tau_j^i]=\mu</span>, and <span class="math inline">\mathrm{Var}[\tau_j^i]=s^2\,\forall\,i,j</span>. Note, if residence times are exponentially distributed, <span class="math inline">s=\mu</span>. If <span class="math inline">T\gg\mu</span>: <span class="math inline">\mathbb{E}[n_i]\approx\dfrac{T}{\mu}</span>, whereas each realisation is approximately <span class="math display">\begin{aligned}
+            n_i\approx\dfrac{1}{\mu}\Bigg(2T-\sum_{j=1}^{\lfloor T/\mu\rfloor}\tau_j^i\Bigg)
+            \quad\text{because}\quad
+            \sum_{j=1}^{\lfloor T/\mu\rfloor}\tau_j^i-T\approx\sum_{j=1}^{\lfloor T/\mu\rfloor}\tau_j^i-\sum_{j=1}^{n_i}\tau_j^i=\sum_{j=n_i+1}^{\lfloor T/\mu\rfloor}\tau_j^i\approx\mu\left(\dfrac{T}{\mu}-n_i\right)
+        
+\end{aligned}</span> Variance of independent events = sum of their variances: <span class="math display">\begin{aligned}
+            \mathrm{Var}\Big[\sum_j^{\lfloor T/\mu\rfloor}\tau_j^i\Big]=\left\lfloor\dfrac{T}{\mu}\right\rfloor s^2
+            \Rightarrow\mathrm{std}\left[n_i\right]\approx\dfrac{1}{\mu}\mathrm{std}\Big[\sum_j\tau_j^i\Big]=\dfrac{s}{\mu}\sqrt{\left\lfloor\dfrac{T}{\mu}\right\rfloor}
+            \Rightarrow\htmlClass{dkey}{\mathrm{std}[n_i]\approx s\,T^{1/2}\mu^{-3/2}}
+        
+\end{aligned}</span></p>
+</div>
+<div class="step">
+<h6>4. <span class="math inline">\rho</span> scaling</h6>
+<p><span class="math display">\begin{aligned}
+            \mathrm{Cov}[n_i,n_j]=\mathbb{E}\left[\left(n_i-\dfrac{T}{\mu}\right)\left(n_j-\dfrac{T}{\mu}\right)\right]=\mathbb{E}[n_in_j]-\dfrac{T^2}{\mu^2}=\mathbb{E}\left[n_j\mathbb{E}[n_i\mid n_j]\right]-\dfrac{T^2}{\mu^2}
+        
+\end{aligned}</span> Particles only interact via averages over <span class="math inline">N_p</span> samples, in which each particle has weight <span class="math inline">1/N_p</span>. Hence, to linear order, knowing the deviation of particle <span class="math inline">j</span> shifts the expected deviation of particle <span class="math inline">i</span> by a fraction <span class="math inline">\sim 1/N_p</span> of it:<span class="math display">\begin{aligned}
+            \underbrace{\mathbb{E}[n_i\mid n_j]-\dfrac{T}{\mu}}_{\text{deviation of }i}&amp;\sim\dfrac{1}{N_p}\underbrace{\left(n_j-\dfrac{T}{\mu}\right)}_{\text{deviation of }j}
+            \quad\Rightarrow\quad\mathbb{E}[n_i\mid n_j]\sim\dfrac{1}{N_p}\left(n_j-\dfrac{T}{\mu}\right)+\dfrac{T}{\mu}\\
+            \Rightarrow\mathbb{E}\left[n_j\mathbb{E}[n_i\mid n_j]\right]&amp;\sim\mathbb{E}\left[n_j\left(\dfrac{1}{N_p}\left(n_j-\dfrac{T}{\mu}\right)+\dfrac{T}{\mu}\right)\right]=\dfrac{1}{N_p}\left(\mathbb{E}\left[n_j^2\right]-\dfrac{T}{\mu}\mathbb{E}[n_j]\right)+\dfrac{T}{\mu}\mathbb{E}[n_j]
+        
+\end{aligned}</span> Thus, using <span class="math inline">\mathbb{E}[n_j^2]=\mathrm{Var}[n_j]+\mathbb{E}[n_j]^2</span> and <span class="math inline">\mathbb{E}[n_j]=T/\mu</span>, <span class="math display">\begin{aligned}
+            \mathrm{Cov}[n_i,n_j]=\mathbb{E}\left[n_j\mathbb{E}[n_i\mid n_j]\right]-\dfrac{T^2}{\mu^2}\sim\dfrac{1}{N_p}\left(\mathrm{Var}[n_j]+\cancel{\mathbb{E}[n_j]^2-\dfrac{T^2}{\mu^2}}\right)+\cancel{\dfrac{T^2}{\mu^2}-\dfrac{T^2}{\mu^2}}=\dfrac{\mathrm{Var}[n_j]}{N_p}
+        
+\end{aligned}</span> Due to particle interchangeability, <span class="math inline">\htmlClass{dkey}{\rho=\dfrac{\mathrm{Cov}[n_i,n_j]}{\mathrm{Var}[n_i]}\sim\dfrac{1}{N_p}}</span></p>
+</div>
+<div class="step">
+<h6>5. Error scaling of mean escape time</h6>
+<p>Using <span class="math inline">N_{tr}=\dfrac{N_pT}{\hat\mu}</span>, <span class="math inline">\mathrm{std}[n_i]\sim sT^{1/2}\hat\mu^{-3/2}</span>, <span class="math inline">\rho\sim\dfrac{1}{N_p}</span>, and <span class="math inline">\sqrt{2x-1}\sim\sqrt{x}</span>, <span class="math display">\begin{aligned}
+            \mathrm{std}[\hat\mu]\sim\dfrac{\hat\mu^2}{N_pT}\,\sqrt{2N_p-1}\;s\,T^{1/2}\hat\mu^{-3/2}
+            \quad\Rightarrow\quad\boxed{\mathrm{std}[\hat\mu]\sim s\left(\dfrac{\hat\mu}{N_pT}\right)^{1/2}}.
+        
+\end{aligned}</span></p>
+</div>

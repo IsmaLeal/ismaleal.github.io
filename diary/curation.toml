@@ -1,0 +1,195 @@
+# Texts of the PhD Diary page that the notes do not hold: the sentence under the title, the
+# glossary, a summary of every week and of every day, and a caption for each figure that has no
+# \caption in the notes.
+#
+# tools/build_diary.py reads this file and puts its texts into data/diary.json, which the page
+# shows. To change a sentence, change it here and run the build again.
+#
+# Where a text goes:
+#   [page]               lead: the sentences under the title
+#                        glossary: one [term or symbol, what it means] per line
+#   [weeks.2026-W50]     summary of a week (ISO week, Monday to Sunday)
+#   [days.2026-12-10]    title and summary of a day. The id is the date of the file of the day,
+#                        with the suffix of the file if it has one:
+#                        2026_12_08_fullderivation.tex -> 2026-12-08-fullderivation
+#     cover = 2          optional: the figure of the day that the card shows first
+#                        (1 = the first figure of the notes of that day)
+#   [days.2026-12-10.captions]
+#     1 = '…'            optional: the caption of figure 1 of that day, for a figure that has no
+#                        \caption in the notes
+#
+# How to write a text: plain text; maths between $…$, in LaTeX that KaTeX accepts; nothing else
+# is markup. A literal string ('…' or '''…''') keeps every backslash as it is.
+#
+# Every sentence says only what the notes of its day or week say, with the numbers of the notes.
+# REVIEW: every text below was written from the notes by Claude, pending the author's review.
+
+# ---------- the whole page ----------
+
+[page]
+lead = '''My PhD at EPFL, day by day: the notes I write as I work, with their figures. The work is on noise-induced transitions between the two asymmetric states of a sudden-expansion flow, simulated with dynamically orthogonal (DO) equations and compared with direct numerical simulation (DNS).'''
+
+glossary = [
+  ['DO', '''dynamically orthogonal equations. The flow of particle $p$ of a DO run is $\mathbf{u}^{(p)}=\bar{\mathbf{u}}+\sum_{i=1}^{S}Y_i^{(p)}\mathbf{u}_i$: the particles of the run share the mean $\bar{\mathbf{u}}$ and the $S$ modes $\mathbf{u}_i$, and each particle has its own coefficients $Y_i^{(p)}$.'''],
+  ['DNS', 'direct numerical simulation.'],
+  ['particle', 'one realisation of the flow inside a DO run.'],
+  ['$S$', 'number of modes of a DO run.'],
+  ['$N_p$', 'number of particles of a DO run.'],
+  ['$\mathrm{Re}$', 'Reynolds number.'],
+  ['$\sigma$', '''noise level of a run: $0.0072$, $0.0144$ or $0.0288$ in the runs of 14 Sep, and $\sigma=0$ in the two asymmetric steady states.'''],
+  ['$A$', '''asymmetry measure: $A=\langle\mathbf{u},\boldsymbol{\phi}\rangle$, with $\boldsymbol{\phi}$ the normalised antisymmetric part of the fixed point, so that $A=\pm\bar{A}$ at the two wells (16 Sep).'''],
+  ['$A_{fp}$', 'the value of $A$ at the unforced fixed point (5 Nov).'],
+  ['transition', '''a change of well; on 16 Sep, counted every time $A$ goes from $-\bar{A}/2$ to $+\bar{A}/2$ or back.'''],
+  ['escape time', '''the escape times $\tau_1^i,\tau_2^i,\dots$ of particle $i$ fill the time $T$ of the run, $\sum_{j=1}^{n_i}\tau_j^i\approx T$, with $n_i$ the number of transitions of particle $i$; the mean escape time is $\mu=\mathbb{E}[\tau]$.'''],
+  ['$\hat\mu$', '''estimator of the mean escape time: $\hat\mu=N_pT/N_{tr}$, with $N_{tr}=n_1+\dots+n_{N_p}$ the number of transitions of all the particles of the run.'''],
+  ['$M$', '''$M=\mathrm{sgn}\,v(2,0)\,\big(\int_0^{40}v(x,0)^2\,\mathrm{d}x\big)^{1/2}$ (17 Sep): the axis norm of the velocity component $v$, with the sign of $v$ at $x=2$.'''],
+  ['$\varepsilon$', '''regularisation in the mode equation: $1/\mu_i$ is replaced by $\mu_i/(\mu_i^2+(\varepsilon\mu_{\max})^2)$, with $\mu_i$ the variance of the coefficient $Y_i$ (17 Sep).'''],
+  ['$D_K$', '''histogram distance with $K$ bins between the DO and the DNS samples: $D_K=\sum_{i=1}^{K}|q_i-\hat q_i|$, with $q_i$ and $\hat q_i$ the fractions of the DO and of the DNS samples in bin $i$ (9 Nov).'''],
+  ['$D_0$', 'the expected distance between the histogram of the pooled DNS and the true distribution (9 Nov).'],
+  ['PDF', 'probability density function.'],
+  ['FLOPS', 'floating-point operations.'],
+  ['DOVCS', 'DOVelocityCorrectionScheme, the class of the DO solver whose time-step the cost analysis follows.'],
+]
+
+# ---------- week 36 · 31 Aug – 6 Sep 2026 ----------
+
+[weeks.2026-W36]
+summary = '''Literature on the stochastic Navier–Stokes equations and on ergodicity, and a new asymmetry measure for the particles of a DO run: the projection of the flow of a particle onto the leading mode, $A_p(t)=\langle\mathbf{u}^{(p)},\mathbf{u}_1\rangle$.'''
+
+[days.2026-08-31]
+title = 'Literature: stochastic Navier–Stokes'
+summary = '''Literature: Flandoli (1994) shows that there is an invariant measure for the 2D stochastic Navier–Stokes equations with white noise in time; Hairer and Mattingly (2006) is on the 2D torus. A system with state $w_t$ and an observable $\phi$ is ergodic if $\lim_{T\to\infty}\frac{1}{T}\int_0^T\phi(w_t)\,\mathrm{d}t=\mathbb{E}[\phi(w_0)]$ does not depend on the initial state $w_0$.'''
+
+[days.2026-09-01]
+title = 'A new asymmetry measure'
+summary = '''Considered a new asymmetry measure for each particle $p$ of a DO run: the projection of the flow of the particle onto the leading mode, $A_p(t)=\langle\mathbf{u}^{(p)},\mathbf{u}_1\rangle=a(t)+Y_1^{(p)}(t)$, with $a(t)=\langle\bar{\mathbf{u}},\mathbf{u}_1\rangle$ the projection of the mean. The mean sits in the symmetric state, hence I expect $A_p(t)\approx Y_1^{(p)}(t)$.'''
+
+[days.2026-09-01.captions]
+1 = '''Histogram of $M$ over particles and time; the title of the figure adds: assumes ergodicity. Horizontal axis: $M$; vertical axis: frequency.'''
+2 = '''Five signals against time $t$, from $0$ to $3000$, named as in the legend of the figure: $M_6$ (mode 1), $10\,M_6^{\mathrm{YM}}$ (Eq. 25), $0.5\,\Delta L_6$, $Y_1^{(6)}$ and $4\,Y_2^{(6)}$.'''
+
+# ---------- week 37 · 7 – 13 Sep 2026 ----------
+
+[weeks.2026-W37]
+summary = '''Two more quantities to consider: the recirculation length, from Drikakis (1997), and a pressure difference $\Delta p(t)$.'''
+
+[days.2026-09-11]
+title = 'Recirculation length, pressure difference'
+summary = '''Recirculation length from Drikakis (1997). Also will consider $\Delta p(t)=\int_0^L\left[p(x,y_{\text{top}},t)-p(x,y_{\text{bottom}},t)\right]\mathrm{d}x$: the pressure at $y_{\text{top}}$ minus the pressure at $y_{\text{bottom}}$, integrated over $x$ from $0$ to $L$.'''
+
+# ---------- week 38 · 14 – 20 Sep 2026 ----------
+
+[weeks.2026-W38]
+summary = '''New DNS and DO runs, and ergodicity checks on the 18 DNS and the 7 DO runs: nothing seems to reject ergodicity. Then the reason why the histogram of $M$ of the DO differs from the DNS: three things add up.'''
+
+[days.2026-09-14]
+title = 'Runs received, runs sent'
+summary = '''Received during the weekend: 9 DNS with the same seed ($\mathrm{Re}\in(90,100,110)$, $\sigma\in(0.0072,0.0144,0.0288)$), 7 DO runs and 2 asymmetric steady states with $\sigma=0$. Sent: the 9 DNS again with different seeds (the 9 DNS from before had transitions at very similar times across different Reynolds numbers) and 3 more DO runs.'''
+
+[days.2026-09-16]
+title = 'Ergodicity checks'
+summary = '''I cannot prove ergodicity, but I can look for the ways ergodicity would fail, over the 18 DNS and the 7 DO runs. Nothing seems to reject ergodicity, at the precision that $11$ to $34$ transitions per DNS allow, $17$ to $30\%$.'''
+
+[days.2026-09-16.captions]
+1 = '''For the 18 DNS: (a) fraction of time with $A>0$ against the number of residences $n$, with the $1/2\pm1/(2\sqrt{n})$ band; (b) running average of $A$; (c) running average of $|A|$, both over $\bar{A}$. The lines end at $4000$, $8000$ and $15000$ time units for $\sigma=0.0288$, $0.0144$ and $0.0072$. Colour: $\mathrm{Re}=90$, $100$ or $110$.'''
+2 = '''For the DO base run: histograms of $A$ of three particles over $t\in[500,8000]$ (the most symmetric one and the two at the 10th and 90th percentile of time spent on the $+$ side) against the histogram of all $1000$ particles at $t=8000$.'''
+
+[days.2026-09-17]
+title = 'Why the histograms of $M$ differ'
+summary = '''Looked for the reason why the histogram of $M$ of the DO differs from the DNS (wells at $|M|=0.187$ instead of $0.215$, and the middle filled in). Three things add up: $\varepsilon=10^{-2}$ switches modes off, $M$ exaggerates the gap, and a DO particle feels only half of its own forcing.'''
+
+# ---------- week 44 · 26 Oct – 1 Nov 2026 ----------
+
+[weeks.2026-W44]
+summary = '''Per-time-step cost analysis: the cost of each operation and of each function of one time-step, in terms of the number of modes $S$, the number of particles $N_p$ and mesh-dependent quantities.'''
+
+[days.2026-10-29]
+title = 'Per-time-step cost analysis'
+summary = '''Expressed the cost of each per-time-step operation in terms of the number of modes $S$, the number of particles $N_p$ and the mesh-dependent quantities $a$ (the cost of one pressure and of one viscous implicit solve per dimension), $b$, $c$ and $d$. Total: $(1+\tfrac{5}{3}S)a+b+(92+181S+\tfrac{95}{2}S^2+4S^3)c+(10+22S)d+(5+61S+17S^2+4S^3)N_p+8S+2S^2+26S^3$.'''
+
+[days.2026-10-30]
+title = 'Cost analysis, function by function'
+summary = '''Continuation of the per-time-step cost analysis: for each of the 22 functions of one time-step, the operations of the function, the cost of each operation and the total cost of the function.'''
+
+# ---------- week 45 · 2 – 8 Nov 2026 ----------
+
+[weeks.2026-W45]
+summary = '''The PDF of the asymmetry measure $A$ of all the DNS runs together, and notes on Bartlett (1935): the variance of the sample correlation of two autocorrelated series, applied to the Pearson correlation between my coefficients $Y_i$ and $Y_j$.'''
+
+[days.2026-11-05]
+title = 'PDF of $A$, all DNS together'
+summary = '''Probability density function (PDF) of the asymmetry measure $A$ of all the DNS runs together, with the unforced fixed point, denoted by $A_{fp}$, marked. Anything between $0.5$ and $0.8\,A_{fp}$ captures most transitions.'''
+
+[days.2026-11-07]
+title = 'Variance of a sample correlation'
+summary = '''Notes on Bartlett (1935): the sample correlation $r$ of two independent series of $n$ samples, with autocorrelations $\rho_1$ and $\rho_2$ at lag 1, has $\mathrm{Var}[r]=\frac{1}{n}\left(\frac{1+\rho_1\rho_2}{1-\rho_1\rho_2}\right)$. For the Pearson correlation $r_{ij}(t)$ between my coefficients $Y_i$ and $Y_j$, with $\rho_1=\rho_2=0.9607$: $\mathrm{Var}[r_{ij}]\approx0.624$, so $\mathrm{std}[r_{ij}(t)]\approx0.8$.'''
+
+# ---------- week 46 · 9 – 15 Nov 2026 ----------
+
+[weeks.2026-W46]
+summary = '''A distance between histograms, $D_K$, from Cao and Petzold (2006), to compare the DO runs with the pooled DNS; the lower bound $D_0$ of the expected $D_K$; and $D_K$ against the number of modes $S$.'''
+
+[days.2026-11-09]
+title = 'Distance measure for pdfs'
+summary = '''The histogram distance (Cao and Petzold, 2006) between the DO and the DNS samples: $D_K=\sum_{i=1}^{K}|q_i-\hat q_i|$, with $q_i$ and $\hat q_i$ the fractions of the samples in bin $i$. As the number of modes $S$ grows, $\mathbb{E}[D_K]$ does not go to $0$: $\mathbb{E}[D_K]\geq D_0=\sqrt{2/\pi}\sum_{i=1}^{K}\sqrt{\mathrm{Var}(\hat q_i)}$, the expected distance between the histogram of the pooled DNS and the true distribution.'''
+
+[days.2026-11-11]
+title = '$D_K$ against the number of modes'
+summary = '''The histogram distance $D_K$ of each DO run against the number of modes $S$, for the histograms of the asymmetry measure $A$ and of the escape time $\tau$, with the expected distance $D_0$ as a dashed line. The overlapping area of two histograms is $1-D_K/2$, and $D_K/2$ is the total variation distance.'''
+
+# ---------- week 47 · 16 – 22 Nov 2026 ----------
+
+[weeks.2026-W47]
+summary = '''The cost of one time-step as a formula in the number of modes $S$ and the number of particles $N_p$, fitted to the measured per-step times of the DO runs. Then the transitions of all the particles, synchronised at the moment of the transition, $A=0$.'''
+
+[days.2026-11-17]
+title = 'Cost of one time-step'
+cover = 2
+summary = '''The number of floating-point operations (FLOPS) per time-step of any 2D simulation is $N_{\text{step}}(S,N_p)=(1+S)a+C(S,N_p)$, with $C(S,N_p)$ known analytically. Fitted $a$ and the average time per FLOP, $t_{\text{FLOP}}$, by least squares on the measured per-step times $t_{\text{log},i}$ of the DO runs: $\frac{t_{\text{log},i}}{1+S_i}=t_{\text{FLOP}}\,a+t_{\text{FLOP}}\,\frac{C(S_i,N_{p,i})}{1+S_i}$.'''
+
+[days.2026-11-17.captions]
+1 = '''The diagram "DOVCS: one time-step", in four parts: units, operations, the functions of one time-step with the cost of each, and the total per-time-step cost.'''
+2 = '''Measured values (marks; colour: number of modes $S$; shape: number of particles $N_p$) and the prediction (line) of $t_{100}/(1+S)$, vertical axis, against $C(S,N_p)/(1+S)$, horizontal axis, in units of $10^8$.'''
+
+[days.2026-11-18]
+title = 'Synchronised transitions'
+summary = '''Plotted several signals $A(t)$ synchronised at the moment of the transition: found all transitions of all particles, conditioned on one direction (from $A<0$ to $A>0$), and shifted each transition to the local time $\tau=t-t_0$, with $A(t_0)=0$. Also escape time histograms for different values of $h$ (the threshold is $hA_{fp}$).'''
+
+# ---------- week 48 · 23 – 29 Nov 2026 ----------
+
+[weeks.2026-W48]
+summary = '''Relative cost of the realisations at $S=16$ modes and $N_p=5000$ particles.'''
+
+[days.2026-11-28]
+title = 'Relative cost of the realisations'
+summary = '''Relative cost of the realisations at $S=16$ modes and $N_p=5000$ particles: in the figure, the part of the cost that multiplies $N_p$ is $0.34\,\%$ of the total cost.'''
+
+[days.2026-11-28.captions]
+1 = '''Top: $t_{100}$ written as a function of the number of modes $S$ and the number of particles $N_p$, with $C(S,N_p)$ and the total cost marked, and the share of the part that multiplies $N_p$ at $S=16$, $N_p=5000$: $0.34\,\%$. Bottom: measured values (marks; colour: $S$; shape: $N_p$) and the prediction (line) of $t_{100}/(1+S)$ against $C(S,N_p)/(1+S)$, in units of $10^8$.'''
+
+# ---------- week 49 · 30 Nov – 6 Dec 2026 ----------
+
+[weeks.2026-W49]
+summary = '''Convergence of the DO runs to DNS across the number of modes $S$ and the number of particles $N_p$: the histogram distance $D_K$ shown with colour on a grid of values of $S$ and $N_p$.'''
+
+[days.2026-12-02]
+title = 'Convergence to DNS across $S$ and $N_p$'
+summary = '''Used more DO results to systematically explore the convergence to DNS across the number of modes $S$ and the number of particles $N_p$: the histogram distance $D_K$ of 11 Nov with colour across a grid of values of $S$ and $N_p$, for the histograms of the asymmetry measure $A$ and of the escape time $\tau$.'''
+
+# ---------- week 50 · 7 – 13 Dec 2026 ----------
+
+[weeks.2026-W50]
+summary = '''The statistical error of the estimated mean escape time $\hat\mu$: the derivation of $\mathrm{std}[\hat\mu]\sim s\left(\hat\mu/(N_pT)\right)^{1/2}$ and the 95% error bars. Then whether the modes are static throughout a run, and the mean transition field.'''
+
+[days.2026-12-08-fullderivation]
+title = 'Derivation of $\mathrm{std}[\hat\mu]$'
+summary = '''Derivation in five steps of the error of the estimator $\hat\mu=N_pT/N_{tr}$ of the mean escape time: $\mathrm{std}[\hat\mu]\sim s\left(\hat\mu/(N_pT)\right)^{1/2}$, with $s^2$ the variance of the escape times. On the way: the correlation between the numbers of transitions of two particles scales as $\rho\sim1/N_p$.'''
+
+[days.2026-12-10]
+title = 'Error bars, rotating modes, mean transition'
+summary = '''95% error bars of the estimated mean escape time $\hat\mu$. In the clusters of covariance eigenvalues that sometimes cross, each mode turns inside its cluster; and the mean transition field does not seem to cross through the unstable symmetric state at $t_{\text{tr}}=0$.'''
+
+[days.2026-12-10.captions]
+1 = '''Estimated mean escape time $\hat\mu$ against the number of modes $S$, one colour per number of particles $N_p$ ($100$, $500$, $1000$, $2000$, $5000$). Capped bars: the time-block interval, with windows of length $L=800$; shaded bars: $\pm1.96\,(\hat\mu^3/(N_pT))^{1/2}$; horizontal line: DNS.'''
+6 = '''Mean of $A(t_{\text{tr}})$ over the $16404$ transitions against the local time $t_{\text{tr}}$ of the transition, from $-100$ to $100$: the check that $A(t_{\text{tr}}=0)=0$.'''
+7 = '''Antisymmetric norm $\left(\int_\Omega(a_u^2+a_v^2)\,\mathrm{d}\Omega\right)^{1/2}$, with $a_u=\frac{u(x,y)-u(x,-y)}{2}$ and $a_v=\frac{v(x,y)+v(x,-y)}{2}$, against the local time $t_{\text{tr}}$ of the transition. The norm is not $0$ at $t_{\text{tr}}=0$: not symmetric.'''

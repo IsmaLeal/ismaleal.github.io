@@ -1,0 +1,37 @@
+<h4>What I did</h4>
+<p>Workflow for loading as np arrays saved in <code>year1/academic/code/nektar++/workflow.txt</code>:</p>
+<div class="smallprint">
+<pre><code>import h5py
+f = h5py.File(path, 'r')
+import numpy as np                                                                                                                
+u = np.array(f['u'])
+v = np.array(f['v'])
+ys = np.array(f['yi'])
+u_i = np.array(f['mode_u'])
+v_i = np.array(f['mode_v'])
+t = np.array(f['t'])
+p = np.array(f['p'])</code></pre>
+</div>
+<p>In Python, (i) considered a new asymmetry measure; (ii) analysed <span class="math inline">Y_i(t)</span> time series for the <code>2026_08_16_do_phi22_t3000_jed</code> run.</p>
+<h6>(i)</h6>
+<p>Recalling that the leading mode <span class="math inline">\mathbf{u}_1</span> pushes the (symmetric) mean to either of the two asymmetric states, the projection of a flow onto <span class="math inline">\mathbf{u}_1</span> has a different sign in each attractor. For the mean, we define the scalar <span class="math inline">a(t)\coloneqq\langle\bar{\mathbf{u}},\mathbf{u}_1\rangle</span>. Then the asymmetry measure would be, for each particle <span class="math inline">p</span>, given by<span class="math display">\begin{aligned}
+        A_p(t)\equiv\langle\mathbf{u}^{(p)},\mathbf{u}_1\rangle=a(t)+Y_1^{(p)}(t),
+    
+\end{aligned}</span>provided <span class="math inline">\langle\mathbf{u}_i,\mathbf{u}_j\rangle=\delta_{ij}</span>. Note that the mean sits in the symmetric state, hence we expect <span class="math inline">A_p(t)\approx Y_1^{(p)}(t).</span></p>
+<figure>
+<a class="zoom" data-kind="pdf" href="data/fig/2026-09-01-1.pdf"><img alt="Histogram of M over particles and time; the title of the figure adds: assumes ergodicity. Horizontal axis: M; vertical axis: frequency." height="1317" loading="lazy" src="data/fig/2026-09-01-1.png" width="2000"/></a>
+</figure>
+<h4>Ideas / questions</h4>
+<p>I want to add more asymmetry measures. And maybe try to find also a realisation with many transitions, to see which measures agree and which don’t. Possible measures:</p>
+<ul>
+<li><p>Recirculation bubble difference <span class="math inline">\Delta x(t)</span>;</p></li>
+<li><p><span class="math inline">\langle\mathbf{u},\mathbf{u}_1\rangle(t)</span> (global);</p></li>
+<li><p>Yves-Marie’s;</p></li>
+<li><p><span class="math inline">Y_1</span>.</p></li>
+</ul>
+<figure>
+<a class="zoom" data-kind="pdf" href="data/fig/2026-09-01-2.pdf"><img alt="Five signals against time t, from 0 to 3000, named as in the legend of the figure: M_6 (mode 1), 10\,M_6^{\mathrm{YM}} (Eq. 25), 0.5\,\Delta L_6, Y_1^{(6)} and 4\,Y_2^{(6)}." height="1056" loading="lazy" src="data/fig/2026-09-01-2.png" width="2000"/></a>
+</figure>
+<h4>Next steps</h4>
+<p>Understand better recirculation length thing</p>
+<p>Run same curves for DNS outputs, are they all showing the sudden, almost instantaneous transitions and do they still look significantly different to the DO ones?</p>

@@ -1,0 +1,51 @@
+<h4>Literature</h4>
+<ul>
+<li><p><span class="math inline">X</span> is a Gaussian variable in 1d if <span class="math inline">X\sim\mathcal{N}(\mu,\sigma^2)</span></p></li>
+<li><p><span class="math inline">X</span> is a Gaussian vector in <span class="math inline">\mathbb{R}^d</span> iff <span class="math inline">\langle u,X\rangle\coloneqq u^TX</span> is Gaussian <span class="math inline">\forall u\in\mathbb{R}^d</span></p></li>
+</ul>
+<p>Flandoli <span class="citation" data-cites="Flandoli1994">[<a href="#2026-08-31--ref-Flandoli1994" role="doc-biblioref">1</a>]</span>: <u>dissipativity and invariant measures for stochastic Navier–Stokes equations</u> (2D stochastic NS with white noise in time, and as general as possible in space).</p>
+<ul>
+<li><p><span class="math inline">f(x)\in V^{-1}</span> (div-free fields with one negative derivative (integral exists in <span class="math inline">L^2</span>), aka, can be arbitrarily close to white in space) fixed forcing;</p></li>
+<li><p><span class="math inline">\eta(x,t)</span> stochastic noise (white in time, coloured in space);</p></li>
+<li><p>we project to div-free and obtain <span class="math inline">\mathrm{d}u(t)+Au(t)\mathrm{d}t+B(u(t),u(t))\mathrm{d}t=f\mathrm{d}t+\mathrm{d}w(t)</span>, with</p>
+<ul>
+<li><p><span class="math inline">Au\coloneqq-\Delta u</span>,</p></li>
+<li><p><span class="math inline">B(u,v)\coloneqq(u\cdot\nabla)v</span>,</p></li>
+<li><p><span class="math inline">\mathrm{d}w(t)\coloneqq \eta\mathrm{d}t</span>.</p></li>
+</ul></li>
+<li><p>We assume that <span class="math inline">w(t)</span> is an infinite dimensional B.M. (to excite all modes), <span class="math inline">w(t)=\sum_{j=1}^\infty\sigma_j\beta_j(t)e_j</span>, where</p>
+<ul>
+<li><p><span class="math inline">\sigma_j</span> are coefficients,</p></li>
+<li><p><span class="math inline">\beta_j(t)</span> is a sequence of independent standard B.M,</p></li>
+<li><p><span class="math inline">e_j</span> are the orthonormal eigenfunctions of <span class="math inline">A</span> (PD, self-adjoint)</p></li>
+</ul></li>
+<li><p>classical solution requires square-integrability in time (and Sobolev 1 in space). They redefine the generalised solution of the SDE as a process <span class="math inline">u(t,\omega)</span> over <span class="math inline">[t_0, T]</span> if</p>
+<ul>
+<li><p>It is a weak solution</p></li>
+<li><p>Derivative existence is relaxed to a half-derivative: <span class="math display">\begin{aligned}
+            u(\cdot,\omega)\in C(t_0,T;H)\cap L^2(t_0,T;D(A^{1/4})),
+        
+\end{aligned}</span>where <span class="math inline">D(A)</span> is the set of all div-free, BC agreeing fields whose components are in <span class="math inline">H^2</span> (Sobolev up to 2)</p></li>
+<li><p><span class="math inline">D(A^{1/4})=\Big\{u=\sum_j u_je_j\in H:\ \sum_j\lambda_j^{1/2}u_j^2&lt;\infty\Big\},\qquad A^{1/4}u:=\sum_j\lambda_j^{1/4}u_je_j</span>.</p></li>
+<li><p>Then they define the OU process <span class="math inline">z_{\alpha}</span> from <span class="math inline">\mathrm{d}z_{\alpha}(t)+Az_{\alpha}(t)\mathrm{d}t+\alpha z_{\alpha}(t)\mathrm{d}t=\mathrm{d}w(t)</span>, which is a stationary ergodic solution, pre-filtered by the fluid’s own damping (<span class="math inline">A</span> is the viscous operator)</p></li>
+<li><p>Assume the solution inherits roughness from the noise, so they impose <span class="math inline">u-z\in L^2(t_0,T;V)</span> (so L2 in time, H1 (Sobolev) in space) as a regularity property</p></li>
+<li><p>Like this, they show there is an invariant measure for the 2d SDE above.</p></li>
+</ul></li>
+</ul>
+<p>The reference <span class="citation" data-cites="HairerMattingly2006">[<a href="#2026-08-31--ref-HairerMattingly2006" role="doc-biblioref">2</a>]</span> is 2d in torus, with forcing <span class="math inline">\xi</span> white in time and coloured in space (Gaussian).</p>
+<ul>
+<li><p>Nonlinearity preserved energy and enstrophy (only vary if <span class="math inline">\nu\neq0</span> or <span class="math inline">\xi\neq0</span>).</p></li>
+<li><p>Enstrophy cascades down to smaller scales until dissipative scale <span class="math inline">\eta</span> at which viscous term dominates the nonlinearity.</p></li>
+<li><p>Energy cascades up towards larger scales, until it is dissipated by finite-size effects as the scales reach order one.</p></li>
+</ul>
+<p>A system with state <span class="math inline">w_t</span> and an observable <span class="math inline">\phi</span> is said to be ergodic if<span class="math display">\begin{aligned}
+    \lim_{T\to\infty}\frac1{T}\int_0^T\phi(w_t)\mathrm{d}t=\mathbb{E}[\phi(w_0)]
+\end{aligned}</span>does not depend on the initial state <span class="math inline">w_0</span>.</p>
+
+
+
+<h4>References</h4><div class="refs"><div class="csl-entry" id="2026-08-31--ref-Flandoli1994">
+[1] Franco Flandoli. <span>“<span class="nocase">Dissipativity and invariant measures for stochastic <span>N</span>avier-<span>S</span>tokes equations</span>.”</span> <em>Nonlinear Differential Equations and Applications NoDEA</em> 1. 1994. pp. 403–423. doi: <a href="https://doi.org/10.1007/BF01194988" rel="noopener" target="_blank">10.1007/BF01194988</a>.
+</div><div class="csl-entry" id="2026-08-31--ref-HairerMattingly2006">
+[2] Martin Hairer and Jonathan C. Mattingly. <span>“<span class="nocase">Ergodicity of the <span>2D</span> <span>N</span>avier-<span>S</span>tokes equations with degenerate stochastic forcing</span>.”</span> <em>Annals of Mathematics</em> 164. 2006. pp. 993–1032. doi: <a href="https://doi.org/10.4007/annals.2006.164.993" rel="noopener" target="_blank">10.4007/annals.2006.164.993</a>.
+</div></div>
