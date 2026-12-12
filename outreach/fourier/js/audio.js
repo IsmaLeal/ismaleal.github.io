@@ -13,12 +13,16 @@ let masterGain = null;
 let iosOutput = null;   // see connectToSpeakers
 
 /* On an iPhone or iPad, Web Audio sent straight to the speakers can stay silent (the silent switch
-   mutes it). There, the sound goes through an <audio> element, which iOS always plays as media. */
+   mutes it). Where the browser has navigator.audioSession, ensureAudio declares the sound as media
+   playback and that is enough. Where it has not (older iOS), the sound goes through an <audio>
+   element, which iOS always plays as media. The element is not used where it is not needed:
+   it keeps its own buffer of the sound, and it can go on repeating that buffer after the
+   microphone is switched off. */
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 function connectToSpeakers() {
-  if (IS_IOS && audioContext.createMediaStreamDestination) {
+  if (IS_IOS && !navigator.audioSession && audioContext.createMediaStreamDestination) {
     const stream = audioContext.createMediaStreamDestination();
     masterGain.connect(stream);
     iosOutput = document.createElement('audio');
