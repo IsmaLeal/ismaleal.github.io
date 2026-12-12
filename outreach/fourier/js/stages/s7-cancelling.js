@@ -20,6 +20,10 @@
    Under both of those figures, a graph draws over time how far the air pushes the eardrum:
    the newest point of the graph hangs from the eardrum of the drawn ear.
 
+   One thing leads at a time (see nextAction): "listen" whenever nothing sounds; then the
+   control of the step (upside down, the headphone, a slider, the high noise); then "next";
+   and after the last step, the arrow to the next stage.
+
    ▶ listen works the same in every step: the sound goes on, through every change and every
    step, until the reader stops it, and it is always the sound of what the figure shows.
 
@@ -29,7 +33,7 @@ import { TAU, clamp } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, pulseAt,
 } from '../draw.js';
-import { byId, setVisible, setPressed, setHighlighted, showKeyIdea, createSteps } from '../dom.js';
+import { byId, setVisible, setPressed, showKeyIdea, createSteps } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { EAR_SWING, drawEar } from '../ear.js';
 import {
@@ -292,29 +296,49 @@ export default function setup() {
 
   /* ---------- steps ---------- */
 
-  /* What the reader should do next: 'play', 'flip', 'headphone', 'strength', 'delay', 'next'
-     or '' for nothing in particular. */
+  /* What the reader should do next: 'play', 'flip', 'headphone', 'strength', 'delay', 'pitch',
+     'next', or '' when there is nothing to do here now: the microphone is recording, or the
+     stage is done. */
   function nextAction(step) {
     if (isRecording()) return '';
     if (!isListening()) return 'play';
     if (step === STEP_NOISE) return 'next';
     if (step === STEP_FLIP) return flipped ? 'next' : 'flip';
     if (step === STEP_STRENGTH) return touched && strength === 1 ? 'next' : 'strength';
-    if (step === STEP_TIMING && !touched) return 'delay';
-    if (step === STEP_TIMING) return noise === HIGH_NOISE ? 'next' : '';
+    if (step === STEP_TIMING) {
+      if (!touched) return 'delay';
+      if (noise === LOW_NOISE) return 'pitch';
+      return noiseHeard(copyNow(), delayNow()) < STILL_BELOW ? 'delay' : 'next';
+    }
     if (step === STEP_REAL) return headphoneOn ? '' : 'headphone';
     return headphoneOn ? 'next' : 'headphone';
   }
 
+  function isDone() {
+    return steps.step === STEP_REAL && headphoneOn && isListening();
+  }
+
+  /* The lead, the controls and the key idea of this moment. Called every frame.
+     A control comes in when its turn comes: "record" once the headphone is on; in step 5,
+     "high noise" and "on time again" once the reader has moved the slider. */
   function showGuidance() {
     const step = steps.step;
     const action = nextAction(step);
-    setHighlighted(playButton, action === 'play');
-    setHighlighted(flipButton, action === 'flip');
-    setHighlighted(headphoneButton, action === 'headphone');
-    setHighlighted(steps.nextButton, action === 'next');
-    setHighlighted(strengthControl, action === 'strength');
-    setHighlighted(delayControl, action === 'delay');
+    steps.lead({
+      play: playButton,
+      flip: flipButton,
+      headphone: headphoneButton,
+      next: steps.nextButton,
+      strength: strengthControl,
+      delay: delayControl,
+      pitch: pitchButton,
+    }[action] || null);
+    setVisible(recordButton, (step === STEP_VOICE || step === STEP_REAL) && (headphoneOn || live !== null));
+    setVisible(pitchButton, step === STEP_TIMING && touched);
+    setVisible(resetButton, step === STEP_TIMING && touched);
+    // shown where the page claims silence; later steps need the room for the figure
+    setVisible(honestNote, (step === STEP_JOIN || step === STEP_VOICE) && headphoneOn);
+    setText(playButton, isListening() ? 'stop' : 'nclisten');
     setPressed(headphoneButton, headphoneOn);
     setText(headphoneButton, headphoneOn ? 'ncheadphoneon' : 'ncheadphoneoff');
     setPressed(flipButton, flipped);
@@ -337,27 +361,30 @@ export default function setup() {
     return t('nc4equal');
   }
 
-  /* Step 5: how much noise the lateness lets through, and why a high noise suffers more. */
-  function timingCaption() {
+  /* Step 5: how much noise the lateness lets through, and what to do next: make the wave
+     late, try the high noise, or go on. */
+  function timingCaption(action) {
     if (!touched) return t('nc5');
     const isHigh = noise === HIGH_NOISE;
     const heard = noiseHeard(copyNow(), delayNow());
-    if (heard < STILL_BELOW) return t(isHigh ? 'nc5stillhigh' : 'nc5still');
-    if (heard > 1) return t('nc5worse');
-    return t(isHigh ? 'nc5high' : 'nc5some')(Math.round(100 * heard));
+    let said = t(isHigh ? 'nc5high' : 'nc5some')(Math.round(100 * heard));
+    if (heard < STILL_BELOW) said = t('nc5still');
+    else if (heard > 1) said = t('nc5worse');
+    return said + ' ' + t({ delay: 'nc5dolate', pitch: 'nc5dopitch', next: 'pressnext' }[action]);
   }
 
   function showCaption() {
     const step = steps.step;
+    const action = nextAction(step);
     let text = '';
-    if (step === STEP_NOISE) text = t(isListening() ? 'nc0b' : 'nc0');
-    if (step === STEP_FLIP) text = t(flipped ? 'nc1b' : 'nc1');
-    if (step === STEP_JOIN) text = t(headphoneOn ? 'nc2b' : 'nc2');
-    if (step === STEP_VOICE) text = t(headphoneOn ? 'nc3b' : 'nc3');
-    if (step === STEP_STRENGTH) text = strengthCaption();
-    if (step === STEP_TIMING) text = timingCaption();
-    if (step === STEP_REAL && !headphoneOn) text = t(isListening() ? 'nc6listening' : 'nc6');
-    if (step === STEP_REAL && headphoneOn) text = t('nc6b');
+    if (action === 'play') text = t(step === STEP_NOISE || step === STEP_REAL ? 'nc' + step : 'ncplay');
+    else if (step === STEP_NOISE) text = t('nc0b');
+    else if (step === STEP_FLIP) text = t(flipped ? 'nc1b' : 'nc1');
+    else if (step === STEP_JOIN) text = t(headphoneOn ? 'nc2b' : 'nc2');
+    else if (step === STEP_VOICE) text = t(headphoneOn ? 'nc3b' : 'nc3');
+    else if (step === STEP_STRENGTH) text = strengthCaption();
+    else if (step === STEP_TIMING) text = timingCaption(action);
+    else if (step === STEP_REAL) text = headphoneOn ? `${t('nc6b')} ${t('godown')}` : t('nc6listening');
     if (live) text = t('s6crec');
     steps.say(text);
   }
@@ -368,8 +395,11 @@ export default function setup() {
     setText(recordButton, hasVoice() ? 'recagain' : 'recvoice');
   }
 
+  /* The status line says how the microphone is doing; with nothing to say, in the last step
+     and next to "record", it says what to try. */
   function showStatus() {
-    setText(statusElement, statusKey);
+    const key = statusKey || (isDone() && !live ? 'nc6tip' : '');
+    if ((statusElement.dataset.i18n || '') !== key) setText(statusElement, key);
   }
 
   /* Records the reader's voice; the sound stops for the recording and comes back after it. */
@@ -415,13 +445,8 @@ export default function setup() {
     delaySlider.value = 0;
     setVisible(flipButton, step === STEP_FLIP);
     setVisible(headphoneButton, step === STEP_JOIN || step === STEP_VOICE || step === STEP_REAL);
-    setVisible(recordButton, step === STEP_VOICE || step === STEP_REAL);
     setVisible(strengthControl, step === STEP_STRENGTH);
     setVisible(delayControl, step === STEP_TIMING);
-    setVisible(pitchButton, step === STEP_TIMING);
-    setVisible(resetButton, step === STEP_TIMING);
-    // shown where the page claims silence; later steps need the room for the figure
-    setVisible(honestNote, step === STEP_JOIN || step === STEP_VOICE);
     if (step !== STEP_TIMING && noise !== LOW_NOISE) {
       noise = LOW_NOISE;
       if (noiseSound) noiseSound.setNoise(noise.hertz, noise.harmonics);
@@ -716,6 +741,7 @@ export default function setup() {
     keepSoundCurrent();
     showCaption();
     showGuidance();
+    showStatus();
     clear(view);
     if (live) drawLiveRecording();
     else if (steps.step === STEP_REAL) drawReal();
@@ -761,6 +787,7 @@ export default function setup() {
   return {
     view,
     draw,
+    done: isDone,
     enter() {   // the reader may have recorded a voice in another stage since the last visit
       showRecordButton();
     },

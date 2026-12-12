@@ -1,4 +1,5 @@
-/* Stage 0 · the title, with a wave travelling under it. */
+/* Stage 0 · the title, with a wave travelling under it.
+   There is nothing to do here but go on: the arrow to the next stage leads from the start. */
 import { TAU } from '../math.js';
 import { COLOR, openCanvas, clear, penCurve, pencilLine } from '../draw.js';
 
@@ -30,5 +31,5 @@ export default function setup() {
     penCurve(ctx, MARGIN, width - MARGIN, waveY, COLOR.curve, 3.6);
   }
 
-  return { view, draw };
+  return { view, draw, done: () => true };
 }

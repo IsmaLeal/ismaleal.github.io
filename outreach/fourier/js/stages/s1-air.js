@@ -6,7 +6,9 @@
      4  the reader drags that column both ways
      5  the reader places every column so that its point lands in a circle
      6  that was one instant of a note: the points join into a curve
-     7  the air vibrates again, now with its graph */
+     7  the air vibrates again, now with its graph
+   What leads: "next" in the steps the story tells by itself; the figure in steps 4 and 5;
+   the arrow to the next stage in the last step. */
 import { TAU, clamp, smoothStep } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, outlineRect, penCurve, pencilLine, arrow, dot, label, axes,
@@ -123,7 +125,17 @@ export default function setup() {
     let caption = t('s1c' + step);
     if (step === STEP.DRAG_ONE) caption = captionOfDragOne();
     if (step === STEP.PLACE_ALL) caption = captionOfPlaceAll();
+    if (step === LAST_STEP) caption += ' ' + t('godown');
     steps.say(caption);
+    steps.lead(nextLeads() ? steps.nextButton : null);
+  }
+
+  /* Does "next" lead? In step 4, once the reader has tried both directions; never in step 5,
+     which goes on by itself, nor in the last step. */
+  function nextLeads() {
+    const step = steps.step;
+    if (step === STEP.DRAG_ONE) return seenRight && seenLeft;
+    return step !== STEP.PLACE_ALL && step !== LAST_STEP;
   }
 
   function showPlayButton() {
@@ -536,6 +548,7 @@ export default function setup() {
   return {
     view,
     draw,
+    done: () => steps.step === LAST_STEP,
     translate() {
       updateText();
       showPlayButton();

@@ -10,7 +10,8 @@
            left; the reader chooses one bar or many, raises or lowers them, sees the piece
            change and hears the whole recording with that change
 
-   In every step the caption gives one instruction, and the control it names pulses.
+   In every step the caption gives one instruction, and the control it names leads; when the
+   instruction is a gesture on the desk, the desk draws a pulsing mark (see nextAction).
 
    The recording is the reader's voice, recorded here or in stage 3; before that, an example.
    The mathematics (cutting into pieces, finding the pure waves, rebuilding) is in ../slices.js. */
@@ -20,7 +21,7 @@ import {
   label, labelWidth, pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setPressed, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import {
@@ -132,10 +133,13 @@ export default function setup() {
   const chosenBars = new Set();   // the bars that a drag up or down moves
   let everChose = false;      // has the reader chosen a bar?
   let levelsTouched = false;  // has the reader raised or lowered a bar?
+  let choseHigh = false;      // has the reader pressed "choose high"?
+  let loweredHigh = false;    // …and then raised or lowered those bars?
   let mix = null;             // the whole recording with the bars applied
   let dragging = '';          // what the pointer drags: '', 'piece' or 'desk'
   let deskDrag = null;        // while the pointer is down on the desk; see onPointerDown
   let lastLayout = null;      // the layout of the last frame, for the pointer
+  let tipShown = false;       // the status line shows the gestures of the desk (see showStatus)
 
   /* ---------- the recording and the piece on show ---------- */
 
@@ -248,6 +252,7 @@ export default function setup() {
   function moveChosenBars(amount) {
     for (const bar of chosenBars) barGains[bar] = clamp(barGains[bar] + amount, 0, MOST_GAIN);
     levelsTouched = true;
+    if (choseHigh) loweredHigh = true;
     mix = null;   // it was made with the old bars
     updateSum();
   }
@@ -331,8 +336,11 @@ export default function setup() {
     setText(recordButton, hasVoice() ? 'recagain' : 'recvoice');
   }
 
+  /* The status line: how the microphone is doing; otherwise, once the stage has nothing more
+     to ask, the other gestures of the desk; otherwise, whose recording this is. */
   function showStatus() {
-    setText(statusElement, statusKey || (hasVoice() ? 'srcvoice' : 'srcsample'));
+    const source = hasVoice() ? 'srcvoice' : 'srcsample';
+    setText(statusElement, statusKey || (isDone() ? 's6tip' : source));
     if (live) statusElement.textContent = '';   // while recording, the figure and the caption say it all
   }
 
@@ -385,8 +393,9 @@ export default function setup() {
     return level < 0 ? LIKENESS_LEVELS.length : level;
   }
 
-  /* What the reader should do next in this step:
-     'slider', 'rebuilt', 'original', 'next', 'choose', 'level', or '' for nothing in particular. */
+  /* What the reader should do next in this step: 'slider', 'rebuilt', 'original', 'next',
+     'choose' and 'level' (both gestures on the desk), 'high' (the button "choose high"),
+     or '' when the stage is done. */
   function nextAction(step) {
     const rebuiltIsNew = heard.rebuiltCount !== waveCount;   // not heard yet with this many waves
     if (step === STEP_ADD) {
@@ -397,43 +406,64 @@ export default function setup() {
       return heard.original ? 'next' : 'original';
     }
     if (step === STEP_COUNT) return rebuiltIsNew ? 'rebuilt' : 'next';
-    if (step === STEP_PLAY) {   // both are gestures on the figure
+    if (step === STEP_PLAY) {
       if (!everChose) return 'choose';
-      return levelsTouched ? '' : 'level';
+      if (!levelsTouched) return 'level';
+      if (!choseHigh) return 'high';
+      return loweredHigh ? '' : 'level';
     }
     return 'next';
   }
 
-  /* Makes pulse the one control the reader should touch next, and shows the key idea
-     once the reader has seen or heard what the idea says. Called every frame. */
+  function isDone() {
+    return steps.step === STEP_PLAY && nextAction(STEP_PLAY) === '';
+  }
+
+  /* The lead, the controls and the key idea of this moment. Called every frame.
+     A control comes in when its turn comes. Step 2: "original" once the rebuilt recording has
+     been heard; the slider and "record" once both have. Free play: the buttons once the reader
+     has chosen a bar and moved it. Outside the step that asks for it, the slider is quiet. */
   function showGuidance(step) {
     const action = nextAction(step);
-    setHighlighted(countControl, action === 'slider');
-    setHighlighted(rebuiltButton, action === 'rebuilt');
-    setHighlighted(originalButton, action === 'original');
-    setHighlighted(steps.nextButton, action === 'next');
+    steps.lead(live ? null : {
+      slider: countControl,
+      rebuilt: rebuiltButton,
+      original: originalButton,
+      next: steps.nextButton,
+      high: highButton,
+    }[action] || null);
+
+    const heardBoth = step === STEP_HEAR && heard.rebuiltCount > 0 && heard.original;
+    const sliderShown = step === STEP_ADD || heardBoth || step === STEP_NUMBERS || step === STEP_COUNT;
+    const deskUsed = step === STEP_PLAY && levelsTouched;
+    setVisible(countControl, sliderShown);
+    setVisible(countReadout, sliderShown);
+    setQuiet(countControl, step !== STEP_ADD);
+    setQuiet(countReadout, step !== STEP_ADD);
+    setVisible(rebuiltButton, step === STEP_HEAR || step === STEP_COUNT);
+    setVisible(originalButton, (step === STEP_HEAR && heard.rebuiltCount > 0) || deskUsed);
+    setQuiet(originalButton, step === STEP_PLAY);
+    setVisible(recordButton, step === STEP_PIECE || heardBoth);
+    for (const button of [mixButton, resetButton, allButton, lowButton, highButton]) {
+      setVisible(button, deskUsed);
+    }
 
     let idea = '';
     if (step === STEP_HEAR && action === 'next') idea = 's6k';
     if (step === STEP_COUNT) idea = 's6k3';   // not in free play: the figure needs the room
     showKeyIdea(keyIdea, idea);
+    if (isDone() !== tipShown) {
+      tipShown = isDone();
+      showStatus();
+    }
   }
 
   const steps = createSteps('s6', STEP_PLAY, (step) => {
-    const hearing = step === STEP_HEAR || step === STEP_COUNT;
-    const choosingCount = step >= STEP_ADD && step !== STEP_PLAY;
-    setVisible(countControl, choosingCount);
-    setVisible(countReadout, choosingCount);
-    setVisible(originalButton, step === STEP_HEAR || step === STEP_PLAY);
-    setVisible(rebuiltButton, hearing);
-    setVisible(recordButton, step === STEP_PIECE || step === STEP_HEAR);
-    setVisible(mixButton, step === STEP_PLAY);
-    setVisible(resetButton, step === STEP_PLAY);
-    for (const button of [allButton, lowButton, highButton]) setVisible(button, step === STEP_PLAY);
     stopPlaying();
     // in free play the reader drags knobs up and down: there, a drag must not scroll the page
     canvas.style.touchAction = step === STEP_PLAY ? 'none' : '';
     updateSum();   // free play and the other steps show different sums
+    showGuidance(step);
   });
 
   /* The caption of step 1 says, in words, how alike the sum and the original are. */
@@ -442,7 +472,7 @@ export default function setup() {
   }
 
   /* The caption of step 2 says what to press next: the rebuilt recording, then the original
-     to compare, then another number of waves. */
+     to compare, then "next". */
   function hearCaption() {
     const action = nextAction(STEP_HEAR);
     if (action === 'rebuilt') return t(heard.rebuiltCount === 0 ? 's6c2' : 's6c2again');
@@ -468,7 +498,8 @@ export default function setup() {
       text = `${t('s6c4')(waveCount, NUMBERS_PER_WAVE * waveCount)} ${t(then)}`;
     } else {
       const action = nextAction(STEP_PLAY);
-      text = t({ choose: 's6c5', level: 's6c5b', '': 's6c5n' }[action]);
+      if (action === 'level') text = t(choseHigh ? 's6c5down' : 's6c5b');
+      else text = t({ choose: 's6c5', high: 's6c5n', '': 'godown' }[action]);
     }
     steps.say(text);
   }
@@ -632,7 +663,8 @@ export default function setup() {
   function drawOverview(layout) {
     const { left, right, overviewTop, overviewBottom } = layout;
     drawWhole(recording.samples, 'any', left, right, overviewTop, overviewBottom, 0.6);
-    label(ctx, t('wholeaudio'), left, overviewTop - 12, { size: 12, alpha: 0.8 });
+    // that a touch here chooses another piece is said once the stage has nothing more to ask
+    label(ctx, t(isDone() ? 'wholeaudiotap' : 'wholeaudio'), left, overviewTop - 12, { size: 12, alpha: 0.8 });
 
     // the box: as wide as the piece, but never too narrow to see
     const xOfSample = (sample) => left + (right - left) * sample / recording.samples.length;
@@ -759,8 +791,25 @@ export default function setup() {
         pencilLine(ctx, x, recordedY, x + width, recordedY, COLOR.ink, 0.9);
       }
     }
-    // until the reader has moved a bar, an arrow over the chosen bars says which way to drag
-    if (chosenBars.size > 0 && !levelsTouched) {
+    const action = nextAction(STEP_PLAY);
+    // while choosing a bar leads: a pulsing frame around the tallest bar, and "tap me"
+    if (action === 'choose') {
+      const tallest = Math.max(0, strengths.indexOf(strongest));
+      const pulse = pulseAt(steps.seconds);
+      outlineRect(
+        ctx,
+        left + barWidth * tallest - 3 - 2 * pulse,
+        deskTop - 2 * pulse,
+        barWidth + 6 + 4 * pulse,
+        deskHeight + 2 * pulse,
+        { color: COLOR.a1, alpha: 0.35 + 0.5 * pulse, width: 1.6 },
+      );
+      label(ctx, t('tapme'), clamp(left + barWidth * (tallest + 0.5), left + 30, right - 30), deskTop - 8, {
+        size: 13, color: COLOR.a1, align: 'center', alpha: 0.95,
+      });
+    }
+    // while moving the chosen bars leads, an arrow over them says which way to drag
+    if (action === 'level' && chosenBars.size > 0) {
       const middleBar = [...chosenBars].reduce((sum, bar) => sum + bar, 0) / chosenBars.size;
       label(ctx, '↕', left + barWidth * (middleBar + 0.5), deskTop + 22 + 4 * pulseAt(steps.seconds), {
         size: 24, color: COLOR.a1, align: 'center', alpha: 1,
@@ -894,7 +943,10 @@ export default function setup() {
   resetButton.addEventListener('click', resetDesk);
   allButton.addEventListener('click', () => chooseBars(0, bars.length - 1));
   lowButton.addEventListener('click', () => chooseBars(0, Math.floor(bars.length / 2) - 1));
-  highButton.addEventListener('click', () => chooseBars(Math.floor(bars.length / 2), bars.length - 1));
+  highButton.addEventListener('click', () => {
+    chooseBars(Math.floor(bars.length / 2), bars.length - 1);
+    choseHigh = true;
+  });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerRelease);
@@ -909,6 +961,7 @@ export default function setup() {
   return {
     view,
     draw,
+    done: isDone,
     enter() {   // the reader may have recorded a voice in stage 3 since the last visit
       useLatestRecording();
       showRecordButton();

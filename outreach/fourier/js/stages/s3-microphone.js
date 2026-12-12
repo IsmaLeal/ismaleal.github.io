@@ -5,14 +5,19 @@
      a slider sets how slow, the sound plays slowed too while it can still be heard,
      and where the wave repeats, one repetition is marked with its frequency.
    The example recording is the file voice.mp3 next to this page; while that file does not exist,
-   a synthetic signal (see recording.js). */
+   a synthetic signal (see recording.js).
+
+   One thing leads at a time (see nextAction): "next"; then "record"; once there is a recording,
+   "listen", then a tap on the graph; in slow motion the slider, then the box on the whole
+   recording, then the arrow to the next stage. The side options (the example, record again,
+   pause, sound) are quiet, and the last three come in only when their step has been done. */
 import { TAU, clamp } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, outlineRect, penCurve, pencilLine, arrow, dot, label, axes,
   directionLabels, pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setPressed, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps,
 } from '../dom.js';
 import { t, setText, noteName } from '../i18n.js';
 import {
@@ -164,7 +169,12 @@ export default function setup() {
   let livePeak = 0.05;        // the loudest sample heard lately; falls slowly
   let liveGraph = null;       // the recording so far, one low-high pair per pixel column
 
-  let touched = false;        // has the reader dragged the slow-motion box in this step?
+  // what the reader has done so far, for the guidance (see nextAction)
+  let recordFailed = false;   // the last try to record failed: the example leads
+  let played = false;         // the clip on show has been played, by itself or with "listen"
+  let sliderMoved = false;    // step 4: the reader has moved the slow-motion slider…
+  let sliderReleased = false; // …and has let go of it
+  let boxDragged = false;     // step 4: the reader has dragged the box on the whole recording
   let dragging = false;
   let lastLayout = null;      // the layout of the last frame, for the pointer
 
@@ -224,6 +234,7 @@ export default function setup() {
     overview = null;
     envelope = computeEnvelope();
     loudestMoment = findLoudestMoment();
+    played = false;
     jumpTo(loudestMoment);
   }
 
@@ -232,6 +243,7 @@ export default function setup() {
     stopAllSounds();
     playSamples(clip.samples, clip.sampleRate);
     playStart = audioContext.currentTime;
+    played = true;
   }
 
   function showStatus(key) {
@@ -332,19 +344,21 @@ export default function setup() {
     setText(pauseButton, running ? 'pause' : 'play');
   }
 
-  /* In step 3 the button plays the recording once; in step 4 it switches the slowed sound on and off. */
+  /* In step 3 the button plays the recording once; in step 4 it switches the slowed sound on
+     and off, and is a side option. */
   function showPlayButton() {
     const inSlowMotion = steps.step === 4;
     setText(playButton, inSlowMotion ? 'sound' : 'listen');
     setPressed(playButton, inSlowMotion && soundWanted);
+    setQuiet(playButton, inSlowMotion);
   }
 
   /* ---------- recording ---------- */
 
-  /* The recording could not be made: say why, and point at the example instead. */
+  /* The recording could not be made: say why; the example leads instead. */
   function recordingFailed(statusKey) {
     showStatus(statusKey);
-    setHighlighted(exampleButton, true);
+    recordFailed = true;
   }
 
   function setRecordingControlsDisabled(disabled) {
@@ -382,8 +396,7 @@ export default function setup() {
 
   async function record() {
     if (isRecording()) return;
-    setHighlighted(recordButton, false);
-    setHighlighted(exampleButton, false);
+    recordFailed = false;
     stopSlowSound();
     stopAllSounds();
     playStart = -1;
@@ -406,7 +419,7 @@ export default function setup() {
       showStatus('');
       return;
     }
-    showStatus('recok');
+    showStatus('');
     showVoice(recording);
   }
 
@@ -427,7 +440,7 @@ export default function setup() {
 
   async function useExample() {
     if (isRecording()) return;
-    setHighlighted(exampleButton, false);
+    recordFailed = false;
     const context = ensureAudio();
     if (!context) return;
 
@@ -443,21 +456,38 @@ export default function setup() {
 
   /* ---------- steps ---------- */
 
+  /* What the reader should do next: 'next', 'record', 'example', 'listen', 'tap' (the graph of
+     the whole recording), 'slider', 'box' (the box on the small whole recording), or '' when
+     there is nothing to do here now: the microphone is recording, the recording is playing,
+     or the stage is done. */
+  function nextAction() {
+    const step = steps.step;
+    if (step < 2) return 'next';
+    if (step === 2) {
+      if (isRecording()) return '';
+      return recordFailed ? 'example' : 'record';
+    }
+    if (step === 3) {
+      if (isPlaying()) return '';
+      return played ? 'tap' : 'listen';
+    }
+    if (!sliderReleased) return 'slider';
+    return boxDragged ? '' : 'box';
+  }
+
+  function isDone() {
+    return steps.step === LAST_STEP && nextAction() === '';
+  }
+
   const steps = createSteps('s3', LAST_STEP, (step) => {
-    touched = false;
+    recordFailed = false;
     if (step === 1) pureGraphStart = time;
 
-    setVisible(recordButton, step >= 2);
-    setText(recordButton, step === 2 ? 'recvoice' : 'recagain');
     setVisible(exampleButton, step === 2);
-    setVisible(playButton, step >= 3);
-    setVisible(pauseButton, step === 4);
     setVisible(slowdownLabel, step === 4);
     setVisible(slowdownReadout, step === 4);
     showPlayButton();
     if (step === 2) setVisible(steps.nextButton, clip !== null);   // nothing to go on to yet
-    setHighlighted(recordButton, step === 2 && !clip);
-    setHighlighted(exampleButton, false);
 
     stopSlowSound();
     if (step !== 3) {   // the recording played at its real speed belongs to step 3 only
@@ -469,16 +499,55 @@ export default function setup() {
       showPauseButton();
       shownPeak = peakAroundSlowTime();
     }
-    showKeyIdea(keyIdea, step === 4 ? 's3k' : '');
+    showGuidance();
   });
 
-  function showCaption() {
-    if (steps.step === 2 && analyser) {
+  /* The caption, the lead and the controls of this moment. Called every frame.
+     A control comes in when its turn comes: "listen" with the whole recording; "record again"
+     once that recording has been heard; in slow motion, "pause", "sound" and "record again"
+     once the reader has moved the slider and dragged the box. */
+  function showGuidance() {
+    const step = steps.step;
+    const action = nextAction();
+    const done = isDone();
+    steps.lead({
+      next: steps.nextButton,
+      record: recordButton,
+      example: exampleButton,
+      listen: playButton,
+      slider: slowdownLabel,
+    }[action] || null);
+
+    setText(recordButton, hasVoice() ? 'recagain' : 'recvoice');
+    setVisible(recordButton, step === 2 || (step === 3 && action === 'tap') || done);
+    setVisible(playButton, step === 3 || done);
+    setVisible(pauseButton, done);
+    showKeyIdea(keyIdea, step === 4 && sliderReleased ? 's3k' : '');
+    // next to "record again", a line says what to try; it never replaces another message
+    const shownStatus = statusElement.dataset.i18n || '';
+    if (done && shownStatus === '') showStatus('s3tip');
+    if (!done && shownStatus === 's3tip') showStatus('');
+    showCaption(action);
+  }
+
+  function showCaption(action) {
+    const step = steps.step;
+    let text = t('s3c' + step);
+    if (step === 2 && analyser) {
       const secondsLeft = RECORDING_SECONDS - (audioContext.currentTime - recordingStart);
-      steps.say(t('s3crec')(Math.max(1, Math.ceil(secondsLeft))));
-    } else {
-      steps.say(t('s3c' + steps.step));
+      text = t('s3crec')(Math.max(1, Math.ceil(secondsLeft)));
+    } else if (step === 2 && action === 'example') {
+      text = t('s3c2example');
+    } else if (step === 2 && hasVoice()) {
+      text = t('s3c2again');
+    } else if (step === 3) {
+      text = t({ '': 's3c3playing', listen: 's3c3listen', tap: 's3c3' }[action]);
+    } else if (step === 4 && action === 'slider') {
+      text = t(sliderMoved ? 's3c4moving' : 's3c4');
+    } else if (step === 4) {
+      text = t(action === 'box' ? 's3c4box' : 'godown');
     }
+    steps.say(text);
   }
 
   /* ---------- pointer ----------
@@ -506,7 +575,7 @@ export default function setup() {
       steps.goTo(4);
       return;
     }
-    touched = true;
+    boxDragged = true;
     dragging = true;
     jumpTo(timeAtX(x));
     canvas.setPointerCapture(event.pointerId);   // the drag goes on outside the canvas
@@ -752,8 +821,8 @@ export default function setup() {
     return overview;
   }
 
-  /* Step 3: the whole recording. A line follows the sound while it plays,
-     and a pulsing circle marks the loudest moment: where to tap. */
+  /* Step 3: the whole recording. A line follows the sound while it plays and, while the tap
+     leads, a pulsing circle marks the loudest moment: where to tap. */
   function drawWholeRecording(layout, graph, columnCount, pulse) {
     const { left, right } = layout;
     const { zeroY } = graph;
@@ -768,6 +837,7 @@ export default function setup() {
       pencilLine(ctx, playX, top, playX, bottom, COLOR.a1, 0.9);
     }
 
+    if (nextAction() !== 'tap') return;
     const tapX = left + (right - left) * loudestMoment / clipDuration();
     stroke(ctx, { color: COLOR.a1, alpha: 0.35 + 0.5 * pulse, width: 1.6 }, () => {
       ctx.arc(tapX, zeroY, 14 + 5 * pulse, 0, TAU);
@@ -800,7 +870,7 @@ export default function setup() {
     const boxLeft = (oldestX + newestX) / 2 - boxWidth / 2;
     outlineRect(ctx, boxLeft, top, boxWidth, height, { color: COLOR.a1, width: 1.8 });
 
-    if (!touched) {   // until the first drag: a pulsing frame around the box, and "drag me"
+    if (nextAction() === 'box') {   // while the box leads: a pulsing frame around it, and "drag me"
       outlineRect(
         ctx,
         boxLeft - 3 - 3 * pulse,
@@ -910,7 +980,7 @@ export default function setup() {
     clear(view);
     time += dt;
     steps.seconds += dt;
-    showCaption();
+    showGuidance();
 
     const displacement = displacementNow(layout, dt);
     const swing = displacement(layout.microphoneX);   // of the particle at the microphone
@@ -959,8 +1029,12 @@ export default function setup() {
   });
   slowdownSlider.addEventListener('input', () => {
     slowdown = slowdownFromSlider();
+    sliderMoved = true;
     showSlowdown();
     tuneSlowSound();
+  });
+  slowdownSlider.addEventListener('change', () => {   // the reader has let go of the slider
+    sliderReleased = true;
   });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
@@ -972,6 +1046,7 @@ export default function setup() {
   return {
     view,
     draw,
+    done: isDone,
     enter() {   // the reader may have recorded a new voice in stage 6
       if (clip && hasVoice() && clip.samples !== getRecording().samples) showVoice(getRecording());
     },
@@ -981,7 +1056,7 @@ export default function setup() {
       if (statusElement.dataset.i18n === 'micask') showStatus('');
     },
     translate() {
-      showCaption();
+      showGuidance();
       showSlowdown();
     },
   };

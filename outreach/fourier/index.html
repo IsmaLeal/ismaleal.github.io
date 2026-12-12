@@ -13,7 +13,9 @@
 </head>
 <body>
 
-<!-- The text of an element with data-i18n="key" is in js/texts.js, under that key. -->
+<!-- The text of an element with data-i18n="key" is in js/texts.js, under that key.
+     A control with class="quiet" is a side option of its stage (see "quiet controls" in fourier.css);
+     which control leads at each moment is decided by the script of the stage (createLead in js/dom.js). -->
 <a class="chrome home" href="../index.html" data-i18n="home"></a>
 <div class="chrome lang" role="group" aria-label="Idioma / Language">
   <button type="button" data-lang="es" aria-pressed="true">ES</button>
@@ -45,10 +47,10 @@
       <p class="caption" id="s1cap" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s1prev" data-i18n="prev"></button>
-        <button type="button" id="s1next" class="primary" data-i18n="next"></button>
-        <button type="button" id="s1play" data-i18n="pause"></button>
-        <label id="s1slow"><span data-i18n="slow"></span> <input type="range" id="s1speed" min="0" max="0.95" step="0.01" value="0" aria-label="cámara lenta"></label>
-        <button type="button" id="s1again" data-i18n="again"></button>
+        <button type="button" id="s1next" data-i18n="next"></button>
+        <button type="button" id="s1play" class="quiet" data-i18n="pause"></button>
+        <label id="s1slow" class="quiet"><span data-i18n="slow"></span> <input type="range" id="s1speed" min="0" max="0.95" step="0.01" value="0" aria-label="cámara lenta"></label>
+        <button type="button" id="s1again" class="quiet" data-i18n="again"></button>
       </div>
     </div>
   </section>
@@ -58,16 +60,17 @@
     <div class="txt">
       <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
       <p data-i18n="s2p1"></p>
-      <p class="key on" data-i18n="s2k"></p>
+      <p class="key" id="s2key" aria-live="polite"></p>
       <div class="eq" id="s2eq"></div>
     </div>
     <div class="fig">
       <div class="cv"><canvas id="c2" role="img" aria-label="Fila de partículas de aire vibrando a la frecuencia elegida"></canvas></div>
+      <p class="caption" id="s2cap" aria-live="polite"></p>
       <div class="ctl">
-        <label><span data-i18n="freq"></span> <input type="range" id="s2f" min="0" max="1000" step="1" value="500" aria-label="frecuencia"></label>
-        <span class="val" id="s2fv">440 Hz</span>
         <button type="button" id="s2snd" aria-pressed="false" data-i18n="listen"></button>
-        <button type="button" id="s2real" aria-pressed="false" data-i18n="realspeed"></button>
+        <label id="s2fl"><span data-i18n="freq"></span> <input type="range" id="s2f" min="0" max="1000" step="1" value="500" aria-label="frecuencia"></label>
+        <span class="val" id="s2fv">440 Hz</span>
+        <button type="button" id="s2real" class="quiet" aria-pressed="false" data-i18n="realspeed"></button>
       </div>
     </div>
   </section>
@@ -84,11 +87,11 @@
       <p class="caption" id="s3cap" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s3prev" data-i18n="prev"></button>
-        <button type="button" id="s3next" class="primary" data-i18n="next"></button>
-        <button type="button" id="s3rec" class="primary" data-i18n="recvoice"></button>
-        <button type="button" id="s3ex" data-i18n="example"></button>
+        <button type="button" id="s3next" data-i18n="next"></button>
+        <button type="button" id="s3rec" class="quiet" data-i18n="recvoice"></button>
+        <button type="button" id="s3ex" class="quiet" data-i18n="example"></button>
         <button type="button" id="s3play" aria-pressed="false" data-i18n="listen"></button>
-        <button type="button" id="s3pause" data-i18n="pause"></button>
+        <button type="button" id="s3pause" class="quiet" data-i18n="pause"></button>
         <label id="s3slow"><span data-i18n="slow"></span> <input type="range" id="s3speed" min="0" max="1000" step="1" value="1000" aria-label="cámara lenta"></label>
         <span class="val" id="s3speedv"></span>
       </div>
@@ -110,11 +113,11 @@
       <div class="modes" id="s4modes"></div>
       <div class="ctl">
         <button type="button" id="s4prev" data-i18n="prev"></button>
-        <button type="button" id="s4next" class="primary" data-i18n="next"></button>
-        <button type="button" id="s4pluck" class="primary" data-i18n="pluck"></button>
-        <button type="button" id="s4one" data-i18n="onlyfund"></button>
-        <button type="button" id="s4six" data-i18n="six"></button>
-        <button type="button" id="s4guitar" data-i18n="asguitar"></button>
+        <button type="button" id="s4next" data-i18n="next"></button>
+        <button type="button" id="s4pluck" data-i18n="pluck"></button>
+        <button type="button" id="s4one" class="quiet" data-i18n="onlyfund"></button>
+        <button type="button" id="s4six" class="quiet" data-i18n="six"></button>
+        <button type="button" id="s4guitar" class="quiet" data-i18n="asguitar"></button>
       </div>
     </div>
   </section>
@@ -124,16 +127,16 @@
     <div class="txt">
       <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h"></span></h2>
       <p data-i18n="s5p1"></p>
-      <p data-i18n="s5p2"></p>
-      <p class="key on" data-i18n="s5k"></p>
+      <p class="key" id="s5key" aria-live="polite"></p>
       <div class="eq" id="s5eq"></div>
     </div>
     <div class="fig">
       <div class="cv"><canvas id="c5" role="img" aria-label="Barras de amplitud por frecuencia y la onda resultante"></canvas></div>
+      <p class="caption" id="s5cap" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s5snd" aria-pressed="false" data-i18n="listen"></button>
-        <button type="button" id="s5pure" data-i18n="pure"></button>
-        <button type="button" id="s5str" data-i18n="likestring"></button>
+        <button type="button" id="s5pure" class="quiet" data-i18n="pure"></button>
+        <button type="button" id="s5str" class="quiet" data-i18n="likestring"></button>
       </div>
     </div>
   </section>
@@ -150,17 +153,17 @@
       <p class="caption" id="s6cap" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s6prev" data-i18n="prev"></button>
-        <button type="button" id="s6next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s6next" data-i18n="next"></button>
         <label id="s6waves"><span data-i18n="freqs"></span> <input type="range" id="s6n" min="0" max="12" step="1" value="0" aria-label="número de frecuencias"></label>
         <span class="val" id="s6count"></span>
         <button type="button" id="s6orig" aria-pressed="false" data-i18n="playorig"></button>
         <button type="button" id="s6rec" aria-pressed="false" data-i18n="playrecon"></button>
-        <button type="button" id="s6record" data-i18n="recvoice"></button>
-        <button type="button" id="s6mix" aria-pressed="false" data-i18n="playmix"></button>
-        <button type="button" id="s6low" data-i18n="chooselow"></button>
-        <button type="button" id="s6high" data-i18n="choosehigh"></button>
-        <button type="button" id="s6all" data-i18n="chooseall"></button>
-        <button type="button" id="s6reset" data-i18n="likeoriginal"></button>
+        <button type="button" id="s6record" class="quiet" data-i18n="recvoice"></button>
+        <button type="button" id="s6mix" class="quiet" aria-pressed="false" data-i18n="playmix"></button>
+        <button type="button" id="s6low" class="quiet" data-i18n="chooselow"></button>
+        <button type="button" id="s6high" class="quiet" data-i18n="choosehigh"></button>
+        <button type="button" id="s6all" class="quiet" data-i18n="chooseall"></button>
+        <button type="button" id="s6reset" class="quiet" data-i18n="likeoriginal"></button>
       </div>
       <div class="status" id="s6st" aria-live="polite"></div>
     </div>
@@ -179,15 +182,15 @@
       <p class="caption" id="s7cap" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s7prev" data-i18n="prev"></button>
-        <button type="button" id="s7next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s7next" data-i18n="next"></button>
         <button type="button" id="s7play" aria-pressed="false" data-i18n="nclisten"></button>
         <button type="button" id="s7flip" aria-pressed="false" data-i18n="ncflip"></button>
         <button type="button" id="s7on" aria-pressed="false" data-i18n="ncheadphoneoff"></button>
         <label id="s7gl"><span class="name" data-i18n="ncstrength"></span><span data-i18n="ncnothing"></span> <input type="range" id="s7g" min="0" max="200" step="1" value="100" aria-label="fuerza de la onda del auricular"> <span data-i18n="ncdouble"></span></label>
         <label id="s7dl"><span class="name" data-i18n="ncarrives"></span><span data-i18n="ncontime"></span> <input type="range" id="s7d" min="0" max="200" step="1" value="0" aria-label="retraso de la onda del auricular"> <span data-i18n="nclate"></span></label>
         <button type="button" id="s7pitch" aria-pressed="false" data-i18n="nchigh"></button>
-        <button type="button" id="s7reset" data-i18n="ncperfect"></button>
-        <button type="button" id="s7record" data-i18n="recvoice"></button>
+        <button type="button" id="s7reset" class="quiet" data-i18n="ncperfect"></button>
+        <button type="button" id="s7record" class="quiet" data-i18n="recvoice"></button>
       </div>
       <div class="status" id="s7st" aria-live="polite"></div>
     </div>

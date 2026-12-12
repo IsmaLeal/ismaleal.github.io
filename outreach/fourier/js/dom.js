@@ -1,4 +1,4 @@
-/* The page's elements: finding them, showing and hiding them,
+/* The page's elements: finding them, showing and hiding them, which control leads,
    and the back / next controls of a stage that is told step by step. */
 import { clamp } from './math.js';
 import { setText } from './i18n.js';
@@ -16,9 +16,30 @@ export function setPressed(button, pressed) {
   button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
 }
 
-/* Makes a control pulse, to say "touch this next" (class .hint in fourier.css). */
-export function setHighlighted(element, highlighted) {
-  element.classList.toggle('hint', Boolean(highlighted));
+/* The lead of a stage: the one control the reader should use next. It alone is filled and pulses
+   (classes .primary and .hint; see "one lead" in fourier.css); every other control of the stage
+   is plain, or quiet if index.html gives it the class "quiet".
+
+   Returns a function to call with the control that leads now, or with null when no control
+   leads: the thing to do is then a gesture on the figure, or the arrow to the next stage. */
+export function createLead(stageId) {
+  const controls = [...byId(stageId).querySelectorAll('.ctl > *, .modes')];
+  let leading;   // undefined until the first call, so that the first call always sets the classes
+  return (element) => {
+    if (element === leading) return;
+    leading = element;
+    for (const control of controls) {
+      const leads = control === element;
+      control.classList.toggle('hint', leads);
+      if (control.tagName === 'BUTTON') control.classList.toggle('primary', leads);
+    }
+  };
+}
+
+/* Makes a control quiet or not (class .quiet in fourier.css), for a control that is the point of
+   one step and a side option in another. */
+export function setQuiet(element, quiet) {
+  element.classList.toggle('quiet', Boolean(quiet));
 }
 
 /* Position of a mouse or touch event inside a canvas, in CSS pixels from its top left corner. */
@@ -59,7 +80,8 @@ export function showKeyIdea(element, key) {
      seconds          time since the step began; the stage adds to it in its draw()
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
-     say(text)        writes the caption */
+     say(text)        writes the caption
+     lead(control)    makes that control the lead of the stage; null for none (see createLead) */
 export function createSteps(id, lastStep, onStep) {
   const caption = byId(id + 'cap');
   const steps = {
@@ -67,6 +89,7 @@ export function createSteps(id, lastStep, onStep) {
     seconds: 0,
     backButton: byId(id + 'prev'),
     nextButton: byId(id + 'next'),
+    lead: createLead(id),
   };
 
   steps.goTo = (step) => {

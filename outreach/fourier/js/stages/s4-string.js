@@ -3,6 +3,10 @@
    Step 1  each wave that fits is a pure note: tap one to hear it, or pluck to hear them all at once
    Step 2  which ones sound, and how strongly: one checkbox and one slider per wave
 
+   One thing leads at a time (see nextAction). Step 0: the knob, then "next". Step 1: the panels,
+   then "pluck", then "next". Step 2 is a tour: each of the three presets and then "pluck", one
+   after another; then the checkboxes and sliders, and "pluck"; then the arrow to the next stage.
+
    "Harmonic n" is the wave with n half waves on the string; its frequency is n times the lowest. */
 import { TAU, clamp } from '../math.js';
 import {
@@ -10,7 +14,7 @@ import {
   harmonicNameParts, pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, pointerPosition, renderMath, showKeyIdea, createSteps,
+  byId, setVisible, pointerPosition, renderMath, showKeyIdea, createSteps,
 } from '../dom.js';
 import { t, noteName } from '../i18n.js';
 import { ensureAudio, stopAllSounds, playSamples } from '../audio.js';
@@ -42,6 +46,8 @@ const RAIL_REACH = 32;          // px above and below the rail where a press mov
 const ONLY_FUNDAMENTAL = '100000';
 const FIRST_SIX = '111111';
 const EVERY_HARMONIC = '111111+';
+/* Step 2 leads the reader through these selections, in this order, before the free choice. */
+const TOUR = [ONLY_FUNDAMENTAL, FIRST_SIX, EVERY_HARMONIC];
 
 const PANEL_GAP = 26;           // px between the panels of the six harmonics
 const PANEL_ASPECT = 2.2;       // a panel looks best this many times wider than tall
@@ -94,8 +100,11 @@ export default function setup() {
   let tappedAt = -1;              // clock at the last tap on a panel; -1 = none
   let tappedHarmonic = 0;
   let pluckedOnce = false;        // has the string ever been plucked?
-  let pluckedInThisStep = false;  // plucked in this step, with the selection as it is now
   let pluckedSelection = '';      // what was selected at the last pluck
+  let changedSincePluck = false;  // the controls have changed since the last pluck
+  let toured = 0;                 // step 2: how many selections of TOUR the reader has plucked
+  let choseFreely = false;        // step 2, after the tour: the reader has changed the controls
+  let freePlucked = false;        // …and has plucked that choice
   let hitAreas = null;            // where the last frame drew the rail and the panels
 
   /* ---------- the model ---------- */
@@ -180,12 +189,15 @@ export default function setup() {
 
     pluckedAt = clock;
     tappedAt = -1;
-    setHighlighted(pluckButton, false);
     pluckedSelection = selection();
+    changedSincePluck = false;
     pluckedOnce = true;
     if (steps.step === STEP_HEAR) steps.nextButton.disabled = false;
-    pluckedInThisStep = true;
-    showLeadingButton();
+    if (steps.step === STEP_CHOOSE) {
+      if (toured < TOUR.length && pluckedSelection === TOUR[toured]) toured++;
+      else if (toured === TOUR.length && choseFreely) freePlucked = true;
+    }
+    showGuidance();
   }
 
   /* The reader has tapped the panel of harmonic n: it sounds alone. */
@@ -199,28 +211,61 @@ export default function setup() {
     if (steps.step === STEP_HEAR && heard.size >= NEEDED_TO_GO_ON) {
       steps.nextButton.disabled = false;
     }
-    showLeadingButton();
+    showGuidance();
   }
 
   /* ---------- controls ---------- */
 
-  /* One button leads at a time (it is drawn filled): "pluck" until the reader has heard what
-     the step asks for, then "next". */
-  function showLeadingButton() {
+  /* What the reader should do next: 'knob' and 'panels' (both on the figure), 'pluck', 'next',
+     'fundamental', 'six' and 'guitar' (the three presets), 'controls' (the checkboxes and
+     sliders), or '' when the stage is done. */
+  function nextAction() {
     const step = steps.step;
-    let pluckLeads = false;
-    if (step === STEP_HEAR) pluckLeads = steps.nextButton.disabled;
-    if (step === STEP_CHOOSE) pluckLeads = !pluckedInThisStep;
-    pluckButton.classList.toggle('primary', pluckLeads);
-    steps.nextButton.classList.toggle('primary', !pluckLeads);
+    if (step === STEP_FIT) return found.size < NEEDED_TO_GO_ON ? 'knob' : 'next';
+    if (step === STEP_HEAR) {
+      if (pluckedAt >= 0) return 'next';
+      return heard.size < NEEDED_TO_GO_ON ? 'panels' : 'pluck';
+    }
+    if (toured < TOUR.length) {
+      if (selection() !== TOUR[toured]) return ['fundamental', 'six', 'guitar'][toured];
+      return 'pluck';
+    }
+    if (!choseFreely) return 'controls';
+    return freePlucked && !changedSincePluck ? '' : 'pluck';
   }
 
-  /* The reader has changed which harmonics sound, or how strongly:
-     there is a new sound to pluck. */
-  function selectionChanged() {
-    setHighlighted(controls, false);
-    pluckedInThisStep = false;
-    showLeadingButton();
+  /* The lead and the controls of this moment. A control comes in when its turn comes: "pluck"
+     once the reader has heard three panels; in step 2 each preset when the tour reaches it,
+     and the checkboxes and sliders after the tour. */
+  function showGuidance() {
+    const step = steps.step;
+    const action = nextAction();
+    steps.lead({
+      next: steps.nextButton,
+      pluck: pluckButton,
+      fundamental: fundamentalButton,
+      six: firstSixButton,
+      guitar: guitarButton,
+      controls,
+    }[action] || null);
+
+    const choosing = step === STEP_CHOOSE;
+    setVisible(pluckButton, choosing || (step === STEP_HEAR && (pluckedOnce || action !== 'panels')));
+    setVisible(fundamentalButton, choosing);
+    setVisible(firstSixButton, choosing && toured >= 1);
+    setVisible(guitarButton, choosing && toured >= 2);
+    setVisible(controls, choosing && toured === TOUR.length);
+  }
+
+  /* Which harmonics sound, or how strongly, has changed: there is a new sound to pluck.
+     byHand: with a checkbox or a slider, not with a preset. */
+  function selectionChanged(byHand) {
+    changedSincePluck = true;
+    if (byHand && steps.step === STEP_CHOOSE && toured === TOUR.length) {
+      choseFreely = true;
+      freePlucked = false;
+    }
+    showGuidance();
   }
 
   /* Builds, inside `controls`, one row per drawn harmonic (checkbox, name, strength slider)
@@ -243,7 +288,7 @@ export default function setup() {
       checkbox.setAttribute('aria-label', `n = ${n}`);
       checkbox.addEventListener('change', () => {
         enabled[n - 1] = checkbox.checked;
-        selectionChanged();
+        selectionChanged(true);
       });
 
       const nameLabel = document.createElement('span');
@@ -257,7 +302,7 @@ export default function setup() {
       slider.setAttribute('aria-label', `a${n}`);
       slider.addEventListener('input', () => {
         strengths[n - 1] = slider.value / 100;
-        selectionChanged();
+        selectionChanged(true);
       });
 
       addRow().append(checkbox, nameLabel, slider);
@@ -270,7 +315,7 @@ export default function setup() {
     restCheckbox.type = 'checkbox';
     restCheckbox.addEventListener('change', () => {
       restEnabled = restCheckbox.checked;
-      selectionChanged();
+      selectionChanged(true);
     });
     const restLabel = document.createElement('span');
     addRow('rest').append(restCheckbox, restLabel);
@@ -322,14 +367,20 @@ export default function setup() {
     const fitting = fittingHarmonic();
     const halfWaves = halfWavesAt(knob);
     const nearest = Math.round(halfWaves);
-    if (fitting) {
-      const more = found.size < NEEDED_TO_GO_ON ? ' ' + t('s4cmore') : '';
-      return t('s4cfit')(fitting) + more;
-    }
-    if (found.size >= NEEDED_TO_GO_ON) return t('s4cok');
+    const enough = found.size >= NEEDED_TO_GO_ON;
+    if (fitting) return t('s4cfit')(fitting) + ' ' + t(enough ? 'pressnext' : 's4cmore');
+    if (enough) return t('s4cok');
     if (!touched) return t('s4c0');
     if (Math.abs(halfWaves - nearest) < NEAR) return t('s4cnear')(halfWaves < nearest);
     return t('s4cno');
+  }
+
+  /* Step 1: what the last tap or the pluck sounded like, and what to do next. */
+  function hearCaption(action, stringNote) {
+    if (action === 'next') return t('s4c2ok')(stringNote);
+    if (!lastHeard) return t(action === 'pluck' ? 's4cpluckall' : 's4c1');
+    const said = t('s4hear')(lastHeard, noteName(lastHeard * STRING_FREQUENCY), stringNote);
+    return action === 'pluck' ? said + ' ' + t('s4cpluckall') : said;
   }
 
   function pluckedCaption(stringNote) {
@@ -339,20 +390,24 @@ export default function setup() {
     return t('s4mix');
   }
 
+  /* Step 2: what the last pluck sounded like, while the controls are as they were then, and
+     what to do next. */
+  function chooseCaption(action, stringNote) {
+    const whatToDo = t({
+      fundamental: 's4cfund', six: 's4csix', guitar: 's4cguitar', controls: 's4c2', pluck: 's4cpluck',
+      '': 'godown',
+    }[action]);
+    const justPlucked = pluckedAt >= 0 && !changedSincePluck;
+    return justPlucked ? pluckedCaption(stringNote) + ' ' + whatToDo : whatToDo;
+  }
+
   function showCaption() {
     const step = steps.step;
     const stringNote = noteName(STRING_FREQUENCY);
-    const plucked = pluckedAt >= 0;
-    let text = t('s4c' + step);
-    if (step === STEP_FIT) {
-      text = fitCaption();
-    } else if (step === STEP_HEAR && plucked) {
-      text = t('s4c2ok')(stringNote);
-    } else if (step === STEP_HEAR && lastHeard) {
-      text = t('s4hear')(lastHeard, noteName(lastHeard * STRING_FREQUENCY), stringNote);
-    } else if (step === STEP_CHOOSE && plucked && selection() === pluckedSelection) {
-      text = pluckedCaption(stringNote);
-    }
+    const action = nextAction();
+    let text = fitCaption();
+    if (step === STEP_HEAR) text = hearCaption(action, stringNote);
+    if (step === STEP_CHOOSE) text = chooseCaption(action, stringNote);
     steps.say(text);
   }
 
@@ -369,15 +424,6 @@ export default function setup() {
     stopAllSounds();
     pluckedAt = -1;
     tappedAt = -1;
-    pluckedInThisStep = false;
-
-    setVisible(pluckButton, step >= STEP_HEAR);
-    setVisible(fundamentalButton, step >= STEP_CHOOSE);
-    setVisible(firstSixButton, step >= STEP_CHOOSE);
-    setVisible(guitarButton, step >= STEP_CHOOSE);
-    setVisible(controls, step >= STEP_CHOOSE);
-    setHighlighted(pluckButton, false);
-    setHighlighted(controls, step >= STEP_CHOOSE);
 
     if (step === STEP_FIT) {
       steps.nextButton.disabled = found.size < NEEDED_TO_GO_ON;
@@ -386,7 +432,7 @@ export default function setup() {
       steps.nextButton.disabled = heard.size < NEEDED_TO_GO_ON && !pluckedOnce;
     }
     showKeyIdea(keyIdea, keyIdeaOf(step));
-    showLeadingButton();
+    showGuidance();
   });
 
   /* ---------- pointer ---------- */
@@ -469,6 +515,7 @@ export default function setup() {
     if (found.size >= NEEDED_TO_GO_ON) {
       steps.nextButton.disabled = false;
       showKeyIdea(keyIdea, 's4k0');
+      showGuidance();
     }
   }
 
@@ -775,7 +822,7 @@ export default function setup() {
     const panels = layOutPanels(left, right, stringBottom + 18, height);
     hitAreas.panels = panels;
 
-    // Step 1 asks the reader to tap the panels: the first one not heard yet says "tap me",
+    // While the panels lead, the first one not heard yet says "tap me",
     // except for a moment after a tap, so that the words do not cover the panel that is lit.
     let nextToTap = 0;
     for (let n = 1; n <= DRAWN_HARMONICS; n++) {
@@ -784,7 +831,7 @@ export default function setup() {
         break;
       }
     }
-    const inviting = steps.step === STEP_HEAR && (tappedAt < 0 || clock - tappedAt > 1.2);
+    const inviting = nextAction() === 'panels' && (tappedAt < 0 || clock - tappedAt > 1.2);
     for (const panel of panels) {
       drawPanel(panel, inviting && panel.n === nextToTap, pulse, vibrationPhase);
     }
@@ -824,6 +871,7 @@ export default function setup() {
   return {
     view,
     draw,
+    done: () => steps.step === STEP_CHOOSE && nextAction() === '',
     translate() {
       showNames();
       showCaption();

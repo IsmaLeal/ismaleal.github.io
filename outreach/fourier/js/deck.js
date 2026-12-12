@@ -7,6 +7,8 @@
      draw(dt)     called every frame while the stage is on screen; dt = seconds since the last frame
      enter()      the stage has become the one that fills the screen
      leave()      it no longer is
+     done()       true once the reader has done all that the stage asks: the arrow to the next
+                  stage then leads (it pulses; see "one lead" in ../fourier.css)
      translate()  the language has changed */
 import { byId } from './dom.js';
 import { clamp } from './math.js';
@@ -122,6 +124,7 @@ function startAnimation() {
     const dt = Math.min(LONGEST_FRAME, (now - lastTime) / 1000);
     lastTime = now;
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
+    nextButton.classList.toggle('hint', Boolean(stageAt(activeIndex)?.done?.()));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

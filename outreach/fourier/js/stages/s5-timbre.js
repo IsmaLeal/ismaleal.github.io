@@ -1,12 +1,15 @@
 /* Stage 5 · timbre.
    Eight bars set how strongly each harmonic of one note sounds. The reader drags them
-   (or uses the keyboard), hears the result and sees the wave that the eight sines add up to. */
+   (or uses the keyboard), hears the result and sees the wave that the eight sines add up to.
+   What leads: first "listen", then the bars of the figure, then the arrow to the next stage. */
 import { TAU, clamp } from '../math.js';
 import {
   COLOR, openCanvas, clear, outlineRect, fillRect, penCurve, pencilLine, arrow, label, mathLabel,
   harmonicNameParts, axes, pulseAt,
 } from '../draw.js';
-import { byId, renderMath, pointerPosition, setPressed } from '../dom.js';
+import {
+  byId, renderMath, pointerPosition, setPressed, setVisible, showKeyIdea, createLead,
+} from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { startTone } from '../audio.js';
 import { DRAWN_AMPLITUDES } from '../physics.js';
@@ -21,12 +24,18 @@ export default function setup() {
   const view = openCanvas('c5');
   const { ctx, element: canvas } = view;
   const listenButton = byId('s5snd');
+  const pureButton = byId('s5pure');
+  const stringButton = byId('s5str');
+  const caption = byId('s5cap');
+  const keyIdea = byId('s5key');
+  const lead = createLead('s5');
 
   const amplitudes = [1, 0, 0, 0, 0, 0, 0, 0];   // of harmonics 1 to 8, each from 0 to 1
   let tone = null;            // the sound, while it plays
   let dragging = false;
   let selected = 0;           // the bar the keyboard changes
-  let touched = false;        // has the reader dragged a bar yet?
+  let listened = false;       // has the reader pressed "listen"?
+  let touched = false;        // has the reader changed a bar yet?
   let bars = null;            // where the bars were drawn in the last frame, for the pointer
 
   /* ---------- changing the amplitudes ---------- */
@@ -34,6 +43,26 @@ export default function setup() {
   function amplitudesChanged() {
     if (tone) tone.setHarmonics(amplitudes);
     view.stale = true;
+  }
+
+  /* One thing at a time: "listen" alone; then the figure says "drag me"; once a bar has been
+     changed, the key idea and the two presets come in, and the arrow to the next stage leads. */
+  function showGuidance() {
+    let captionKey = 's5c0';
+    if (listened) captionKey = 's5c1';
+    if (listened && touched) captionKey = 's5c2';
+    setText(caption, captionKey);
+    lead(listened ? null : listenButton);
+    setVisible(pureButton, listened && touched);
+    setVisible(stringButton, listened && touched);
+    showKeyIdea(keyIdea, listened && touched ? 's5k' : '');
+  }
+
+  /* The reader has changed a bar, with the pointer or with the keyboard. */
+  function barTouched() {
+    if (touched) return;
+    touched = true;
+    showGuidance();
   }
 
   function setAmplitudes(values) {
@@ -68,6 +97,7 @@ export default function setup() {
       return;
     }
     event.preventDefault();
+    if (event.key === '+' || event.key === '=' || event.key === '-') barTouched();
     amplitudesChanged();
   }
 
@@ -76,8 +106,8 @@ export default function setup() {
     setText(listenButton, tone ? 'stop' : 'listen');
   }
 
-  byId('s5pure').addEventListener('click', () => setAmplitudes([1]));
-  byId('s5str').addEventListener('click', () => setAmplitudes(DRAWN_AMPLITUDES));
+  pureButton.addEventListener('click', () => setAmplitudes([1]));
+  stringButton.addEventListener('click', () => setAmplitudes(DRAWN_AMPLITUDES));
   listenButton.addEventListener('click', () => {
     if (tone) {
       tone.stop();
@@ -85,6 +115,8 @@ export default function setup() {
     } else {
       tone = startTone(FUNDAMENTAL, amplitudes);
     }
+    listened = true;
+    showGuidance();
     showListenButton();
   });
 
@@ -92,7 +124,7 @@ export default function setup() {
   canvas.addEventListener('keydown', onKeyDown);
   canvas.addEventListener('pointerdown', (event) => {
     dragging = true;
-    touched = true;
+    barTouched();
     canvas.setPointerCapture(event.pointerId);   // the drag goes on when the pointer leaves the canvas
     dragBar(event);
   });
@@ -124,11 +156,12 @@ export default function setup() {
           color: COLOR.a1, dash: [3, 3],
         });
       }
-      if (!touched && i === 1) drawDragMe(centre, barWidth);
+      if (listened && !touched && i === 2) drawDragMe(centre, barWidth);
     }
   }
 
-  /* Until the first drag: a pulsing frame around the second bar, and "drag me" above it. */
+  /* While the bars lead: a pulsing frame around the third bar, clear of the name of the axis,
+     and "drag me" above it. */
   function drawDragMe(centre, barWidth) {
     const { baseline, fullHeight } = bars;
     const pulse = pulseAt(performance.now() / 1000);
@@ -186,10 +219,12 @@ export default function setup() {
 
   renderMath(byId('s5eq'),
     `p(t) = \\sum_{n=1}^{8} a_n \\sin(2\\pi\\, n f_1 t), \\qquad f_1 = ${FUNDAMENTAL}\\ \\mathrm{Hz}`);
+  showGuidance();
 
   return {
     view,
     draw,
+    done: () => listened && touched,
     leave() {   // the deck has already stopped the sound
       tone = null;
       showListenButton();

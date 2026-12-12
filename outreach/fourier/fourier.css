@@ -1,12 +1,18 @@
 /* Styles of this page only. The styles shared by every outreach page (the deck, the stages,
    the buttons, the sliders) are in ../outreach.css, and so are the colours used here (--a1, --curve). */
 
-/* ---------- "touch this next" ----------
-   The control the story points at pulses with a soft glow. A script puts the class on and takes it off
-   (setHighlighted in js/dom.js). */
-.hint {
+/* ---------- one lead ----------
+   At every moment one thing leads: the thing the reader should do next. If it is a control,
+   it pulses with a soft glow, and a button is also filled (class "primary" in ../outreach.css);
+   a script chooses it (createLead in js/dom.js). If it is a gesture on the figure, the figure
+   draws a pulsing mark there. Once a stage has nothing more to ask, the arrow to the next
+   stage leads (done() in js/deck.js). */
+.ctl .hint,
+.modes.hint,
+.next-stage.hint {
   animation: hint 1.3s ease-in-out infinite;
   border-color: var(--a1) !important;
+  border-radius: 0.35rem;
 }
 
 @keyframes hint {
@@ -16,10 +22,32 @@
 
 /* a reader who has asked the system for less motion gets a still glow */
 @media (prefers-reduced-motion: reduce) {
-  .hint {
+  .ctl .hint,
+  .modes.hint,
+  .next-stage.hint {
     animation: none;
     box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6);
   }
+}
+
+/* ---------- quiet controls ----------
+   A side option of a stage (record again, pause, a preset…) has the class "quiet", from
+   index.html or from a script (setQuiet in js/dom.js): smaller, dimmer, and after the other
+   controls. While it leads, it looks like any lead. */
+.ctl .quiet:not(.hint) {
+  order: 1;
+  font-size: 0.88em;
+  opacity: 0.7;
+}
+
+.ctl button.quiet:not(.hint) {
+  border-color: rgba(244, 239, 230, 0.35);
+  padding: 0.15rem 0.6rem;
+}
+
+.ctl .quiet:not(.hint):hover,
+.ctl .quiet:not(.hint):focus-within {
+  opacity: 1;
 }
 
 /* ---------- the key idea of a moment ----------
@@ -123,11 +151,17 @@
   min-height: 2.5rem;
 }
 
+/* dim while the stage still has something to ask; bright once it leads */
 .next-stage {
   font-size: 2rem;
   bottom: 0.4rem;
   padding: 0.35rem 1.6rem;
-  opacity: 0.85;
+  opacity: 0.5;
+}
+
+.next-stage.hint {
+  opacity: 1;
+  color: var(--curve);
 }
 
 .dots button {

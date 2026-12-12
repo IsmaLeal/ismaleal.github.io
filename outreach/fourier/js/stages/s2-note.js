@@ -1,12 +1,13 @@
 /* Stage 2 · a note is a frequency.
    A slider sets the frequency. The figure shows 3 metres of air vibrating at it (in slow motion,
-   or at its real speed) and, below, the displacement of the air at each position. */
+   or at its real speed) and, below, the displacement of the air at each position.
+   What leads: first "listen", then the slider, then the arrow to the next stage. */
 import { TAU } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, penCurve, pencilLine, arrow, dot, label, mathLabel, axes,
   directionLabels,
 } from '../draw.js';
-import { byId, renderMath, setHighlighted, setPressed } from '../dom.js';
+import { byId, renderMath, setPressed, setVisible, showKeyIdea, createLead } from '../dom.js';
 import { t, noteName, setText } from '../i18n.js';
 import { startTone } from '../audio.js';
 import { makeAirParticles, NARROW_SCREEN } from '../physics.js';
@@ -31,11 +32,16 @@ export default function setup() {
   const listenButton = byId('s2snd');
   const realSpeedButton = byId('s2real');
   const equation = byId('s2eq');
+  const caption = byId('s2cap');
+  const keyIdea = byId('s2key');
+  const lead = createLead('s2');
 
   let frequency = CONCERT_A;
   let slowPhase = 0;         // phase of the wave as drawn in slow motion
   let atRealSpeed = false;
   let tone = null;           // the sound, while it plays
+  let listened = false;      // has the reader pressed "listen"?
+  let moved = false;         // has the reader moved the slider?
 
   /* ---------- controls ---------- */
 
@@ -64,8 +70,30 @@ export default function setup() {
     setText(realSpeedButton, atRealSpeed ? 'slowmo' : 'realspeed');
   }
 
+  /* One thing at a time: "listen" alone; then the slider comes in; once it has been moved,
+     the key idea and the "real speed" button come in, and the arrow to the next stage leads. */
+  function showGuidance() {
+    let captionKey = 's2c0';
+    let leading = listenButton;
+    if (listened) {
+      captionKey = 's2c1';
+      leading = sliderLabel;
+    }
+    if (listened && moved) {
+      captionKey = 'godown';
+      leading = null;
+    }
+    setText(caption, captionKey);
+    lead(leading);
+    setVisible(sliderLabel, listened);
+    setVisible(frequencyReadout, listened);
+    setVisible(realSpeedButton, listened && moved);
+    showKeyIdea(keyIdea, listened && moved ? 's2k' : '');
+  }
+
   slider.addEventListener('input', () => {
-    setHighlighted(sliderLabel, false);
+    moved = true;
+    showGuidance();
     frequency = frequencyFromSlider();
     showFrequency();
     if (tone) tone.setFrequency(frequency);
@@ -78,6 +106,8 @@ export default function setup() {
     } else {
       tone = startTone(frequency);
     }
+    listened = true;
+    showGuidance();
     showListenButton();
   });
 
@@ -187,13 +217,14 @@ export default function setup() {
 
   /* ---------- start ---------- */
 
-  setHighlighted(sliderLabel, true);
   slider.value = 500;   // 440 Hz; a reload can restore the slider where the reader left it
   showFrequency();
+  showGuidance();
 
   return {
     view,
     draw,
+    done: () => listened && moved,
     leave() {   // the deck has already stopped the sound
       tone = null;
       showListenButton();
