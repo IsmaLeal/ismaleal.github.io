@@ -116,18 +116,229 @@
   touch-action: none;
 }
 
-/* ---------- a phone held sideways ----------
-   Too short for the text above the figure: text and figure go side by side.
-   The title and the final stage have no figure and stay as they are. */
-@media (max-width: 860px) and (orientation: landscape) and (max-height: 520px) {
+/* ---------- buttons a finger can hit ----------
+   The buttons of a stage, the arrow to the next stage, the dots and the language buttons are
+   larger here than in ../outreach.css, and the arrow sits a little higher. */
+.ctl button {
+  min-height: 2.5rem;
+}
+
+.next-stage {
+  font-size: 2rem;
+  bottom: 0.4rem;
+  padding: 0.35rem 1.6rem;
+  opacity: 0.85;
+}
+
+.dots button {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.lang button {
+  padding: 0.25rem 0.6rem;
+}
+
+/* the bottom leaves room for the arrow to the next stage */
+.stage {
+  padding-bottom: 3.3rem;
+}
+
+/* the title and the final stage have one column and no figure: their content stays together,
+   centred, at any size */
+.stage.title,
+.stage.end {
+  grid-template-rows: none;
+}
+
+/* ---------- a screen held upright ----------
+   Text and figure side by side only make sense on a screen wider than tall.
+   Upright, at any width, the text goes above the figure. */
+@media (orientation: portrait) {
+  .stage:not(.title):not(.end) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .stage:not(.title):not(.end) .txt {
+    align-self: start;
+    max-height: 44dvh;
+    overflow-y: auto;
+  }
+}
+
+/* ---------- a narrow screen: less margin, larger controls ---------- */
+@media (max-width: 860px) {
+  .stage {
+    gap: 0.5rem;
+    padding: 2.9rem 1.3rem 3.9rem 0.75rem;   /* right: the dots; bottom: the arrow, clear of the screen edge */
+  }
+
+  .stage .fig {
+    gap: 0.5rem;
+  }
+
+  .ctl {
+    font-size: 0.95rem;
+    gap: 0.45rem 0.5rem;
+  }
+
+  .ctl button {
+    min-height: 2.6rem;
+    padding: 0.3rem 0.7rem;
+  }
+
+  .ctl button.primary {
+    padding: 0.3rem 1rem;
+  }
+
+  .next-stage {
+    bottom: 0.6rem;
+  }
+
+  .dots {
+    right: 0.3rem;
+    gap: 0.45rem;
+  }
+
+  .dots button {
+    width: 0.65rem;
+    height: 0.65rem;
+  }
+
+  /* a slider with a knob large enough to grab */
+  .ctl input[type="range"] {
+    height: 2rem;
+  }
+
+  .ctl input[type="range"]::-webkit-slider-thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: -0.59rem;
+  }
+
+  .ctl input[type="range"]::-moz-range-thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
+/* ---------- a short upright screen (a phone with the browser's bars showing) ----------
+   Slightly lower buttons and less room under them, so that the figure keeps its height. */
+@media (max-width: 860px) and (orientation: portrait) and (max-height: 700px) {
+  .stage {
+    gap: 0.35rem;
+    padding-top: 2.7rem;
+    padding-bottom: 3.2rem;
+  }
+
+  .stage .fig {
+    gap: 0.35rem;
+  }
+
+  .ctl button {
+    min-height: 2.4rem;
+  }
+
+  .next-stage {
+    bottom: 0.3rem;
+  }
+}
+
+/* ---------- a small screen held sideways ----------
+   Text and figure go side by side, with little margin. The arrow to the next stage goes under
+   the text, so that the figure reaches the bottom of the screen.
+   The title and the final stage have no figure and keep one column. */
+@media (orientation: landscape) and (max-width: 860px), (orientation: landscape) and (max-height: 520px) {
+  body {
+    font-size: 16px;
+  }
+
+  .stage {
+    gap: 0.7rem;
+  }
+
+  .stage h2 {
+    font-size: 1.45rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .stage p {
+    margin-bottom: 0.45rem;
+    font-size: 0.95rem;
+  }
+
   .stage:not(.title):not(.end) {
     grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 1.3fr);
     grid-template-rows: none;
-    padding: 2.6rem 2.4rem 2rem 1rem;   /* the bottom leaves room for the arrow to the next stage */
+    padding: 2.8rem 1.6rem 0.5rem 1rem;
   }
 
   .stage:not(.title):not(.end) .txt {
     align-self: center;
-    max-height: none;
+    max-height: calc(100% - 2.8rem);
+    margin-bottom: 2.8rem;   /* room for the arrow */
+    overflow-y: auto;
+  }
+
+  .stage .fig {
+    gap: 0.4rem;
+  }
+
+  .ctl {
+    font-size: 0.95rem;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .ctl button {
+    min-height: 2.4rem;
+  }
+
+  /* centred under the text column, which takes 0.7 of every 2 parts of the width */
+  .next-stage {
+    left: calc(1rem + (100vw - 3.3rem) * 0.175);
+    bottom: 0.25rem;
+    font-size: 1.7rem;
+  }
+
+  .dots {
+    right: 0.3rem;
+    gap: 0.4rem;
+  }
+
+  .dots button {
+    width: 0.65rem;
+    height: 0.65rem;
+  }
+
+  .counter {
+    display: none;
+  }
+}
+
+/* ---------- a phone held sideways: the title and the final stage fit its height ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage.title,
+  .stage.end {
+    padding: 2.8rem 1.6rem 2.9rem 1rem;
+  }
+
+  .stage.title .cv {
+    height: 4rem;
+    margin-top: 0.4rem;
+  }
+
+  .stage.title .q {
+    margin-top: 0.6rem;
+    font-size: 1.05rem;
+  }
+
+  .stage.title .hint {
+    margin-top: 0.8rem;
+  }
+
+  .video {
+    width: min(86vw, 95dvh);
+    margin: 0.5rem 0;
   }
 }
