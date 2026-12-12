@@ -53,6 +53,9 @@ const BAR_COUNT = 32;              // bars on the desk
 const DESK_TOP_HERTZ = 8000;       // the desk shows the frequencies up to this one
 const GESTURE_STARTS = 6;          // px a pointer must move before a drag counts as a drag
 const UNITY_HEIGHT = 0.7;          // the tallest bar, as recorded, takes this much of the desk
+/* A figure too short for the desk under the piece (a phone held sideways) puts them side by side. */
+const SMALLEST_DESK = 80;          // px: a desk under the piece is never shorter than this
+const PIECE_SHARE = 0.4;           // side by side, the piece takes this much of the width
 
 const LEGEND_HEIGHT = 16;          // px above the piece for "original" and "sum"
 const MOST_ROWS = 5;
@@ -519,7 +522,7 @@ export default function setup() {
   /* Free play: the bar under the pointer at (x, y); -1 outside the desk. */
   function barAt(x, y) {
     if (steps.step !== STEP_PLAY || lastLayout === null) return -1;
-    const { left, right, deskTop, deskBottom } = lastLayout;
+    const { deskLeft: left, deskRight: right, deskTop, deskBottom } = lastLayout;
     if (y < deskTop - 12 || y > deskBottom + 12 || x < left || x > right) return -1;
     return Math.min(bars.length - 1, Math.floor(bars.length * (x - left) / (right - left)));
   }
@@ -556,7 +559,7 @@ export default function setup() {
   }
 
   function dragOnDesk(x, y) {
-    const { left, right, deskTop, deskBottom } = lastLayout;
+    const { deskLeft: left, deskRight: right, deskTop, deskBottom } = lastLayout;
     const drag = deskDrag;
     if (drag.kind === '') {
       const acrossX = Math.abs(x - drag.startX);
@@ -608,7 +611,11 @@ export default function setup() {
     const overviewTop = 30;   // room above for the name of the drawing
     const overviewBottom = overviewTop + Math.max(26, height * 0.1);
     const pieceTop = overviewBottom + 22;
-    const layout = { left, right, overviewTop, overviewBottom, pieceTop };
+    // the piece and the desk span the whole width, unless the figure is too short (see below)
+    const layout = {
+      left, right, overviewTop, overviewBottom, pieceTop,
+      pieceLeft: left, pieceRight: right, deskLeft: left, deskRight: right,
+    };
 
     if (step === STEP_PIECE) {   // the piece alone takes what is left
       layout.pieceBottom = height - 10;
@@ -625,6 +632,13 @@ export default function setup() {
     if (step === STEP_PLAY) {   // below the piece: the mixing desk, with its names underneath
       layout.deskTop = belowPiece + 14;
       layout.deskBottom = height - 26;
+      if (layout.deskBottom - layout.deskTop < SMALLEST_DESK) {   // side by side, both to the bottom
+        const split = left + (right - left) * PIECE_SHARE;
+        layout.pieceRight = split - 14;
+        layout.deskLeft = split + 14;
+        layout.pieceBottom = layout.deskBottom;
+        layout.deskTop = pieceTop + 14;
+      }
       return layout;
     }
     // below the piece: the rows of the pure waves
@@ -673,8 +687,8 @@ export default function setup() {
     outlineRect(ctx, boxLeft, overviewTop, boxWidth, overviewBottom - overviewTop, {
       color: COLOR.a1, width: 1.8,
     });
-    pencilLine(ctx, boxLeft, overviewBottom, left, layout.pieceTop - 4, COLOR.a1, 0.35);
-    pencilLine(ctx, boxLeft + boxWidth, overviewBottom, right, layout.pieceTop - 4, COLOR.a1, 0.35);
+    pencilLine(ctx, boxLeft, overviewBottom, layout.pieceLeft, layout.pieceTop - 4, COLOR.a1, 0.35);
+    pencilLine(ctx, boxLeft + boxWidth, overviewBottom, layout.pieceRight, layout.pieceTop - 4, COLOR.a1, 0.35);
   }
 
   /* Step 2: the whole recording, and below, the whole recording rebuilt, each with its name.
@@ -714,7 +728,7 @@ export default function setup() {
   /* The piece: in step 0, every point the phone stores, on a faint line that lets the eye
      follow them; from step 1 on, that faint line and over it the sum of the pure waves chosen. */
   function drawPiece(layout) {
-    const { left, right, pieceTop, pieceBottom } = layout;
+    const { pieceLeft: left, pieceRight: right, pieceTop, pieceBottom } = layout;
     const showsSum = steps.step >= STEP_ADD;
     const curveTop = pieceTop + (showsSum ? LEGEND_HEIGHT : 0);   // the legend goes above the curves
     const middle = (curveTop + pieceBottom) / 2;
@@ -761,7 +775,7 @@ export default function setup() {
      high notes can be seen too). The chosen bars stand out; a bar that has been moved keeps
      a mark at the height it had as recorded. */
   function drawDesk(layout) {
-    const { left, right, deskTop, deskBottom } = layout;
+    const { deskLeft: left, deskRight: right, deskTop, deskBottom } = layout;
     const deskHeight = deskBottom - deskTop;
     const barWidth = (right - left) / bars.length;
 

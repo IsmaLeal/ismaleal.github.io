@@ -376,3 +376,46 @@
     margin: 0.5rem 0;
   }
 }
+
+/* ---------- a phone held sideways: the controls take little height ----------
+   The figure gets whatever height the caption, the controls and the status line leave, and
+   here that is little: an empty caption or status line takes no room, the buttons are lower,
+   the quiet ones lower still, and a slider of stage 7 takes one line, name included, under
+   the buttons, which then share a row. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .caption {
+    min-height: 0;
+  }
+
+  .status {
+    min-height: 0;
+  }
+
+  .ctl {
+    gap: 0.3rem 0.45rem;
+  }
+
+  .ctl button {
+    min-height: 2.1rem;
+  }
+
+  .ctl .quiet:not(.hint) {
+    font-size: 0.8em;
+  }
+
+  .ctl button.quiet:not(.hint) {
+    min-height: 1.8rem;
+    padding: 0.05rem 0.45rem;
+  }
+
+  #s7gl,
+  #s7dl {
+    order: 2;
+    flex-wrap: nowrap;
+  }
+
+  #s7gl .name,
+  #s7dl .name {
+    flex-basis: auto;
+  }
+}
