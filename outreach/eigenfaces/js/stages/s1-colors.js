@@ -8,8 +8,10 @@
            the other. Key idea: a face is a point of this box
    Step 3  a screen does the same with colours: a swatch with its three numbers, three sliders
            (red, green, blue), and the colour as a point of a cube with its colour at each corner
-   Step 4  free play: random faces and colours, the sliders, turning the boxes; the key idea of
-           step 1 again
+   Step 4  is any point of these boxes not a colour, not a face? The reader asks for random
+           points of the cube, then of the box of faces: a colour every time, a face every time
+           (stage 3 asks the same of the space of photos, and gets static). Then free play.
+           Key idea: any point of the box is a face
 
    The figure: the face, or the swatch, and the map or box, side by side or one above the
    other, whichever gives the box more room. In the box, the edge of a slider glows while the
@@ -53,7 +55,7 @@ const CAPTIONS = [
   { smile: 's1c1', dot: 's1c1b', next: 's1c1c' },
   { nose: 's1c2', turn: 's1c2b', next: 's1c2c' },
   { red: 's1c3', green: 's1c3g', blue: 's1c3b', next: 's1c3d' },
-  { randomface: 's1c4', '': 's1c4' },
+  { color: 's1c4', coloragain: 's1c4b', face: 's1c4c', faceagain: 's1c4d', '': 's1c4e' },
 ];
 
 const FOLLOW_PER_SECOND = 12;  // how fast the drawing follows a slider
@@ -66,6 +68,7 @@ const TURN_SEEN = 60;          // px dragged after which the reader has turned t
 const FACE_SHARE = 0.36;       // the part of the figure, across or down, that the face takes
 const COLOR_CORNER_ROOM = 28;  // px around a corner of the cube for its dot and its name
 const HINT_ROOM = 26;          // px kept under the box for the line that says to drag it
+const RANDOM_ENOUGH = 2;       // random points of a space after which "every time" is fair
 
 function between(from, to, amount) {
   return from + (to - from) * amount;
@@ -103,10 +106,11 @@ export default function setup() {
 
   let opening = 0;      // the face's map: 0 a flat square (steps 0 and 1), 1 a box
   let aside = 0;        // 0: the face alone in the middle of the figure; 1: moved aside
-  let freeView = 'color';   // free play: the space on show, 'face' or 'color'
+  let freeView = 'color';   // step 4: the space on show, 'face' or 'color'
   let lit = { space: null, axis: -1, since: -Infinity };   // the slider moved last, and when
   let time = 0;         // seconds, the clock of the figure
-  const done = new Set();   // done by the reader in this step: axis ids, 'dot', 'turn', 'random'
+  const done = new Set();   // done by the reader in this step: axis ids, 'dot', 'turn'
+  const asked = { color: 0, face: 0 };   // random points asked for in this step, by space
   let dragging = '';    // '', 'dot' (step 1) or 'turn'
   let lastPointer = [0, 0];   // while turning: where the pointer was at the last move
   let turnedPx = 0;     // how far the reader has dragged to turn, in this step
@@ -130,7 +134,8 @@ export default function setup() {
   /* ---------- steps ---------- */
 
   /* What the reader should do next: an axis id (move that slider), 'dot', 'turn', 'next',
-     'randomface', or '' for nothing in particular. */
+     'color' or 'face' (ask for a random one; with 'again', one more), or '' for nothing in
+     particular. */
   function nextAction(step) {
     if (step === STEP_EYES) return done.has('eyes') ? 'next' : 'eyes';
     if (step === STEP_SMILE) {
@@ -145,14 +150,17 @@ export default function setup() {
       const untouched = COLOR_AXES.find(({ id }) => !done.has(id));
       return untouched ? untouched.id : 'next';
     }
-    return done.has('random') ? '' : 'randomface';
+    for (const space of ['color', 'face']) {
+      if (asked[space] < RANDOM_ENOUGH) return asked[space] ? space + 'again' : space;
+    }
+    return '';
   }
 
   function keyIdeaFor(step, action) {
     if (step === STEP_SMILE && action !== 'smile') return 's1k1';
     if (step === STEP_NOSE) return action === 'next' ? 's1k2' : 's1k1';
     if (step === STEP_COLOR && action === 'next') return 's1k3';
-    if (step === STEP_PLAY) return 's1k1';
+    if (step === STEP_PLAY) return action ? 's1k1' : 's1k4';
     return '';
   }
 
@@ -164,7 +172,8 @@ export default function setup() {
       setHighlighted(axis.line, action === axis.id);
     }
     setHighlighted(steps.nextButton, action === 'next');
-    setHighlighted(randomFaceButton, action === 'randomface');
+    setHighlighted(randomColorButton, action.startsWith('color'));
+    setHighlighted(randomFaceButton, action.startsWith('face'));
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }
 
@@ -173,7 +182,8 @@ export default function setup() {
     steps.say(t(CAPTIONS[step][nextAction(step)]));
   }
 
-  /* The sliders of the space on show, as many as the step has; the buttons of free play. */
+  /* The sliders of the space on show, as many as the step has; the buttons of step 4, the one
+     for faces once the colours have answered. */
   function showControls() {
     const step = steps.step;
     let faceSliders = 0;
@@ -181,14 +191,16 @@ export default function setup() {
     if (step === STEP_PLAY && freeView === 'face') faceSliders = 3;
     faces.axes.forEach((axis, index) => setVisible(axis.line, index < faceSliders));
     colors.axes.forEach((axis) => setVisible(axis.line, showsColors()));
-    setVisible(randomFaceButton, step === STEP_PLAY);
     setVisible(randomColorButton, step === STEP_PLAY);
+    setVisible(randomFaceButton, step === STEP_PLAY && asked.color >= RANDOM_ENOUGH);
     // from step 1 on, the reader drags on the figure: there, a drag must not scroll the page
     canvas.style.touchAction = step === STEP_EYES ? '' : 'none';
   }
 
   const steps = createSteps('s1', STEP_PLAY, (step) => {
     done.clear();
+    asked.color = 0;
+    asked.face = 0;
     turnedPx = 0;
     freeView = 'color';
     showControls();
@@ -254,12 +266,12 @@ export default function setup() {
     canvas.style.cursor = '';
   }
 
-  /* ---------- free play: a random point of a space, which then goes on show ---------- */
+  /* ---------- step 4: a random point of a space, which then goes on show ---------- */
 
   function showRandom(space, spaceView) {
     space.axes.forEach((axis, index) => setNumber(space, index, Math.random()));
     freeView = spaceView;
-    done.add('random');
+    asked[spaceView] += 1;
     showControls();
   }
 

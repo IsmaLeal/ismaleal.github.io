@@ -4,6 +4,7 @@
    The box is drawn turned by two angles, which the reader changes by dragging, with a little
    perspective. Its third direction can be squashed (depth 0): the box is then a square seen
    from the front, the map of the first two numbers. */
+import { clamp } from '../math.js';
 import { COLOR, stroke, penStroke, dot, label } from '../draw.js';
 
 const EYE_DISTANCE = 3.5;   // the eye is this many sides of the box away from its middle
@@ -14,6 +15,9 @@ const FARTHEST_CORNER = 0.9;
 const NAME_GAP = 14;        // px between an axis and its name
 const NAME_AT = 0.8;        // how far along its axis a name goes: away from the corner where
                             // the three axes meet, and their names would crowd
+const NAMES_FROM = 90;      // px of side from which the names of the axes start to show…
+const NAMES_FULL = 120;     // … and from which they show fully: in a smaller box they crowd,
+                            // and the sliders, in the same colours, say them
 
 /* The 8 corners, as [x, y, z] with each 0 or 1. */
 const CORNERS = [];
@@ -58,7 +62,7 @@ export function fitBox(region, cornerRoom, opened) {
    box: { x, y, side, yaw, pitch, depth }: its middle on the screen and its side, in px; how far
    it is turned, in radians (yaw about the vertical, then pitch about the horizontal); and how
    much of its third direction shows, from 0 (a flat square) to 1. */
-function project(box, [x, y, z]) {
+export function project(box, [x, y, z]) {
   // from the middle of the box: x to the right, y up, z away from the eye
   const right = x - 0.5;
   const up = y - 0.5;
@@ -102,7 +106,8 @@ function withAxis(point, axis, amount) {
 
 /* Draws the box and the point in it, and returns where the point falls on the screen.
    look: {
-     axes        three { name, color }, in the order of the numbers
+     axes        three { name, color }, in the order of the numbers; a small box leaves the
+                 names out
      glowAxis    the axis to light up (its slider has just moved), or -1
      glow        how much it glows, from 0 to 1
      point       [x, y, z], each from 0 to 1
@@ -142,8 +147,9 @@ export function drawBox(ctx, box, look) {
 
   // the name of each axis, beside its edge near the far end, on the inner side
   const origin = project(box, ORIGIN);
+  const namesShown = clamp((box.side - NAMES_FROM) / (NAMES_FULL - NAMES_FROM), 0, 1);
   axes.forEach(({ name, color }, axis) => {
-    const alpha = axis === 2 ? box.depth : 1;
+    const alpha = (axis === 2 ? box.depth : 1) * namesShown;
     if (alpha <= 0) return;
     const end = project(box, withAxis(ORIGIN, axis, 1));
     const at = project(box, withAxis(ORIGIN, axis, NAME_AT));

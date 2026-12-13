@@ -13,6 +13,7 @@ export default {
   },
   s1k2: { es: 'Una cara = un punto de esta caja.', en: 'A face = a point in this box.' },
   s1k3: { es: 'Un color = 3 números.', en: 'A colour = 3 numbers.' },
+  s1k4: { es: 'Cualquier punto de la caja es una cara.', en: 'Any point in the box is a face.' },
 
   /* captions: one per step, and within a step one per thing to do next */
   s1c0: {
@@ -55,8 +56,24 @@ export default {
     en: 'Three sliders, three dimensions: each colour is a point in this cube. Press next.',
   },
   s1c4: {
-    es: 'Ahora juega: pide caras o colores al azar, mueve las barras, gira las cajas.',
-    en: 'Now play: ask for random faces or colours, move the sliders, turn the boxes.',
+    es: '¿Hay algún punto del cubo que no sea un color? Pruébalo: pulsa 🎲 color al azar.',
+    en: 'Is there a point in the cube that is not a colour? Try it: press 🎲 random colour.',
+  },
+  s1c4b: {
+    es: 'Otro punto, otro color. Pulsa otra vez.',
+    en: 'Another point, another colour. Press again.',
+  },
+  s1c4c: {
+    es: 'Siempre sale un color. ¿Y en la caja de las caras? Pulsa 🎲 cara al azar.',
+    en: 'A colour every time. And in the box of faces? Press 🎲 random face.',
+  },
+  s1c4d: {
+    es: 'Otro punto, otra cara. Pulsa otra vez.',
+    en: 'Another point, another face. Press again.',
+  },
+  s1c4e: {
+    es: 'Siempre una cara, siempre un color. Ahora juega: pide más, mueve las barras, gira las cajas.',
+    en: 'Always a face, always a colour. Now play: ask for more, move the sliders, turn the boxes.',
   },
 
   /* the sliders: the name of each, and of its two ends */
@@ -74,8 +91,8 @@ export default {
   s1blue: { es: 'azul', en: 'blue' },
 
   /* buttons */
-  s1randomface: { es: 'cara al azar', en: 'random face' },
-  s1randomcolor: { es: 'color al azar', en: 'random colour' },
+  s1randomface: { es: '🎲 cara al azar', en: '🎲 random face' },
+  s1randomcolor: { es: '🎲 color al azar', en: '🎲 random colour' },
 
   /* labels of the figure */
   s1thisface: { es: 'esta cara', en: 'this face' },

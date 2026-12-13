@@ -1,57 +1,60 @@
 /* Stage 3 · where the faces live, told step by step.
-   Step 0  a random point of the space of photos: every dot gets a brightness at random. It is
-           TV static, every time; beside it, stage 1's slider face set at random, which is a
-           face every time. Key idea: almost every point of this space is static
-   Step 1  two real faces and a slider between them: every dot goes from its brightness in one
-           face to its brightness in the other. Halfway, a ghost: still face-like, nothing like
-           the static. Key idea: faces live together
-   Step 2  the average of more and more faces, dot by dot (1, 2, 3, 5 … all of them): it
-           settles into one calm face. Key idea: the average face, the centre of the cloud of
-           faces
-   Step 3  who is in the cloud: everyone as a tile of a mosaic, as large as their number of
-           photos (s3-mosaic.js), and the average face beside it; a tap shows who a tile is.
-           The text column says, with the data's own shares, who the crowd is
-   Step 4  free play: a tap on anyone and the face travels there, through the ghosts between;
-           or to the average face, or to a random point
+   Step 0  a random point of the space of photos: every dot gets a grey at random. It is TV
+           static, every time; beside it, stage 1's face with sliders set at random, which is a face
+           every time. Key idea: almost every point of this space is static
+   Step 1  how many photos there are: the number of possible photos, written out digit by
+           digit, fills the figure; over it, at the same size, the number of atoms in the
+           universe, which fits in a line
+   Step 2  two real faces and a slider between them (the slider stage 2 ends with, now for
+           every dot): the mix in the middle; under the pictures, one or two marked dots, each
+           going from its number in one face to its number in the other. Halfway, the average
+           of the two: a ghost, still face-like. Key idea: faces live together
+   Step 3  the same pictures, halfway: the average of two faces. A button adds faces, one, then
+           several, then all the rest; they pile up at the two sides and the average settles
+           into one calm face. Key idea: the mean face, the centre of the cloud of faces. The
+           text column then says, with the data's own shares, who is in the cloud
 
-   Steps 0 to 2 have, beside the pictures, a sketch of the space of photos, which says it is a
-   sketch: a square; a small cloud of dots, the faces; a coral dot for every random point
-   drawn; in step 1 the two faces, the line between them and the mix on it; in step 2 the
-   faces in the average, lit, and the average among them.
+   Steps 0, 2 and 3 have, beside the pictures, a sketch of the space of photos, which says it
+   is a sketch: a square; a small cloud of dots, the faces; a coral dot for every random point
+   drawn. From step 2 on the sketch is zoomed in on the cloud: the two faces, the line between
+   them and the mix on it; in step 3 the faces in the average, lit, and the average among them.
 
    Every picture of a face is drawn one square per dot. The faces are those of ../faces.js:
    evened out in light, grey outside a face-shaped oval. They load while the reader reads;
-   step 0 needs none of them. */
+   steps 0 and 1 need none of them. */
 import { TAU, clamp, smoothStep, seededRandom } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, outlineRect, fillRect, pencilLine, dot, label, labelWidth,
-  pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, showKeyIdea, createSteps,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
 import { FACE_WIDTH, FACE_HEIGHT } from '../align.js';
 import { drawFace } from './s1-face.js';
-import { createMosaic } from './s3-mosaic.js';
 
 const STEP_STATIC = 0;
-const STEP_BETWEEN = 1;
-const STEP_AVERAGE = 2;
-const STEP_CROWD = 3;
-const STEP_PLAY = 4;
+const STEP_SIZE = 1;
+const STEP_BETWEEN = 2;
+const STEP_AVERAGE = 3;
 
 const DOTS = FACE_WIDTH * FACE_HEIGHT;
+const GREYS = 256;                 // the numbers a dot can hold: 0 … 255 (stage 2)
+/* How many photos there are: every dot any of the greys. Its digits, as text. */
+const POSSIBLE_PHOTOS = (BigInt(GREYS) ** BigInt(DOTS)).toString();
+/* The atoms of the observable universe, to the nearest power of ten as it is usually
+   estimated (about 10^80): a 1 and this many zeros. */
+const ATOM_ZEROS = 80;
+const WRITING_SECONDS = 7;         // step 1: the time the number of photos takes to be written
 const PRESSES_TO_GO_ON = 3;        // step 0: random points drawn before "next" pulses
-const MIDDLE = [0.35, 0.65];       // step 1: the slider counts as in the middle between these
-const PAIR = ['Tiger Woods', 'Jennifer Aniston'];   // step 1, if the data has them
-const AVERAGE_STOPS = [1, 2, 3, 5, 10, 30, 100, 300, 1000, 3000];   // and then every photo
-const FEW_FACES = 10;              // step 2: up to this many, single faces still show
-const THUMBNAILS = 6;              // step 2: the most faces drawn in the row of faces averaged
-const ORDER_SEED = 7;              // the order in which step 2 takes the photos
-const TRAVEL_SECONDS = 1.6;        // free play: a trip from one face to another
-const PEN_FACE_START = [0.5, 0.75, 0.35];   // stage 1's slider face, as its sliders start
+const MIDDLE = [0.4, 0.6];         // step 2: a slider let go between these clicks into the middle
+const PAIR = ['Tiger Woods', 'Jennifer Aniston'];   // step 2, if the data has them
+const AVERAGE_STOPS = [2, 3, 4, 10, 100, 1000];     // step 3: faces averaged; then every photo
+const FEW_FACES = 4;               // step 3: up to this many, single faces still show
+const MOST_THUMBNAILS = 100;       // step 3: the most faces drawn at the sides of the average
+const ORDER_SEED = 7;              // the order in which step 3 takes the photos
+const PEN_FACE_START = [0.5, 0.75, 0.35];   // stage 1's face, as its sliders start
 
 /* The sketch, in units of its side, x to the right and y down from its top left corner.
    The cloud is longer one way than the other, as clouds of real points are (stage 4). */
@@ -61,22 +64,27 @@ const CLOUD_CENTRE = [0.64, 0.36];
 const CLOUD_SPREAD = { long: 0.085, short: 0.03, angle: -0.6 };
 const AWAY = 5;                    // a random point lands at least this many spreads from it
 const MOST_RANDOM_DOTS = 40;
+const ZOOM = 3.2;                  // from step 2 on, the sketch shows the cloud this much larger
+const ZOOM_WAIT = 0.5;             // seconds of step 2 before the sketch zooms in
+const ZOOM_SECONDS = 1.2;
 
 /* Layout, in px. */
 const GAP = 16;                    // between the parts of the figure
 const FRAME = 3;                   // a picture's frame reaches out this far from the picture
 const LABEL_ROOM = 36;             // under a picture, for its label (up to two lines)
-const TRIP_LABEL_ROOM = 52;        // under the face of free play: up to three lines
 const SKETCH_LABEL_ROOM = 34;      // under the sketch, for its name
 const LABEL_SIZE = 13;
 const SMALLEST_LABEL = 10;         // a label too wide for its place shrinks down to this size
-const NAMED_TILE = { w: 40, h: 40 };   // a tile this large or more shows its person's name
+const NAMED_SKETCH = 140;          // a sketch this wide or more names the two faces at their dots
+const DOT_ROW = 24;                // step 2: the height of the line of a marked dot
+const TWO_DOT_ROWS = 260;          // pictures this high or more have room for two marked dots
+const TILE_GAP = 3;                // step 3: between the faces piled at a side
+const DIGIT_SHAPE = 0.62;          // step 1: the width of a digit's cell, in heights
 
 const STATIC_COLOR = COLOR.a1;
 const A_COLOR = COLOR.a2;
 const B_COLOR = COLOR.a3;
-const AVERAGE_COLOR = COLOR.curve;   // the mix of step 1, the averages, the face of free play
-const CHOSEN_COLOR = COLOR.a2;       // steps 3 and 4: the person tapped, and their tile
+const AVERAGE_COLOR = COLOR.curve;   // the mix of step 2, the averages
 
 /* Splits a region into cells, side by side (across) or one under another, as large as these
    shares, with GAP between them. */
@@ -114,6 +122,16 @@ function blend(from, to, amount, into) {
   return into;
 }
 
+/* The number of a dot, 0 (black) … 255 (white) as in stage 2, from its brightness (0 … 1). */
+function numberOf(brightness) {
+  return Math.round(255 * clamp(brightness, 0, 1));
+}
+
+/* The grey of that number, as a colour. */
+function greyOf(number) {
+  return `rgb(${number}, ${number}, ${number})`;
+}
+
 /* A count as a person would say it: two figures (5543 → 5500, 12 487 → 12 000). */
 function roughly(count) {
   if (count < 100) return count;
@@ -134,28 +152,31 @@ function inTwoLines(text) {
    0 black and 1 white; beyond that, held at the ends) in a box of a canvas, one square per
    dot. Every picture (every array of brightnesses) gets its own small canvas, as in the other
    stages: with one small canvas for all of them, Firefox showed Jennifer Aniston under Tiger
-   Woods' name, flickering, and the average of step 2 flickered. */
+   Woods' name, flickering, and the average flickered. A picture that is `fixed` (its
+   brightnesses never change) is copied into its small canvas only once. */
 function makePainter() {
-  const smalls = new WeakMap();   // pixels → { small, smallContext, image }
-  return (ctx, pixels, box) => {
-    if (!smalls.has(pixels)) {
-      const small = document.createElement('canvas');
-      small.width = FACE_WIDTH;
-      small.height = FACE_HEIGHT;
+  const smalls = new WeakMap();   // pixels → its small canvas
+  return (ctx, pixels, box, fixed = false) => {
+    let small = smalls.get(pixels);
+    if (!small || !fixed) {
+      if (!small) {
+        small = document.createElement('canvas');
+        small.width = FACE_WIDTH;
+        small.height = FACE_HEIGHT;
+        smalls.set(pixels, small);
+      }
       const smallContext = small.getContext('2d');
       const image = smallContext.createImageData(FACE_WIDTH, FACE_HEIGHT);
-      smalls.set(pixels, { small, smallContext, image });
+      const { data } = image;   // its bytes hold and round what is written into them
+      for (let i = 0, at = 0; i < DOTS; i++, at += 4) {
+        const grey = 255 * pixels[i];
+        data[at] = grey;
+        data[at + 1] = grey;
+        data[at + 2] = grey;
+        data[at + 3] = 255;
+      }
+      smallContext.putImageData(image, 0, 0);
     }
-    const { small, smallContext, image } = smalls.get(pixels);
-    const { data } = image;   // its bytes hold and round what is written into them
-    for (let i = 0, at = 0; i < DOTS; i++, at += 4) {
-      const grey = 255 * pixels[i];
-      data[at] = grey;
-      data[at + 1] = grey;
-      data[at + 2] = grey;
-      data[at + 3] = 255;
-    }
-    smallContext.putImageData(image, 0, 0);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(small, box.x, box.y, box.w, box.h);
@@ -164,8 +185,9 @@ function makePainter() {
 }
 
 /* The sketch of the space of photos:
-     cloud     the dots of the cloud of faces, [x, y], in no particular order
-     ends      the two faces of step 1: two dots near the two ends of the cloud
+     cloud     the dots of the cloud of faces, [x, y]: first the two of `ends`, then the
+               others in no particular order
+     ends      the two faces of step 2: two dots near the two ends of the cloud
      isAway    whether a point lies far enough from the cloud to stand for a random point */
 function makeSketch() {
   const random = seededRandom(SKETCH_SEED);
@@ -186,28 +208,49 @@ function makeSketch() {
   ];
   const byAlong = [...cloud].sort((one, other) => spreadsAway(one)[0] - spreadsAway(other)[0]);
   const nearEnd = (fraction) => byAlong[Math.round(fraction * (CLOUD_DOTS - 1))];
+  const ends = [nearEnd(0.08), nearEnd(0.92)];
   return {
-    cloud,
-    ends: [nearEnd(0.08), nearEnd(0.92)],
+    cloud: [...ends, ...cloud.filter((point) => !ends.includes(point))],
+    ends,
     isAway: (point) => Math.hypot(...spreadsAway(point)) > AWAY,
   };
 }
 
+
+/* The boxes of `count` face pictures piled in a box, none wider than `widest`: in the number
+   of columns that draws them largest, in the middle of the box. */
+function pile(box, count, widest) {
+  let best = null;
+  for (let columns = 1; columns <= count; columns++) {
+    const rows = Math.ceil(count / columns);
+    const w = Math.min(widest, (box.w - TILE_GAP * (columns - 1)) / columns,
+      (box.h - TILE_GAP * (rows - 1)) / rows * FACE_WIDTH / FACE_HEIGHT);
+    if (!best || w > best.w) best = { columns, rows, w };
+  }
+  const { columns, rows, w } = best;
+  const h = w * FACE_HEIGHT / FACE_WIDTH;
+  const left = box.x + (box.w - columns * w - (columns - 1) * TILE_GAP) / 2;
+  const top = box.y + (box.h - rows * h - (rows - 1) * TILE_GAP) / 2;
+  return Array.from({ length: count }, (unused, index) => ({
+    x: left + (index % columns) * (w + TILE_GAP),
+    y: top + Math.floor(index / columns) * (h + TILE_GAP),
+    w,
+    h,
+  }));
+}
+
 export default function setup() {
   const view = openCanvas('c3');
-  const { ctx, element: canvas } = view;
+  const { ctx } = view;
 
   const keyIdea = byId('s3key');
   const note = byId('s3note');            // who is in the cloud, from the data's own shares
   const randomButton = byId('s3random');
-  const meanButton = byId('s3mean');
+  const addButton = byId('s3add');        // step 3: more faces into the average
   const mixLine = byId('s3mixl');         // the slider between two faces, with their names
   const mixSlider = byId('s3mix');
   const fromName = byId('s3from');
   const toName = byId('s3to');
-  const countLine = byId('s3countl');     // the slider of how many faces are averaged
-  const countSlider = byId('s3count');
-  const countReadout = byId('s3countval');
 
   const paint = makePainter();
   const sketch = makeSketch();
@@ -220,101 +263,104 @@ export default function setup() {
   let penFace = [...PEN_FACE_START];
   const randomDots = [];       // where the random points drawn so far go in the sketch
   // step 1
-  let pair = null;             // the two faces: { a, b }, each { name, pixels }
+  let wall = null;             // the number of photos, written out (see wallFor)
+  // step 2
+  let pair = null;             // the two faces and the dots marked on them (see makePair)
   let mix = 0;                 // 0 = face a, 1 = face b
   let mixTouched = false;
   let sawGhost = false;        // the reader has left the slider in the middle
   const mixed = new Float32Array(DOTS);
-  // step 2
+  let zooming = false;         // the reader came from an earlier step: the sketch zooms in
+  // step 3
   let averages = null;         // see makeAverages
-  let stop = 0;                // the slider's stop: the average of averages.counts[stop] photos
-  let countTouched = false;
-  // steps 3 and 4. A face on show there is { pixels, and a name or the key of a text that
-  // names it, and its person if it is one }
-  let mosaic = null;
-  let chosen = null;           // step 3: the person tapped last
-  let hovered = null;          // the tile under the mouse
-  let shown = null;            // step 4: the face the last trip went to
-  let trip = null;             // step 4, while the face travels: { from, to, seconds }
-  const travelling = new Float32Array(DOTS);
+  let stop = 0;                // the average on show is that of averages.counts[stop] photos
 
   /* ---------- the faces ---------- */
 
-  function averageFace() {
-    return { pixels: faces.mean, key: 's3meanface' };
-  }
-
-  function personFace(person) {
-    return { pixels: faces.faceFrom(person.coords), name: person.name, person };
-  }
-
-  function randomFace() {
-    return { pixels: randomPicture(), key: 's3randomphoto' };
-  }
-
-  function nameOf(face) {
-    return face.key ? t(face.key) : face.name;
-  }
-
-  /* Step 1: two real photos, evened out in light like every face of ../faces.js. */
+  /* Step 2: two real photos, evened out in light like every face of ../faces.js:
+       a, b      { name, person, pixels }
+       marked    the dots (indices) whose numbers the figure shows: the one that gets lightest
+                 from a to b, and the one that gets darkest */
   function makePair() {
     const { samples } = faces;
     const named = PAIR.map((name) => samples.find((sample) => sample.name === name));
-    const [a, b] = named.every(Boolean) ? named : samples.slice(0, 2);
-    const faceOf = (sample) => ({ name: sample.name, pixels: faces.normalized(sample.pixels) });
-    return { a: faceOf(a), b: faceOf(b) };
+    const [a, b] = (named.every(Boolean) ? named : samples.slice(0, 2)).map((sample) => ({
+      name: sample.name, person: sample.person, pixels: faces.normalized(sample.pixels),
+    }));
+    const change = (index) => b.pixels[index] - a.pixels[index];
+    let lighter = 0;
+    let darker = 0;
+    for (let index = 1; index < DOTS; index++) {
+      if (change(index) > change(lighter)) lighter = index;
+      if (change(index) < change(darker)) darker = index;
+    }
+    return { a, b, marked: [lighter, darker] };
   }
 
-  /* Step 2: the photos of everyone in the cloud, in a fixed shuffled order, each photo as its
-     person's face, and the average at each stop of the slider:
+  /* Step 3: the two photos of the pair, then the other photos of everyone in the cloud in a
+     fixed shuffled order, each as its person's face:
        counts      how many photos each stop averages: AVERAGE_STOPS, then every photo
-       pictures    the average at each stop. The average of every photo is the mean face of
-                   the data (up to the rounding of the stored numbers), so the last is the
-                   mean face itself, the same picture as in step 3
-       firstFaces  the first THUMBNAILS photos, for the row under the average */
+       pictures    the average at each stop. The first is the mix of step 2 halfway; the
+                   average of every photo is the mean face of the data (up to the rounding of
+                   the stored numbers), so the last is the mean face itself
+       face(i)     photo i: 0 and 1 are the pair */
   function makeAverages() {
-    const owners = [];   // one entry per photo: the person in it
+    const own = [pair.a.person, pair.b.person];
+    const owners = [];   // one entry per photo but the two of the pair: the person in it
     for (const person of faces.people) {
       if (!person.usable) continue;
-      for (let photo = 0; photo < person.images; photo++) owners.push(person);
+      const photos = person.images - (own.includes(person) ? 1 : 0);
+      for (let photo = 0; photo < photos; photo++) owners.push(person);
     }
     const random = seededRandom(ORDER_SEED);
     for (let i = owners.length - 1; i > 0; i--) {   // shuffled (Fisher and Yates)
       const j = Math.floor(random() * (i + 1));
       [owners[i], owners[j]] = [owners[j], owners[i]];
     }
-    const counts = [...AVERAGE_STOPS.filter((count) => count < owners.length), owners.length];
+    // everyone's first photo goes before anyone's second (and the pair's other photos count
+    // as seconds): the faces added first, those drawn, are all different people
+    const seen = new Set(own);
+    const firsts = [];
+    const seconds = [];
+    for (const person of owners) {
+      (seen.has(person) ? seconds : firsts).push(person);
+      seen.add(person);
+    }
+    const others = [...firsts, ...seconds];
+    const total = others.length + 2;
+    const counts = [...AVERAGE_STOPS.filter((count) => count < total), total];
     const sums = new Float64Array(faces.count);
     let added = 0;
     const pictures = counts.map((count) => {
-      if (count === owners.length) return faces.mean;
-      for (; added < count; added++) {
-        const { coords } = owners[added];
+      if (count === total) return faces.mean;
+      const picture = blend(pair.a.pixels, pair.b.pixels, 0.5, new Float32Array(DOTS));
+      if (count === 2) return picture;
+      for (; added < count - 2; added++) {
+        const { coords } = others[added];
         for (let k = 0; k < faces.count; k++) sums[k] += coords[k];
       }
-      return faces.faceFrom(Float32Array.from(sums, (sum) => sum / count));
+      const rest = faces.faceFrom(Float32Array.from(sums, (sum) => sum / added));
+      return blend(picture, rest, added / count, picture);
     });
-    const firstFaces = owners.slice(0, THUMBNAILS).map((person) => faces.faceFrom(person.coords));
-    return { counts, pictures, firstFaces };
+    const drawn = [pair.a.pixels, pair.b.pixels];
+    const face = (index) => {
+      if (!drawn[index]) drawn[index] = faces.faceFrom(others[index - 2].coords);
+      return drawn[index];
+    };
+    return { counts, pictures, face };
   }
 
   function useFaces(loaded) {
     faces = loaded;
     pair = makePair();
     averages = makeAverages();
-    mosaic = createMosaic(faces);
-    shown = averageFace();
-    countSlider.max = averages.counts.length - 1;
-    stop = Math.min(stop, averages.counts.length - 1);
-    countSlider.value = stop;
     mixSlider.disabled = false;
-    countSlider.disabled = false;
     fromName.textContent = pair.a.name;
     fromName.style.color = A_COLOR;
     toName.textContent = pair.b.name;
     toName.style.color = B_COLOR;
-    showCount();
     showNote();
+    showAdding();
   }
 
   function load() {
@@ -326,7 +372,7 @@ export default function setup() {
 
   /* ---------- what the reader does ---------- */
 
-  /* Step 0: a random point of the space, and stage 1's slider face set at random. */
+  /* Step 0: a random point of the space, and stage 1's face with its sliders set at random. */
   function pickRandomPoint() {
     noise = randomPicture();
     penFace = penFace.map(() => Math.random());
@@ -339,21 +385,9 @@ export default function setup() {
     presses++;
   }
 
-  /* Step 4: the face on show now, on its trip or at its end. */
-  function pictureOnTrip() {
-    if (!trip) return shown.pixels;
-    return blend(trip.from.pixels, trip.to.pixels, smoothStep(trip.seconds / TRAVEL_SECONDS),
-      travelling);
-  }
-
-  /* Step 4: the face travels from wherever it is now to `face`. */
-  function travelTo(face) {
-    let from = shown;
-    if (trip) {
-      const nearer = trip.seconds < TRAVEL_SECONDS / 2 ? trip.from : trip.to;
-      from = { ...nearer, pixels: Float32Array.from(pictureOnTrip()) };
-    }
-    trip = { from, to: face, seconds: 0 };
+  /* Step 1: how many digits of the number of photos are written by now. */
+  function digitsWritten() {
+    return Math.round(POSSIBLE_PHOTOS.length * clamp(steps.seconds / WRITING_SECONDS, 0, 1));
   }
 
   function isAverageOfAll() {
@@ -362,15 +396,14 @@ export default function setup() {
 
   /* ---------- steps ---------- */
 
-  /* What the reader should do next: 'random', 'mix', 'count', 'tile', 'next', or '' for
-     nothing in particular. */
+  /* What the reader should do next: 'random', 'mix', 'add', 'next', or '' for nothing in
+     particular. */
   function nextAction(step) {
     if (step === STEP_STATIC) return presses >= PRESSES_TO_GO_ON ? 'next' : 'random';
+    if (step === STEP_SIZE) return digitsWritten() === POSSIBLE_PHOTOS.length ? 'next' : '';
     if (!faces) return '';
     if (step === STEP_BETWEEN) return sawGhost ? 'next' : 'mix';
-    if (step === STEP_AVERAGE) return isAverageOfAll() ? 'next' : 'count';
-    if (step === STEP_CROWD) return chosen ? 'next' : 'tile';
-    return '';
+    return isAverageOfAll() ? '' : 'add';
   }
 
   /* Makes pulse the one control to touch next, and shows the key idea once the reader has
@@ -380,14 +413,14 @@ export default function setup() {
     const action = nextAction(step);
     setHighlighted(randomButton, action === 'random');
     setHighlighted(mixLine, action === 'mix');
-    setHighlighted(countLine, action === 'count');
+    setHighlighted(addButton, action === 'add');
     setHighlighted(steps.nextButton, action === 'next');
 
     let idea = '';
     if (step === STEP_STATIC && presses >= PRESSES_TO_GO_ON) idea = 's3k0';
+    if (step === STEP_SIZE) idea = 's3k0';
     if (step === STEP_BETWEEN && sawGhost) idea = 's3k1';
     if (step === STEP_AVERAGE && isAverageOfAll()) idea = 's3k2';
-    if (step === STEP_CROWD && chosen) idea = 's3k3';
     showKeyIdea(keyIdea, idea);
   }
 
@@ -396,59 +429,62 @@ export default function setup() {
     return t(presses < PRESSES_TO_GO_ON ? 's3c0b' : 's3c0c');
   }
 
+  function sizeCaption() {
+    if (digitsWritten() < POSSIBLE_PHOTOS.length) return t('s3c1')(GREYS, DOTS);
+    return t('s3c1b')(POSSIBLE_PHOTOS.length);
+  }
+
   function betweenCaption() {
-    if (sawGhost) return t('s3c1b');
-    return t(mixTouched ? 's3c1mid' : 's3c1');
+    if (sawGhost) return t('s3c2b');
+    return mixTouched ? t('s3c2mid') : t('s3c2')(blendLayout(sketchLayout().pictures).rows);
   }
 
   function averageCaption() {
     const count = averages.counts[stop];
-    if (isAverageOfAll()) return t('s3c2all')(roughly(count));
-    if (!countTouched || count === 1) return t('s3c2');
-    if (count <= FEW_FACES) return t('s3c2few')(count);
-    return t('s3c2many');
-  }
-
-  function crowdCaption() {
-    if (!chosen) return t('s3c3')(roughly(mosaic.tiles().length || faces.people.length));
-    return t('s3c3b')(chosen.name, t('s3photos')(chosen.person.images));
+    if (isAverageOfAll()) return t('s3c3all')(roughly(count));
+    if (count === 2) return t('s3c3');
+    return count <= FEW_FACES ? t('s3c3few')(count) : t('s3c3many');
   }
 
   function showCaption() {
     const step = steps.step;
     let text = '';
     if (step === STEP_STATIC) text = staticCaption();
+    else if (step === STEP_SIZE) text = sizeCaption();
     else if (!faces) text = t(loadFailed ? 's3loadfail' : 'loading');
     else if (step === STEP_BETWEEN) text = betweenCaption();
-    else if (step === STEP_AVERAGE) text = averageCaption();
-    else if (step === STEP_CROWD) text = crowdCaption();
-    else text = t('s3c4');
+    else text = averageCaption();
     steps.say(text);
   }
 
-  function showCount() {
-    if (!averages) {
-      countReadout.textContent = '';
-      return;
-    }
-    countReadout.textContent = isAverageOfAll() ? t('s3all') : `${averages.counts[stop]}`;
+  /* Step 3: the button that adds faces says how many its next press adds; with every photo
+     in, it goes and the note on who is in the cloud comes. */
+  function showAdding() {
+    const adding = steps.step === STEP_AVERAGE && averages !== null && !isAverageOfAll();
+    setVisible(addButton, adding);
+    setVisible(note, steps.step === STEP_AVERAGE && isAverageOfAll());
+    if (!adding) return;
+    const { counts } = averages;
+    const more = counts[stop + 1] - counts[stop];
+    if (stop + 2 === counts.length) addButton.textContent = t('s3addall');
+    else addButton.textContent = more === 1 ? t('s3add') : t('s3addmany')(more);
   }
 
-  /* The note on who is in the cloud: of every 10 photos, how many show men, and white people,
-     as the data measured them. */
+  /* The note on who is in the cloud: of every 100 photos, how many show men, and white
+     people, as the data measured them. */
   function showNote() {
     const about = faces && faces.about;
     if (!about || about.malePhotos === undefined || about.whitePhotos === undefined) {
       note.textContent = '';
       return;
     }
-    note.textContent = t('s3note')(Math.round(10 * about.malePhotos),
-      Math.round(10 * about.whitePhotos));
+    note.textContent = t('s3note')(Math.round(100 * about.malePhotos),
+      Math.round(100 * about.whitePhotos));
   }
 
   /* Every step starts afresh. Going back to step 0 forgets the random points; going on keeps
      them in the sketch. */
-  const steps = createSteps('s3', STEP_PLAY, (step) => {
+  const steps = createSteps('s3', STEP_AVERAGE, (step, previousStep) => {
     if (step === STEP_STATIC) {
       presses = 0;
       noise = null;
@@ -459,18 +495,11 @@ export default function setup() {
     mixSlider.value = 0;
     mixTouched = false;
     sawGhost = false;
+    zooming = previousStep < step;
     stop = 0;
-    countSlider.value = 0;
-    countTouched = false;
-    chosen = null;
-    trip = null;
-    if (faces) shown = averageFace();
-    showCount();
-    setVisible(randomButton, step === STEP_STATIC || step === STEP_PLAY);
-    setVisible(meanButton, step === STEP_PLAY);
+    setVisible(randomButton, step === STEP_STATIC);
     setVisible(mixLine, step === STEP_BETWEEN);
-    setVisible(countLine, step === STEP_AVERAGE);
-    setVisible(note, step >= STEP_CROWD);
+    showAdding();
   });
 
   /* ---------- drawing: pieces ---------- */
@@ -487,20 +516,19 @@ export default function setup() {
     return y + lines.length * size * 1.2;
   }
 
-  /* Lines of text under a picture, in its middle, in this colour. */
-  function labelsUnder(box, lines, color) {
-    let y = box.y + box.h + 18;
-    for (const line of lines) {
-      y = fittedLabel(line, box.x + box.w / 2, y, box.w + 28, { color, align: 'center' });
-    }
+  /* A line of text under a picture, in its middle, in this colour. */
+  function labelUnder(box, text, color) {
+    const middle = box.x + box.w / 2;
+    const room = Math.min(box.w + 28, 2 * middle, 2 * (view.width - middle));   // none off the figure
+    fittedLabel(text, middle, box.y + box.h + 18, room, { color, align: 'center' });
   }
 
-  /* A face picture in its box, framed in a colour. */
-  function drawPicture(pixels, box, color, alpha = 0.9) {
-    paint(ctx, pixels, box);
+  /* A face picture in its box, framed in a colour. A picture that never changes is `fixed`. */
+  function drawPicture(pixels, box, color, fixed = false) {
+    paint(ctx, pixels, box, fixed);
     const out = FRAME - 1;
     outlineRect(ctx, box.x - out, box.y - out, box.w + 2 * out, box.h + 2 * out, {
-      color, width: 1.6, alpha,
+      color, width: 1.6, alpha: 0.9,
     });
   }
 
@@ -517,7 +545,69 @@ export default function setup() {
       region.y + region.h / 2, { size: 15, align: 'center', italic: true, alpha: 0.7 });
   }
 
-  /* ---------- drawing: steps 0 to 2 ---------- */
+  /* ---------- drawing: step 1, the number of photos ---------- */
+
+  /* The digits of the number of photos, written in lines that fill a region of this size, as
+     large as they fit: { canvas, ratio, columns, cellW, cellH } (a digit takes a cell). Drawn
+     once for each size of the figure. */
+  function wallFor(width, height) {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    if (wall && wall.width === width && wall.height === height && wall.ratio === ratio) {
+      return wall;
+    }
+    const count = POSSIBLE_PHOTOS.length;
+    let cellH = 16;
+    let columns = Math.floor(width / (cellH * DIGIT_SHAPE));
+    while (cellH > 2 && Math.ceil(count / columns) * cellH > height) {
+      cellH -= 0.25;
+      columns = Math.floor(width / (cellH * DIGIT_SHAPE));
+    }
+    const cellW = cellH * DIGIT_SHAPE;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(width * ratio);
+    canvas.height = Math.ceil(height * ratio);
+    const wallContext = canvas.getContext('2d');
+    wallContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+    for (let index = 0; index < count; index++) {
+      label(wallContext, POSSIBLE_PHOTOS[index], (index % columns + 0.5) * cellW,
+        (Math.floor(index / columns) + 0.5) * cellH,
+        { size: cellH * 1.05, color: STATIC_COLOR, align: 'center', base: 'middle', alpha: 1 });
+    }
+    wall = { width, height, ratio, canvas, columns, cellW, cellH };
+    return wall;
+  }
+
+  /* Step 1: the atoms of the universe, a number that fits in a line; under it, at the same
+     size, the number of photos being written. */
+  function drawSize() {
+    const { width, height } = view;
+    const atomsTop = 22;    // the line of the number of atoms
+    const wallTop = 76;
+    const { canvas, ratio, columns, cellW, cellH } = wallFor(width, height - wallTop);
+    label(ctx, t('s3atoms')(ATOM_ZEROS), 0, 14, { size: LABEL_SIZE });
+    for (let index = 0; index <= ATOM_ZEROS; index++) {
+      label(ctx, index === 0 ? '1' : '0', (index + 0.5) * cellW, atomsTop + cellH / 2, {
+        size: cellH * 1.05, align: 'center', base: 'middle', alpha: 1,
+      });
+    }
+    const written = digitsWritten();
+    label(ctx, t('s3possible')(written), 0, wallTop - 10, {
+      size: LABEL_SIZE, color: STATIC_COLOR,
+    });
+    // the digits written so far: the whole lines, then the part of the last line
+    const lines = Math.floor(written / columns);
+    const rest = written % columns;
+    if (lines > 0) {
+      ctx.drawImage(canvas, 0, 0, width * ratio, lines * cellH * ratio,
+        0, wallTop, width, lines * cellH);
+    }
+    if (rest > 0) {
+      ctx.drawImage(canvas, 0, lines * cellH * ratio, rest * cellW * ratio, cellH * ratio,
+        0, wallTop + lines * cellH, rest * cellW, cellH);
+    }
+  }
+
+  /* ---------- drawing: steps 0, 2 and 3 ---------- */
 
   /* The pictures, and the sketch beside them or, on a narrow figure, under them. */
   function sketchLayout() {
@@ -529,28 +619,51 @@ export default function setup() {
         sketch: { x: width - side - 2, y: (height - side - SKETCH_LABEL_ROOM) / 2, side },
       };
     }
-    const side = Math.min(width * 0.7, height * 0.4);
+    const side = Math.min(width * 0.7, height * 0.36);
     return {
       pictures: { x: 0, y: 0, w: width, h: height - side - SKETCH_LABEL_ROOM - GAP },
       sketch: { x: (width - side) / 2, y: height - side - SKETCH_LABEL_ROOM, side },
     };
   }
 
-  /* Step 0: stage 1's slider face, and the random photo. */
+  /* Step 0: stage 1's face with sliders, and the random photo. */
   function drawRandomPoint(region) {
     const [faceCell, noiseCell] = split(region, [1, 1], true);
     const faceBox = pictureBox(faceCell);
     const unit = Math.min(faceBox.w / 1.9, faceBox.h / 2.3);   // half the height of the head
     const middleY = faceBox.y + faceBox.h / 2 + 0.1 * unit;
     drawFace(ctx, faceBox.x + faceBox.w / 2, middleY, unit, penFace);
-    labelsUnder(faceBox, [t('s3penface')], COLOR.ink);
+    labelUnder(faceBox, t('s3penface'), COLOR.ink);
     const noiseBox = pictureBox(noiseCell);
     if (noise) drawPicture(noise, noiseBox, STATIC_COLOR);
     else drawEmptyFrame(noiseBox, STATIC_COLOR);
-    labelsUnder(noiseBox, [t('s3randomphoto')], STATIC_COLOR);
+    labelUnder(noiseBox, t('s3randomphoto'), STATIC_COLOR);
   }
 
-  /* Under the mix of step 1: how much of each face it has, in the colours of the faces. */
+  /* Steps 2 and 3, the same places in both: face a (in step 3, the faces piled at the left),
+     the mix or the average, larger, face b (the faces piled at the right), the two sides
+     level with the middle of the mix; and under them a band for `rows` lines of marked dots
+     (in step 3, for the faces not drawn). aRoom and bRoom are the room the piles have. */
+  function blendLayout(region) {
+    const rows = region.h >= TWO_DOT_ROWS ? 2 : 1;
+    const bandHeight = rows * DOT_ROW + (rows - 1) * 6;
+    const [aCell, mixCell, bCell] = split({ ...region, h: region.h - bandHeight - 6 },
+      [1, 1.7, 1], true);
+    const mixBox = pictureBox(mixCell);
+    // the pictures and the band, together, in the middle of the region
+    const fromMixToBand = mixBox.h + LABEL_ROOM - 6;
+    mixBox.y = region.y + (region.h - fromMixToBand - bandHeight) / 2;
+    const middleY = mixBox.y + mixBox.h / 2;
+    const [aBox, bBox] = [aCell, bCell].map((cell) => {
+      const box = pictureBox(cell);
+      return { ...box, y: middleY - box.h / 2 };
+    });
+    const band = { x: region.x, y: mixBox.y + fromMixToBand, w: region.w, h: bandHeight };
+    const [aRoom, bRoom] = [aCell, bCell].map((cell) => ({ ...cell, y: mixBox.y, h: mixBox.h }));
+    return { aBox, mixBox, bBox, aRoom, bRoom, rows, band };
+  }
+
+  /* Under the mix of step 2: how much of each face it has, in the colours of the faces. */
   function drawShares(box) {
     const ofB = Math.round(100 * mix);
     const parts = [[`${100 - ofB} %`, A_COLOR], [' + ', COLOR.ink], [`${ofB} %`, B_COLOR]];
@@ -563,121 +676,213 @@ export default function setup() {
     });
   }
 
-  /* Step 1: face a, the mix, face b, the two faces level with the middle of the mix. */
-  function drawBetween(region) {
-    const [aCell, mixCell, bCell] = split(region, [1, 1.7, 1], true);
-    const mixBox = pictureBox(mixCell);
-    const middleY = mixBox.y + mixBox.h / 2;
-    const [aBox, bBox] = [aCell, bCell].map((cell) => {
-      const box = pictureBox(cell);
-      return { ...box, y: middleY - box.h / 2 };
+  /* A ring around a dot of a picture, with the dot's name in the figure if it has one. */
+  function drawRing(box, index, name) {
+    const x = box.x + (index % FACE_WIDTH + 0.5) * box.w / FACE_WIDTH;
+    const y = box.y + (Math.floor(index / FACE_WIDTH) + 0.5) * box.h / FACE_HEIGHT;
+    const radius = Math.max(4, 1.5 * box.w / FACE_WIDTH);
+    for (const style of [{ color: COLOR.bg, width: 3.5 }, { color: COLOR.ink, width: 1.5 }]) {
+      stroke(ctx, style, () => ctx.arc(x, y, radius, 0, TAU));
+    }
+    if (name) label(ctx, name, x + radius + 3, y + 4, { size: 11, alpha: 1 });
+  }
+
+  /* A dot of a picture, enlarged: a square of its grey with its number on it, framed in a
+     colour, its middle at x. */
+  function drawSwatch(x, y, brightness, color) {
+    const number = numberOf(brightness);
+    const w = DOT_ROW + 6;
+    fillRect(ctx, x - w / 2, y, w, DOT_ROW, greyOf(number));
+    outlineRect(ctx, x - w / 2, y, w, DOT_ROW, { color, width: 1.6, alpha: 1 });
+    label(ctx, `${number}`, x, y + DOT_ROW / 2 + 1, {
+      size: 12, color: number > 140 ? COLOR.bg : COLOR.ink, align: 'center', base: 'middle',
+      alpha: 1,
     });
-    drawPicture(pair.a.pixels, aBox, A_COLOR);
-    labelsUnder(aBox, [pair.a.name], A_COLOR);
-    drawPicture(pair.b.pixels, bBox, B_COLOR);
-    labelsUnder(bBox, [pair.b.name], B_COLOR);
+  }
+
+  /* Step 2, the line of a marked dot: under face a, the dot in face a; under face b, the dot
+     in face b; between them every grey on the way, and on it the dot in the mix, which moves
+     with the slider. */
+  function drawDotRow({ aBox, bBox }, y, index, name) {
+    const from = pair.a.pixels[index];
+    const to = pair.b.pixels[index];
+    const half = DOT_ROW / 2 + 3;   // half the width of a swatch
+    const fromX = aBox.x + aBox.w / 2;
+    const toX = bBox.x + bBox.w / 2;
+    const start = fromX + half + 4;
+    const end = toX - half - 4;
+    ctx.save();
+    const greys = ctx.createLinearGradient(start, 0, end, 0);
+    greys.addColorStop(0, greyOf(numberOf(from)));
+    greys.addColorStop(1, greyOf(numberOf(to)));
+    ctx.fillStyle = greys;
+    ctx.fillRect(start, y + DOT_ROW / 2 - 4, end - start, 8);
+    ctx.restore();
+    if (name && fromX - half - 12 >= 0) {
+      label(ctx, name, fromX - half - 6, y + DOT_ROW / 2 + 4, {
+        size: 11, align: 'right', alpha: 1,
+      });
+    }
+    drawSwatch(fromX, y, from, A_COLOR);
+    drawSwatch(toX, y, to, B_COLOR);
+    drawSwatch(start + half + (end - start - 2 * half) * mix, y, from + (to - from) * mix,
+      AVERAGE_COLOR);
+  }
+
+  /* Step 2: face a, the mix, face b; the marked dots, ringed on the three, and their lines. */
+  function drawBetween(region) {
+    const layout = blendLayout(region);
+    const { aBox, mixBox, bBox, rows, band } = layout;
+    drawPicture(pair.a.pixels, aBox, A_COLOR, true);
+    labelUnder(aBox, pair.a.name, A_COLOR);
+    drawPicture(pair.b.pixels, bBox, B_COLOR, true);
+    labelUnder(bBox, pair.b.name, B_COLOR);
     drawPicture(blend(pair.a.pixels, pair.b.pixels, mix, mixed), mixBox, AVERAGE_COLOR);
     drawShares(mixBox);
+    pair.marked.slice(0, rows).forEach((index, row) => {
+      const name = rows > 1 ? `${row + 1}` : '';
+      for (const box of [aBox, mixBox, bBox]) drawRing(box, index, name);
+      drawDotRow(layout, band.y + row * (DOT_ROW + 6), index, name);
+    });
   }
 
-  function averageName() {
-    if (isAverageOfAll()) return t('s3meanface');
+  /* Step 3: the average where the mix was; at its sides, where the two faces were, the faces
+     in it, piled, one to the left and one to the right in turn, as large at one side as at
+     the other; in the band, how many more there are than those drawn. */
+  function drawAverage(region) {
+    const { aBox, mixBox, bBox, aRoom, bRoom, band } = blendLayout(region);
     const count = averages.counts[stop];
-    return count === 1 ? t('s3one') : t('s3averageof')(count);
-  }
-
-  /* The row under the average of step 2: the first faces in it, joined by +, then, if there
-     are more, a word that says so. */
-  function drawAveraged(row) {
-    const count = averages.counts[stop];
-    const drawn = count <= THUMBNAILS ? count : THUMBNAILS - 1;
-    const more = count > drawn;
-    const plus = 16;   // px for a + between two faces
-    const moreText = more ? t('s3andmore') : '';
-    const moreWidth = more ? plus + labelWidth(ctx, moreText, LABEL_SIZE) : 0;
-    const rowWidth = (faceWidth) => drawn * faceWidth + (drawn - 1) * plus + moreWidth;
-    let faceHeight = row.h;
-    let faceWidth = faceHeight * FACE_WIDTH / FACE_HEIGHT;
-    if (rowWidth(faceWidth) > row.w) {
-      faceWidth = Math.max(8, (row.w - moreWidth - (drawn - 1) * plus) / drawn);
-      faceHeight = faceWidth * FACE_HEIGHT / FACE_WIDTH;
+    const drawn = Math.min(count, MOST_THUMBNAILS);
+    [aRoom, bRoom].forEach((room, right) => {
+      pile(room, Math.ceil(drawn / 2), aBox.w).forEach((box, place) => {
+        const index = 2 * place + right;
+        if (index >= drawn) return;
+        paint(ctx, averages.face(index), box, true);
+        if (index < 2) {
+          outlineRect(ctx, box.x - 2, box.y - 2, box.w + 4, box.h + 4, {
+            color: [A_COLOR, B_COLOR][index], width: 1.6, alpha: 0.9,
+          });
+        }
+      });
+    });
+    if (count === 2) {
+      labelUnder(aBox, pair.a.name, A_COLOR);
+      labelUnder(bBox, pair.b.name, B_COLOR);
     }
-    let x = row.x + (row.w - rowWidth(faceWidth)) / 2;
-    const y = row.y + (row.h - faceHeight) / 2;
-    const middle = row.y + row.h / 2;
-    for (let i = 0; i < drawn; i++) {
-      if (i > 0) {
-        label(ctx, '+', x + plus / 2, middle, { size: 15, align: 'center', base: 'middle' });
-        x += plus;
-      }
-      drawPicture(averages.firstFaces[i], { x, y, w: faceWidth, h: faceHeight }, COLOR.ink, 0.45);
-      x += faceWidth;
-    }
-    if (more) {
-      label(ctx, moreText, x + plus / 2, middle, {
-        size: LABEL_SIZE, base: 'middle', italic: true, alpha: 0.85,
+    drawPicture(averages.pictures[stop], mixBox, AVERAGE_COLOR, true);
+    labelUnder(mixBox, isAverageOfAll() ? t('s3meanface') : t('s3averageof')(count),
+      AVERAGE_COLOR);
+    if (count > drawn) {
+      const more = count - drawn;
+      const text = isAverageOfAll() ? t('s3andrest')(roughly(more)) : t('s3andmore')(more);
+      label(ctx, text, band.x + band.w / 2, band.y + band.h / 2, {
+        size: LABEL_SIZE, align: 'center', base: 'middle', italic: true, alpha: 0.85,
       });
     }
   }
 
-  /* Step 2: the average, and under it the faces it averages. */
-  function drawAverage(region) {
-    const rowHeight = clamp(region.h * 0.2, 28, 64);
-    const box = pictureBox({ ...region, h: region.h - rowHeight - 8 });
-    drawPicture(averages.pictures[stop], box, AVERAGE_COLOR);
-    labelsUnder(box, [averageName()], AVERAGE_COLOR);
-    drawAveraged({ x: region.x, y: region.y + region.h - rowHeight, w: region.w, h: rowHeight });
+  /* How far the sketch has zoomed in on the cloud, from 0 to 1. */
+  function zoomNow() {
+    if (steps.step === STEP_AVERAGE) return 1;
+    if (steps.step !== STEP_BETWEEN) return 0;
+    return zooming ? smoothStep((steps.seconds - ZOOM_WAIT) / ZOOM_SECONDS) : 1;
   }
 
-  /* The sketch of the space of photos, a square of `side` px with its top left at (x, y). */
-  function drawSketch({ x, y, side }) {
+  /* The mix or the average in the sketch: a ringed dot, clear of the dots under it. */
+  function drawMarker(x, y) {
+    dot(ctx, x, y, 10, COLOR.bg);
+    stroke(ctx, { color: AVERAGE_COLOR, width: 2 }, () => ctx.arc(x, y, 8, 0, TAU));
+    dot(ctx, x, y, 3.5, AVERAGE_COLOR);
+  }
+
+  /* The name of one of the two faces at its dot of the sketch, under it or over it. */
+  function drawEndName(text, dotX, dotY, under, color, alpha, { x, side }) {
+    const half = labelWidth(ctx, text, 11) / 2 + 4;
+    if (side < NAMED_SKETCH) return;
+    const textX = clamp(dotX, x + half, x + side - half);
+    const textY = dotY + (under ? 23 : -13);
+    fillRect(ctx, textX - half, textY - 11, 2 * half, 15, COLOR.bg, 0.8 * alpha);
+    label(ctx, text, textX, textY, { size: 11, color, align: 'center', alpha });
+  }
+
+  /* The sketch of the space of photos, a square of `side` px with its top left at (x, y);
+     zoomed in, what is left of the square is the cloud and its surroundings. */
+  function drawSketch(square) {
+    const { x, y, side } = square;
     const step = steps.step;
-    const at = ([across, down]) => [x + across * side, y + down * side];
+    const zoom = zoomNow();
+    const scale = 1 + (ZOOM - 1) * zoom;
+    // zoomed in, the middle of the square is the point halfway between the two faces
+    const middle = [0, 1].map((axis) => 0.5
+      + ((sketch.ends[0][axis] + sketch.ends[1][axis]) / 2 - 0.5) * zoom);
+    const at = ([across, down]) => [
+      x + side * (0.5 + (across - middle[0]) * scale),
+      y + side * (0.5 + (down - middle[1]) * scale),
+    ];
+    const larger = 1 + 0.4 * zoom;   // dots grow a little with the zoom
     const small = { size: 12, alpha: 0.9 };
     outlineRect(ctx, x, y, side, side, { color: COLOR.ink, alpha: 0.55, width: 1.3 });
-    fittedLabel(t('s3sketch'), x + side / 2, y + side + 18, side + 30, {
+    fittedLabel(t(zoom < 0.5 ? 's3sketch' : 's3zoomed'), x + side / 2, y + side + 18, side, {
       size: 12, align: 'center', italic: true, alpha: 0.75,
     });
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, side, side);
+    ctx.clip();
 
-    // the cloud of faces; in step 2 the faces in the average are lit
+    // the cloud of faces; in step 3 the faces in the average are lit
     const lit = step === STEP_AVERAGE && averages ? Math.min(averages.counts[stop], CLOUD_DOTS) : 0;
     sketch.cloud.forEach((point, index) => {
       const [dotX, dotY] = at(point);
-      if (index < lit) dot(ctx, dotX, dotY, 2.6, AVERAGE_COLOR, 0.95);
-      else dot(ctx, dotX, dotY, 2, COLOR.ink, 0.75);
+      if (index < lit) dot(ctx, dotX, dotY, 2.6 * larger, AVERAGE_COLOR, 0.95);
+      else dot(ctx, dotX, dotY, 2 * larger, COLOR.ink, 0.75);
     });
     const [nameX, nameY] = at([CLOUD_CENTRE[0], CLOUD_CENTRE[1] + 2 * CLOUD_SPREAD.long]);
-    label(ctx, t('s3cloud'), nameX, nameY, { ...small, align: 'center' });
+    label(ctx, t('s3cloud'), nameX, nameY, {
+      ...small, align: 'center', alpha: 0.9 * (1 - zoom),
+    });
 
-    // the random points, the newest larger and named
+    // the random points, the newest larger and named; they fade as the sketch zooms in
     randomDots.forEach((point, index) => {
+      if (zoom === 1) return;
       const newest = index === randomDots.length - 1;
       const [dotX, dotY] = at(point);
-      dot(ctx, dotX, dotY, newest ? 4 : 2.8, STATIC_COLOR, newest ? 1 : 0.7);
+      dot(ctx, dotX, dotY, newest ? 4 : 2.8, STATIC_COLOR, (newest ? 1 : 0.7) * (1 - zoom));
       if (!newest) return;
       // the name on the side of the dot away from the cloud; above or under the dot where
       // that side has no room
       const text = t('s3static');
+      const options = { ...small, color: STATIC_COLOR, alpha: 0.9 * (1 - zoom) };
       const room = labelWidth(ctx, text, small.size) + 12;
       const away = point[0] < CLOUD_CENTRE[0] ? -1 : 1;
       if (away < 0 ? dotX - room > x : dotX + room < x + side) {
         label(ctx, text, dotX + 9 * away, dotY + 4, {
-          ...small, color: STATIC_COLOR, align: away < 0 ? 'right' : 'left',
+          ...options, align: away < 0 ? 'right' : 'left',
         });
         return;
       }
-      const nameX = clamp(dotX, x + room / 2, x + side - room / 2);
-      const nameY = point[1] > CLOUD_CENTRE[1] ? dotY + 18 : dotY - 9;
-      label(ctx, text, nameX, nameY, { ...small, color: STATIC_COLOR, align: 'center' });
+      const textX = clamp(dotX, x + room / 2, x + side - room / 2);
+      const textY = point[1] > CLOUD_CENTRE[1] ? dotY + 18 : dotY - 9;
+      label(ctx, text, textX, textY, { ...options, align: 'center' });
     });
 
-    if (step === STEP_BETWEEN) {
+    // the two faces; between them, while they are the only two, the line the mix travels
+    if (pair && (step === STEP_BETWEEN || step === STEP_AVERAGE)) {
       const [aX, aY] = at(sketch.ends[0]);
       const [bX, bY] = at(sketch.ends[1]);
-      pencilLine(ctx, aX, aY, bX, bY, AVERAGE_COLOR, 0.8);
-      dot(ctx, aX, aY, 4.5, A_COLOR);
-      dot(ctx, bX, bY, 4.5, B_COLOR);
-      dot(ctx, aX + (bX - aX) * mix, aY + (bY - aY) * mix, 4, AVERAGE_COLOR);
+      const onlyTwo = step === STEP_BETWEEN || lit === 2;
+      if (onlyTwo) pencilLine(ctx, aX, aY, bX, bY, AVERAGE_COLOR, 0.8);
+      dot(ctx, aX, aY, 4.5 * larger, A_COLOR);
+      dot(ctx, bX, bY, 4.5 * larger, B_COLOR);
+      if (onlyTwo) {
+        drawEndName(pair.a.name, aX, aY, aY > bY, A_COLOR, zoom, square);
+        drawEndName(pair.b.name, bX, bY, bY >= aY, B_COLOR, zoom, square);
+      }
+      if (step === STEP_BETWEEN) {
+        const mixX = aX + (bX - aX) * mix;
+        const mixY = aY + (bY - aY) * mix;
+        drawMarker(mixX, mixY);
+      }
     }
 
     if (lit > 0) {   // the average of the faces lit, among them
@@ -688,125 +893,25 @@ export default function setup() {
         sumY += sketch.cloud[index][1];
       }
       const [averageX, averageY] = at([sumX / lit, sumY / lit]);
-      stroke(ctx, { color: AVERAGE_COLOR, width: 2 }, () => {
-        ctx.arc(averageX, averageY, 7, 0, TAU);
+      drawMarker(averageX, averageY);
+      const text = t('s3average');
+      const width = labelWidth(ctx, text, small.size) + 6;
+      fillRect(ctx, averageX - 12 - width, averageY - 23, width, 16, COLOR.bg, 0.8);
+      label(ctx, text, averageX - 15, averageY - 11, {
+        ...small, color: AVERAGE_COLOR, align: 'right', alpha: 1,
       });
-      dot(ctx, averageX, averageY, 2.5, AVERAGE_COLOR);
-      label(ctx, t('s3average'), averageX - 11, averageY - 10, {
-        ...small, color: AVERAGE_COLOR, align: 'right',
-      });
     }
-  }
-
-  /* ---------- drawing: steps 3 and 4 ---------- */
-
-  /* The mosaic, and the panel of faces beside it or, on a narrow figure, under it. */
-  function crowdLayout() {
-    const { width, height } = view;
-    if (width >= height * 1.1) {
-      const panelWidth = clamp(width * 0.27, 110, 220);
-      return {
-        mosaic: { x: 0, y: 0, w: width - panelWidth - GAP, h: height },
-        panel: { x: width - panelWidth, y: 0, w: panelWidth, h: height },
-      };
-    }
-    const panelHeight = clamp(height * 0.36, 100, 230);
-    return {
-      mosaic: { x: 0, y: 0, w: width, h: height - panelHeight - GAP },
-      panel: { x: 0, y: height - panelHeight, w: width, h: panelHeight },
-    };
-  }
-
-  /* The names of the people whose tiles are large enough, on a dark band at the bottom of the
-     tile; the surname alone where the whole name does not fit. */
-  function drawTileNames() {
-    const size = 11;
-    for (const tile of mosaic.tiles()) {
-      if (tile.w * tile.h < NAMED_TILE.w * NAMED_TILE.h) break;   // the rest are smaller still
-      if (tile.w < NAMED_TILE.w || tile.h < NAMED_TILE.h) continue;
-      let name = tile.person.name;
-      if (labelWidth(ctx, name, size) > tile.w - 6) name = name.split(' ').pop();
-      if (labelWidth(ctx, name, size) > tile.w - 6) continue;
-      fillRect(ctx, tile.x, tile.y + tile.h - 16, tile.w - 1, 15, COLOR.bg, 0.75);
-      label(ctx, name, tile.x + tile.w / 2, tile.y + tile.h - 5, { size, align: 'center' });
-    }
-  }
-
-  /* "Touch this" on the figure: the tile pulses, and under it a label says to tap it. */
-  function drawTapHint(tile) {
-    const pulse = pulseAt(steps.seconds);
-    outlineRect(ctx, tile.x + 1, tile.y + 1, tile.w - 3, tile.h - 3, {
-      color: COLOR.a1, width: 2 + 2 * pulse, alpha: 0.5 + 0.5 * pulse,
-    });
-    const text = t('s3tapme');
-    const width = labelWidth(ctx, text, 14) + 16;
-    const x = tile.x + tile.w / 2;
-    fillRect(ctx, x - width / 2, tile.y + tile.h + 3, width, 22, COLOR.bg, 0.85);
-    label(ctx, text, x, tile.y + tile.h + 19, {
-      size: 14, color: COLOR.a1, align: 'center', alpha: 1,
-    });
-  }
-
-  function outlineTile(tile, color, width) {
-    outlineRect(ctx, tile.x, tile.y, tile.w - 1, tile.h - 1, { color, width, alpha: 1 });
-  }
-
-  /* Step 3: the average face, and the person tapped last. */
-  function drawCrowdPanel(panel) {
-    const [meanCell, personCell] = split(panel, [1, 1], panel.w > panel.h);
-    const meanBox = pictureBox(meanCell);
-    drawPicture(faces.mean, meanBox, AVERAGE_COLOR);
-    labelsUnder(meanBox, [t('s3meanface')], AVERAGE_COLOR);
-    const personBox = pictureBox(personCell);
-    if (!chosen) {
-      drawEmptyFrame(personBox, CHOSEN_COLOR);
-      return;
-    }
-    drawPicture(chosen.pixels, personBox, CHOSEN_COLOR);
-    labelsUnder(personBox, [chosen.name, t('s3photos')(chosen.person.images)], CHOSEN_COLOR);
-  }
-
-  /* Step 4: the face, on its trip or at its end, and where it goes. */
-  function drawTripPanel(panel) {
-    const box = pictureBox(panel, TRIP_LABEL_ROOM);
-    drawPicture(pictureOnTrip(), box, AVERAGE_COLOR);
-    const lines = trip ? [t('s3fromto')(nameOf(trip.from), nameOf(trip.to))] : [nameOf(shown)];
-    if (!trip && shown.person) lines.push(t('s3photos')(shown.person.images));
-    labelsUnder(box, lines, AVERAGE_COLOR);
-  }
-
-  function drawCrowd() {
-    const layout = crowdLayout();
-    mosaic.place(layout.mosaic, Math.min(window.devicePixelRatio || 1, 2));
-    mosaic.paint();
-    mosaic.draw(ctx);
-    drawTileNames();
-    if (hovered) outlineTile(hovered, COLOR.ink, 1.5);
-    const marked = steps.step === STEP_CROWD ? chosen : (trip || {}).to || shown;
-    const markedTile = marked && marked.person ? mosaic.tileOf(marked.person) : null;
-    if (markedTile) outlineTile(markedTile, CHOSEN_COLOR, 2.5);
-    if (nextAction(steps.step) === 'tile') drawTapHint(mosaic.tiles()[0]);
-    if (steps.step === STEP_CROWD) drawCrowdPanel(layout.panel);
-    else drawTripPanel(layout.panel);
+    ctx.restore();
   }
 
   function draw(dt) {
     steps.seconds += dt;
-    if (trip) {
-      trip.seconds += dt;
-      if (trip.seconds >= TRAVEL_SECONDS) {
-        shown = trip.to;
-        trip = null;
-      }
-    }
     showCaption();
     showGuidance();
     clear(view);
-    const { width, height } = view;
     const step = steps.step;
-    if (step >= STEP_CROWD) {
-      if (faces) drawCrowd();
-      else drawLoading({ x: 0, y: 0, w: width, h: height });
+    if (step === STEP_SIZE) {
+      drawSize();
       return;
     }
     const layout = sketchLayout();
@@ -817,55 +922,27 @@ export default function setup() {
     drawSketch(layout.sketch);
   }
 
-  /* ---------- pointer: steps 3 and 4, the tiles of the mosaic ---------- */
-
-  function tileUnder(event) {
-    if (!mosaic || steps.step < STEP_CROWD) return null;
-    const [x, y] = pointerPosition(canvas, event);
-    return mosaic.tileAt(x, y);
-  }
-
-  canvas.addEventListener('pointerdown', (event) => {
-    const tile = tileUnder(event);
-    if (!tile) return;
-    const face = personFace(tile.person);
-    if (steps.step === STEP_CROWD) chosen = face;
-    else travelTo(face);
-  });
-  canvas.addEventListener('pointermove', (event) => {
-    hovered = tileUnder(event);
-    canvas.style.cursor = hovered ? 'pointer' : '';
-  });
-  canvas.addEventListener('pointerleave', () => {
-    hovered = null;
-  });
-
   /* ---------- start ---------- */
 
-  randomButton.addEventListener('click', () => {
-    if (steps.step !== STEP_PLAY) pickRandomPoint();
-    else if (faces) travelTo(randomFace());
-  });
-  meanButton.addEventListener('click', () => {
-    if (faces) travelTo(averageFace());
-  });
+  randomButton.addEventListener('click', pickRandomPoint);
   mixSlider.addEventListener('input', () => {
     mix = Number(mixSlider.value) / Number(mixSlider.max);
     mixTouched = true;
   });
-  // the ghost counts as seen where the reader lets go of the slider
+  // a slider let go near the middle clicks into it: the ghost is seen
   mixSlider.addEventListener('change', () => {
-    if (mix >= MIDDLE[0] && mix <= MIDDLE[1]) sawGhost = true;
+    if (mix < MIDDLE[0] || mix > MIDDLE[1]) return;
+    mix = 0.5;
+    mixSlider.value = Number(mixSlider.max) / 2;
+    sawGhost = true;
   });
-  countSlider.addEventListener('input', () => {
-    stop = Number(countSlider.value);
-    countTouched = true;
-    showCount();
+  addButton.addEventListener('click', () => {
+    if (isAverageOfAll()) return;
+    stop++;
+    showAdding();
   });
 
-  // the sliders wait for the faces
-  mixSlider.disabled = true;
-  countSlider.disabled = true;
+  mixSlider.disabled = true;   // the slider waits for the faces
   steps.goTo(STEP_STATIC);
   load();
 
@@ -876,8 +953,8 @@ export default function setup() {
       if (loadFailed) load();
     },
     translate() {
-      showCount();
       showNote();
+      showAdding();
     },
   };
 }

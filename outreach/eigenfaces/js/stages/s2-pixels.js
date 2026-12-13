@@ -10,11 +10,17 @@
    Step 3  three dots of the face get a slider each, and the face is a point of the box of
            stage 1, with a 3-dot photo at each corner; the other dots are directions that do
            not fit in a drawing. Key idea: a face is a point in a space of about 5000
-           dimensions
-   Step 4  free play: another face, zoom, move around, tap a dot and change it
+           dimensions. No "next" here: once a slider has moved, a button adds another face
+   Step 4  another face (the other of the two that stage 3 blends) is another point of the
+           box, and a slider takes a point from one face to the other (the slider of stage 3:
+           the same two names at its ends, the same click into its middle). In the middle it is
+           the average of the two: on each dot, the number in the middle. Key idea: the
+           average of two faces is the point halfway between them. Stage 3 does the same with
+           every dot of the photos
 
-   Two figures. Step 3: the face and its box, side by side or one above the other, whichever
-   gives the box more room; the box is drawn by s1-box.js, as in stage 1. The other steps:
+   Two figures. Steps 3 and 4: the face, or the two, and the box, side by side or one above
+   the other, whichever gives the box more room; the box is drawn by s1-box.js, as in stage 1.
+   The other steps:
    the whole photo, small, at the left, with a frame on the part that the large view at the
    right enlarges, as the sound page shows a piece of a recording.
 
@@ -22,23 +28,27 @@
    The reader changes a copy of the photo, and every step starts from the photo as it is. */
 import { TAU, clamp, seededRandom } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, pencilLine, arrow, label, labelWidth,
-  pulseAt,
+  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, pencilLine, arrow, dot, label,
+  labelWidth, pulseAt,
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
-import { STARTING_TURN, fitBox, drawBox, labelBeside } from './s1-box.js';
+import { STARTING_TURN, fitBox, project, drawBox, labelBeside } from './s1-box.js';
 
 const STEP_ZOOM = 0;
 const STEP_DOT = 1;
 const STEP_COUNT = 2;
 const STEP_POINT = 3;
-const STEP_PLAY = 4;
+const STEP_MEAN = 4;
 
 const WHITE = 255;   // the number of a white dot; a black one is 0
+const OTHER_FACE = 'Tiger Woods';   // step 4: the other face, if the data has it; stage 3
+                                    // blends the same two people
+const MIX_MIDDLE = [0.4, 0.6];   // step 4: let go between these, the slider between the two
+                                 // faces clicks into its middle, as stage 3's
 
 /* The three sliders of step 3. The slider of an axis is the element of index.html with
    id 's2' + id, on a line with id 's2' + id + 'l'; its name is the text 's2' + id. */
@@ -77,6 +87,8 @@ const GLOW_SECONDS = 1.2;      // an edge of the box glows this long after its s
 const TURN_PER_PX = 0.008;     // radians the box turns per px dragged
 const MOST_PITCH = 1.3;        // radians the box may tip forwards or backwards
 const FAN_COUNT = 26;          // step 3: faint directions drawn besides the box's three
+const END_COLOR = COLOR.ink;   // step 4: the two faces in the box, and their names
+const NAMED_ENDS_FROM = 200;   // step 4: px of side from which the box has room for the names
 
 function isInside(region, x, y) {
   return x >= region.x && x <= region.x + region.width
@@ -105,8 +117,9 @@ export default function setup() {
   const zoomSlider = byId('s2zoom');
   const markedLine = byId('s2markedl');
   const markedSlider = byId('s2marked');
-  const anotherButton = byId('s2another');
-  const undoButton = byId('s2undo');
+  const addButton = byId('s2add');
+  const mixLine = byId('s2mixl');
+  const mixSlider = byId('s2mix');
   const dotAxes = DOT_AXES.map((axis) => ({
     ...axis,
     name: 's2' + axis.id,
@@ -116,9 +129,11 @@ export default function setup() {
 
   let faces = null;          // the face data, once loaded (see ../faces.js)
   let loadFailed = false;
-  let sampleIndex = 0;       // the face on show: an index of faces.samples
-  let photo = null;          // its dots as they are now, each 0..1, row by row from the top
+  let photo = null;          // the dots of the face on show as they are now, each 0..1,
+                             // row by row from the top
   const picture = document.createElement('canvas');   // the photo, one pixel per dot
+  let other = null;          // step 4: the other face, one of faces.samples
+  const otherPicture = document.createElement('canvas');   // its photo, one pixel per dot
 
   // step 3: the box
   let markedDots = [];       // the three dots of the face that have the sliders, [x, y]
@@ -127,6 +142,9 @@ export default function setup() {
   let lit = { axis: -1, since: -Infinity };   // the slider of the box moved last, and when
   const corners = {};        // where each corner of the box fell when last drawn, by its
                              // numbers: '000', '100', …; for the fan
+  let mix = 0;               // step 4: from 0 (the other face) to 1 (the face on show), as
+                             // the slider of stage 3 goes
+  let sawMean = false;       // step 4: the reader has left the slider in the middle
 
   // the large view
   let zoomSet = 0;           // from 0 (the whole photo) to 1 (closest), as the slider says
@@ -137,19 +155,21 @@ export default function setup() {
   let countShown = 0;        // step 2: how much the measures of the photo show, 0 to 1
 
   let time = 0;              // seconds, the clock of the figure
-  const done = new Set();    // done by the reader in this step: axis ids, 'drag', 'another'
+  const done = new Set();    // done by the reader in this step: axis ids, 'drag', 'mix'
   const changedDots = new Set();   // step 1: the dots the reader has changed, as indices
-  let draggedPx = 0;       // how far the reader has dragged the photo, in this step
+  let draggedPx = 0;         // how far the reader has dragged the photo, in this step
   let dragging = '';         // '', 'turn', 'overview' or 'large'
   let press = null;          // while the pointer is down on the large view: { x, y, moved }
   let lastPointer = [0, 0];
   let lastLayout = null;     // the layout of the last frame with the large view, for the pointer
-  let lastView = null;       // the large view of that frame (see largeView); null in step 3
+  let lastView = null;       // the large view of that frame (see largeView); null in the
+                             // steps with the box
 
   /* ---------- the photo ---------- */
 
+  /* The face on show. */
   function sample() {
-    return faces.samples[sampleIndex];
+    return faces.samples[0];
   }
 
   function indexOf([x, y]) {
@@ -164,11 +184,11 @@ export default function setup() {
     return Math.round(WHITE * photo[indexOf(at)]);
   }
 
-  /* Copies the photo into `picture`, one pixel per dot. */
-  function paintPicture() {
-    const pictureCtx = picture.getContext('2d');
+  /* Copies a photo (its dots, each 0..1) into a canvas, one pixel per dot. */
+  function paintPicture(pixels, into) {
+    const pictureCtx = into.getContext('2d');
     const image = pictureCtx.createImageData(faces.width, faces.height);
-    photo.forEach((value, index) => {
+    pixels.forEach((value, index) => {
       const level = Math.round(WHITE * value);
       image.data.set([level, level, level, 255], 4 * index);
     });
@@ -177,12 +197,12 @@ export default function setup() {
 
   function restorePhoto() {
     photo = sample().pixels.slice();
-    paintPicture();
+    paintPicture(photo, picture);
   }
 
   function setDot(at, value) {
     photo[indexOf(at)] = value;
-    paintPicture();
+    paintPicture(photo, picture);
   }
 
   /* The slider of the marked dot shows the number of that dot. */
@@ -190,9 +210,15 @@ export default function setup() {
     if (faces && marked) markedSlider.value = numberOf(marked);
   }
 
-  /* The numbers of the three dots that have the sliders of step 3, each 0 to 1. */
-  function markedNumbers() {
-    return markedDots.map((at) => photo[indexOf(at)]);
+  /* The numbers of the three dots that have the sliders of step 3, each 0 to 1, in a photo. */
+  function markedNumbers(pixels = photo) {
+    return markedDots.map((at) => pixels[indexOf(at)]);
+  }
+
+  /* Step 4: the point of the box that the slider between the two faces says. */
+  function mixedNumbers() {
+    const to = markedNumbers();
+    return markedNumbers(other.pixels).map((from, index) => from + (to[index] - from) * mix);
   }
 
   /* About how many dots a photo has, rounded to the thousand. */
@@ -290,8 +316,9 @@ export default function setup() {
   /* ---------- steps ---------- */
 
   /* What the reader should do next: an axis id or 'dots' (move that slider, or one of the
-     three), 'zoom', 'drag', 'marked' (move the slider of the marked dot), 'tap', 'another',
-     'next', or '' for nothing in particular. */
+     three), 'zoom', 'drag', 'marked' (move the slider of the marked dot), 'tap', 'add' (press
+     the button that adds a face), 'mix' (move the slider between the two faces), 'next', or
+     '' for nothing in particular. */
   function nextAction(step) {
     if (!faces) return '';
     if (step === STEP_ZOOM) {
@@ -304,14 +331,14 @@ export default function setup() {
       return changedDots.has(indexOf(marked)) ? 'tap' : 'marked';
     }
     if (step === STEP_COUNT) return isZoomedOut() ? 'next' : 'zoom';
-    if (step === STEP_POINT) return dotAxes.some(({ id }) => done.has(id)) ? 'next' : 'dots';
-    return done.has('another') ? '' : 'another';
+    if (step === STEP_POINT) return dotAxes.some(({ id }) => done.has(id)) ? 'add' : 'dots';
+    return sawMean ? '' : 'mix';
   }
 
   function keyIdeaFor(step, action) {
     if (step === STEP_DOT && action === 'next') return 's2k1';
-    if (step === STEP_POINT && action === 'next') return 's2k2';
-    if (step === STEP_PLAY) return 's2k2';
+    if (step === STEP_POINT && action === 'add') return 's2k2';
+    if (step === STEP_MEAN) return sawMean ? 's2k3' : 's2k2';
     return '';
   }
 
@@ -324,7 +351,9 @@ export default function setup() {
     }
     setHighlighted(zoomLine, action === 'zoom');
     setHighlighted(markedLine, action === 'marked');
-    setHighlighted(anotherButton, action === 'another');
+    setHighlighted(mixLine, action === 'mix');
+    setVisible(addButton, action === 'add');   // it comes once a slider of the box has moved
+    setHighlighted(addButton, action === 'add');
     setHighlighted(steps.nextButton, action === 'next');
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }
@@ -347,7 +376,12 @@ export default function setup() {
     if (step === STEP_POINT) {
       return action === 'dots' ? t('s2c3') : t('s2c3b')(aboutDotCount());
     }
-    return t('s2c4');
+    if (sawMean) {
+      const [from, to] = [other.pixels, photo].map((pixels) => Math.round(WHITE
+        * pixels[indexOf(markedDots[0])]));
+      return t('s2c4c')(from, to, Math.round((from + to) / 2));
+    }
+    return t(done.has('mix') ? 's2c4b' : 's2c4');
   }
 
   function showCaption() {
@@ -356,12 +390,12 @@ export default function setup() {
   }
 
   function showControls(step) {
-    const withBox = step === STEP_POINT;
-    for (const { line } of dotAxes) setVisible(line, withBox);
-    setVisible(zoomLine, !withBox);
-    setVisible(markedLine, step === STEP_DOT || step === STEP_PLAY);
-    setVisible(anotherButton, step === STEP_PLAY);
-    setVisible(undoButton, step === STEP_PLAY);
+    for (const { line } of dotAxes) setVisible(line, step === STEP_POINT);
+    setVisible(zoomLine, step < STEP_POINT);
+    setVisible(markedLine, step === STEP_DOT);
+    setVisible(mixLine, step === STEP_MEAN);
+    // from the box to the other face the reader goes with the button that adds it
+    setVisible(steps.nextButton, step < STEP_POINT);
   }
 
   /* Readies the figure for a step that has just begun. comingForward: the reader comes from
@@ -375,7 +409,7 @@ export default function setup() {
       aim = [...faces.template.left];   // zooming in heads for an eye
     }
     if (step === STEP_DOT) setZoom(Math.max(zoomSet, zoomShowingNumbers(large)));
-    if (step === STEP_DOT || step === STEP_PLAY) {
+    if (step === STEP_DOT) {
       const scale = scaleAt(zoomSet, scaleRange(large));
       marked = centreFor(aim, scale, large).map(Math.floor);
     }
@@ -385,11 +419,17 @@ export default function setup() {
       });
       pointDrawn = markedNumbers();
     }
+    if (step === STEP_MEAN) {
+      mix = 0;
+      mixSlider.value = 0;
+      pointDrawn = mixedNumbers();
+    }
     showMarkedNumber();
   }
 
-  const steps = createSteps('s2', STEP_PLAY, (step, previousStep) => {
+  const steps = createSteps('s2', STEP_MEAN, (step, previousStep) => {
     done.clear();
+    sawMean = false;
     changedDots.clear();
     draggedPx = 0;
     lit = { axis: -1, since: -Infinity };
@@ -400,11 +440,11 @@ export default function setup() {
   /* ---------- pointer: turning the box, moving around the photo, tapping a dot ---------- */
 
   function canTurn() {
-    return steps.step === STEP_POINT && faces !== null;
+    return steps.step >= STEP_POINT && faces !== null;
   }
 
   function canTap() {
-    return steps.step === STEP_DOT || steps.step === STEP_PLAY;
+    return steps.step === STEP_DOT;
   }
 
   function isZoomedIn() {
@@ -507,10 +547,11 @@ export default function setup() {
 
   /* ---------- drawing: the photo ---------- */
 
-  /* The photo with its top left corner at (originX, originY), `scale` px per dot, inside
+  /* A photo with its top left corner at (originX, originY), `scale` px per dot, inside
      `region` only: each dot a square of its grey; lines between the dots once they are big
-     enough to show them; and in each dot its number, once it fits. */
-  function drawPhoto(originX, originY, scale, region) {
+     enough to show them; and in each dot its number, once it fits. The photo is the one on
+     show, or the one with these dots (pixels), painted in this canvas (painted). */
+  function drawPhoto(originX, originY, scale, region, pixels = photo, painted = picture) {
     const across = faces.width * scale;
     const down = faces.height * scale;
     ctx.save();
@@ -518,7 +559,7 @@ export default function setup() {
     ctx.rect(region.x, region.y, region.width, region.height);
     ctx.clip();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(picture, originX, originY, across, down);
+    ctx.drawImage(painted, originX, originY, across, down);
 
     // the dots in the region: columns firstX to lastX, rows firstY to lastY
     const firstX = Math.max(0, Math.floor((region.x - originX) / scale));
@@ -547,7 +588,7 @@ export default function setup() {
       const size = Math.min(22, 0.36 * scale);
       for (let y = firstY; y <= lastY; y++) {
         for (let x = firstX; x <= lastX; x++) {
-          const value = photo[indexOf([x, y])];
+          const value = pixels[indexOf([x, y])];
           label(ctx, `${Math.round(WHITE * value)}`, originX + (x + 0.5) * scale,
             originY + (y + 0.5) * scale, {
             size,
@@ -563,10 +604,9 @@ export default function setup() {
     ctx.restore();
   }
 
-  /* The name of the person under a photo drawn in `region`; one word per line if it does not
-     fit on one. */
-  function drawName(region, align = 'left') {
-    const { name } = sample();
+  /* The name of a person under their photo, drawn in `region`; one word per line if it does
+     not fit on one. */
+  function drawName(region, align = 'left', { name } = sample()) {
     const fitsOnOneLine = labelWidth(ctx, name, 12) <= region.width + GAP - 6;
     const x = align === 'center' ? region.x + region.width / 2 : region.x;
     (fitsOnOneLine ? [name] : name.split(' ')).forEach((line, index) => {
@@ -710,19 +750,25 @@ export default function setup() {
     return 4 * cornerDotSide();
   }
 
-  /* Step 3: the face, with a ring of its slider's colour around each of the three dots that
-     have a slider, and the person's name under it. */
-  function drawMarkedFace(region) {
+  /* px per dot of a face drawn in `region` with its name under it. */
+  function markedFaceScale(region) {
+    return Math.min(0.9 * region.width / faces.width,
+      (region.height - LABEL_ROOM - NAME_ROOM - 14) / faces.height);
+  }
+
+  /* A face in `region`, with a ring of its slider's colour around each of the three dots that
+     have a slider, and the person's name under it. The face is the one on show, or this one
+     (face, of faces.samples) with its photo painted in this canvas (painted). */
+  function drawMarkedFace(region, face = sample(), painted = picture) {
     const room = { ...region, y: region.y + LABEL_ROOM, height: region.height - LABEL_ROOM };
-    const scale = Math.min(0.9 * room.width / faces.width,
-      (room.height - NAME_ROOM - 14) / faces.height);
+    const scale = markedFaceScale(region);
     const originX = room.x + (room.width - faces.width * scale) / 2;
     const originY = room.y + (room.height - NAME_ROOM - 14 - faces.height * scale) / 2;
     const photoRegion = {
       x: originX, y: originY, width: faces.width * scale, height: faces.height * scale,
     };
-    drawPhoto(originX, originY, scale, photoRegion);
-    drawName(photoRegion, 'center');
+    drawPhoto(originX, originY, scale, photoRegion, face.pixels, painted);
+    drawName(photoRegion, 'center', face);
     markedDots.forEach(([x, y], index) => {
       const centreX = originX + (x + 0.5) * scale;
       const centreY = originY + (y + 0.5) * scale;
@@ -757,17 +803,67 @@ export default function setup() {
     return { ...fitBox(boxRegion, cornerRoom(), 1), ...turn, depth: 1 };
   }
 
-  /* The box with the point of the three marked dots. */
-  function drawDotBox(box) {
-    drawBox(ctx, box, {
+  /* The box with the point of the three marked dots, and the name of that point. Returns
+     where the point falls on the screen. */
+  function drawDotBox(box, pointName) {
+    return drawBox(ctx, box, {
       axes: dotAxes.map((axis) => ({ name: t(axis.name), color: axis.color })),
       glowAxis: lit.axis,
       glow: clamp(1 - (time - lit.since) / GLOW_SECONDS, 0, 1),
       point: pointDrawn,
       pointColor: COLOR.curve,
-      pointName: t('s2thisface'),
+      pointName,
       drawCorner: drawCornerPhoto,
     });
+  }
+
+  /* Step 4: the two faces, in the order of the slider, side by side or one above the other,
+     whichever draws them larger. */
+  function drawTwoFaces(region) {
+    const halfWidth = { ...region, width: region.width / 2 };
+    const halfHeight = { ...region, height: region.height / 2 };
+    const sideBySide = markedFaceScale(halfWidth) >= markedFaceScale(halfHeight);
+    const first = sideBySide ? halfWidth : halfHeight;
+    const second = sideBySide
+      ? { ...first, x: first.x + first.width }
+      : { ...first, y: first.y + first.height };
+    drawMarkedFace(first, other, otherPicture);
+    drawMarkedFace(second);
+  }
+
+  /* Step 4: a name beside a point of the box, `direction` (a unit vector) away from it, on a
+     ground that hides the names of the axes under it. */
+  function nameBeside(text, at, direction, look) {
+    const gap = 14;
+    const width = labelWidth(ctx, text, look.size) + 8;
+    const sideways = Math.abs(direction.x) > 0.5 ? Math.sign(direction.x) : 0;   // as labelBeside
+    fillRect(ctx, at.x + direction.x * gap + (sideways - 1) * width / 2 - sideways * 4,
+      at.y + direction.y * gap - look.size * 0.7, width, look.size * 1.4, COLOR.bg, 0.8);
+    labelBeside(ctx, text, at, direction, gap, look);
+  }
+
+  /* Step 4: the two faces as points of the box, each with its name on the side away from the
+     other where the box has room for names, and the line between them, which the point of the
+     slider travels. Returns a unit vector across that line, pointing left on the screen. */
+  function drawEnds(box) {
+    const [from, to] = [other.pixels, photo].map((pixels) => project(box,
+      markedNumbers(pixels)));
+    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    const away = { x: (from.x - to.x) / length, y: (from.y - to.y) / length };
+    stroke(ctx, { color: END_COLOR, alpha: 0.8, width: 1.6 }, () => {
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+    });
+    const ends = [
+      { at: from, face: other, outward: away },
+      { at: to, face: sample(), outward: { x: -away.x, y: -away.y } },
+    ];
+    for (const { at, face, outward } of ends) {
+      dot(ctx, at.x, at.y, 5, END_COLOR);
+      if (box.side < NAMED_ENDS_FROM) continue;
+      nameBeside(face.name, at, outward, { size: 13, color: END_COLOR, alpha: 1 });
+    }
+    return away.y > 0 ? { x: -away.y, y: away.x } : { x: away.y, y: -away.x };
   }
 
   /* Under the box: faint directions from the corner where every number is 0, besides
@@ -820,7 +916,7 @@ export default function setup() {
     const counting = step === STEP_COUNT && isZoomedOut();
     countShown += ((counting ? 1 : 0) - countShown) * follow;
 
-    const withBox = step === STEP_POINT;
+    const withBox = step >= STEP_POINT;
     lastLayout = faces && !withBox ? zoomLayout() : null;
     lastView = lastLayout ? largeView(lastLayout.large) : null;
     updateTouchAction();
@@ -829,14 +925,23 @@ export default function setup() {
     clear(view);
 
     if (withBox && faces) {
-      const target = markedNumbers();
+      const target = step === STEP_MEAN ? mixedNumbers() : markedNumbers();
       pointDrawn = pointDrawn.map((value, index) => value + (target[index] - value) * follow);
       const { photoRegion, boxRegion } = boxLayout();
       const box = boxIn(boxRegion);
-      drawMarkedFace(photoRegion);
-      drawFan(box, boxRegion);
-      drawDotBox(box);
-      drawFanName();
+      if (step === STEP_MEAN) {
+        drawTwoFaces(photoRegion);
+        const across = drawEnds(box);
+        const at = drawDotBox(box, '');
+        if (mix === 0.5) {   // the name of the point goes beside the line, clear of the names
+          nameBeside(t('s2mean'), at, across, { size: 14, color: COLOR.curve, alpha: 1 });
+        }
+      } else {
+        drawMarkedFace(photoRegion);
+        drawFan(box, boxRegion);
+        drawDotBox(box, t('s2thisface'));
+        drawFanName();
+      }
     } else if (lastView) {
       drawZoomFigure(lastLayout, lastView);
     }
@@ -858,6 +963,12 @@ export default function setup() {
       ];
       aim = [faces.width / 2, faces.height / 2];
       aimDrawn = [...aim];
+      other = faces.samples.find(({ name }) => name === OTHER_FACE) || faces.samples[1];
+      otherPicture.width = faces.width;
+      otherPicture.height = faces.height;
+      paintPicture(other.pixels, otherPicture);
+      byId('s2mixfrom').textContent = other.name;
+      byId('s2mixto').textContent = sample().name;
       prepareStep(steps.step, true);   // the step on show may be one that needs the faces
     }).catch(() => {
       loadFailed = true;
@@ -882,17 +993,18 @@ export default function setup() {
   zoomSlider.addEventListener('input', () => {
     zoomSet = Number(zoomSlider.value) / ZOOM_STEPS;
   });
-  anotherButton.addEventListener('click', () => {
+  addButton.addEventListener('click', () => steps.goTo(STEP_MEAN));
+  mixSlider.addEventListener('input', () => {
     if (!faces) return;
-    sampleIndex = (sampleIndex + 1) % faces.samples.length;
-    restorePhoto();
-    showMarkedNumber();
-    done.add('another');
+    mix = Number(mixSlider.value) / Number(mixSlider.max);
+    done.add('mix');
   });
-  undoButton.addEventListener('click', () => {
-    if (!faces) return;
-    restorePhoto();
-    showMarkedNumber();
+  // a slider let go near the middle clicks into it: the average is seen
+  mixSlider.addEventListener('change', () => {
+    if (!faces || mix < MIX_MIDDLE[0] || mix > MIX_MIDDLE[1]) return;
+    mix = 0.5;
+    mixSlider.value = Number(mixSlider.max) / 2;
+    sawMean = true;
   });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);

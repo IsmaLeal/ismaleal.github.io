@@ -579,16 +579,18 @@ export default function setup() {
       }
       return list;
     };
+    const line = faceIndex >= 0 && flipState(pair.key).raining ? t('s4more')(otherFaces()) : '';
+    const lineRoom = line ? LINE_ROOM : 0;
+    // the face is never smaller than one px per dot: the photos leave it that much of the column
+    const faceRoom = faceIndex >= 0 ? faces.height + 8 + lineRoom : 0;
     let side = twoDotSide();
     let blocks = photosOfTwoDots(side);
-    while (!across && side > SMALLEST_TWO_DOTS && lengthOf(blocks) > panel.height) {
+    while (!across && side > SMALLEST_TWO_DOTS && lengthOf(blocks) + faceRoom > panel.height) {
       side = Math.max(SMALLEST_TWO_DOTS, side - 2);
       blocks = photosOfTwoDots(side);
     }
 
     if (faceIndex >= 0) {
-      const line = flipState(pair.key).raining ? t('s4more')(otherFaces()) : '';
-      const lineRoom = line ? LINE_ROOM : 0;
       const room = (across ? panel.width : panel.height - 8 - lineRoom) - lengthOf(blocks);
       const scale = across
         ? Math.min((panel.height - 8 - lineRoom) / faces.height, room / faces.width)

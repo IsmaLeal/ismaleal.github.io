@@ -740,9 +740,13 @@ export default function setup() {
     return { x: panel.x + panel.width / 2, y: top + height / 2, height };
   }
 
-  function drawFace(spot, picture, name, color = COLOR.ink) {
-    label(ctx, name, spot.x, spot.y - spot.height / 2 - 9, {
-      size: 14, color, align: 'center', alpha: 0.95,
+  /* A face with its name above it; a name wider than `room` px goes in several lines. */
+  function drawFace(spot, picture, name, color = COLOR.ink, room = Infinity) {
+    const lines = wrapped(name, 14, room);
+    lines.forEach((line, index) => {
+      label(ctx, line, spot.x, spot.y - spot.height / 2 - 9 - 16 * (lines.length - 1 - index), {
+        size: 14, color, align: 'center', alpha: 0.95,
+      });
     });
     painter.draw(ctx, picture, spot.x, spot.y, spot.height, { alpha: fade });
   }
@@ -995,12 +999,19 @@ export default function setup() {
      the sliders. */
   function drawPlay({ facePanel, desk }) {
     const [mine, wanted] = split(facePanel, true, 0.5);
-    const mineSpot = fitFace(mine, NEEDLE_ROOM);
-    const wantedSpot = fitFace(wanted, NEEDLE_ROOM);
-    drawFace(mineSpot, travelPicture(), t('s5yours'));
+    const names = [t('s5yours'), t(reached ? 's5foundmark' : 's5target')];
+    // a name in several lines (a narrow figure) takes that much from the top of both faces
+    const nameRows = Math.max(...names.map((name) => wrapped(name, 14, mine.width).length));
+    const under = (panel) => {
+      const top = 16 * (nameRows - 1);
+      return { ...panel, y: panel.y + top, height: panel.height - top };
+    };
+    const mineSpot = fitFace(under(mine), NEEDLE_ROOM);
+    const wantedSpot = fitFace(under(wanted), NEEDLE_ROOM);
+    drawFace(mineSpot, travelPicture(), names[0], COLOR.ink, mine.width);
     const targetPicture = cachedPicture('target', Array.from(target).join(' '),
       () => faces.faceFrom(travelCoords(target), SLIDERS));
-    drawFace(wantedSpot, targetPicture, t(reached ? 's5foundmark' : 's5target'), COLOR.a1);
+    drawFace(wantedSpot, targetPicture, names[1], COLOR.a1, wanted.width);
     const halfWidth = mineSpot.height * painter.aspect / 2;
     const needleY = mineSpot.y + mineSpot.height / 2 + 32;
     drawNeedle(mineSpot.x - halfWidth, wantedSpot.x + halfWidth, needleY);

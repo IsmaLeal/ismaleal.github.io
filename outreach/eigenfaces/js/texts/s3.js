@@ -1,24 +1,31 @@
-/* The texts of stage 3 · where the faces live (see ../texts.js). */
+/* The texts of stage 3 · where the faces live (see ../texts.js).
+   As in stages 1 and 2: stage 1's face is "la cara con barras" / "the face with sliders"; a dot
+   of a photo is a "puntito" / "dot" and holds a number, from 0 (black) to 255 (white), and a photo
+   has about 5000 of them; "la media" / "the average" of two faces is what stage 2 ends with, and
+   "la cara media" / "the mean face", as the later stages call it, is the average of every face. */
 
 /* A whole number as the language writes it: Spanish groups thousands with a space from
    10 000 on (one that never breaks the line), English with a comma from 1,000 on. */
-const spanishNumber = (n) => (n >= 10000 ? n.toLocaleString('en-US').replace(/,/g, ' ') : `${n}`);
+const spanishNumber = (n) => (
+  n >= 10000 ? n.toLocaleString('en-US').replace(/,/g, '\u00a0') : `${n}`);
 const englishNumber = (n) => n.toLocaleString('en-US');
 
 export default {
   s3h: { es: '¿Dónde viven las caras?', en: 'Where do faces live?' },
   s3p1: {
-    es: 'Una foto de 5000 puntitos es un punto de un espacio de 5000 dimensiones. '
+    es: 'Una foto de unos 5000 puntitos es un punto de un espacio de unas 5000 dimensiones. '
       + '¿Cuántos puntos de ese espacio son caras?',
-    en: 'A photo of 5000 dots is a point in a space with 5000 dimensions. '
+    en: 'A photo of about 5,000 dots is a point in a space of about 5,000 dimensions. '
       + 'How many points of that space are faces?',
   },
-  // male, white: how many of every 10 photos show men, and white people
+  // male, white: how many of every 100 photos show men, and white people
   s3note: {
-    es: (male, white) => `De cada 10 fotos, unas ${male} son de hombres y unas ${white}, `
-      + 'de personas blancas. Son fotos de noticias de los años 2000: muchos políticos.',
-    en: (male, white) => `Of every 10 photos, about ${male} are of men and about ${white} `
-      + 'of white people. They are news photos from the 2000s: lots of politicians.',
+    es: (male, white) => `Se parece a quien más sale en las fotos: de cada 100, unas ${male} son `
+      + `de hombres y unas ${white}, de personas blancas. Son fotos de noticias de los años `
+      + '2000: muchos políticos.',
+    en: (male, white) => `It looks like whoever is in most of the photos: of every 100, about `
+      + `${male} are of men and about ${white} of white people. They are news photos from the `
+      + '2000s: lots of politicians.',
   },
 
   /* key ideas */
@@ -34,78 +41,78 @@ export default {
     es: 'La cara media: el centro de la nube de caras.',
     en: 'The mean face: the centre of the cloud of faces.',
   },
-  s3k3: {
-    es: 'La cara media se parece a quien está en la nube.',
-    en: 'The mean face looks like whoever is in the cloud.',
-  },
 
   /* captions: one per step, and within a step one per thing to do next */
   s3c0: {
-    es: 'Elige un punto al azar de este espacio: cada puntito de la foto, con un brillo '
+    es: 'Elige un punto al azar de este espacio: cada puntito de la foto, con un número '
       + 'cualquiera. Pulsa 🎲 punto al azar.',
-    en: 'Pick a random point of this space: every dot of the photo with any brightness at all. '
+    en: 'Pick a random point of this space: every dot of the photo with any number at all. '
       + 'Press 🎲 random point.',
   },
   s3c0b: {
-    es: 'Ruido de tele. En la cara de barras, cualquier punto daba una cara. Aquí, no. '
+    es: 'Ruido de tele. En la cara con barras, cualquier punto daba una cara. Aquí, no. '
       + 'Pulsa otra vez.',
-    en: 'TV static. With the slider face, any point gave a face. Not here. Press again.',
+    en: 'TV static. For the face with sliders, any point gave a face. Not here. Press again.',
   },
   s3c0c: {
-    es: 'Ruido, una y otra vez. Las caras ocupan un rincón diminuto de este espacio: casi todo '
-      + 'lo demás es ruido. Pulsa siguiente.',
-    en: 'Static, again and again. Faces take up a tiny corner of this space: almost everything '
-      + 'else is static. Press next.',
+    es: 'Ruido, una y otra vez. ¿Cuántas fotos distintas hay en este espacio? Pulsa siguiente.',
+    en: 'Static, again and again. How many different photos are there in this space? '
+      + 'Press next.',
   },
+  // greys: the numbers a dot can hold; dots: the dots of a photo
   s3c1: {
-    es: 'Ahora dos caras de verdad, con los ojos en los mismos puntitos. Mueve la barra: cada '
-      + 'puntito pasa poco a poco del brillo de una al de la otra.',
-    en: 'Now two real faces, with the eyes on the same dots. Move the slider: every dot goes '
-      + 'little by little from its brightness in one face to its brightness in the other.',
+    es: (greys, dots) => `Cada puntito puede tener ${greys} números distintos, y hay ${dots} `
+      + `puntitos. Las fotos posibles: ${greys} × ${greys} × ${greys} × …, ${dots} veces.`,
+    en: (greys, dots) => `Each dot can hold ${greys} different numbers, and there are `
+      + `${englishNumber(dots)} dots. The possible photos: ${greys} × ${greys} × ${greys} × …, `
+      + `${englishNumber(dots)} times.`,
   },
-  s3c1mid: { es: 'Ahora deja la barra en la mitad.', en: 'Now leave the slider in the middle.' },
   s3c1b: {
-    es: 'A medio camino, las dos caras se mezclan: un fantasma. Pero sigue pareciendo una cara, '
-      + 'nada que ver con el ruido. Pulsa siguiente.',
-    en: 'Halfway, the two faces blend into a ghost. But it still looks like a face, nothing '
-      + 'like the static. Press next.',
+    es: (digits) => `Un número de ${spanishNumber(digits)} cifras: hay muchísimas más fotos `
+      + 'posibles que átomos en el universo. Las caras ocupan un rincón diminuto de este '
+      + 'espacio: casi todo lo demás es ruido. Pulsa siguiente.',
+    en: (digits) => `A number with ${englishNumber(digits)} digits: there are vastly more `
+      + 'possible photos than atoms in the universe. Faces take up a tiny corner of this '
+      + 'space: almost everything else is static. Press next.',
   },
+  // marked: how many dots the figure marks, 1 or 2
   s3c2: {
-    es: 'Ahora muchas caras a la vez: en cada puntito, la media de sus brillos. Sube la barra.',
-    en: 'Now many faces at once: on every dot, the average of their brightnesses. '
-      + 'Move the slider up.',
+    es: (marked) => 'La barra de antes, ahora con todos los puntitos de la foto: cada uno va de '
+      + 'su número en una cara a su número en la otra. Muévela y mira '
+      + `${marked === 1 ? 'el puntito marcado' : 'los dos puntitos marcados'}.`,
+    en: (marked) => 'The slider from before, now with every dot of the photo: each one goes '
+      + 'from its number in one face to its number in the other. Move it and watch the '
+      + `${marked === 1 ? 'marked dot' : 'two marked dots'}.`,
   },
-  s3c2few: {
-    es: (count) => `La media de ${count} caras: aún se distinguen caras sueltas. Sube más.`,
-    en: (count) => `The average of ${count} faces: single faces still show through. Go higher.`,
-  },
-  s3c2many: {
-    es: 'Cuantas más caras, menos cambia la media: se va calmando. Súbela hasta el final.',
-    en: 'The more faces, the less the average changes: it settles down. Take it all the way.',
-  },
-  s3c2all: {
-    es: (photos) => `La media de todas, unas ${spanishNumber(photos)} fotos: la cara media. `
-      + 'Todas las caras juntas son una nube de puntos, y la cara media está en su centro. '
-      + 'Pulsa siguiente.',
-    en: (photos) => `The average of all of them, about ${englishNumber(photos)} photos: `
-      + 'the mean face. All the faces together are a cloud of points, and the mean face '
-      + 'sits at its centre. Press next.',
+  s3c2mid: { es: 'Ahora deja la barra en la mitad.', en: 'Now leave the slider in the middle.' },
+  s3c2b: {
+    es: 'A medio camino, la media de las dos caras: un fantasma. Pero sigue pareciendo una '
+      + 'cara, nada que ver con el ruido. Pulsa siguiente.',
+    en: 'Halfway, the average of the two faces: a ghost. But it still looks like a face, '
+      + 'nothing like the static. Press next.',
   },
   s3c3: {
-    es: (people) => `¿Quién está en la nube? Unas ${spanishNumber(people)} personas: `
-      + 'cada cuadro es una, más grande cuantas más fotos tiene. Toca uno.',
-    en: (people) => `Who is in the cloud? About ${englishNumber(people)} people: `
-      + 'each square is one of them, bigger the more photos they have. Tap one.',
+    es: 'La media de dos caras: en cada puntito, el número de en medio. ¿Y la media de tres? '
+      + 'Pulsa + otra cara.',
+    en: 'The average of two faces: on each dot, the number in the middle. And the average of '
+      + 'three? Press + another face.',
   },
-  s3c3b: {
-    es: (name, photos) => `${name}: ${photos}. Toca otros, o pulsa siguiente.`,
-    en: (name, photos) => `${name}: ${photos}. Tap others, or press next.`,
+  s3c3few: {
+    es: (count) => `La media de ${count} caras: en cada puntito, la media de sus ${count} `
+      + 'números. Aún se distinguen caras sueltas. Añade más.',
+    en: (count) => `The average of ${count} faces: on each dot, the average of its ${count} `
+      + 'numbers. Single faces still show through. Add more.',
   },
-  s3c4: {
-    es: 'Ahora juega: toca a quien quieras y la cara viaja hasta esa persona, pasando por los '
-      + 'fantasmas de en medio. O ve a la cara media, o a un punto al azar.',
-    en: 'Now play: tap anyone and the face travels to them, through the ghosts in between. '
-      + 'Or go to the mean face, or to a random point.',
+  s3c3many: {
+    es: 'Cuantas más caras, menos cambia la media: se va calmando. Sigue añadiendo.',
+    en: 'The more faces, the less the average changes: it settles down. Keep adding.',
+  },
+  s3c3all: {
+    es: (photos) => `La media de todas, unas ${spanishNumber(photos)} fotos: la cara media. `
+      + 'Todas las caras juntas son una nube de puntos, y la cara media está en su centro.',
+    en: (photos) => `The average of all of them, about ${englishNumber(photos)} photos: `
+      + 'the mean face. All the faces together are a cloud of points, and the mean face '
+      + 'sits at its centre.',
   },
   s3loadfail: {
     es: 'No se han podido cargar las caras. Recarga la página.',
@@ -114,31 +121,43 @@ export default {
 
   /* controls */
   s3random: { es: '🎲 punto al azar', en: '🎲 random point' },
-  s3meanbutton: { es: 'cara media', en: 'mean face' },
-  s3faces: { es: 'caras en la media', en: 'faces in the average' },
-  s3all: { es: 'todas', en: 'all' },
+  s3add: { es: '+ otra cara', en: '+ another face' },
+  s3addmany: {
+    es: (count) => `+ ${count} caras`,
+    en: (count) => `+ ${count} faces`,
+  },
+  s3addall: { es: '+ todas las demás', en: '+ all the rest' },
 
   /* labels of the figure */
-  s3penface: { es: 'cara de barras al azar', en: 'random slider face' },
+  s3penface: { es: 'cara con barras al azar', en: 'random face with sliders' },
   s3randomphoto: { es: 'foto al azar', en: 'random photo' },
+  s3atoms: {
+    es: (zeros) => `átomos del universo: un 1 y unos ${zeros} ceros`,
+    en: (zeros) => `atoms in the universe: a 1 and about ${zeros} zeros`,
+  },
+  s3possible: {
+    es: (digits) => `fotos posibles: un número de ${spanishNumber(digits)} cifras`,
+    en: (digits) => `possible photos: a number with ${englishNumber(digits)} digits`,
+  },
   s3sketch: { es: 'esquema: todas las fotos posibles', en: 'sketch: every possible photo' },
+  s3zoomed: {
+    es: 'esquema, ampliado: la nube de caras',
+    en: 'sketch, zoomed in: the cloud of faces',
+  },
   s3cloud: { es: 'caras', en: 'faces' },
   s3static: { es: 'ruido', en: 'static' },
   s3average: { es: 'media', en: 'average' },
   s3meanface: { es: 'la cara media', en: 'the mean face' },
-  s3one: { es: '1 cara, sin mezclar', en: '1 face, unmixed' },
   s3averageof: {
     es: (count) => `la media de ${spanishNumber(count)} caras`,
     en: (count) => `the average of ${englishNumber(count)} faces`,
   },
-  s3andmore: { es: '… y las demás', en: '… and the rest' },
-  s3photos: {
-    es: (count) => (count === 1 ? '1 foto' : `${spanishNumber(count)} fotos`),
-    en: (count) => (count === 1 ? '1 photo' : `${englishNumber(count)} photos`),
+  s3andmore: {
+    es: (count) => `… y ${spanishNumber(count)} más`,
+    en: (count) => `… and ${englishNumber(count)} more`,
   },
-  s3fromto: {
-    es: (from, to) => `de ${from} a ${to}`,
-    en: (from, to) => `from ${from} to ${to}`,
+  s3andrest: {
+    es: (count) => `… y unas ${spanishNumber(count)} más`,
+    en: (count) => `… and about ${englishNumber(count)} more`,
   },
-  s3tapme: { es: 'tócame', en: 'tap me' },
 };

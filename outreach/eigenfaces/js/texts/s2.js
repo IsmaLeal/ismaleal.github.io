@@ -18,6 +18,10 @@ export default {
     es: 'Una cara = un punto en un espacio de unas 5000 dimensiones.',
     en: 'A face = a point in a space of about 5,000 dimensions.',
   },
+  s2k3: {
+    es: 'La media de dos caras: el punto a medio camino entre ellas.',
+    en: 'The average of two faces: the point halfway between them.',
+  },
 
   /* captions: one per step, and within a step one per thing to do next */
   s2c0: {
@@ -58,12 +62,19 @@ export default {
     en: 'With three of its dots, this face is a point in a box, like the face with sliders. Move a slider.',
   },
   s2c3b: {
-    es: (total) => `Las demás barras, unas ${total}, también mueven el punto, cada una en su propia dirección: no caben en un dibujo. Pulsa siguiente.`,
-    en: (total) => `The other sliders, about ${total.toLocaleString('en-US')} of them, move the point too, each in a direction of its own: they do not fit in a drawing. Press next.`,
+    es: (total) => `Las demás barras, unas ${total}, también mueven el punto, cada una en su propia dirección: no caben en un dibujo.`,
+    en: (total) => `The other sliders, about ${total.toLocaleString('en-US')} of them, move the point too, each in a direction of its own: they do not fit in a drawing.`,
   },
   s2c4: {
-    es: 'Ahora juega: cambia de cara, acércate, muévete y cambia los puntitos que quieras.',
-    en: 'Now play: change faces, zoom in, move around and change any dots you like.',
+    es: 'Otra cara es otro punto de la caja. Mueve la barra: el punto va de una cara a la otra.',
+    en: 'Another face is another point in the box. Move the slider: the point goes from one face to the other.',
+  },
+  s2c4b: { es: 'Ahora deja la barra en la mitad.', en: 'Now leave the slider in the middle.' },
+  // from, to: the number of dot 1 in each face, in the order of the slider; middle: the number
+  // halfway
+  s2c4c: {
+    es: (from, to, middle) => `A medio camino está la media de las dos caras: en cada puntito, el número de en medio. Puntito 1: entre ${from} y ${to}, ${middle}.`,
+    en: (from, to, middle) => `Halfway is the average of the two faces: on each dot, the number in the middle. Dot 1: between ${from} and ${to}, ${middle}.`,
   },
 
   /* the sliders: the name of each, and of its two ends */
@@ -78,11 +89,11 @@ export default {
   s2near: { es: 'cerca', en: 'close' },
 
   /* buttons */
-  s2another: { es: 'otra cara', en: 'another face' },
-  s2undo: { es: '↻ como era', en: '↻ as it was' },
+  s2add: { es: '+ otra cara', en: '+ another face' },
 
   /* labels of the figure */
   s2thisface: { es: 'esta cara', en: 'this face' },
+  s2mean: { es: 'la media', en: 'the average' },
   s2whole: { es: 'la foto entera', en: 'the whole photo' },
   s2enlarged: { es: 'lo del recuadro, ampliado', en: 'the framed part, enlarged' },
   s2dragme: { es: '↔ arrastra la foto', en: '↔ drag the photo' },

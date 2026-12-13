@@ -47,8 +47,8 @@
       <div class="ctl">
         <button type="button" id="s1prev" data-i18n="prev"></button>
         <button type="button" id="s1next" class="primary" data-i18n="next"></button>
-        <button type="button" id="s1randomface" data-i18n="s1randomface"></button>
         <button type="button" id="s1randomcolor" data-i18n="s1randomcolor"></button>
+        <button type="button" id="s1randomface" data-i18n="s1randomface"></button>
         <!-- one line per slider: its name, the names of its two ends (the face's sliders only),
              and the value it starts at -->
         <label class="bar" id="s1eyesl"><span class="name" data-i18n="s1eyes"></span><span class="from" data-i18n="s1close"></span><input type="range" id="s1eyes" min="0" max="100" step="1" value="50"><span class="to" data-i18n="s1apart"></span></label>
@@ -62,7 +62,7 @@
     </div>
   </section>
 
-  <!-- 2 · a photo is many numbers: pixels, a face as a point -->
+  <!-- 2 · a photo is many numbers: pixels, a face as a point, the average of two faces -->
   <section class="stage" id="s2" aria-labelledby="s2h">
     <div class="txt">
       <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
@@ -75,8 +75,7 @@
       <div class="ctl">
         <button type="button" id="s2prev" data-i18n="prev"></button>
         <button type="button" id="s2next" class="primary" data-i18n="next"></button>
-        <button type="button" id="s2another" data-i18n="s2another"></button>
-        <button type="button" id="s2undo" data-i18n="s2undo"></button>
+        <button type="button" id="s2add" class="primary" data-i18n="s2add"></button>
         <!-- one line per slider: its name and the names of its two ends. The script sets
              each dot's slider to the number of its dot -->
         <label class="bar" id="s2dot1l"><span class="name" data-i18n="s2dot1"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot1" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
@@ -84,12 +83,14 @@
         <label class="bar" id="s2dot3l"><span class="name" data-i18n="s2dot3"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2dot3" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
         <label class="bar" id="s2zooml"><span class="name" data-i18n="s2zoom"></span><span class="from" data-i18n="s2far"></span><input type="range" id="s2zoom" min="0" max="100" step="1" value="0"><span class="to" data-i18n="s2near"></span></label>
         <label class="bar" id="s2markedl"><span class="name" data-i18n="s2marked"></span><span class="from" data-i18n="s2black"></span><input type="range" id="s2marked" min="0" max="255" step="1" value="128"><span class="to" data-i18n="s2white"></span></label>
+        <!-- from one face to the other; the script writes their names at the two ends -->
+        <label class="bar" id="s2mixl"><span id="s2mixfrom"></span><input type="range" id="s2mix" min="0" max="100" step="1" value="0"><span id="s2mixto"></span></label>
       </div>
       <div class="status" id="s2st" aria-live="polite"></div>
     </div>
   </section>
 
-  <!-- 3 · almost all of that space is noise; the faces live together; the mean face -->
+  <!-- 3 · almost all of that space is noise; how vast it is; the faces live together; the mean face -->
   <section class="stage" id="s3" aria-labelledby="s3h">
     <div class="txt">
       <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
@@ -105,20 +106,13 @@
         <button type="button" id="s3prev" data-i18n="prev"></button>
         <button type="button" id="s3next" class="primary" data-i18n="next"></button>
         <button type="button" id="s3random" data-i18n="s3random"></button>
-        <button type="button" id="s3mean" data-i18n="s3meanbutton"></button>
+        <!-- more faces into the average; the script writes how many the next press adds -->
+        <button type="button" id="s3add" class="primary"></button>
         <!-- from one face to the other; the script writes their names at the two ends -->
         <label class="bar" id="s3mixl">
           <span class="from" id="s3from"></span>
-          <input type="range" id="s3mix" min="0" max="100" step="1" value="0"
-                 aria-label="de una cara a la otra">
+          <input type="range" id="s3mix" min="0" max="100" step="1" value="0">
           <span class="to" id="s3to"></span>
-        </label>
-        <!-- how many faces go into the average; the script sets max to its last stop -->
-        <label class="bar" id="s3countl">
-          <span data-i18n="s3faces"></span>
-          <input type="range" id="s3count" min="0" max="10" step="1" value="0"
-                 aria-label="caras en la media">
-          <span class="val" id="s3countval"></span>
         </label>
       </div>
       <div class="status" id="s3st" aria-live="polite"></div>
