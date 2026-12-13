@@ -65,7 +65,9 @@ const GLOW_SECONDS = 1.2;      // an edge glows this long after its slider last 
 const TURN_PER_PX = 0.008;     // radians the box turns per px dragged
 const MOST_PITCH = 1.3;        // radians the box may tip forwards or backwards
 const TURN_SEEN = 60;          // px dragged after which the reader has turned the box
-const FACE_SHARE = 0.36;       // the part of the figure, across or down, that the face takes
+const FACE_SHARE = 0.36;       // the part of the figure, across or down, that the face takes…
+const NARROW_FACE_SHARE = 0.26;   // … across, in a figure narrower than NARROW (a phone held
+const NARROW = 480;            // upright, px): there the box is short of width
 const COLOR_CORNER_ROOM = 28;  // px around a corner of the cube for its dot and its name
 const HINT_ROOM = 26;          // px kept under the box for the line that says to drag it
 const RANDOM_ENOUGH = 2;       // random points of a space after which "every time" is fair
@@ -304,7 +306,7 @@ export default function setup() {
      whole figure; `aside` slides it to its own part. */
   function computeLayout(space) {
     const { width, height } = view;
-    const faceWidth = width * FACE_SHARE;
+    const faceWidth = width * (width < NARROW ? NARROW_FACE_SHARE : FACE_SHARE);
     const faceHeight = height * FACE_SHARE;
     const sideBySide = {
       faceRegion: { x: 0, y: 0, width: faceWidth, height },

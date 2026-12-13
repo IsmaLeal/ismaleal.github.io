@@ -53,6 +53,8 @@ export function showKeyIdea(element, key) {
 
 /* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
    ← back (id + 'prev') and next → (id + 'next').
+   From the second step on, the stage has the class "told": its first paragraph, read already,
+   steps back (eigenfaces.css). A tap on the title brings it back until the step changes.
 
    Returns an object with:
      step             the current step, from 0 to lastStep
@@ -61,6 +63,7 @@ export function showKeyIdea(element, key) {
      goTo(step)       changes step and calls onStep(step, previousStep)
      say(text)        writes the caption */
 export function createSteps(id, lastStep, onStep) {
+  const stage = byId(id);
   const caption = byId(id + 'cap');
   const steps = {
     step: 0,
@@ -76,6 +79,8 @@ export function createSteps(id, lastStep, onStep) {
     setVisible(steps.backButton, steps.step > 0);
     setVisible(steps.nextButton, steps.step < lastStep);
     steps.nextButton.disabled = false;
+    stage.classList.toggle('told', steps.step > 0);
+    stage.classList.remove('reread');
     onStep(steps.step, previousStep);
   };
 
@@ -85,5 +90,6 @@ export function createSteps(id, lastStep, onStep) {
 
   steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1));
   steps.nextButton.addEventListener('click', () => steps.goTo(steps.step + 1));
+  stage.querySelector('h2').addEventListener('click', () => stage.classList.toggle('reread'));
   return steps;
 }

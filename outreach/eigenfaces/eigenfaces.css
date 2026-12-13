@@ -63,6 +63,49 @@
   }
 }
 
+/* ---------- the first paragraph of a stage, once read ----------
+   It says what the stage is about; from the second step on, the eyes belong to the figure and
+   to the key idea. On a computer the paragraph only steps back. On a phone, or on any screen
+   held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
+   brings it back. createSteps in js/dom.js puts on the classes "told" and "reread". */
+.stage .txt > p:not(.key):not(.note) {
+  transition: opacity 0.6s ease;
+}
+
+.stage.told:not(.reread) .txt > p:not(.key):not(.note) {
+  opacity: 0.45;
+}
+
+@media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
+  .stage .txt > p:not(.key):not(.note) {
+    max-height: 20em;
+    overflow: hidden;
+    transition: max-height 0.5s ease, opacity 0.5s ease, margin 0.5s ease;
+  }
+
+  .stage.told:not(.reread) .txt > p:not(.key):not(.note) {
+    max-height: 0;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .stage.told h2 {
+    cursor: pointer;
+  }
+
+  .stage.told:not(.reread) h2::after {
+    content: " ▾";
+    font-size: 0.6em;
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .txt > p:not(.key):not(.note) {
+    transition: none;
+  }
+}
+
 /* ---------- stage 0 ---------- */
 
 /* the row of faces, about as wide as the title. The faces are smaller on a narrow screen, so

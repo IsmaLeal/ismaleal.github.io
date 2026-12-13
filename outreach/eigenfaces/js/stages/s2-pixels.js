@@ -76,8 +76,10 @@ const DRAG_SEEN = 40;          // px dragged after which the reader has moved ar
 const LABEL_ROOM = 22;         // px above a figure for its name
 const HINT_ROOM = 24;          // px under the large view for "drag the photo", "tap a dot"
 const GAP = 24;                // px between the whole photo and the large view
-const PHOTO_SHARE = 0.36;      // step 3: the part of the figure, across or down, that the
-                               // photo takes; the box has the rest
+const PHOTO_SHARE = 0.36;      // steps 3 and 4: the part of the figure, across or down, that
+                               // the photos take; the box has the rest…
+const NARROW_PHOTO_SHARE = 0.28;   // … across, in a figure narrower than NARROW (a phone held
+const NARROW = 480;            // upright, px): there the box is short of width
 const FAN_NAME_ROOM = 14;      // step 3: px under the box for the name of the fan
 const NAME_ROOM = 22;          // px under a photo for the name of the person
 const MEASURE_HALF_WIDTH = 9;  // step 2: px from a measure to the edge of its text
@@ -717,12 +719,12 @@ export default function setup() {
 
   /* ---------- drawing: the step with the box ---------- */
 
-  /* Step 3: { photoRegion, boxRegion }, each { x, y, width, height }, side by side or one
+  /* Steps 3 and 4: { photoRegion, boxRegion }, each { x, y, width, height }, side by side or one
      above the other, whichever gives the box more room. Under the box region, FAN_NAME_ROOM
      for the name of the fan, which stands there as the box starts. */
   function boxLayout() {
     const { width, height } = view;
-    const photoWidth = width * PHOTO_SHARE;
+    const photoWidth = width * (width < NARROW ? NARROW_PHOTO_SHARE : PHOTO_SHARE);
     const photoHeight = height * PHOTO_SHARE;
     const sideBySide = {
       photoRegion: { x: 0, y: 0, width: photoWidth, height },
