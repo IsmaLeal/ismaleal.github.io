@@ -1,0 +1,469 @@
+/* Styles of this page only. The styles shared by every outreach page (the deck, the stages,
+   the buttons, the sliders) are in ../outreach.css, and so are the colours used here.
+   The blocks "one lead" and "the key idea" and everything from "buttons a finger can hit" on are
+   copies of those of ../fourier/fourier.css; "the first paragraph of a stage" is a copy of that of
+   ../eigenfaces/eigenfaces.css. */
+
+/* ---------- one lead ----------
+   At every moment one thing leads: the thing the reader should do next. If it is a control,
+   it pulses with a soft glow, and a button is also filled (class "primary" in ../outreach.css);
+   a script chooses it (createLead in js/dom.js). If it is a gesture on the figure, the figure
+   draws a pulsing mark there. Once a stage has nothing more to ask, the arrow to the next
+   stage leads (done() in js/deck.js). */
+.ctl .hint,
+.next-stage.hint {
+  animation: hint 1.3s ease-in-out infinite;
+  border-color: var(--a1) !important;
+  border-radius: 0.35rem;
+}
+
+@keyframes hint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(254, 172, 158, 0); }
+  50% { box-shadow: 0 0 0 5px rgba(254, 172, 158, 0.45); }
+}
+
+/* a reader who has asked the system for less motion gets a still glow */
+@media (prefers-reduced-motion: reduce) {
+  .ctl .hint,
+    .next-stage.hint {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6);
+  }
+}
+
+/* ---------- the key idea of a moment ----------
+   Big, in the text column. It starts invisible and a little low; the class "on" fades it in and
+   lifts it into place (showKeyIdea in js/dom.js). */
+.key {
+  font-size: 1.5rem;
+  line-height: 1.3;
+  color: var(--curve);
+  border-left: 3px solid var(--curve);
+  padding: 0.15rem 0 0.15rem 0.9rem;
+  margin-top: 1.6rem;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.key.on {
+  opacity: 1;
+  transform: none;
+}
+
+/* with no text in it, the bar at its left would still show */
+.key:empty {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .key {
+    font-size: 1.05rem;
+    margin-top: 0.4rem;
+    padding-left: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    transition: none;
+  }
+}
+
+/* ---------- the first paragraph of a stage, once read ----------
+   It says what the stage is about; from the second step on, the eyes belong to the figure and
+   to the key idea. On a computer the paragraph only steps back. On a phone, or on any screen
+   held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
+   brings it back. createSteps in js/dom.js puts on the classes "told" and "reread". */
+.stage .txt > p:not(.key):not(.note) {
+  transition: opacity 0.6s ease;
+}
+
+.stage.told:not(.reread) .txt > p:not(.key):not(.note) {
+  opacity: 0.45;
+}
+
+@media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
+  .stage .txt > p:not(.key):not(.note) {
+    max-height: 20em;
+    overflow: hidden;
+    transition: max-height 0.5s ease, opacity 0.5s ease, margin 0.5s ease;
+  }
+
+  .stage.told:not(.reread) .txt > p:not(.key):not(.note) {
+    max-height: 0;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .stage.told h2 {
+    cursor: pointer;
+  }
+
+  .stage.told:not(.reread) h2::after {
+    content: " ▾";
+    font-size: 0.6em;
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .txt > p:not(.key):not(.note) {
+    transition: none;
+  }
+}
+
+/* ---------- the sky ----------
+   In a stage with the class "sky" the canvas fills the screen and lies under everything else.
+   The text lets fingers through to it, all but its controls, and has a shade of the colour of the
+   page around every letter, so that it reads over the stars. */
+.stage.sky {
+  position: relative;
+}
+
+.sky .txt,
+.sky .fig {
+  position: relative;
+  pointer-events: none;
+}
+
+.sky h2,
+.sky .ctl {
+  pointer-events: auto;
+}
+
+.sky .txt,
+.sky .caption,
+.sky .status {
+  text-shadow: 0 0 12px var(--bg), 0 0 12px var(--bg), 0 0 5px var(--bg), 0 0 3px var(--bg);
+}
+
+/* the title sits a little above the middle, clear of the ground */
+#s0 .txt {
+  margin-bottom: 9vh;
+  max-height: none;
+  overflow: visible;
+}
+
+/* ---------- who is closer ----------
+   Gold: the two stars, to each other. Lilac: you, to one of them. The same two colours as in
+   every figure (THEM and YOU in js/draw.js). */
+.ctl button.them.primary {
+  background: var(--curve);
+  border-color: var(--curve);
+}
+
+.ctl button.me.primary {
+  background: var(--a3);
+  border-color: var(--a3);
+}
+
+/* ---------- stage 2: the star is dragged in every direction ----------
+   So a finger moving up or down on this figure moves the star and does not scroll the page.
+   The same on stage 4, where it moves the sky. */
+#c2,
+#c4 {
+  touch-action: none;
+}
+
+/* on stage 4 the canvas is the whole screen: a finger on the words scrolls the page as usual */
+#s4 .txt,
+#s4 .caption,
+#s4 .status {
+  pointer-events: auto;
+}
+
+/* ---------- stage 3 ---------- */
+#s3anglel {
+  flex: 1;
+  max-width: 34rem;
+}
+
+#s3angle {
+  flex: 1;
+  min-width: 6rem;
+}
+
+/* ---------- stage 5 ---------- */
+#s5 .tonight {
+  max-width: 36rem;
+  margin: 1.2rem auto 2rem;
+  font-size: 1.3rem;
+}
+
+#s5 .credits {
+  max-width: 36rem;
+  margin: 0 auto 1.6rem;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+/* a phone held sideways: all of it fits the height */
+@media (orientation: landscape) and (max-height: 520px) {
+  #s5 h2 {
+    font-size: 1.3rem;
+    margin-bottom: 0;
+  }
+
+  #s5 .tonight {
+    max-width: 40rem;
+    margin: 0.6rem auto 0.8rem;
+    font-size: 1.05rem;
+  }
+
+  #s5 .credits {
+    max-width: 40rem;
+    margin-bottom: 0.7rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* ---------- buttons a finger can hit ----------
+   The buttons of a stage, the arrow to the next stage, the dots and the language buttons are
+   larger here than in ../outreach.css, and the arrow sits a little higher. */
+.ctl button {
+  min-height: 2.5rem;
+}
+
+/* dim while the stage still has something to ask; bright once it leads */
+.next-stage {
+  bottom: 0.4rem;
+  padding: 0.35rem 1.6rem;
+  opacity: 0.5;
+}
+
+.next-stage.hint {
+  opacity: 1;
+  color: var(--curve);
+}
+
+.dots button {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.lang button {
+  padding: 0.25rem 0.6rem;
+}
+
+/* the bottom leaves room for the arrow to the next stage */
+.stage {
+  padding-bottom: 3.3rem;
+}
+
+/* the title and the final stage have one column and no figure: their content stays together,
+   centred, at any size */
+.stage.title,
+.stage.end {
+  grid-template-rows: none;
+}
+
+/* ---------- a screen held upright ----------
+   Text and figure side by side only make sense on a screen wider than tall.
+   Upright, at any width, the text goes above the figure. */
+@media (orientation: portrait) {
+  .stage:not(.title):not(.end) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .stage:not(.title):not(.end) .txt {
+    align-self: start;
+    max-height: 44dvh;
+    overflow-y: auto;
+  }
+}
+
+/* ---------- a narrow screen: less margin, larger controls ---------- */
+@media (max-width: 860px) {
+  .stage {
+    gap: 0.5rem;
+    padding: 2.9rem 1.3rem 3.9rem 0.75rem;   /* right: the dots; bottom: the arrow, clear of the screen edge */
+  }
+
+  .stage .fig {
+    gap: 0.5rem;
+  }
+
+  .ctl {
+    font-size: 0.95rem;
+    gap: 0.45rem 0.5rem;
+  }
+
+  .ctl button {
+    min-height: 2.6rem;
+    padding: 0.3rem 0.7rem;
+  }
+
+  .ctl button.primary {
+    padding: 0.3rem 1rem;
+  }
+
+  .next-stage {
+    bottom: 0.6rem;
+  }
+
+  .dots {
+    right: 0.3rem;
+    gap: 0.45rem;
+  }
+
+  .dots button {
+    width: 0.65rem;
+    height: 0.65rem;
+  }
+
+  /* a slider with a knob large enough to grab */
+  .ctl input[type="range"] {
+    height: 2rem;
+  }
+
+  .ctl input[type="range"]::-webkit-slider-thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: -0.59rem;
+  }
+
+  .ctl input[type="range"]::-moz-range-thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+}
+
+/* ---------- a short upright screen (a phone with the browser's bars showing) ----------
+   Slightly lower buttons and less room under them, so that the figure keeps its height. */
+@media (max-width: 860px) and (orientation: portrait) and (max-height: 700px) {
+  .stage {
+    gap: 0.35rem;
+    padding-top: 2.7rem;
+    padding-bottom: 3.2rem;
+  }
+
+  .stage .fig {
+    gap: 0.35rem;
+  }
+
+  .ctl button {
+    min-height: 2.4rem;
+  }
+
+  .next-stage {
+    bottom: 0.3rem;
+  }
+}
+
+/* ---------- a small screen held sideways ----------
+   Text and figure go side by side, with little margin. The arrow to the next stage goes under
+   the text, so that the figure reaches the bottom of the screen.
+   The title and the final stage have no figure and keep one column. */
+@media (orientation: landscape) and (max-width: 860px), (orientation: landscape) and (max-height: 520px) {
+  body {
+    font-size: 16px;
+  }
+
+  .stage {
+    gap: 0.7rem;
+  }
+
+  .stage h2 {
+    font-size: 1.45rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .stage p {
+    margin-bottom: 0.45rem;
+    font-size: 0.95rem;
+  }
+
+  .stage:not(.title):not(.end) {
+    grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 1.3fr);
+    grid-template-rows: none;
+    padding: 2.8rem 1.6rem 0.5rem 1rem;
+  }
+
+  .stage:not(.title):not(.end) .txt {
+    align-self: center;
+    max-height: calc(100% - 2.8rem);
+    margin-bottom: 2.8rem;   /* room for the arrow */
+    overflow-y: auto;
+  }
+
+  .stage .fig {
+    gap: 0.4rem;
+  }
+
+  .ctl {
+    font-size: 0.95rem;
+    gap: 0.4rem 0.6rem;
+  }
+
+  .ctl button {
+    min-height: 2.4rem;
+  }
+
+  /* centred under the text column, which takes 0.7 of every 2 parts of the width */
+  .next-stage {
+    left: calc(1rem + (100vw - 3.3rem) * 0.175);
+    bottom: 0.25rem;
+  }
+
+  .dots {
+    right: 0.3rem;
+    gap: 0.4rem;
+  }
+
+  .dots button {
+    width: 0.65rem;
+    height: 0.65rem;
+  }
+
+  .counter {
+    display: none;
+  }
+}
+
+/* ---------- a phone held sideways: the title and the final stage fit its height ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage.title,
+  .stage.end {
+    padding: 2.8rem 1.6rem 2.9rem 1rem;
+  }
+
+  .stage.title .cv {
+    height: 4rem;
+    margin-top: 0.4rem;
+  }
+
+  .stage.title .q {
+    margin-top: 0.6rem;
+    font-size: 1.05rem;
+  }
+
+  .stage.title .hint {
+    margin-top: 0.8rem;
+  }
+
+}
+
+/* ---------- a phone held sideways: the controls take little height ----------
+   The figure gets whatever height the caption, the controls and the status line leave, and
+   here that is little: an empty caption or status line takes no room, and the buttons are
+   lower. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .caption {
+    min-height: 0;
+  }
+
+  .status {
+    min-height: 0;
+  }
+
+  .ctl {
+    gap: 0.3rem 0.45rem;
+  }
+
+  .ctl button {
+    min-height: 2.1rem;
+  }
+
+}

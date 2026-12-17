@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El teorema de Citores | Isma Leal</title>
+  <meta name="description" content="Dos estrellas que se ven juntas, ¿están juntas? Una página interactiva.">
+  <link rel="icon" href="data:,">   <!-- no icon: the browser does not ask the site for one -->
+  <link rel="stylesheet" href="../outreach.css">
+  <link rel="stylesheet" href="./citores.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+
+<!-- The text of an element with data-i18n="key" is in js/texts.js, under that key. -->
+<a class="chrome home" href="../index.html" data-i18n="home"></a>
+<div class="chrome lang" role="group" aria-label="Idioma / Language">
+  <button type="button" data-lang="es" aria-pressed="true">ES</button>
+  <button type="button" data-lang="en" aria-pressed="false">EN</button>
+</div>
+<ol class="dots" aria-label="Etapas"></ol>
+<div class="counter" aria-hidden="true"></div>
+<button class="next-stage" type="button" data-i18n="arrowNext"></button>
+
+<!-- In a stage with the class "sky" the canvas fills the whole screen, under the text; the empty
+     .cv marks the part that is free for the figure. -->
+<main class="deck" id="deck">
+
+  <!-- 0 · title -->
+  <section class="stage title sky" id="s0" aria-labelledby="s0h">
+    <canvas id="c0" aria-hidden="true"></canvas>
+    <div class="txt">
+      <p class="kicker" data-i18n="s0kicker"></p>
+      <h1 id="s0h" data-i18n="s0h"></h1>
+      <p class="q" data-i18n="s0q"></p>
+      <p class="hint" data-i18n="s0hint"></p>
+    </div>
+  </section>
+
+  <!-- 1 · the Summer Triangle: two pairs of stars, seen from the Earth and from the side -->
+  <section class="stage sky" id="s1" aria-labelledby="s1h">
+    <canvas id="c1"></canvas>
+    <div class="txt">
+      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
+      <p data-i18n="s1p1"></p>
+      <p class="key" id="s1key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv" id="s1box"></div>
+      <p class="caption" id="s1cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s1prev" data-i18n="prev"></button>
+        <button type="button" id="s1next" data-i18n="next"></button>
+        <button type="button" id="s1them" class="them" data-i18n="them"></button>
+        <button type="button" id="s1me" class="me" data-i18n="me"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · the 60 degrees, found by dragging a star -->
+  <section class="stage" id="s2" aria-labelledby="s2h">
+    <div class="txt">
+      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
+      <p data-i18n="s2p1"></p>
+      <p class="key" id="s2key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c2"></canvas></div>
+      <p class="caption" id="s2cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s2show" data-i18n="s2show"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · every pair of the sky: the toss of a coin -->
+  <section class="stage" id="s3" aria-labelledby="s3h">
+    <div class="txt">
+      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
+      <p data-i18n="s3p1"></p>
+      <p class="key" id="s3key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c3"></canvas></div>
+      <p class="caption" id="s3cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s3few" data-i18n="s3few"></button>
+        <button type="button" id="s3half" data-i18n="s3half"></button>
+        <button type="button" id="s3most" data-i18n="s3most"></button>
+        <label id="s3anglel"><span data-i18n="s3close"></span><input type="range" id="s3angle" min="0" max="89" step="1" value="1"><span data-i18n="s3apart"></span></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · any two stars -->
+  <section class="stage sky" id="s4" aria-labelledby="s4h">
+    <canvas id="c4"></canvas>
+    <div class="txt">
+      <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
+      <p data-i18n="s4p1"></p>
+      <p class="note" data-i18n="s4note"></p>
+    </div>
+    <div class="fig">
+      <div class="cv" id="s4box"></div>
+      <p class="caption" id="s4cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s4them" class="them" data-i18n="them"></button>
+        <button type="button" id="s4me" class="me" data-i18n="me"></button>
+        <button type="button" id="s4home" data-i18n="s4home"></button>
+        <button type="button" id="s4other" data-i18n="s4other"></button>
+      </div>
+      <div class="status" id="s4st" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 5 · the end -->
+  <section class="stage end" id="s5" aria-labelledby="s5h">
+    <h2 id="s5h" data-i18n="s5h"></h2>
+    <p class="tonight" data-i18n="s5p1"></p>
+    <p class="credits" data-i18n="s5credits"></p>
+    <p><a href="../index.html" data-i18n="back"></a></p>
+  </section>
+
+</main>
+</body>
+</html>
