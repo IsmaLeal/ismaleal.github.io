@@ -30,6 +30,17 @@ const MARGIN = 11;
 const MEASURE_SECONDS = 1.2;
 /* Drops asked for with sow() are placed once the words have been still for this long. */
 const SETTLED_SECONDS = 0.3;
+/* On a silhouette the stripes can be thin: the cells shrink until a stripe has this many,
+   down to one pixel each; with fewer, its curves turn into steps. */
+const FINE_CELLS = 9;
+/* The lamp: where it rests, as fractions of the screen; its height, in lengths of the longer side;
+   how far it goes towards the pointer (0 to 1); and how far it wanders by itself. */
+const LAMP_REST = [0.16, -0.12];
+const LAMP_HEIGHT = 0.55;
+const LAMP_FOLLOWS = 0.6;
+const LAMP_WANDERS = 0.16;
+/* The volume of a silhouette is worked out on a grid this many cells wide or tall. */
+const VOLUME_CELLS = 200;
 /* What the picture flows around, in every stage. */
 const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .chrome, .next-stage, .counter, .dots button';
 const LINE_BY_LINE = new Set(['H1', 'H2', 'P']);
@@ -43,16 +54,17 @@ function rgb(hex) {
   return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
 }
 
-/* The looks of the picture. ink: the grown substance · light: where the light hits it ·
+/* The looks of the picture. ink: the grown substance · deep: the foot of its stripes · light: where the light hits it ·
    fresh: where it has just grown · water: the eaten ground around it · food: the food, in the lens ·
-   body: the ground of a silhouette · bodyAlpha, shapeAmount: 1 on a silhouette, 0 on the page. */
-const PAGE = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 0, shapeAmount: 0 };
-const BODY = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 1, shapeAmount: 1 };
+   body: the ground of a silhouette · bodyAlpha, shapeAmount: 1 on a silhouette, 0 on the page ·
+   relief: how far the substance stands up: like enamel on the page, like skin or fur on an animal. */
+const PAGE = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 0, shapeAmount: 0, relief: 1 };
+const BODY = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 1, shapeAmount: 1, relief: 0.4 };
 export const LOOKS = {
-  gold: { ...PAGE, ink: rgb('#CDC87A'), light: rgb('#F4EFE6'), fresh: rgb('#FEAC9E'), body: rgb('#002147') },
-  fish: { ...BODY, ink: rgb('#E4D364'), light: rgb('#FFF9DC'), fresh: rgb('#FEAC9E'), body: rgb('#1E55A3') },
-  zebra: { ...BODY, ink: rgb('#14243D'), light: rgb('#5B6E90'), fresh: rgb('#9A6F68'), body: rgb('#F4EFE6') },
-  finger: { ...BODY, ink: rgb('#FFD0C5'), light: rgb('#FFF6F2'), fresh: rgb('#F4EFE6'), body: rgb('#C7695B') },
+  gold: { ...PAGE, ink: rgb('#CDC87A'), deep: rgb('#E0A866'), light: rgb('#F4EFE6'), fresh: rgb('#FEAC9E'), body: rgb('#002147') },
+  fish: { ...BODY, ink: rgb('#E4D364'), deep: rgb('#E0A83E'), light: rgb('#FFF9DC'), fresh: rgb('#FEAC9E'), body: rgb('#1E55A3') },
+  zebra: { ...BODY, ink: rgb('#14243D'), deep: rgb('#1B2B45'), relief: 0.12, light: rgb('#5B6E90'), fresh: rgb('#9A6F68'), body: rgb('#F4EFE6') },
+  finger: { ...BODY, ink: rgb('#FFD0C5'), deep: rgb('#EDA595'), relief: 0.7, light: rgb('#FFF6F2'), fresh: rgb('#F4EFE6'), body: rgb('#C7695B') },
 };
 
 export function createSkin() {
@@ -75,6 +87,10 @@ export function createSkin() {
   let measured = '';
   let stillFor = 0;         // seconds for which the words have not moved
   let toSow = 0;            // drops still to place
+  let clock = 0;            // seconds
+  let pointer = null;       // { x, y }: the last place of the mouse or of a finger
+  const lamp = LAMP_REST.slice();    // fractions of the screen
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /* What the active stage has asked for. */
   let kill = KILL;
@@ -103,10 +119,21 @@ export function createSkin() {
       element.height = Math.round(height * pixelRatio);
     }
     marks.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    cell = clamp(width / 640, 1.6, 2) * engine.coarse;
+    layGrid(1);
+  }
+
+  /* The size of a cell that suits the screen and the silhouette. */
+  function bestCell() {
+    const usual = clamp(width / 640, 1.6, 2) * engine.coarse;
+    return shape && engine.coarse === 1 ? clamp(stripe / FINE_CELLS, 1, usual) : usual;
+  }
+
+  /* Lays the grid over the screen. ratio: the size of the new cells, in old cells. */
+  function layGrid(ratio) {
+    cell = bestCell();
     columns = Math.round(width / cell);
     rows = Math.round(height / cell);
-    engine.resize(columns, rows);
+    engine.resize(columns, rows, ratio);
     holes = new Uint8Array(columns * rows);
     measured = '';
     measureFor = MEASURE_SECONDS;
@@ -157,7 +184,40 @@ export function createSkin() {
     return drawing;
   }
 
-  /* Marks the cells where nothing may grow: under the words, and outside the silhouette.
+  /* How far the body stands out at each cell of a coarse grid over the screen: the silhouette,
+     blurred a little and blurred a lot, so that its edge falls away and its middle swells. */
+  function findVolume() {
+    const perPixel = VOLUME_CELLS / Math.max(width, height);
+    const across = Math.max(2, Math.round(width * perPixel));
+    const down = Math.max(2, Math.round(height * perPixel));
+    const inside = drawShape(across, down, perPixel, 0).getContext('2d').getImageData(0, 0, across, down).data;
+    const sharp = Float32Array.from({ length: across * down }, (_, i) => inside[4 * i + 3] / 255);
+    /* The mean over 2 × reach + 1 cells along one direction. */
+    const smear = (from, reach, stride, length, lines, lineStride) => {
+      const to = new Float32Array(from.length);
+      for (let line = 0; line < lines; line++) {
+        for (let k = 0; k < length; k++) {
+          let sum = 0;
+          for (let j = Math.max(0, k - reach); j <= Math.min(length - 1, k + reach); j++) sum += from[line * lineStride + j * stride];
+          to[line * lineStride + k * stride] = sum / (2 * reach + 1);
+        }
+      }
+      return to;
+    };
+    const blur = (reach) => {
+      let heights = sharp;
+      for (let pass = 0; pass < 3; pass++) {
+        heights = smear(smear(heights, reach, 1, across, down, across), reach, across, down, across, 1);
+      }
+      return heights;
+    };
+    const shown = shape.zoom * Math.min(shape.width, shape.height) * perPixel;    // the size of the body, in cells
+    const near = blur(Math.max(1, Math.round(shown * 0.012)));
+    const far = blur(Math.max(2, Math.round(shown * 0.06)));
+    return { columns: across, rows: down, heights: near.map((value, i) => 0.35 * value + 0.65 * far[i]) };
+  }
+
+  /* Marks the cells where nothing may grow: under the words, outside the silhouette, around its eye.
      Returns whether they have changed since the last time. */
   function findHoles() {
     const boxes = wordBoxes();
@@ -170,6 +230,15 @@ export function createSkin() {
       const inside = drawShape(columns, rows, 1 / cell, 1.5)
         .getContext('2d').getImageData(0, 0, columns, rows).data;
       for (let i = 0; i < holes.length; i++) holes[i] = inside[4 * i + 3] < 128 ? 255 : 0;
+      if (shape.eye) {
+        const [eyeX, eyeY] = skin.onShape(shape.eye.x, shape.eye.y);
+        const reach = 1.5 * shape.eye.radius * shape.zoom;
+        for (let row = 0; row < rows; row++) {
+          for (let column = 0; column < columns; column++) {
+            if (Math.hypot((column + 0.5) * cell - eyeX, (row + 0.5) * cell - eyeY) < reach) holes[row * columns + column] = 255;
+          }
+        }
+      }
     }
     const round = 1.4 * MARGIN;    // the corners of a box are rounded
     for (const [left, top, right, bottom] of boxes) {
@@ -229,16 +298,18 @@ export function createSkin() {
       if (scene.shape !== undefined) {
         shape = null;
         if (scene.shape) {
-          const { width: shapeWidth, height: shapeHeight, path } = SHAPES[scene.shape.name];
+          const { width: shapeWidth, height: shapeHeight, path, eye } = SHAPES[scene.shape.name];
           const [left, top, boxWidth, boxHeight] = scene.shape.box;
           const zoom = Math.min(boxWidth / shapeWidth, boxHeight / shapeHeight);
           shape = {
-            path, zoom,
+            path, zoom, eye, width: shapeWidth, height: shapeHeight,
             left: left + (boxWidth - zoom * shapeWidth) / 2,
             top: top + (boxHeight - zoom * shapeHeight) / 2,
           };
-          engine.setShape(drawShape(canvas.width, canvas.height, pixelRatio, 0));
+          engine.setShape(drawShape(canvas.width, canvas.height, pixelRatio, 0), findVolume());
         }
+        const ratio = bestCell() / cell;
+        if (ratio !== 1) layGrid(ratio);
         measureFor = MEASURE_SECONDS;
       }
     },
@@ -372,6 +443,42 @@ export function createSkin() {
       marks.restore();
     },
 
+    /* The eye of the silhouette: a dark pupil in its iris, with a glint on the side of the lamp. */
+    drawEye() {
+      const [x, y] = skin.onShape(shape.eye.x, shape.eye.y);
+      const radius = shape.eye.radius * shape.zoom;
+      const disc = (dx, dy, size, colour) => {
+        marks.fillStyle = colour;
+        marks.beginPath();
+        marks.arc(x + dx * radius, y + dy * radius, size * radius, 0, TAU);
+        marks.fill();
+      };
+      const turn = Math.atan2(lamp[1] * height - y, lamp[0] * width - x);
+      marks.save();
+      marks.globalAlpha = clamp(look.shapeAmount, 0, 1);
+      disc(0, 0, 1.12, '#0A1628');
+      disc(0, 0, 0.92, shape.eye.iris);
+      disc(0, 0, 0.66, '#0A1628');
+      disc(0.34 * Math.cos(turn), 0.34 * Math.sin(turn), 0.2, '#FFFFFF');
+      marks.restore();
+    },
+
+    /* The lamp drifts by itself, and leans towards the mouse or the last touch. */
+    moveLamp(dt) {
+      clock += dt;
+      const wanted = LAMP_REST.slice();
+      if (!calm.matches) {
+        wanted[0] += LAMP_WANDERS * Math.sin(clock * 0.31);
+        wanted[1] += LAMP_WANDERS * 0.6 * Math.sin(clock * 0.23 + 1);
+        if (pointer) {
+          wanted[0] = mix(wanted[0], pointer.x / width, LAMP_FOLLOWS);
+          wanted[1] = mix(wanted[1], pointer.y / height, LAMP_FOLLOWS);
+        }
+      }
+      const glide = 1 - Math.exp(-dt * 2.2);
+      for (const axis of [0, 1]) lamp[axis] = mix(lamp[axis], wanted[axis], glide);
+    },
+
     /* ---------- every frame ---------- */
 
     frame(dt) {
@@ -405,11 +512,14 @@ export function createSkin() {
           : wanted.map((value, channel) => mix(look[name][channel], value, glide));
       }
       const radius = skin.lensRadius;
+      skin.moveLamp(dt);
       engine.draw(look, lens && {
         x: lens.x * pixelRatio, y: lens.y * pixelRatio, radius: radius * pixelRatio, zoom: LENS_ZOOM,
-      });
+      }, [lamp[0] * canvas.width, lamp[1] * canvas.height, LAMP_HEIGHT * Math.max(canvas.width, canvas.height)],
+      STRIPE_CELLS * Math.sqrt(scale()));
 
       marks.clearRect(0, 0, width, height);
+      if (shape?.eye) skin.drawEye();
       if (lens) {
         marks.save();
         marks.strokeStyle = '#F4EFE6';
@@ -439,6 +549,9 @@ export function createSkin() {
     subtree: true, childList: true, characterData: true, attributes: true,
   });
   document.fonts?.ready.then(measureAgain);
+  for (const type of ['pointermove', 'pointerdown']) {
+    window.addEventListener(type, (event) => { pointer = { x: event.clientX, y: event.clientY }; }, { passive: true });
+  }
   window.addEventListener('resize', fit);
   fit();
   return skin;

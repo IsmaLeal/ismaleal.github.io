@@ -23,7 +23,7 @@ const ANIMALS = {
     stroke: [[470, 115], [690, 195], [845, 210], [1000, 185], [1150, 160], [1300, 170], [1385, 205]],
   },
   finger: {
-    kill: 0.060, stripes: 24, word: 's3tap', say: 's3dofinger', fact: 's3cfinger',
+    kill: 0.060, stripes: 18, word: 's3tap', say: 's3dofinger', fact: 's3cfinger',
     stroke: [[400, 500]],
   },
 };

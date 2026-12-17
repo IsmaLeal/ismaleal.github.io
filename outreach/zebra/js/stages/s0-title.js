@@ -15,14 +15,20 @@ export default function setup(skin) {
   let seconds = 0;
   let dropped = false;
   let touched = false;
+  let active = false;
 
   skin.listen(byId('s0').querySelector('.play'), () => 'drop', () => { touched = true; });
 
   return {
     enter() {
+      active = true;
       skin.show({ kill: KILL, stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
     },
+    leave() {
+      active = false;
+    },
     draw(dt) {
+      if (!active) return;
       seconds += dt;
       if (seconds < WAIT) return;
       if (!dropped) {

@@ -80,12 +80,14 @@ void main() {
   else next = vec4(${float(DROP_EATEN)}, ${float(DROP_V)}, 1.0, 1.0);
 }`;
 
-/* The old grid, kept at the same place in a grid of another size. */
+/* The old grid, kept at the same place in a grid of another size, or of other cells:
+   one new cell is `ratio` old ones wide. */
 const COPY = `${HEAD}
 uniform sampler2D grid;
+uniform float ratio;
 out vec4 next;
 void main() {
-  ivec2 cell = ivec2(gl_FragCoord.xy);
+  ivec2 cell = ivec2(gl_FragCoord.xy * ratio);
   next = all(lessThan(cell, textureSize(grid, 0))) ? texelFetch(grid, cell, 0) : vec4(0.0, 0.0, 1.0, 1.0);
 }`;
 
@@ -94,9 +96,14 @@ void main() {
 const PICTURE = `${HEAD}
 uniform sampler2D grid;
 uniform sampler2D shape;     // the silhouette, sharp
+uniform sampler2D volume;    // how far the body under the silhouette stands out: 0 outside, 1 deep inside
+uniform vec3 lamp;           // where the light is: x, y and height, in pixels
+uniform float stripeCells;   // cells from one stripe to the next
+uniform float relief;        // how far the substance stands up
 uniform vec2 screen;         // pixels
 uniform vec2 cellsPerPixel;
 uniform vec3 ink;
+uniform vec3 deep;
 uniform vec3 light;
 uniform vec3 fresh;
 uniform vec3 body;
@@ -114,6 +121,18 @@ vec4 weights(float t) {
 vec4 slopes(float t) {
   float s = 1.0 - t;
   return vec4(-0.5 * s * s, 1.5 * t * t - 2.0 * t, -1.5 * s * s + 2.0 * s, 0.5 * t * t);
+}
+
+/* How much substance there is at a place, in cells: the four cells around it, blended. */
+float amount(vec2 place) {
+  ivec2 corner = ivec2(floor(place));
+  vec2 t = fract(place);
+  ivec2 last = textureSize(grid, 0) - 1;
+  float a = texelFetch(grid, clamp(corner, ivec2(0), last), 0).g;
+  float b = texelFetch(grid, clamp(corner + ivec2(1, 0), ivec2(0), last), 0).g;
+  float c = texelFetch(grid, clamp(corner + ivec2(0, 1), ivec2(0), last), 0).g;
+  float d = texelFetch(grid, clamp(corner + ivec2(1, 1), ivec2(0), last), 0).g;
+  return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
 }
 
 void main() {
@@ -135,14 +154,35 @@ void main() {
     slope += vec2(sx[i] * wy[j], wx[i] * sy[j]) * value.g;
   }
 
-  // the substance stands up from the page like enamel: its slope catches a light from the top left
+  // the body under a silhouette is round: its own slope, which light and shadow follow
+  vec2 texel = 1.0 / vec2(textureSize(volume, 0));
+  vec2 spot = pixel / screen;
+  vec2 bodySlope = shapeAmount * 7.0 * vec2(
+    texture(volume, spot + vec2(texel.x, 0.0)).r - texture(volume, spot - vec2(texel.x, 0.0)).r,
+    texture(volume, spot + vec2(0.0, texel.y)).r - texture(volume, spot - vec2(0.0, texel.y)).r);
+
+  // the substance stands up from the ground like enamel, and a lamp above the page lights it
   float height = cell.g;
   float there = smoothstep(0.055, 0.125, height);
-  vec3 normal = normalize(vec3(-slope * 11.0, 1.0));
-  float lit = max(dot(normal, normalize(vec3(-0.45, -0.6, 0.66))), 0.0);
-  float shine = pow(max(dot(normal, normalize(vec3(-0.3, -0.4, 0.87))), 0.0), 26.0);
-  vec3 skin = mix(ink, fresh, 0.85 * smoothstep(0.35, 0.95, cell.b));
-  skin = skin * (0.5 + 0.62 * lit) + light * 0.3 * shine;
+  vec3 toLamp = normalize(vec3(lamp.xy - pixel, lamp.z));
+  vec3 half_ = normalize(toLamp + vec3(0.0, 0.0, 1.0));
+  vec3 normal = normalize(vec3(-slope * relief * 0.7 * stripeCells - bodySlope, 1.0));
+  float lit = max(dot(normal, toLamp), 0.0);
+  float glint = max(dot(normal, half_), 0.0);
+
+  // deeper at the foot of a stripe, and here and there across the page
+  vec2 drift = pixel / max(screen.x, screen.y);
+  float warm = 0.5 + 0.5 * sin(5.0 * drift.x + 2.0 * sin(4.0 * drift.y)) * sin(4.0 * drift.y + 1.3);
+  vec3 skin = mix(deep, ink, smoothstep(0.08, 0.3, height) * (1.0 - 0.55 * warm));
+  skin = mix(skin, fresh, 0.85 * smoothstep(0.35, 0.95, cell.b));
+  skin = skin * (0.42 + 0.78 * lit);
+  skin += light * (0.16 * pow(glint, 14.0) + 0.42 * relief * pow(glint, 90.0));
+  // a little of the blue around it comes back from the sides
+  skin += water * 0.2 * (1.0 - normal.z);
+
+  // the shadow of the stripes on the ground, away from the lamp
+  vec2 away = toLamp.xy * stripeCells;
+  float shadow = smoothstep(0.03, 0.22, 0.5 * (amount(place + 0.2 * away) + amount(place + 0.36 * away)));
 
   if (inLens) {
     // the lens looks at the food: bright where it is all there, dark where it has been eaten;
@@ -154,6 +194,8 @@ void main() {
   } else {
     float damp = 0.55 * smoothstep(0.02, 0.45, cell.r);
     vec4 ground = mix(vec4(water, 1.0) * damp, vec4(body, 1.0), bodyAlpha);
+    ground.rgb *= mix(1.0, 0.6 + 0.46 * max(dot(normalize(vec3(-bodySlope, 1.0)), toLamp), 0.0), bodyAlpha);
+    ground = mix(ground, vec4(water * 0.12, 1.0), 0.55 * mix(1.0, 0.6, bodyAlpha) * shadow);
     color = mix(ground, vec4(skin, 1.0), there);
     color *= mix(1.0, texture(shape, gl_FragCoord.xy / screen).a, shapeAmount);
   }
@@ -240,6 +282,9 @@ export function createGpuEngine(canvas) {
   const shape = newTexture(gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
 
+  const volume = newTexture(gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array([0]));
+
   /* ---------- drawing ---------- */
 
   function use(program, textures) {
@@ -267,15 +312,17 @@ export function createGpuEngine(canvas) {
     kind: 'gpu32',
     coarse: 1,
 
-    /* Gives the grid this many columns and rows, keeping what is alive in it. */
-    resize(columns, rows) {
-      if (now && now.columns === columns && now.rows === rows) return;
+    /* Gives the grid this many columns and rows, keeping what is alive in it.
+       ratio: the size of the new cells, in old cells. */
+    resize(columns, rows, ratio = 1) {
+      if (now && now.columns === columns && now.rows === rows && ratio === 1) return;
       const before = now;
       if (next) dropGrid(next);
       now = newGrid(format, columns, rows);
       next = newGrid(format, columns, rows);
       if (!before) return;
-      use(programs.copy, [['grid', before.texture]]);
+      const places = use(programs.copy, [['grid', before.texture]]);
+      gl.uniform1f(places.ratio, ratio);
       drawInto(now);
       dropGrid(before);
     },
@@ -288,12 +335,15 @@ export function createGpuEngine(canvas) {
     },
 
     /* A silhouette: a canvas of the size of the screen, opaque inside it.
-       The picture shows only there when shapeAmount is 1, everywhere when it is 0 (see draw). */
-    setShape(drawing) {
+       The picture shows only there when shapeAmount is 1, everywhere when it is 0 (see draw).
+       body: { columns, rows, heights }: the volume of it, on a coarse grid over the screen. */
+    setShape(drawing, body) {
       gl.bindTexture(gl.TEXTURE_2D, shape);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawing);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.bindTexture(gl.TEXTURE_2D, volume);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, body.columns, body.rows, 0, gl.RED, gl.FLOAT, body.heights);
     },
 
     /* Drops along the segment from (ax, ay) to (bx, by), in cells; or, with wipe, nothing left there. */
@@ -320,18 +370,22 @@ export function createGpuEngine(canvas) {
       }
     },
 
-    /* look: ink, light, fresh, water, food and body as [r, g, b] from 0 to 1, and two numbers,
-       bodyAlpha (how much the ground is a body, and not the page) and shapeAmount.
-       lens: { x, y, radius, zoom } in pixels of the canvas, or null. */
-    draw(look, lens) {
-      const places = use(programs.picture, [['grid', now.texture], ['shape', shape]]);
+    /* look: ink, deep, light, fresh, water, food and body as [r, g, b] from 0 to 1, and three numbers,
+       bodyAlpha (how much the ground is a body, and not the page), shapeAmount and relief.
+       lens: { x, y, radius, zoom } in pixels of the canvas, or null.
+       lamp: [x, y, height] in pixels of the canvas. stripeCells: cells from one stripe to the next. */
+    draw(look, lens, lamp, stripeCells) {
+      const places = use(programs.picture, [['grid', now.texture], ['shape', shape], ['volume', volume]]);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(places.screen, canvas.width, canvas.height);
       gl.uniform2f(places.cellsPerPixel, now.columns / canvas.width, now.rows / canvas.height);
-      for (const name of ['ink', 'light', 'fresh', 'water', 'food', 'body']) gl.uniform3fv(places[name], look[name]);
+      for (const name of ['ink', 'deep', 'light', 'fresh', 'water', 'food', 'body']) gl.uniform3fv(places[name], look[name]);
       gl.uniform1f(places.bodyAlpha, look.bodyAlpha);
       gl.uniform1f(places.shapeAmount, look.shapeAmount);
+      gl.uniform1f(places.relief, look.relief);
+      gl.uniform3fv(places.lamp, lamp);
+      gl.uniform1f(places.stripeCells, stripeCells);
       gl.uniform4f(places.lens, lens ? lens.x : 0, lens ? lens.y : 0, lens ? lens.radius : 0, lens ? lens.zoom : 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

@@ -1,6 +1,7 @@
 /* The model on the processor, for the browsers where engine-gpu.js cannot work.
    The same numbers and the same methods; the skin gives it a coarser grid (see `coarse`),
-   and the picture is simpler: one colour per cell, smoothed by the browser. */
+   and the picture is simpler: one colour per cell, smoothed by the browser, with a light that
+   does not move, no shadows and flat bodies. */
 import {
   SPREAD_U, SPREAD_V, FEED, BESIDE, CORNER, DROP_EATEN, DROP_V, HOLE_EATEN,
 } from './recipe.js';
@@ -82,7 +83,7 @@ export function createCpuEngine(canvas) {
     }
   }
 
-  /* The colour of every cell, as in the PICTURE of engine-gpu.js: enamel lit from the top left
+  /* The colour of every cell, a simpler PICTURE of engine-gpu.js: enamel lit from the top left
      on the page or on a body; or, for the lens, the food, and of the substance only its outline. */
   function paint(look, asLens) {
     const image = smallCtx.createImageData(columns, rows);
@@ -117,8 +118,8 @@ export function createCpuEngine(canvas) {
     kind: 'cpu',
     coarse: 2,        // each cell this many times wider than on the graphics card: fewer cells, fewer steps
 
-    resize(newColumns, newRows) {
-      if (newColumns === columns && newRows === rows) return;
+    resize(newColumns, newRows, ratio = 1) {
+      if (newColumns === columns && newRows === rows && ratio === 1) return;
       const before = { columns, rows, wide, eaten, v, newness };
       columns = newColumns;
       rows = newRows;
@@ -129,9 +130,12 @@ export function createCpuEngine(canvas) {
       holes = new Uint8Array(cells);
       small.width = columns;
       small.height = rows;
-      for (let y = 0; y < Math.min(rows, before.rows); y++) {
-        for (let x = 0; x < Math.min(columns, before.columns); x++) {
-          const from = (y + 1) * before.wide + x + 1;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < columns; x++) {
+          const oldX = Math.floor((x + 0.5) * ratio);
+          const oldY = Math.floor((y + 0.5) * ratio);
+          if (oldX >= before.columns || oldY >= before.rows) continue;
+          const from = (oldY + 1) * before.wide + oldX + 1;
           const to = indexOf(x, y);
           eaten[to] = before.eaten[from];
           v[to] = before.v[from];

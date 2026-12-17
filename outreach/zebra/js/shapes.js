@@ -5,7 +5,8 @@
      4bdff04b-64ca-4830-8265-d44c54d53f70 (Pomacanthus imperator).
    The fingertip is drawn for this page.
 
-   Each shape: its width and height, and drawPath(): a Path2D in those units, y downwards. */
+   Each shape: its width and height, and its path: a Path2D in those units, y downwards.
+   eye: { x, y, radius, iris } in the same units, iris being its colour, for the animals that show one; placed by hand. */
 
 /* The paths of PhyloPic are in tenths, with y upwards. */
 function phylopicPath(data, height) {
@@ -21,7 +22,7 @@ const FISH = 'M7770 11129 l-115 -48 -50 29 c-40 22 -67 29 -130 32 -75 5 -82 3 -1
 const FINGER = 'M 90 1000 C 70 760 60 640 70 480 C 85 190 220 20 400 20 C 580 20 715 190 730 480 C 740 640 730 760 710 1000 C 600 1045 200 1045 90 1000 Z';
 
 export const SHAPES = {
-  zebra: { width: 1536, height: 1073, path: phylopicPath(ZEBRA, 1073) },
-  fish: { width: 1536, height: 1118, path: phylopicPath(FISH, 1118) },
+  zebra: { width: 1536, height: 1073, path: phylopicPath(ZEBRA, 1073), eye: { x: 122, y: 172, radius: 15, iris: '#5A4030' } },
+  fish: { width: 1536, height: 1118, path: phylopicPath(FISH, 1118), eye: { x: 262, y: 420, radius: 30, iris: '#E8C86A' } },
   finger: { width: 800, height: 1050, path: new Path2D(FINGER) },
 };

@@ -256,6 +256,18 @@
 /* ---------- stage 3 ----------
    The silhouette is placed in the room that the caption leaves, and stays there while its
    pattern grows: the caption keeps the height of its longest text. */
+@media (orientation: portrait) {
+  /* the key idea comes after the first touch: its room is kept, or it would fall on the silhouette */
+  #s3 .key {
+    display: block;
+    min-height: 5.6em;
+  }
+
+  #s3 .key:empty {
+    visibility: hidden;
+  }
+}
+
 #s3 .caption {
   min-height: 2.8em;
 }
