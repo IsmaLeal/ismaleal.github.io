@@ -1,12 +1,15 @@
 /* Stage 2 · what "to spread" means, step by step: two glasses and a pipe; glasses of different sizes; four in
-   a row; and the real brain with the spreading term alone, much faster than in the model. */
+   a row; and the real brain with the spreading term alone, much faster than in the model.
+   After the last step, for the reader who asks for them, the maths of it: s2-maths.js. */
 import { hideCard, showCard } from "../card.js";
 import { byId, createSteps, numberText, say, showKeyIdea, tr } from "../dom.js";
 import { fisherStep, PARAMS } from "../model.js";
 import { Vessels } from "../vessels.js";
+import setupSpreadMaths from "./s2-maths.js";
 
 const CHAIN_OF_STEP = ["two", "sizes", "four"];
 const BRAIN_STEP = 3;
+const MATHS_STEPS = 6;             // the optional steps after it
 const FASTER = 1e6;                // the brain of this stage spreads this many times faster (s2note3 says so)
 const DT_FAST = 0.02;              // a shorter step, so that the sum stays stable at that speed
 const UNITS_PER_SECOND = 2;        // of the model's time
@@ -41,10 +44,17 @@ export default function setup(world) {
       run();
     },
   });
+  const maths = setupSpreadMaths(() => steps.ready());
   const steps = createSteps("s2", BRAIN_STEP, (step) => {
     hideCard();
     running = false;
     shown = "idle";
+    if (step > BRAIN_STEP) {
+      vessels.pause();
+      maths.show(step - BRAIN_STEP - 1);
+      return;
+    }
+    maths.hide();
     if (step < BRAIN_STEP) {
       vessels.use(CHAIN_OF_STEP[step]);
       if (active) vessels.resume();
@@ -55,7 +65,7 @@ export default function setup(world) {
       brain.show(conc);
     }
     write();
-  });
+  }, MATHS_STEPS);
 
   function finish() {
     done.add(steps.step);
@@ -94,6 +104,7 @@ export default function setup(world) {
 
   function write() {
     const { step } = steps;
+    if (steps.extra) return;       // the maths write their own texts
     say(caption, tr(`s2c${step}${shown}`) || tr("s2c0held"));
     showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
     say(byId("s2note"), tr(step === BRAIN_STEP ? "s2note3" : "s2note"));
@@ -110,7 +121,8 @@ export default function setup(world) {
     brain,
     enter() {
       active = true;
-      if (steps.step < BRAIN_STEP) vessels.resume();
+      if (steps.extra) maths.redraw();
+      else if (steps.step < BRAIN_STEP) vessels.resume();
       else if (shown === "flow") run();
       else brain.draw();
     },
@@ -118,8 +130,9 @@ export default function setup(world) {
       active = false;
       running = false;
       vessels.pause();
+      maths.leave();
     },
-    translate() { write(); vessels.draw(); },
-    redraw() { vessels.draw(); },
+    translate() { write(); vessels.draw(); maths.translate(); },
+    redraw() { vessels.draw(); maths.redraw(); },
   };
 }

@@ -123,6 +123,7 @@ export class Brain {
     this.flight = null;     // the transition of the view: { from, to, start, ms }
     this.phase = 0;         // how far the drops on the fibres have travelled
     this.focus = null;      // the region whose fibres stand out, or null
+    this.partner = null;    // with a focus: the region at the other end of the one fibre lit over the rest
     this.selected = null;   // index of a region to ring, or null
     this.hover = null;      // index of the region under the mouse, or null
     this.width = 0;
@@ -467,6 +468,25 @@ export class Brain {
     }
   }
 
+  /* One fibre, between the regions i and j, bright over everything else. Nothing if there is none. */
+  drawFibre(i, j, base) {
+    const curve = this.fibres.curves.find((c) => (c.i === i && c.j === j) || (c.i === j && c.j === i));
+    if (!curve) return;
+    const { ctx } = this;
+    const flat = (pos) => this.place(pos).slice(0, 2);
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgb(250,230,128)";
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = "rgb(255,244,190)";
+    ctx.lineWidth = Math.max(2.5, base * 0.7);
+    ctx.beginPath();
+    ctx.moveTo(...flat(curve.a));
+    ctx.quadraticCurveTo(...flat(curve.bend), ...flat(curve.b));
+    ctx.stroke();
+    ctx.restore();
+  }
+
   draw() {
     if (this.canvas.clientWidth === 0) return;     // hidden: this step of the stage does not show it
     this.resize();
@@ -490,6 +510,7 @@ export class Brain {
       if (simple) this.fibres.drawFlat(ctx, (pos) => this.place(pos).slice(0, 2), conc, this.focus);
     }
     if (!simple) this.drawLines(conc);
+    if (this.focus !== null && this.partner !== null) this.drawFibre(this.focus, this.partner, base);
     // the regions, back to front: the near ones larger and brighter
     const order = this.screen.map((p, i) => i).sort((p, q) => this.screen[p][2] - this.screen[q][2]);
     const lit = this.focus === null ? null : this.fibres.around(this.focus);
@@ -512,7 +533,7 @@ export class Brain {
       ctx.globalAlpha = (0.42 + 0.58 * near) * (lit && !lit.has(i) ? 0.4 : 1);
       ctx.drawImage(body, x - r, y - r, 2 * r, 2 * r);
       ctx.globalAlpha = 1;
-      if (i === this.selected || i === this.hover) {
+      if (i === this.selected || i === this.hover || (i === this.partner && this.focus !== null)) {
         ctx.strokeStyle = css(INK, i === this.selected ? 0.95 : 0.7);
         ctx.lineWidth = i === this.selected ? 2 : 1.5;
         ctx.beginPath();

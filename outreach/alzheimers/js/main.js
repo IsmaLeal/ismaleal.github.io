@@ -5,6 +5,11 @@
    glasses of the stages 2 and 3), chart.js (the chart of stage 4), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
    edges.js (all the connections, or the main ones), texts.js (the words).
+   The optional maths: stages/s2-maths.js and stages/s3-maths.js are extra steps of the stages 2 and 3,
+   opened by a button on their last step; stages/sm-matrix.js is a stage of its own, between the stages 3
+   and 4. They draw with line.js (the model on a line), profile.js (a row of points), logistic.js (one
+   level and its growth), wave.js (a front on a line), ring.js (the regions in a ring), toygraph.js (a
+   graph of five regions and its matrix) and matrix.js (the 83 x 83 matrix as a picture).
    A stage script exports a function of the world (below) that returns { brain, enter, leave, translate,
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
    if there is one, draws what is not its brain. */
@@ -21,8 +26,19 @@ import s2 from "./stages/s2-spread.js";
 import s3 from "./stages/s3-grow.js";
 import s4 from "./stages/s4-braak.js";
 import s5 from "./stages/s5-clearance.js";
+import sm from "./stages/sm-matrix.js";
 
-const STAGES = [s0, s1, s2, s3, s4, s5];      // the section of each one is "s" + its number
+// the stages in the order of the page: the id of the section of each one, and its script.
+// optional: its dot looks different, to say that it may be skipped
+const STAGES = [
+  { id: "s0", setup: s0 },
+  { id: "s1", setup: s1 },
+  { id: "s2", setup: s2 },
+  { id: "s3", setup: s3 },
+  { id: "sm", setup: sm, optional: true },
+  { id: "s4", setup: s4 },
+  { id: "s5", setup: s5 },
+];
 let stages = [];
 let active = 0;
 
@@ -41,6 +57,7 @@ function makeWorld(regions, A) {
   return {
     regions,
     volumes,
+    A,
     L,
     links,
     fibres,
@@ -55,7 +72,7 @@ function makeWorld(regions, A) {
 }
 
 function goTo(index) {
-  byId(`s${index}`).scrollIntoView({ behavior: lessMotion() ? "auto" : "smooth" });
+  byId(STAGES[index].id).scrollIntoView({ behavior: lessMotion() ? "auto" : "smooth" });
 }
 
 function setActive(index) {
@@ -116,10 +133,10 @@ function addEdgeSwitches() {
 
 function bindPage() {
   addEdgeSwitches();
-  // the + − reset buttons of each figure: data-brain names the stage, data-zoom the action
+  // the + − reset buttons of each figure: they belong to the brain of their stage; data-zoom is the action
   for (const b of document.querySelectorAll(".zoom button")) {
     b.addEventListener("click", () => {
-      const { brain } = stages[Number(b.closest(".zoom").dataset.brain)];
+      const { brain } = stages[STAGES.findIndex((stage) => stage.id === b.closest(".stage").id)];
       hideCard();
       if (b.dataset.zoom === "reset") brain.resetZoom();
       else brain.zoomBy(b.dataset.zoom === "in" ? 1.25 : 0.8);
@@ -131,6 +148,7 @@ function bindPage() {
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-label", `${i + 1}`);
+    b.classList.toggle("opt", Boolean(stage.optional));
     b.addEventListener("click", () => goTo(i));
     li.appendChild(b);
     byId("dots").appendChild(li);
@@ -140,11 +158,11 @@ function bindPage() {
   // which stage is on screen: the one that fills most of the deck
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      const index = Number(entry.target.id.slice(1));
+      const index = STAGES.findIndex((stage) => stage.id === entry.target.id);
       if (entry.isIntersecting && entry.intersectionRatio > 0.6 && index !== active) setActive(index);
     }
   }, { root: byId("deck"), threshold: [0.6] });
-  STAGES.forEach((stage, i) => observer.observe(byId(`s${i}`)));
+  STAGES.forEach((stage) => observer.observe(byId(stage.id)));
 
   for (const b of document.querySelectorAll(".lang button")) {
     b.addEventListener("click", () => applyLanguage(b.dataset.lang));
@@ -168,7 +186,7 @@ async function start() {
     load("../data/connectivity.json", "json"),
   ]);
   const world = makeWorld(regions, connections.A2);
-  stages = STAGES.map((setup) => setup(world));
+  stages = STAGES.map((stage) => stage.setup(world));
   bindPage();
   applyLanguage("es");
   setActive(0);

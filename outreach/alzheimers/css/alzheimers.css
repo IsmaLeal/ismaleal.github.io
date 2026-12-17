@@ -55,6 +55,8 @@
 }
 .edges button[aria-pressed="true"] { color: var(--bg); background: var(--curve); }
 .edges button:hover:not([aria-pressed="true"]), .edges button:focus-visible { color: var(--curve); outline: none; }
+/* the matrix stage has little room for its brain: the switch of the other stages decides there too */
+#sm .edges { display: none; }
 
 /* what the colours mean: the scale of concColour in js/colour.js */
 .stage .scale {
@@ -126,10 +128,74 @@
 .eqn .room { --own: var(--room); }
 .eqn button:focus-visible { outline: 1px dashed var(--own); outline-offset: 2px; }
 .eqn button[aria-pressed="true"] { border-color: var(--own); background: rgba(244, 239, 230, 0.12); }
+.eqn button.off { opacity: 0.45; border-bottom-style: dashed; }
+.eqn .lhs { align-self: center; color: var(--curve); padding: 0 0.2rem; }
 .eqn .m { font-size: 1.6rem; line-height: 1.5; white-space: nowrap; font-variant-numeric: lining-nums; }
 .eqn .w { font-size: 0.85rem; line-height: 1.2; color: var(--ink); opacity: 0.85; white-space: nowrap; }
 .eqn .frac { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.68em; line-height: 1.05; text-align: center; }
-.eqn .frac i:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em 0.1em; }
+.eqn .frac > i:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em 0.1em; }
+
+/* ---------- the optional maths ----------
+   The button that opens them takes the place of "next" on the last step of a stage (createSteps in js/dom.js),
+   and looks like nothing else: dashed, in the colour that the maths keep while they are open (.extra). */
+.stage .ctl.nav .maths {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+  min-width: 0; padding: 0.2rem 0.9rem; color: var(--a3); border: 1px dashed var(--a3); white-space: nowrap;
+}
+.stage .ctl.nav .maths:hover, .stage .ctl.nav .maths:focus-visible { color: var(--bg); background: var(--a3); border-style: solid; }
+.maths .short { display: none; }
+.maths small { font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+.stage .ctl.nav .close { min-width: 0; padding: 0.25rem 0.6rem; color: var(--a3); border: 1px dashed rgba(225, 175, 237, 0.6); border-radius: 50%; }
+.stage.extra .ctl.nav .val { color: var(--a3); }
+.stage .txt .mhead { color: var(--a3); font-size: 1.12rem; line-height: 1.3; border-top: 1px dashed rgba(225, 175, 237, 0.5); padding-top: 0.7rem; margin-top: 1rem; }
+.stage.extra .first { display: none; }
+.stage h2 .tag { display: inline-block; vertical-align: middle; margin-left: 0.6rem; padding: 0.05rem 0.5rem; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--a3); border: 1px dashed var(--a3); border-radius: 1rem; }
+.stage h2 .num.opt { color: var(--a3); }
+.stage #c2math, .stage #c3math, .stage #c3wave, .stage #cmtoy, .stage #cmmat { cursor: pointer; outline: none; }
+.stage #c2math { cursor: ns-resize; }
+.stage #c2math:focus-visible, .stage #c3math:focus-visible, .stage #c3wave:focus-visible, .stage #cmtoy:focus-visible, .stage #cmmat:focus-visible { outline: 1px dashed var(--curve); }
+
+/* the optional stage: its dot; and its brain, alone (.solo), beside the matrix, or under the ring of regions
+   that are let loose from it (.loose) */
+.dots button.opt { border-color: var(--a3); border-style: dashed; }
+.dots button.opt[aria-current="true"] { background: var(--a3); border-style: solid; }
+.stage .pair.solo { grid-template-columns: 1fr; }
+.stage#sm .pair .cv.chart { max-height: none; }
+.stage #cm { transition: opacity 0.5s ease; }
+.stage #cmring { pointer-events: none; touch-action: none; }
+.pair.loose #cm { opacity: 0; }
+.pair.loose #cmring { pointer-events: auto; cursor: pointer; }
+.pair.loose .zoom { display: none; }
+.fx .own { font-size: 1.15rem; }
+/* over the corner of the matrix: the fibres fly to their cells again */
+.again {
+  position: absolute; top: 0; right: 0; z-index: 2; width: 2.1rem; height: 2.1rem; padding: 0; font: inherit; font-size: 1.1rem; line-height: 1;
+  color: var(--ink); background: rgba(0, 33, 71, 0.6); border: 1px solid rgba(244, 239, 230, 0.28); border-radius: 50%; cursor: pointer;
+}
+.again:hover, .again:focus-visible { border-color: var(--curve); color: var(--curve); outline: none; }
+.stage .ctl.run button i { font-style: italic; }
+
+/* a formula that is not made of buttons: one line for each thing said, the live numbers in the colour of
+   what they measure; .t is a term with a word under it, .nb a group that does not break */
+.fx { display: flex; flex-direction: column; gap: 0.25rem; }
+.stage .fx p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; font-size: 1.4rem; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }
+.fx b { font-weight: 400; }
+.fx sub { font-size: 0.6em; font-style: normal; }
+.fx .nb { white-space: nowrap; }
+.fx .op { opacity: 0.8; }
+.fx .w { font-size: 0.85rem; line-height: 1.2; opacity: 0.85; white-space: nowrap; }
+.fx .t { display: inline-flex; flex-direction: column; align-items: center; }
+.fx .off { opacity: 0.3; }
+.fx .change, .fx .change b { color: var(--curve); }
+.fx .spread, .fx .spread b { color: var(--a2); }
+.fx .grow, .fx .grow b { color: var(--a1); }
+.fx .room, .fx .room b { color: var(--room); }
+.fx .frac, .eqn .frac { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.72em; line-height: 1.1; text-align: center; }
+.fx .frac > span:first-child, .eqn .frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em 0.08em; }
+.fx .root { border-top: 1px solid currentColor; padding: 0 0.1em; }
+.stage .ctl.run label { gap: 0.4rem; }
+.stage .ctl.run input { width: 7rem; }
+.stage .ctl.run .val { min-width: 2rem; }
 
 /* the bars of the last stage */
 .bars { display: grid; gap: 0.2rem; max-width: 36rem; }
@@ -226,6 +292,27 @@
   .eqn .w { font-size: 0.8rem; }
   .told:not(.reread) .first { display: none; }
   .told h2::after { content: " ▾"; font-size: 0.8em; opacity: 0.6; }
+  .extra h2::after { content: none; }
+  .stage.steps .mhead { order: -2; flex: none; margin: 0; padding: 0; border: 0; font-size: 0.92rem; }
+  .stage .fx p { font-size: 1.12rem; gap: 0.1rem 0.35rem; }
+  .fx .w { font-size: 0.78rem; }
+  .stage .ctl.nav { flex-wrap: nowrap; }
+  .stage .ctl.nav .maths { padding: 0.15rem 0.55rem; }
+  .stage.extra .ctl.nav button { min-width: 6rem; }
+  .stage.extra .ctl.nav .close { min-width: 44px; }
+  .stage .ctl.run { gap: 0.4rem 0.6rem; }
+  .stage .ctl.run input { width: 5.5rem; }
+  /* the optional stage: the brain beside the matrix; with the whole model (.wide), above it */
+  .stage#sm .pair { flex: 1 1 0; display: grid; grid-template-columns: 0.8fr 1fr; gap: 0.3rem; min-height: 11rem; align-items: stretch; }
+  .stage#sm .pair .cv { height: auto; min-height: 0; }
+  .stage#sm .pair.solo { grid-template-columns: 1fr; min-height: 12rem; }
+  .stage#sm .pair.wide { grid-template-columns: 1fr; grid-template-rows: 4.8rem minmax(10rem, 1fr); min-height: 15.1rem; }
+  #smeq .w { display: none; }                            /* the captions say it when a piece is touched */
+  .stage#sm .pair:not(.solo) .zoom { display: none; }      /* no room for them: two fingers zoom */
+  .stage#sm .fig .caption { min-height: 2.7em; }
+  .stage .fx .own { font-size: 1.05rem; }
+  .stage h2 .tag { font-size: 0.68rem; margin-left: 0.4rem; }
+  .told h2 .tag { display: none; }
   .stage .bar { grid-template-columns: 8.6rem 1fr 3rem; font-size: 0.9rem; }
   .next-stage { min-width: 44px; min-height: 44px; }
 }
@@ -265,10 +352,32 @@
   .stage.steps .ctl.time button { flex: none; min-width: 0; padding: 0.25rem 0.5rem; }
   .stage .ctl.rules { flex-wrap: nowrap; }
   .stage .ctl.rules button { padding: 0.25rem 0.45rem; gap: 0.35rem; }
-  .stage .ctl.rules .readout { position: absolute; left: 0; top: 0; width: 7rem; line-height: 1.3; }
+  .stage .ctl.rules .readout { position: absolute; left: 0; top: 2.6rem; width: 7rem; line-height: 1.3; }
   .told .first { display: none; }
   .told.reread .first { display: block; }
   .told h2::after { content: " ▾"; font-size: 0.8em; opacity: 0.6; }
+  .extra h2::after { content: none; }
+  .told h2 .tag { display: none; }
+  /* the optional stage: its formulas in one line; the name of the chosen region beside the steps */
+  .stage#sm .pair.wide { grid-template-columns: 0.45fr 1.55fr; }
+  .stage#sm .fx { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+  .stage#sm .fig .readout:not([hidden]) { grid-column: 1; align-self: center; min-height: 0; font-size: 0.85rem; line-height: 1.25; }
+  .stage#sm .fig .readout:not([hidden]) ~ .nav { grid-column: 2; }
+  #smeq { flex-wrap: nowrap; }
+  #smeq .w { display: none; }
+  .stage .txt .mhead { font-size: 0.92rem; margin-top: 0.3rem; padding-top: 0.3rem; }
+  .stage .fx p { font-size: 1.05rem; line-height: 1.25; }
+  .fx .w { font-size: 0.72rem; }
+  .stage.steps .fig .ctl.run { grid-column: 1; }
+  .stage.steps .fig .ctl.run:not([hidden]) ~ .nav { grid-column: 2; }
+  .stage .ctl.run { flex-wrap: nowrap; gap: 0.4rem; }
+  .stage .ctl.run button { padding-left: 0.55rem; padding-right: 0.55rem; white-space: nowrap; }
+  .stage .ctl.run .readout { font-size: 0.8rem; line-height: 1.2; }
+  .stage .ctl.run input { width: 4.5rem; }
+  .stage .ctl.nav .maths small { display: none; }
+  /* the last step shares its line with the time: a shorter name, and the slider says the time by its place */
+  .maths .long, .stage.steps .ctl.time .val { display: none; }
+  .maths .short { display: inline; }
   .stage .ctl { font-size: 0.85rem; gap: 0.3rem 0.7rem; }
   .stage .ctl.time label span { display: none; }
   .stage .ctl.time label { flex: 1 1 auto; }
@@ -290,7 +399,7 @@
   .stage .ctl label { min-height: 44px; }
   input[type="range"] { height: 44px; }
   input[type="range"]::-webkit-slider-thumb { width: 1.25rem; height: 1.25rem; margin-top: -0.58rem; }
-  .zoom button { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; }
+  .zoom button, .again { width: 2.75rem; height: 2.75rem; font-size: 1.25rem; }
   .dots { right: 0.1rem; gap: 0; }
   .dots button {
     width: 2.75rem; height: 2.75rem; position: relative; background: transparent; border: 0;
@@ -302,5 +411,8 @@
   }
   .dots button[aria-current="true"]::before { background: var(--curve); border-color: var(--curve); }
   .dots button[aria-current="true"] { background: transparent; border-color: transparent; }
+  .dots button.opt, .dots button.opt[aria-current="true"] { background: transparent; }
+  .dots button.opt::before { border-color: var(--a3); border-style: dashed; }
+  .dots button.opt[aria-current="true"]::before { background: var(--a3); border-color: var(--a3); border-style: solid; }
   .next-stage { min-width: 44px; min-height: 44px; }
 }

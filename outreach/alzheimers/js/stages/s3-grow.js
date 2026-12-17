@@ -1,15 +1,18 @@
 /* Stage 3 · what "to multiply" means, and what the two rules do together, step by step: one region that
    grows; the brain with a switch for each rule; and the equation, whose pieces light what they do.
-   Everything here is the model without clearance (Fisher-KPP, eq. 7 of the report), at its own pace. */
+   Everything here is the model without clearance (Fisher-KPP, eq. 7 of the report), at its own pace.
+   After the last step, for the reader who asks for them, the maths of it: s3-maths.js. */
 import { hideCard, showCard } from "../card.js";
 import { CHANGE, GROWTH, ROOM, SPREAD } from "../colour.js";
 import { byId, createSteps, lessMotion, say, setHighlighted, setPressed, showKeyIdea, tr } from "../dom.js";
 import { Growth } from "../growth.js";
 import { DT, fisherTerms, PARAMS } from "../model.js";
 import { createTimeline } from "../timeline.js";
+import setupGrowthMaths from "./s3-maths.js";
 import { reached, reachedText, SEED_BRAAK_I } from "./shared.js";
 
 const [ONE, SWITCHES, EQUATION] = [0, 1, 2];
+const MATHS_STEPS = 6;             // the optional steps after the equation
 const UNITS = 30;                  // of the model's time: by then the 83 regions are full
 const SECONDS = 7.5;
 const DROPS = 0.03;                // how far a drop travels along its fibre in one step of the model
@@ -77,7 +80,7 @@ export default function setup(world) {
     frames: UNITS / DT + 1,
     seconds: SECONDS,
     onFrame(k) {
-      if (steps.step === ONE) return;
+      if (steps.step === ONE || steps.extra) return;
       const conc = concentrations(k);
       let lens = null;
       if (steps.step === EQUATION && piece) {
@@ -102,9 +105,17 @@ export default function setup(world) {
     fading = false;
   }
 
+  const maths = setupGrowthMaths(() => steps.ready());
   const steps = createSteps("s3", EQUATION, (step) => {
     hideCard();
     piece = null;
+    if (step > EQUATION) {
+      growth.pause();
+      timeline.pause();
+      maths.show(step - EQUATION - 1);
+      return;
+    }
+    maths.hide();
     if (step === ONE) {
       timeline.pause();
       if (active) growth.resume();
@@ -115,7 +126,7 @@ export default function setup(world) {
       jump(() => timeline.goTo(step === SWITCHES ? 0 : FRONT / DT));
     }
     write();
-  });
+  }, MATHS_STEPS);
 
   function flip(name) {
     on[name] = !on[name];
@@ -146,6 +157,7 @@ export default function setup(world) {
 
   function write() {
     const { step } = steps;
+    if (steps.extra) return;       // the maths write their own texts
     if (step === ONE) {
       say(caption, tr(`s3c0${toyState}`));
       showKeyIdea(key, toyDone ? tr("s3k0") : "");
@@ -187,14 +199,17 @@ export default function setup(world) {
     brain,
     enter() {
       active = true;
+      maths.enter();
+      if (steps.extra) return;
       if (steps.step === ONE) growth.resume(); else timeline.refresh();
     },
     leave() {
       active = false;
       growth.pause();
       timeline.pause();
+      maths.leave();
     },
-    translate() { write(); growth.draw(); timeline.refresh(); },
-    redraw() { growth.draw(); },
+    translate() { write(); growth.draw(); timeline.refresh(); maths.translate(); },
+    redraw() { growth.draw(); maths.redraw(); },
   };
 }

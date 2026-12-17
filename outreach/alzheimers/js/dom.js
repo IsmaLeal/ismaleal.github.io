@@ -36,6 +36,22 @@ export function numberText(x, digits = 2) {
   });
 }
 
+/* A number with its sign always written: +0,30 or −0,30 (a true minus sign). */
+export function signedText(x, digits = 2) {
+  const words = numberText(Math.abs(x), digits);
+  if (Number(words.replace(",", ".")) === 0) return words;
+  return `${x < 0 ? "−" : "+"}${words}`;
+}
+
+/* A number that may be very small, with two figures: 0,31 or 4,2 × 10⁻⁷. */
+export function smallText(x) {
+  if (x === 0) return "0";
+  const power = Math.floor(Math.log10(Math.abs(x)));
+  if (power >= -2) return numberText(x, power >= 0 ? 2 : 3).replace("-", "−");
+  const raised = String(power).replace("-", "⁻").replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
+  return `${numberText(x / 10 ** power, 1).replace("-", "−")} × 10${raised}`;
+}
+
 /* Writes only when the text changes: captions are read aloud by screen readers when they change. */
 export function say(element, text) {
   if (element.textContent !== text) element.textContent = text;
@@ -63,31 +79,52 @@ export function showKeyIdea(element, text) {
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
    From the second step on the stage has the class "told": on a phone its first paragraph, read already,
-   folds away, and a tap on the title brings it back. onStep(step) is called after every change. */
-export function createSteps(id, lastStep, onStep) {
+   folds away, and a tap on the title brings it back. onStep(step) is called after every change.
+   extraSteps: how many optional steps follow the last one (the maths of the stage). They are reached only
+   by the button id + "maths", which takes the place of "next" on the last step; inside them the stage has
+   the class "extra", the counter counts them apart (∑ 1/6), and "back" on the first one, or the button
+   id + "close" on any of them, leads out again. */
+export function createSteps(id, lastStep, onStep, extraSteps = 0) {
   const stage = byId(id);
   const back = byId(`${id}prev`);
   const next = byId(`${id}next`);
-  const steps = { step: 0 };
+  const maths = byId(`${id}maths`);
+  const close = byId(`${id}close`);
+  const end = lastStep + extraSteps;
+  const steps = { step: 0, extra: false };
 
   steps.goTo = (step) => {
-    steps.step = Math.max(0, Math.min(lastStep, step));
+    steps.step = Math.max(0, Math.min(end, step));
+    steps.extra = steps.step > lastStep;
     back.disabled = steps.step === 0;
-    next.disabled = steps.step === lastStep;
-    byId(`${id}count`).textContent = `${steps.step + 1}/${lastStep + 1}`;
+    next.disabled = steps.step === lastStep || steps.step === end;
+    byId(`${id}count`).textContent = steps.extra
+      ? `∑ ${steps.step - lastStep}/${extraSteps}`
+      : `${steps.step + 1}/${lastStep + 1}`;
     setHighlighted(next, false);
     stage.classList.toggle("told", steps.step > 0);
+    stage.classList.toggle("extra", steps.extra);
     stage.classList.remove("reread");
     for (const el of stage.querySelectorAll("[data-step]")) {
       el.hidden = !el.dataset.step.split(" ").includes(String(steps.step));
     }
+    if (maths) {
+      maths.hidden = steps.step !== lastStep;
+      next.hidden = steps.step === lastStep;
+      close.hidden = !steps.extra;
+    }
     onStep(steps.step);
   };
   // the reader has done what this step asks for: the next button pulses, or the arrow to the next stage
-  steps.ready = () => setHighlighted(steps.step < lastStep ? next : byId("next"), true);
+  steps.ready = () => setHighlighted(steps.step === lastStep || steps.step === end ? byId("next") : next, true);
 
   back.addEventListener("click", () => steps.goTo(steps.step - 1));
   next.addEventListener("click", () => steps.goTo(steps.step + 1));
+  if (maths) {
+    // the button that was pressed goes away: the keyboard goes on from the one that takes its place
+    maths.addEventListener("click", () => { steps.goTo(lastStep + 1); next.focus(); });
+    close.addEventListener("click", () => { steps.goTo(lastStep); maths.focus(); });
+  }
   stage.querySelector("h2").addEventListener("click", () => stage.classList.toggle("reread"));
   return steps;
 }
