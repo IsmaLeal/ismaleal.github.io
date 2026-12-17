@@ -4,7 +4,7 @@
    fibres with WebGL), fibres.js (which fibres, and their curves), vessel.js, vessels.js and growth.js (the
    glasses of the stages 2 and 3), chart.js (the chart of stage 4), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
-   texts.js (the words).
+   edges.js (all the connections, or the main ones), texts.js (the words).
    A stage script exports a function of the world (below) that returns { brain, enter, leave, translate,
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
    if there is one, draws what is not its brain. */
@@ -12,6 +12,7 @@ import { Brain } from "./brain.js";
 import { hideCard } from "./card.js";
 import { Cortex } from "./cortex.js";
 import { byId, lessMotion, setHighlighted, setLanguage, setPressed, tr } from "./dom.js";
+import { edges, onEdges, setEdges } from "./edges.js";
 import { Fibres } from "./fibres.js";
 import { laplacian, PARAMS, simulate, stepCount } from "./model.js";
 import s0 from "./stages/s0-brain.js";
@@ -85,7 +86,36 @@ function redrawAll() {
   }
 }
 
+/* Over every brain, a switch between all the connections and the main ones (edges.js). */
+function addEdgeSwitches() {
+  for (const { brain } of stages) {
+    const group = document.createElement("div");
+    group.className = "edges";
+    group.setAttribute("role", "group");
+    group.dataset.i18nLabel = "edgesLabel";
+    for (const mode of ["all", "simple"]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.edges = mode;
+      b.dataset.i18n = mode === "all" ? "edgesAll" : "edgesSimple";
+      b.addEventListener("click", () => setEdges(mode));
+      group.appendChild(b);
+    }
+    brain.canvas.parentElement.appendChild(group);
+  }
+  const mark = () => {
+    for (const b of document.querySelectorAll(".edges button")) setPressed(b, b.dataset.edges === edges.mode);
+  };
+  mark();
+  onEdges(() => {
+    mark();
+    for (const stage of stages) stage.translate();
+    redrawAll();
+  });
+}
+
 function bindPage() {
+  addEdgeSwitches();
   // the + − reset buttons of each figure: data-brain names the stage, data-zoom the action
   for (const b of document.querySelectorAll(".zoom button")) {
     b.addEventListener("click", () => {

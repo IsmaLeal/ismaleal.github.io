@@ -21,6 +21,7 @@ export class Fibres {
   constructor(regions, links) {
     const sorted = links.slice().sort((p, q) => q[2] - p[2]);
     const heaviest = sorted[0][2];
+    this.heaviest = heaviest;
     const times = new Map();
     const main = [];
     const rest = [];
@@ -40,7 +41,7 @@ export class Fibres {
       const same = regions[i].hemi === regions[j].hemi;
       const goal = same ? CORES[regions[i].hemi] : BRIDGE;
       const bend = Math.min(same ? 0.75 : 1, length / 45);
-      return { i, j, a, b, bend: towards(middle, goal, bend), strength: (weight / heaviest) ** 0.4 };
+      return { i, j, a, b, weight, bend: towards(middle, goal, bend), strength: (weight / heaviest) ** 0.4 };
     });
   }
 

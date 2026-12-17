@@ -1,6 +1,7 @@
 /* Stage 0 · one brain, turned by hand. A tap on a region lights its fibres. */
 import { hideCard, showCard } from "../card.js";
 import { byId, numberText, tr } from "../dom.js";
+import { edges } from "../edges.js";
 
 export default function setup(world) {
   const { regions, links, fibres } = world;
@@ -30,7 +31,7 @@ export default function setup(world) {
     },
     leave() {},
     translate() {
-      byId("s0note").textContent = tr("s0note", {
+      byId("s0note").textContent = tr(edges.mode === "simple" ? "s0noteSimple" : "s0note", {
         all: numberText(links.length, 0).replace(/\D/g, ""), some: fibres.mainCount,
       });
     },

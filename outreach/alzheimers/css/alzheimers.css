@@ -44,6 +44,18 @@
 }
 .zoom button:hover, .zoom button:focus-visible { border-color: var(--curve); color: var(--curve); outline: none; }
 
+/* over every brain: all the connections, or the main ones (js/edges.js) */
+.edges {
+  position: absolute; top: 0.5rem; left: 0.5rem; z-index: 2; display: flex;
+  border: 1px solid rgba(244, 239, 230, 0.28); border-radius: 1rem; background: rgba(0, 33, 71, 0.6); overflow: hidden;
+}
+.edges button {
+  padding: 0.3rem 0.7rem; font: inherit; font-size: 0.85rem; line-height: 1.2;
+  color: rgba(244, 239, 230, 0.75); background: transparent; border: 0; cursor: pointer;
+}
+.edges button[aria-pressed="true"] { color: var(--bg); background: var(--curve); }
+.edges button:hover:not([aria-pressed="true"]), .edges button:focus-visible { color: var(--curve); outline: none; }
+
 /* what the colours mean: the scale of concColour in js/colour.js */
 .stage .scale {
   position: absolute; left: 0.2rem; bottom: 0.1rem; margin: 0; display: flex; align-items: center; gap: 0.4rem;

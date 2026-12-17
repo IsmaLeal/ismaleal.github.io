@@ -8,6 +8,7 @@
    the short transitions (a change of data, the way back to the first view) ask for more frames. */
 import { concColour, css, INK } from "./colour.js";
 import { lessMotion } from "./dom.js";
+import { edges } from "./edges.js";
 
 const ZOOM_MIN = 0.7;
 const ZOOM_MAX = 6;
@@ -445,6 +446,27 @@ export class Brain {
     ctx.stroke();
   }
 
+  /* Every connection of the data, as a straight line between its two regions: the thicker and brighter,
+     the stronger. conc, the concentration of each region, or null, lights them; with a region in focus,
+     its own connections stand out and the others fade. */
+  drawLines(conc) {
+    const ctx = this.ctx;
+    const focus = this.focus;
+    for (const { i, j, weight } of this.fibres.curves) {
+      const mine = focus === null || i === focus || j === focus;
+      const strength = weight / this.fibres.heaviest;
+      const lit = conc ? (conc[i] + conc[j]) / 2 : 0;
+      let alpha = 0.12 + 0.3 * strength + 0.6 * Math.min(1, lit);
+      if (focus !== null) alpha = mine ? Math.max(0.45, alpha * 1.6) : alpha * 0.25;
+      ctx.strokeStyle = css(conc ? concColour(lit) : INK, Math.min(0.9, alpha).toFixed(3));
+      ctx.lineWidth = 0.9 + 2.2 * strength;
+      ctx.beginPath();
+      ctx.moveTo(this.screen[i][0], this.screen[i][1]);
+      ctx.lineTo(this.screen[j][0], this.screen[j][1]);
+      ctx.stroke();
+    }
+  }
+
   draw() {
     if (this.canvas.clientWidth === 0) return;     // hidden: this step of the stage does not show it
     this.resize();
@@ -455,17 +477,19 @@ export class Brain {
     ctx.clearRect(0, 0, this.width, this.height);
     const base = Math.max(3.4, Math.min(this.width, this.height) / 62) * Math.min(1.5, Math.max(1, this.zoom ** 0.4));
     const conc = lens && !lens.flow ? null : this.conc;
+    const simple = edges.mode === "simple";
     if (this.cortex && this.cortex.ready) {
       const surface = this.cortex.draw({
         width: this.width, height: this.height, dpr: this.dpr, turn: this.turn, centre: this.centre,
         scale: this.scale, shiftX: this.panX, shiftY: this.panY,
-        values, conc, lens, focus: this.focus, phase: this.phase,
+        values, conc, lens, focus: this.focus, phase: this.phase, fibres: simple,
       });
       ctx.drawImage(surface, 0, 0, this.width, this.height);
     } else {
       this.drawOutline(base);
-      this.fibres.drawFlat(ctx, (pos) => this.place(pos).slice(0, 2), conc, this.focus);
+      if (simple) this.fibres.drawFlat(ctx, (pos) => this.place(pos).slice(0, 2), conc, this.focus);
     }
+    if (!simple) this.drawLines(conc);
     // the regions, back to front: the near ones larger and brighter
     const order = this.screen.map((p, i) => i).sort((p, q) => this.screen[p][2] - this.screen[q][2]);
     const lit = this.focus === null ? null : this.fibres.around(this.focus);

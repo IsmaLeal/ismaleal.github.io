@@ -321,7 +321,8 @@ export class Cortex {
      turn: the rows of the rotation (screen right, screen up, towards the viewer);
      values: what tints each region, 0 to 1, or null; conc: the concentrations that light the fibres, or null;
      lens: { colour } to show the values in one colour, or null for the scale of concentrations;
-     focus: the region whose fibres stand out, or null; phase: how far the drops have travelled. */
+     focus: the region whose fibres stand out, or null; phase: how far the drops have travelled;
+     fibres: false draws the surface alone. */
   draw(view) {
     const { gl, canvas, surface, bundles } = this;
     const { width, height, dpr } = view;
@@ -335,6 +336,7 @@ export class Cortex {
     let at = this.use(surface, view);
     gl.uniform1fv(at.values, view.values || this.empty);
     gl.drawElements(gl.TRIANGLES, this.index.length, gl.UNSIGNED_SHORT, 0);
+    if (view.fibres === false) return canvas;
     // the fibres add their light to the surface
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
