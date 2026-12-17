@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cómo podría viajar el Alzheimer por el cerebro | Isma Leal</title>
+  <meta name="description" content="Una simulación sencilla de cómo una proteína mal plegada podría extenderse por las conexiones del cerebro.">
+  <link rel="stylesheet" href="../outreach.css">
+  <link rel="stylesheet" href="./css/alzheimers.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+
+<!-- Text: js/texts.js, by data-i18n key. The stages are the shared "stage" of ../outreach.css:
+     one screen each, the reader moves with the dots, the arrow, or by scrolling. -->
+<a class="chrome home" href="../index.html" data-i18n="home"></a>
+<div class="chrome lang" role="group" aria-label="Idioma / Language">
+  <button type="button" data-lang="es" aria-pressed="true">ES</button>
+  <button type="button" data-lang="en" aria-pressed="false">EN</button>
+</div>
+<ol class="dots" id="dots" aria-label="Etapas"></ol>
+<button class="next-stage" type="button" id="next" aria-label="siguiente">↓</button>
+
+<main class="deck" id="deck">
+
+  <!-- s0: one brain, turned by hand -->
+  <section class="stage" id="s0" aria-labelledby="s0h">
+    <div class="txt">
+      <h1 class="ttl" data-i18n="title"></h1>
+      <p class="sub" data-i18n="subtitle"></p>
+      <h2 id="s0h" data-i18n="s0h"></h2>
+      <p data-i18n="s0p"></p>
+      <p class="key hintline" data-i18n="s0hint"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c0" role="img" aria-label="Cerebro en tres dimensiones con sus 83 regiones y sus conexiones"></canvas></div>
+    </div>
+  </section>
+
+  <!-- s1: a seed, and the spread along the connections -->
+  <section class="stage" id="s1" aria-labelledby="s1h">
+    <div class="txt">
+      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
+      <p data-i18n="s1p"></p>
+      <p class="key" id="s1key" data-i18n="s1key"></p>
+      <p class="region" id="s1name"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c1" role="img" aria-label="Cerebro: el color de cada región muestra cuánta proteína tiene en el tiempo del modelo"></canvas></div>
+      <p class="caption" id="s1cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s1play" data-i18n="play"></button>
+        <label><span data-i18n="time"></span> <input type="range" id="s1slide" min="0" max="999" step="1" value="0" aria-label="tiempo del modelo"></label>
+        <span class="val" id="s1time"></span>
+        <button type="button" id="s1again" class="quiet" data-i18n="again"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- s2: where it starts, and the order of the Braak stages -->
+  <section class="stage" id="s2" aria-labelledby="s2h">
+    <div class="txt">
+      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
+      <p data-i18n="s2p"></p>
+      <p class="key" id="s2key" data-i18n="s2key"></p>
+      <p class="note" data-i18n="s2note"></p>
+    </div>
+    <div class="fig">
+      <div class="pair">
+        <div class="cv small"><canvas id="c2" role="img" aria-label="Cerebro con la proteína sembrada en las dos regiones entorrinales"></canvas></div>
+        <div class="cv chart"><canvas id="c2chart" role="img" aria-label="Concentración media de cada estadio de Braak en el tiempo del modelo"></canvas></div>
+      </div>
+      <p class="caption" data-i18n="s2cap"></p>
+      <div class="ctl">
+        <button type="button" id="s2play" data-i18n="play"></button>
+        <label><span data-i18n="time"></span> <input type="range" id="s2slide" min="0" max="999" step="1" value="0" aria-label="tiempo del modelo"></label>
+        <span class="val" id="s2time"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- s3: clearance, and the end -->
+  <section class="stage" id="s3" aria-labelledby="s3h">
+    <div class="txt">
+      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
+      <p data-i18n="s3p"></p>
+      <p class="key" id="s3key" data-i18n="s3key"></p>
+      <p class="end" data-i18n="end"></p>
+      <p class="note" data-i18n="source"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"><canvas id="c3" role="img" aria-label="Cerebro con las dos regiones entorrinales sembradas: su color muestra la concentración en el tiempo del modelo"></canvas></div>
+      <p class="readout" id="s3read" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s3on" aria-pressed="true" data-i18n="s3on"></button>
+        <button type="button" id="s3off" aria-pressed="false" data-i18n="s3off"></button>
+        <button type="button" id="s3play" data-i18n="play"></button>
+        <label><span data-i18n="time"></span> <input type="range" id="s3slide" min="0" max="999" step="1" value="0" aria-label="tiempo del modelo"></label>
+        <span class="val" id="s3time"></span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>
