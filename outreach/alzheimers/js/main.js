@@ -1,8 +1,9 @@
 /* The page: four stages (sections of ../outreach.css), the time line of each simulation,
    the chart, the region card, and the language. Files: model.js (the equations), brain.js (the 3D
-   drawing), names.js (the region names), texts.js (the words). */
+   drawing), cortex.js (the surface behind it), names.js (the region names), texts.js (the words). */
 import { T } from "./texts.js";
 import { Brain } from "./brain.js";
+import { Cortex } from "./cortex.js";
 import { REGION_LINES, regionName } from "./names.js";
 import { DT, TMAX, laplacian, simulate } from "./model.js";
 
@@ -45,18 +46,19 @@ function run(seeds, withClearance) {
 /* ---- the region card: the name of a region, and one line where the report supports it ---- */
 const card = document.getElementById("rcard");
 
-function showCard(index, x, y) {
+function showCard(index, x, y, touch = false) {
   if (index === null) { hideCard(); return; }
   const region = regions[index];
   document.getElementById("rn").textContent = regionName(region, lang);
   const line = REGION_LINES[region.id];
   document.getElementById("rl").textContent = line ? line[lang] : "";
   card.hidden = false;
-  // beside the pointer or the finger, kept on screen; above it when there is no room below
+  // beside the pointer, kept on screen; above it when there is no room below; a finger hides what is
+  // under it, so after a touch the card goes above
   const w = card.offsetWidth;
   const h = card.offsetHeight;
-  const left = Math.max(8, Math.min(x + 16, window.innerWidth - w - 8));
-  let top = y + 18;
+  const left = Math.max(8, Math.min(touch ? x - w / 2 : x + 16, window.innerWidth - w - 8));
+  let top = touch ? y - h - 34 : y + 18;
   if (top + h > window.innerHeight - 8) top = y - h - 18;
   card.style.left = `${left}px`;
   card.style.top = `${Math.max(8, top)}px`;
@@ -277,21 +279,22 @@ async function start() {
 
   // the region card follows the mouse over a region, and a tap on a region shows it too
   const onHover = (i, x, y) => showCard(i, x, y);
-  brain0 = new Brain(document.getElementById("c0"), regions, links, { onHover, onTap: showCard });
+  brain0 = new Brain(document.getElementById("c0"), regions, links, { onHover, onTap: showCard, onTurn: hideCard });
   brain1 = new Brain(document.getElementById("c1"), regions, links, {
     onHover,
-    onTap(i, x, y) {
+    onTurn: hideCard,
+    onTap(i, x, y, touch) {
       if (i === null) { hideCard(); return; }
       seed1 = i;
       brain1.selected = i;
       tl1.reset();
       tl1.start(true);
       refreshAll();
-      showCard(i, x, y);
+      showCard(i, x, y, touch);
     },
   });
   brain2 = new Brain(document.getElementById("c2"), regions, links, { zoomable: true });
-  brain3 = new Brain(document.getElementById("c3"), regions, links, { onHover, onTap: showCard });
+  brain3 = new Brain(document.getElementById("c3"), regions, links, { onHover, onTap: showCard, onTurn: hideCard });
   chart2 = makeChart(document.getElementById("c2chart"));
   const brains = [brain0, brain1, brain2, brain3];
 
@@ -356,6 +359,16 @@ async function start() {
 
   applyLang();
   setActive(0);
+
+  // the surface of the brain comes last: the page works without it
+  const cortex = new Cortex(await fetch(new URL("../data/cortex.bin", base)).then((r) => {
+    if (!r.ok) throw new Error(`cortex.bin: ${r.status}`);
+    return r.arrayBuffer();
+  }));
+  for (const brain of brains) {
+    brain.cortex = cortex;
+    brain.draw();
+  }
 }
 
 start().catch((error) => {

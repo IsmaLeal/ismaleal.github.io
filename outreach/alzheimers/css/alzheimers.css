@@ -20,6 +20,9 @@
 }
 .zoom button:hover, .zoom button:focus-visible { border-color: var(--curve); color: var(--curve); outline: none; }
 
+/* a finger on a brain turns it in every direction; the page moves from the text, the dots or the arrow */
+.stage #c0, .stage #c1, .stage #c2, .stage #c3 { touch-action: none; }
+
 /* the region card: beside the pointer or the finger (placed by main.js) */
 .rcard {
   position: fixed; z-index: 60; max-width: 17rem; padding: 0.5rem 0.7rem;
@@ -46,6 +49,7 @@
   }
   .stage .fig { order: -1; flex: none; width: 100%; gap: 0.5rem; }
   .stage .fig .cv { flex: none; height: 42dvh; }
+  .zoom { flex-direction: row; top: 0.2rem; right: 0; }   /* a row above the brain, not a column over it */
   .stage .pair { flex: none; display: flex; flex-direction: column; gap: 0.4rem; }
   .stage .pair .cv { flex: none; height: 22dvh; }
   .stage .pair .cv.chart { height: 20dvh; }

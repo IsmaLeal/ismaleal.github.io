@@ -1,7 +1,8 @@
 /* The brain on a canvas: regions as points at their real positions, connections as lines.
-   Turned by dragging; zoomed by the wheel, by pinch, or by the buttons (zoomBy, resetZoom).
-   Orthographic projection, drawn with the 2D canvas API. A faint outline, the smoothed hull of the
-   points in the current view, sits behind them so that the shape reads as a brain. */
+   Turned by dragging; zoomed by the wheel, by pinch, or by the buttons (zoomBy, resetZoom); moved
+   with two fingers. Orthographic projection, drawn with the 2D canvas API over the surface of the
+   cortex (cortex.js). Until that surface is loaded, or where there is no WebGL, a faint outline,
+   the smoothed hull of the points in the current view, takes its place. */
 
 // Colour of a concentration c, from 0 (cold blue) through the curve yellow to the salmon of
 // the outreach palette (see --curve and --a1 in ../../outreach.css). Scale 0..1 absolute.
@@ -10,6 +11,13 @@ const MID = [205, 200, 122];
 const HOT = [254, 172, 158];
 const ZOOM_MIN = 0.7;
 const ZOOM_MAX = 6;
+const YAW = -2.15;         // the first view: the left side, a little from the front
+const PITCH = 0.2;
+const HALF_LENGTH = 43;    // half the length and half the height of the cortex, in units of the data
+const HALF_HEIGHT = 29;
+// A finger covers what it touches: it may move further than a mouse within a tap, and reach further.
+const TAP_MOVE = { mouse: 5, touch: 12 };
+const TAP_REACH = { mouse: 22, touch: 34 };
 
 function mix(a, b, s) {
   return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
@@ -60,8 +68,9 @@ function smoothClosed(poly, passes) {
 export class Brain {
   /* canvas: the element; regions: array with pos [x,y,z]; links: array of [i, j, weight].
      options: {
-       onTap(index | null, clientX, clientY)    a tap on a region, or on empty space (null)
+       onTap(index | null, clientX, clientY, touch)  a tap on a region, or on empty space (null)
        onHover(index | null, clientX, clientY)  the mouse moves onto a region, or off it
+       onTurn()                                 a drag or a pinch begins
        zoomable (default true)                  wheel and pinch zoom
      } */
   constructor(canvas, regions, links, options = {}) {
@@ -71,9 +80,11 @@ export class Brain {
     this.links = links;
     this.onTap = options.onTap || null;
     this.onHover = options.onHover || null;
+    this.onTurn = options.onTurn || null;
+    this.cortex = null;     // the Cortex that draws the surface, once loaded
     this.zoomable = options.zoomable !== false;
-    this.yaw = -0.6;
-    this.pitch = 0.25;
+    this.yaw = YAW;
+    this.pitch = PITCH;
     this.zoom = 1;
     this.panX = 0;          // pan, in CSS pixels from the centre of the canvas
     this.panY = 0;
@@ -83,19 +94,12 @@ export class Brain {
     this.width = 0;
     this.height = 0;
     this.maxWeight = Math.max(...links.map((e) => e[2]));
-    // centre and scale of the cloud of points
-    const n = regions.length;
-    this.centre = [0, 0, 0];
-    for (const r of regions) for (let k = 0; k < 3; k += 1) this.centre[k] += r.pos[k] / n;
-    this.radius = 0;
-    for (const r of regions) {
-      const d = Math.hypot(r.pos[0] - this.centre[0], r.pos[1] - this.centre[1], r.pos[2] - this.centre[2]);
-      this.radius = Math.max(this.radius, d);
-    }
+    // the centre of the box that holds the cortex
+    this.centre = [44.8, 55.7, 42];
     this.screen = regions.map(() => [0, 0, 0]);
     this.pointers = new Map();  // pointer id -> { x, y } in client pixels
-    this.drag = null;           // one pointer: where it was, and how far it moved
-    this.pinch = 0;             // distance between two pointers at the last move
+    this.drag = null;           // one pointer: where it was, where it began, and whether it is a turn
+    this.pinch = null;          // two pointers: their distance and their middle at the last move
     this.bindPointer();
   }
 
@@ -112,12 +116,13 @@ export class Brain {
       c.setPointerCapture(event.pointerId);
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (this.pointers.size === 1) {
-        this.drag = { x: event.clientX, y: event.clientY, moved: 0 };
+        this.drag = { x: event.clientX, y: event.clientY, x0: event.clientX, y0: event.clientY, turning: false };
         c.classList.add("grab");
       } else {
         // a second finger: a pinch, not a turn and not a tap
         this.drag = null;
-        this.pinch = this.pointerGap();
+        this.pinch = { gap: this.pointerGap(), middle: this.pointerMiddle() };
+        if (this.onTurn) this.onTurn();
       }
     });
 
@@ -132,37 +137,56 @@ export class Brain {
         return;
       }
       if (this.pointers.size === 2) {
-        if (this.zoomable && this.pinch > 0) {
+        if (this.zoomable && this.pinch) {
           const gap = this.pointerGap();
-          const [mx, my] = this.pointerMiddle();
-          this.zoomAt(mx, my, gap / this.pinch);
-          this.pinch = gap;
+          const middle = this.pointerMiddle();
+          // what was between the fingers stays between the fingers
+          this.panX += middle[0] - this.pinch.middle[0];
+          this.panY += middle[1] - this.pinch.middle[1];
+          if (this.pinch.gap > 0) this.zoomAt(middle[0], middle[1], gap / this.pinch.gap);
+          this.pinch = { gap, middle };
+          this.keepInside();
+          this.requestDraw();
         }
         return;
       }
       if (this.drag && this.pointers.size === 1) {
-        const dx = event.clientX - this.drag.x;
-        const dy = event.clientY - this.drag.y;
-        this.drag.x = event.clientX;
-        this.drag.y = event.clientY;
-        this.drag.moved += Math.abs(dx) + Math.abs(dy);
-        this.yaw += dx * 0.01;
-        this.pitch = Math.max(-1.3, Math.min(1.3, this.pitch + dy * 0.01));
-        this.draw();
+        const { drag } = this;
+        if (!drag.turning) {
+          const slack = TAP_MOVE[event.pointerType === "mouse" ? "mouse" : "touch"];
+          if (Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) < slack) return;
+          drag.turning = true;
+          drag.x = event.clientX;
+          drag.y = event.clientY;
+          if (this.onTurn) this.onTurn();
+          return;
+        }
+        // a drag across the whole canvas is half a turn, on a small screen as on a large one
+        const rate = Math.PI / Math.max(200, Math.min(this.width, 600));
+        this.yaw -= (event.clientX - drag.x) * rate;
+        this.pitch = Math.max(-1.5, Math.min(1.5, this.pitch + (event.clientY - drag.y) * rate));
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        this.requestDraw();
       }
     });
 
     // a finger or the mouse lets go: a tap if it did not move, on a region or on empty space
     const release = (event) => {
       if (!this.pointers.has(event.pointerId)) return;
-      const drag = this.drag;
+      const { drag } = this;
       this.pointers.delete(event.pointerId);
-      if (this.pointers.size < 2) this.pinch = 0;
-      if (this.pointers.size === 0) {
+      this.pinch = null;
+      if (this.pointers.size === 1) {
+        // one finger of a pinch is still down: it goes on turning
+        const [p] = [...this.pointers.values()];
+        this.drag = { x: p.x, y: p.y, x0: p.x, y0: p.y, turning: true };
+      } else if (this.pointers.size === 0) {
         c.classList.remove("grab");
-        if (event.type === "pointerup" && drag && drag.moved < 8 && this.onTap) {
+        if (event.type === "pointerup" && drag && !drag.turning && this.onTap) {
+          const touch = event.pointerType !== "mouse";
           const [px, py] = this.local(event);
-          this.onTap(this.nearest(px, py, 22), event.clientX, event.clientY);
+          this.onTap(this.nearest(px, py, TAP_REACH[touch ? "touch" : "mouse"]), event.clientX, event.clientY, touch);
         }
         this.drag = null;
       }
@@ -215,7 +239,23 @@ export class Brain {
     this.zoom = z1;
     this.panX = px - cx - wx * z1;
     this.panY = py - cy - wy * z1;
-    this.draw();
+    this.keepInside();
+    this.requestDraw();
+  }
+
+  /* The centre of the brain may not leave the canvas by more than the brain is magnified. */
+  keepInside() {
+    const mx = (this.width / 2) * Math.max(0.5, this.zoom);
+    const my = (this.height / 2) * Math.max(0.5, this.zoom);
+    this.panX = Math.max(-mx, Math.min(mx, this.panX));
+    this.panY = Math.max(-my, Math.min(my, this.panY));
+  }
+
+  /* Draw at the next frame, once, however many moves arrive before it. */
+  requestDraw() {
+    if (this.pending) return;
+    this.pending = true;
+    requestAnimationFrame(() => { this.pending = false; this.draw(); });
   }
 
   /* Zoom by `factor` about the centre of the canvas (the + and − buttons). */
@@ -223,42 +263,51 @@ export class Brain {
     this.zoomAt(this.width / 2, this.height / 2, factor);
   }
 
+  /* Back to the first view: the turn, the zoom and the position. */
   resetZoom() {
+    this.yaw = YAW;
+    this.pitch = PITCH;
     this.zoom = 1;
     this.panX = 0;
     this.panY = 0;
     this.draw();
   }
 
-  /* Index of the region whose point is nearest to (px, py) within `reach` CSS pixels, or null. */
+  /* Index of the region whose point is nearest to (px, py) within `reach` CSS pixels, or null.
+     Between points at about the same distance, the one closer to the viewer. */
   nearest(px, py, reach) {
     let best = null;
-    let bestD = reach;
+    let bestD = Infinity;
     for (let i = 0; i < this.screen.length; i += 1) {
       const d = Math.hypot(this.screen[i][0] - px, this.screen[i][1] - py);
-      if (d < bestD) { bestD = d; best = i; }
+      if (d >= reach) continue;
+      const score = d - (this.screen[i][2] / HALF_LENGTH) * 5;
+      if (score < bestD) { bestD = score; best = i; }
     }
     return best;
   }
 
+  /* The regions on the screen: x, y in CSS pixels, and the depth (larger is closer to the viewer).
+     In the data x grows to the left of the head, y to the front, z to the top. The brain turns around
+     its vertical axis (yaw) and tilts (pitch); this.turn holds the rows of that rotation. */
   project() {
     const cy = Math.cos(this.yaw);
     const sy = Math.sin(this.yaw);
     const cp = Math.cos(this.pitch);
     const sp = Math.sin(this.pitch);
-    const scale = (Math.min(this.width, this.height) * 0.46 / this.radius) * this.zoom;
+    this.turn = [
+      [-cy, sy, 0],             // screen right
+      [sy * sp, cy * sp, cp],   // screen up
+      [-sy * cp, -cy * cp, sp], // towards the viewer
+    ];
+    const tall = Math.hypot(HALF_HEIGHT * cp, HALF_LENGTH * sp);
+    this.scale = Math.min((this.width * 0.48) / HALF_LENGTH, (this.height * 0.48) / tall) * this.zoom;
     const cx = this.width / 2 + this.panX;
     const cyScreen = this.height / 2 + this.panY;
     this.regions.forEach((r, i) => {
-      const x = r.pos[0] - this.centre[0];
-      const y = r.pos[1] - this.centre[1];
-      const z = r.pos[2] - this.centre[2];
-      // turn around the vertical axis (yaw), then tilt (pitch)
-      const x1 = x * cy + z * sy;
-      const z1 = -x * sy + z * cy;
-      const y2 = y * cp - z1 * sp;
-      const z2 = y * sp + z1 * cp;
-      this.screen[i] = [cx + x1 * scale, cyScreen - y2 * scale, z2];
+      const p = [0, 1, 2].map((k) => r.pos[k] - this.centre[k]);
+      const [x, y, z] = this.turn.map((row) => row[0] * p[0] + row[1] * p[1] + row[2] * p[2]);
+      this.screen[i] = [cx + x * this.scale, cyScreen - y * this.scale, z];
     });
   }
 
@@ -309,7 +358,15 @@ export class Brain {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
     const base = Math.max(3, Math.min(this.width, this.height) / 60);
-    this.drawOutline(base);
+    if (this.cortex && this.cortex.ready) {
+      const surface = this.cortex.draw({
+        width: this.width, height: this.height, dpr: this.dpr, turn: this.turn, centre: this.centre,
+        scale: this.scale, shiftX: this.panX, shiftY: this.panY,
+      });
+      ctx.drawImage(surface, 0, 0, this.width, this.height);
+    } else {
+      this.drawOutline(base);
+    }
     // connections: faint lines; lit when the two regions carry tau
     for (const [i, j, w] of this.links) {
       const a = this.screen[i];
@@ -336,6 +393,10 @@ export class Brain {
       ctx.beginPath();
       ctx.arc(x, y, base, 0, Math.PI * 2);
       ctx.fill();
+      // a dark rim, so that a point stands out from the surface whatever its colour
+      ctx.strokeStyle = "rgba(0,20,45,0.75)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
       if (i === this.selected) {
         ctx.strokeStyle = "rgba(244,239,230,0.95)";
         ctx.lineWidth = 2;
