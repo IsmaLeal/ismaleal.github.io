@@ -36,7 +36,32 @@ export function laplacian(A) {
   return L;
 }
 
-/* Runs the model from the seeded regions. Returns { t, c } with c[k] a Float64Array per step k.
+/* One Euler step of length dt of the model without clearance (Fisher-KPP, eq. 7): the concentrations
+   after `prev`. The first term spreads, the second multiplies; rho = 0 or alpha = 0 switches one off.
+   The spreading term keeps the sum of volumes[i] * c[i], the amount of protein, as it is. */
+export function fisherStep(L, volumes, prev, params = PARAMS, dt = DT) {
+  const { rho, alpha } = params;
+  const n = volumes.length;
+  const next = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    let lp = 0;
+    const row = L[i];
+    for (let j = 0; j < n; j += 1) lp += row[j] * prev[j];
+    next[i] = prev[i] + dt * (-rho * lp / volumes[i] + alpha * prev[i] * (1 - prev[i]));
+  }
+  return next;
+}
+
+/* The two terms of eq. 7 for concentrations c, apart: { spread, growth }, one number per region. */
+export function fisherTerms(L, volumes, c, params = PARAMS) {
+  const still = { ...params, alpha: 0 };
+  const spread = fisherStep(L, volumes, c, still, 1).map((v, i) => v - c[i]);
+  const growth = Float64Array.from(c, (v) => params.alpha * v * (1 - v));
+  return { spread, growth };
+}
+
+/* Runs the model from the seeded regions. Returns { t, c, l } with c[k] a Float64Array per step k, and
+   l[k] the clearance of each region (l is empty without clearance).
    withClearance = true: the coupled model (eq. 10); false: Fisher-KPP (eq. 7). */
 export function simulate(L, volumes, seeds, withClearance, params = PARAMS) {
   const n = volumes.length;
@@ -44,29 +69,32 @@ export function simulate(L, volumes, seeds, withClearance, params = PARAMS) {
   const { rho, alpha, lcrit, linf, beta, c0, l0 } = params;
   const t = new Float64Array(steps);
   const c = [];
+  const clearance = [];
   const cur = new Float64Array(n);
   for (const s of seeds) cur[s] += c0;
   c.push(cur);
   t[0] = 0;
   let l = new Float64Array(n).fill(l0);
+  if (withClearance) clearance.push(l);
   for (let k = 1; k < steps; k += 1) {
+    t[k] = k * DT;
     const prev = c[k - 1];
+    if (!withClearance) {
+      c.push(fisherStep(L, volumes, prev, params));
+      continue;
+    }
     const next = new Float64Array(n);
     const nextL = new Float64Array(n);
     for (let i = 0; i < n; i += 1) {
       let lp = 0;
       const row = L[i];
       for (let j = 0; j < n; j += 1) lp += row[j] * prev[j];
-      if (withClearance) {
-        next[i] = prev[i] + DT * (-rho * lp / volumes[i] + (lcrit - l[i]) * prev[i] - alpha * prev[i] * prev[i]);
-        nextL[i] = l[i] + DT * (beta * prev[i] * (linf - l[i]));
-      } else {
-        next[i] = prev[i] + DT * (-rho * lp / volumes[i] + alpha * prev[i] * (1 - prev[i]));
-      }
+      next[i] = prev[i] + DT * (-rho * lp / volumes[i] + (lcrit - l[i]) * prev[i] - alpha * prev[i] * prev[i]);
+      nextL[i] = l[i] + DT * (beta * prev[i] * (linf - l[i]));
     }
-    if (withClearance) l = nextL;
+    l = nextL;
+    clearance.push(l);
     c.push(next);
-    t[k] = k * DT;
   }
-  return { t, c };
+  return { t, c, l: clearance };
 }

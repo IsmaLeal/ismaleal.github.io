@@ -1,32 +1,58 @@
-/* The brain on a canvas: regions as points at their real positions, connections as lines.
+/* The brain on a canvas: regions as points of light at their real positions, over the surface of the cortex
+   and the fibres that join them (cortex.js, fibres.js).
    Turned by dragging; zoomed by the wheel, by pinch, or by the buttons (zoomBy, resetZoom); moved
-   with two fingers. Orthographic projection, drawn with the 2D canvas API over the surface of the
-   cortex (cortex.js). Until that surface is loaded, or where there is no WebGL, a faint outline,
-   the smoothed hull of the points in the current view, takes its place. */
+   with two fingers. Orthographic projection. Until the surface is loaded, or where there is no WebGL,
+   a faint outline, the smoothed hull of the points in the current view, takes its place, and the
+   fibres are drawn with the 2D canvas.
+   It draws when something changes: show() for the protein, draw() or requestDraw() for the rest. Only
+   the short transitions (a change of data, the way back to the first view) ask for more frames. */
+import { concColour, css, INK } from "./colour.js";
+import { lessMotion } from "./dom.js";
 
-// Colour of a concentration c, from 0 (cold blue) through the curve yellow to the salmon of
-// the outreach palette (see --curve and --a1 in ../../outreach.css). Scale 0..1 absolute.
-const COLD = [58, 95, 138];
-const MID = [205, 200, 122];
-const HOT = [254, 172, 158];
 const ZOOM_MIN = 0.7;
 const ZOOM_MAX = 6;
 const YAW = -2.15;         // the first view: the left side, a little from the front
 const PITCH = 0.2;
 const HALF_LENGTH = 43;    // half the length and half the height of the cortex, in units of the data
 const HALF_HEIGHT = 29;
+const MEAN_VOLUME = 7600;  // of a region, in the units of regions.json: a point of the usual size
+const FADE_MS = 380;       // a change of data
+const FLIGHT_MS = 600;     // the way to another view
 // A finger covers what it touches: it may move further than a mouse within a tap, and reach further.
 const TAP_MOVE = { mouse: 5, touch: 12 };
 const TAP_REACH = { mouse: 22, touch: 34 };
 
-function mix(a, b, s) {
-  return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
-}
+const ease = (s) => s * s * (3 - 2 * s);
 
-export function concColour(c) {
-  const v = Math.max(0, Math.min(1, c));
-  if (v < 0.35) return mix(COLD, MID, v / 0.35);
-  return mix(MID, HOT, Math.min(1, (v - 0.35) / 0.65));
+/* A ball lit from above and its halo, painted once for each colour and kept. */
+const balls = new Map();
+const SPRITE = 64;
+
+function ball(colour) {
+  const key = colour.map((v) => Math.round(v / 6)).join();
+  if (!balls.has(key)) {
+    const paint = (stops, x, y) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = SPRITE;
+      canvas.height = SPRITE;
+      const ctx = canvas.getContext("2d");
+      const r = SPRITE / 2;
+      const fill = ctx.createRadialGradient(x * r, y * r, 0, r, r, r);
+      for (const [at, stop] of stops) fill.addColorStop(at, stop);
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(r, r, r, 0, Math.PI * 2);
+      ctx.fill();
+      return canvas;
+    };
+    const light = colour.map((v) => v + (255 - v) * 0.65);
+    const dark = colour.map((v) => v * 0.5);
+    balls.set(key, {
+      body: paint([[0, css(light)], [0.35, css(colour)], [0.8, css(colour)], [0.93, css(dark)], [1, css(dark, 0)]], 0.7, 0.62),
+      halo: paint([[0, css(colour, 0.75)], [0.3, css(colour, 0.32)], [0.65, css(colour, 0.08)], [1, css(colour, 0)]], 1, 1),
+    });
+  }
+  return balls.get(key);
 }
 
 /* Convex hull of 2D points [x, y] (monotone chain), in counter-clockwise order. */
@@ -66,18 +92,18 @@ function smoothClosed(poly, passes) {
 }
 
 export class Brain {
-  /* canvas: the element; regions: array with pos [x,y,z]; links: array of [i, j, weight].
+  /* canvas: the element; regions: array with pos [x,y,z] and volume; fibres: a Fibres (fibres.js).
      options: {
        onTap(index | null, clientX, clientY, touch)  a tap on a region, or on empty space (null)
        onHover(index | null, clientX, clientY)  the mouse moves onto a region, or off it
        onTurn()                                 a drag or a pinch begins
        zoomable (default true)                  wheel and pinch zoom
      } */
-  constructor(canvas, regions, links, options = {}) {
+  constructor(canvas, regions, fibres, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.regions = regions;
-    this.links = links;
+    this.fibres = fibres;
     this.onTap = options.onTap || null;
     this.onHover = options.onHover || null;
     this.onTurn = options.onTurn || null;
@@ -88,12 +114,19 @@ export class Brain {
     this.zoom = 1;
     this.panX = 0;          // pan, in CSS pixels from the centre of the canvas
     this.panY = 0;
-    this.conc = null;       // Float64Array of concentrations, or null
+    this.conc = null;       // the concentrations, or null: they light the fibres
+    this.lens = null;       // { colour, flow }: show() explains it
+    this.values = null;     // what colours each region now (Float32Array), or null
+    this.target = null;     // what colours them once the transition is over
+    this.fade = null;       // the transition of the values: { from, start }
+    this.flight = null;     // the transition of the view: { from, to, start, ms }
+    this.phase = 0;         // how far the drops on the fibres have travelled
+    this.focus = null;      // the region whose fibres stand out, or null
     this.selected = null;   // index of a region to ring, or null
     this.hover = null;      // index of the region under the mouse, or null
     this.width = 0;
     this.height = 0;
-    this.maxWeight = Math.max(...links.map((e) => e[2]));
+    this.sizes = regions.map((r) => Math.max(0.72, Math.min(1.4, Math.cbrt(r.volume / MEAN_VOLUME))));
     // the centre of the box that holds the cortex
     this.centre = [44.8, 55.7, 42];
     this.screen = regions.map(() => [0, 0, 0]);
@@ -114,6 +147,7 @@ export class Brain {
 
     c.addEventListener("pointerdown", (event) => {
       c.setPointerCapture(event.pointerId);
+      this.flight = null;
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (this.pointers.size === 1) {
         this.drag = { x: event.clientX, y: event.clientY, x0: event.clientX, y0: event.clientY, turning: false };
@@ -265,12 +299,70 @@ export class Brain {
 
   /* Back to the first view: the turn, the zoom and the position. */
   resetZoom() {
-    this.yaw = YAW;
-    this.pitch = PITCH;
-    this.zoom = 1;
-    this.panX = 0;
-    this.panY = 0;
-    this.draw();
+    // the short way round
+    const yaw = this.yaw + Math.atan2(Math.sin(YAW - this.yaw), Math.cos(YAW - this.yaw));
+    this.flyTo({ yaw, pitch: PITCH, zoom: 1, panX: 0, panY: 0 }, FLIGHT_MS, () => { this.yaw = YAW; });
+  }
+
+  /* Come into the first view with a slow turn, once. */
+  arrive() {
+    if (lessMotion()) return;
+    this.yaw = YAW - 1.5;
+    this.flyTo({ yaw: YAW }, 2600);
+  }
+
+  flyTo(to, ms, after = null) {
+    if (lessMotion()) {
+      Object.assign(this, to);
+      if (after) after();
+      this.draw();
+      return;
+    }
+    const from = Object.fromEntries(Object.keys(to).map((key) => [key, this[key]]));
+    this.flight = { from, to, ms, after, start: performance.now() };
+    this.requestDraw();
+  }
+
+  /* What the regions and the fibres show from now on.
+     conc: the concentration of each region, or null for a brain with no protein;
+     smooth: fade into it (a jump), instead of showing it at once (the next frame of a run);
+     phase: how far the drops on the fibres have travelled, in fibres;
+     lens: null, to colour each region by its concentration; or { values, colour, flow } to light each one
+     with another quantity, from 0 to 1, in one colour. flow: the drops on the fibres stay on. */
+  show(conc, { smooth = false, phase = this.phase, lens = null } = {}) {
+    const values = lens ? lens.values : conc;
+    if (smooth && !lessMotion()) {
+      const from = this.values && Boolean(this.lens) === Boolean(lens) ? this.values : new Float32Array(this.regions.length);
+      this.fade = { from, start: performance.now() };
+    }
+    this.target = values ? Float32Array.from(values) : null;
+    if (!this.target) this.fade = null;
+    this.conc = conc ? Float32Array.from(conc) : null;
+    this.lens = lens ? { colour: lens.colour, flow: Boolean(lens.flow) } : null;
+    this.phase = lessMotion() ? 0 : phase;
+    this.requestDraw();
+  }
+
+  /* Advance the transitions; they ask for another frame while they last. */
+  animate() {
+    const now = performance.now();
+    this.values = this.target;
+    if (this.fade) {
+      const s = Math.min(1, (now - this.fade.start) / FADE_MS);
+      const { from } = this.fade;
+      this.values = this.target.map((v, i) => from[i] + (v - from[i]) * ease(s));
+      if (s === 1) this.fade = null;
+    }
+    if (this.flight) {
+      const { from, to, ms, after, start } = this.flight;
+      const s = Math.min(1, Math.max(0, (now - start) / ms));
+      for (const key of Object.keys(to)) this[key] = from[key] + (to[key] - from[key]) * (1 - (1 - s) ** 3);
+      if (s === 1) {
+        this.flight = null;
+        if (after) after();
+      }
+    }
+    if (this.fade || this.flight) this.requestDraw();
   }
 
   /* Index of the region whose point is nearest to (px, py) within `reach` CSS pixels, or null.
@@ -304,16 +396,18 @@ export class Brain {
     this.scale = Math.min((this.width * 0.48) / HALF_LENGTH, (this.height * 0.48) / tall) * this.zoom;
     const cx = this.width / 2 + this.panX;
     const cyScreen = this.height / 2 + this.panY;
-    this.regions.forEach((r, i) => {
-      const p = [0, 1, 2].map((k) => r.pos[k] - this.centre[k]);
+    this.place = (pos) => {
+      const p = [0, 1, 2].map((k) => pos[k] - this.centre[k]);
       const [x, y, z] = this.turn.map((row) => row[0] * p[0] + row[1] * p[1] + row[2] * p[2]);
-      this.screen[i] = [cx + x * this.scale, cyScreen - y * this.scale, z];
-    });
+      return [cx + x * this.scale, cyScreen - y * this.scale, z];
+    };
+    this.regions.forEach((r, i) => { this.screen[i] = this.place(r.pos); });
   }
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+    // above 2 the eye sees no difference, and a phone pays for it
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.max(10, Math.round(rect.width));
     const h = Math.max(10, Math.round(rect.height));
     if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
@@ -352,62 +446,53 @@ export class Brain {
   }
 
   draw() {
+    if (this.canvas.clientWidth === 0) return;     // hidden: this step of the stage does not show it
     this.resize();
+    this.animate();
     this.project();
-    const ctx = this.ctx;
+    const { ctx, lens, values } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
-    const base = Math.max(3, Math.min(this.width, this.height) / 60);
+    const base = Math.max(3.4, Math.min(this.width, this.height) / 62) * Math.min(1.5, Math.max(1, this.zoom ** 0.4));
+    const conc = lens && !lens.flow ? null : this.conc;
     if (this.cortex && this.cortex.ready) {
       const surface = this.cortex.draw({
         width: this.width, height: this.height, dpr: this.dpr, turn: this.turn, centre: this.centre,
         scale: this.scale, shiftX: this.panX, shiftY: this.panY,
+        values, conc, lens, focus: this.focus, phase: this.phase,
       });
       ctx.drawImage(surface, 0, 0, this.width, this.height);
     } else {
       this.drawOutline(base);
+      this.fibres.drawFlat(ctx, (pos) => this.place(pos).slice(0, 2), conc, this.focus);
     }
-    // connections: faint lines; lit when the two regions carry tau
-    for (const [i, j, w] of this.links) {
-      const a = this.screen[i];
-      const b = this.screen[j];
-      let lit = 0;
-      if (this.conc) lit = (this.conc[i] + this.conc[j]) / 2;
-      const strength = w / this.maxWeight;
-      const alpha = 0.1 + 0.25 * strength + 0.6 * Math.min(1, lit);
-      const col = this.conc ? concColour(lit) : [244, 239, 230];
-      ctx.strokeStyle = `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${Math.min(0.9, alpha).toFixed(3)})`;
-      ctx.lineWidth = 0.6 + 1.6 * strength;
-      ctx.beginPath();
-      ctx.moveTo(a[0], a[1]);
-      ctx.lineTo(b[0], b[1]);
-      ctx.stroke();
-    }
-    // regions, back to front
+    // the regions, back to front: the near ones larger and brighter
     const order = this.screen.map((p, i) => i).sort((p, q) => this.screen[p][2] - this.screen[q][2]);
+    const lit = this.focus === null ? null : this.fibres.around(this.focus);
     for (const i of order) {
-      const [x, y] = this.screen[i];
-      const c = this.conc ? this.conc[i] : 0;
-      const col = this.conc ? concColour(c) : [244, 239, 230];
-      ctx.fillStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`;
-      ctx.beginPath();
-      ctx.arc(x, y, base, 0, Math.PI * 2);
-      ctx.fill();
-      // a dark rim, so that a point stands out from the surface whatever its colour
-      ctx.strokeStyle = "rgba(0,20,45,0.75)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      if (i === this.selected) {
-        ctx.strokeStyle = "rgba(244,239,230,0.95)";
-        ctx.lineWidth = 2;
+      const [x, y, z] = this.screen[i];
+      const near = 0.5 + 0.5 * Math.max(-1, Math.min(1, z / 36));
+      const value = values ? Math.max(0, Math.min(1, values[i])) : 0;
+      let colour = INK;
+      if (lens) colour = lens.colour.map((v, k) => [70, 90, 125][k] * (1 - value) + v * value);
+      else if (values) colour = concColour(value);
+      const { body, halo } = ball(colour);
+      const r = base * this.sizes[i] * (0.62 + 0.5 * near);
+      if (value > 0.01) {
+        const reach = r * (2 + 2.6 * Math.sqrt(value));
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.min(1, value * 3) * (0.4 + 0.6 * near);
+        ctx.drawImage(halo, x - reach, y - reach, 2 * reach, 2 * reach);
+        ctx.globalCompositeOperation = "source-over";
+      }
+      ctx.globalAlpha = (0.42 + 0.58 * near) * (lit && !lit.has(i) ? 0.4 : 1);
+      ctx.drawImage(body, x - r, y - r, 2 * r, 2 * r);
+      ctx.globalAlpha = 1;
+      if (i === this.selected || i === this.hover) {
+        ctx.strokeStyle = css(INK, i === this.selected ? 0.95 : 0.7);
+        ctx.lineWidth = i === this.selected ? 2 : 1.5;
         ctx.beginPath();
-        ctx.arc(x, y, base * 2.2, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (i === this.hover) {
-        ctx.strokeStyle = "rgba(244,239,230,0.7)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(x, y, base * 1.9, 0, Math.PI * 2);
+        ctx.arc(x, y, r + base * 0.9, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
