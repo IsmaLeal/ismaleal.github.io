@@ -1,26 +1,33 @@
-/* Stage 3 · every pair of the sky. The whole sky as a transparent ball seen from outside, with
-   100 pairs of stars taken at random among all those that look a given angle apart, and 100 dots
-   that say out of every 100 such pairs in how many you are closer to one of the two.
-   The dots count every pair of the 4965 stars (../../data/stars.json), not only the 100 drawn.
-     first    the reader guesses for pairs 1 to 2 degrees apart, and the colours come out
-     then     a slider pulls the pairs apart, up to 90 degrees */
-import { CALM, TAU, clamp, smoothStep } from '../math.js';
-import { byId, createLead, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
-import {
-  COLOR, THEM, YOU, openCanvas, clear, dot as drawDot, label, labelWidth, stroke,
-} from '../draw.js';
+/* Stage 3 · two stars that almost touch: close to each other, or is one far behind? One new thing
+   at a time:
+     step 0   a pair that looks glued together, and one of the two is far behind
+     step 1   another that looks just the same, and the two are true neighbours: looking does not tell
+     step 2   the reader pulls the star behind away: from twice as far on, you are closer to one
+     step 3   pairs taken at random, one by one, each leaving a dot: like the toss of a coin
+     step 4   every pair like those of the whole sky, counted: half and half
+     step 5   a slider pulls the pairs apart: from 60 degrees on it is always you, as in stage 2
+   The pairs of steps 3 and 4 look 1 to 2 degrees apart, as those of steps 0 and 1 do. The counts
+   are of every pair of the 4965 stars (../../data/stars.json). */
+import { CALM, clamp, mix, smoothStep } from '../math.js';
+import { byId, createSteps, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
+import { COLOR, THEM, YOU, openCanvas, clear, dot as drawDot, stroke, touchMark } from '../draw.js';
 import { t } from '../i18n.js';
-import { loadStars, TINTS } from '../stars.js';
-import { cross, dot, normalize, scale } from '../space.js';
+import { loadStars } from '../stars.js';
+import { createPairView } from '../pairview.js';
+import { createHundred, drawScissors } from '../hundred.js';
 
-const DEGREE = Math.PI / 180;
-const PAIRS = 100;
-const FIRST = 1;                 // the first question: pairs from 1 to 2 degrees apart
-const REVEAL_SECONDS = CALM ? 0.01 : 2.6;
-const SPIN = CALM ? 0 : 4 * DEGREE;     // per second
-const RINGED = 5;                // degrees: a pair closer than this is too small to see: it gets a ring
-const GROUPS = [0, 1, 2];        // how the stars of the ball are drawn: faint, middling, bright
-const GROUP_LIMITS = [4.8, 3.2]; // magnitudes between one group and the next
+const [FIRST, SECOND, PULL, TOSS, COUNT, SLIDE] = [0, 1, 2, 3, 4, 5];   // the steps
+const PAIRS = [['Alula Australis', 'Alula Borealis'], ['Ain', 'δ3 Tau']];
+const GLUED = 1;                // degrees: the pairs taken at random look between this and one more apart
+const ENOUGH_TOSSES = 6;        // before the next step leads
+const MOST_TOSSES = 10;
+const TOLD_SECONDS = CALM ? 0.01 : 2.8;     // the ray goes to both stars, and the verdict
+const TOSS_SECONDS = CALM ? 0.01 : 1.2;
+const PULL_SPAN = 3.2;          // how far the star can be pulled, in distances of the near one
+const PULL_LARGEST = 3;
+const PULL_OPENS = CALM ? 1000 : 3;         // per second: how quickly the side view makes room for it
+const TOSS_SPAN = 2.15;         // the side view reaches at least this many distances of the near star
+const GRAB_REACH = 64;          // px
 
 export default function setup() {
   const view = openCanvas('c3');
@@ -28,252 +35,285 @@ export default function setup() {
   const key = byId('s3key');
   const slider = byId('s3angle');
   const sliderLine = byId('s3anglel');
-  const answers = [byId('s3few'), byId('s3half'), byId('s3most')];
-  const captionElement = byId('s3cap');
-  const lead = createLead('s3');
+  const themButton = byId('s3them');
+  const meButton = byId('s3me');
+  const tossButton = byId('s3toss');
+  const countButton = byId('s3count');
 
   let stars = null;
   let failed = false;
-  let directions = [];        // of every star, unit vectors
-  let groups = [];            // the stars of each of GROUPS
-  let pairs = [];             // the pairs drawn: { from, to, yours }
-  let answer = '';            // '', 's3few', 's3half' or 's3most'
-  let moved = false;          // has the slider been moved?
-  let reachedAll = false;     // has it been to 60 degrees?
-  let reveal = 0;             // how many of the colours are out, from 0 to 1
-  let yaw = 2.2;
-  let pitch = 0.45;
-  let drag = null;
+  let pairs = null;             // see createPairView
+  let hundred = null;           // see createHundred
+  let time = 0;
+
+  const shown = PAIRS.map(() => ({ pair: null, guess: '', reveal: 0 }));    // steps 0 and 1
+  let pulled = null;            // step 2: the second pair, with the far star where the reader puts it
+  let pullSpan = 1;             // the distance that fills the side view, eased
+  let crossed = false;          // has the colour changed?
+  let grabbed = null;           // px from the finger to the star
+  let tosses = [];              // step 3: the pairs taken so far
+  let reveal = 1;               // of the last one
+  let counting = false;         // step 4
+  let moved = false;            // step 5: has the slider been moved?
+  let reachedAll = false;       // has it been to 60 degrees?
 
   const degree = () => Number(slider.value);
 
+  const steps = createSteps('s3', SLIDE, (step) => {
+    grabbed = null;
+    if (step === SLIDE && hundred) {
+      counting = true;
+      hundred.skip();
+    }
+    view.stale = true;
+    update();
+  });
+
   /* Out of every 100 pairs this far apart, in how many you are closer to one of the two. Below
      60 degrees it is never every one of them, and the rounding must not say so. */
-  function countYou() {
-    const share = 100 * stars.shareYou(degree());
-    return degree() >= 60 ? 100 : Math.min(99, Math.round(share));
+  function countYou(at) {
+    const share = 100 * stars.shareYou(at);
+    return at >= 60 ? 100 : Math.min(99, Math.round(share));
   }
 
-  /* Takes PAIRS pairs at random among all those between degree() and degree() + 1 apart: two
-     stars at random, again and again, until the angle between them is the one wanted. */
-  function drawLots() {
-    const widest = Math.cos(degree() * DEGREE);
-    const narrowest = Math.cos((degree() + 1) * DEGREE);
-    pairs = [];
-    while (pairs.length < PAIRS) {
+  /* A pair at random among all those between GLUED and GLUED + 1 degrees apart: two stars at
+     random, again and again, until they are that far apart. */
+  function takePair() {
+    for (;;) {
       const i = Math.floor(Math.random() * stars.count);
       const j = Math.floor(Math.random() * stars.count);
       if (i === j) continue;
-      const cosine = dot(directions[i], directions[j]);
-      if (cosine > widest || cosine <= narrowest) continue;
-      pairs.push({ from: directions[i], to: directions[j], yours: stars.youAreCloser(i, j) });
+      const angle = stars.angle(i, j);
+      if (angle >= GLUED && angle < GLUED + 1) return pairs.pairOf(i, j);
     }
   }
 
   /* ---------- what the reader is told ---------- */
 
+  const isTold = (step) => shown[step].reveal >= 1;
+  const isTossing = () => reveal < 1;
+
+  /* Has the reader done what this step asks? */
+  function isDone(step) {
+    if (step === FIRST || step === SECOND) return isTold(step);
+    if (step === PULL) return crossed;
+    if (step === TOSS) return tosses.length >= ENOUGH_TOSSES && !isTossing();
+    if (step === COUNT) return Boolean(hundred?.counted());
+    return reachedAll;
+  }
+
+  function tossCaption() {
+    if (tosses.length === 0) return t('s3c3');
+    if (isTossing()) return t('s3cTossing');
+    const yours = tosses.filter((pair) => pair.yours).length;
+    if (tosses.length >= ENOUGH_TOSSES) return t('s3cTosses')(yours, tosses.length - yours);
+    return t(tosses.at(-1).yours ? 's3cTossYou' : 's3cTossThem');
+  }
+
   function caption() {
     if (failed) return t('failed');
     if (!stars) return t('loading');
-    if (!answer) return t('s3c0');
-    if (!moved) return t(answer === 's3half' ? 's3cYes' : 's3cNo');
+    const { step } = steps;
+    if (step === FIRST || step === SECOND) {
+      const { guess, pair } = shown[step];
+      if (!guess) return t(`s3c${step}`);
+      if (!isTold(step)) return t('s3cFar');
+      return t(`s3c${step}told`)((guess === 'me') === pair.yours);
+    }
+    if (step === PULL) {
+      if (!crossed) return t('s3c2');
+      return t(pulled.yours ? 's3c2you' : 's3c2them');
+    }
+    if (step === TOSS) return tossCaption();
+    if (step === COUNT) {
+      if (!counting) return t('s3c4')(stars.pairCount(GLUED));
+      return hundred.counted() ? t('s3c4told')(Math.round(stars.pairCount(GLUED) / 100)) : t('s3cCounting');
+    }
+    if (!moved) return t('s3c5');
     if (degree() >= 60) return t('s3cAll');
     return t(degree() === 0 ? 's3cTouching' : 's3cMore');
   }
 
-  function update() {
-    const asking = Boolean(stars) && !answer;
-    for (const button of answers) setVisible(button, asking);
-    setVisible(sliderLine, Boolean(answer));
-    if (asking) lead(...answers);
-    else if (stars && !moved) lead(sliderLine);
-    else lead();
-    showKeyIdea(key, !answer ? '' : degree() >= 60 ? 's3k1' : 's3k0');
-    const text = caption();
-    if (captionElement.textContent !== text) captionElement.textContent = text;
+  function keyIdea() {
+    if (!stars) return '';
+    if (steps.step === SLIDE) return degree() >= 60 ? 's3k5' : '';
+    if (!isDone(steps.step) || steps.step === FIRST) return '';
+    return `s3k${steps.step}`;
   }
 
-  for (const button of answers) {
-    button.addEventListener('click', () => {
-      answer = button.id;
-      reveal = 0;
-      update();
-    });
+  function update() {
+    const { step } = steps;
+    const asking = Boolean(stars) && step <= SECOND && !shown[step].guess;
+    const canToss = Boolean(stars) && step === TOSS && tosses.length < MOST_TOSSES;
+    const canCount = Boolean(stars) && step === COUNT && !counting;
+    const done = Boolean(stars) && isDone(step);
+    setVisible(themButton, asking);
+    setVisible(meButton, asking);
+    setVisible(tossButton, canToss);
+    tossButton.textContent = t(tosses.length === 0 ? 's3toss' : 's3tossAgain');
+    setVisible(countButton, canCount);
+    setVisible(sliderLine, Boolean(stars) && step === SLIDE);
+    setVisible(steps.nextButton, step < SLIDE && !asking);
+    steps.nextButton.disabled = !done;
+    if (asking) steps.lead(themButton, meButton);
+    else if (done && step < SLIDE) steps.lead(steps.nextButton);
+    else if (canToss) steps.lead(tossButton);
+    else if (canCount) steps.lead(countButton);
+    else if (stars && step === SLIDE && !moved) steps.lead(sliderLine);
+    else steps.lead();
+    showKeyIdea(key, keyIdea());
+    steps.say(caption());
   }
+
+  /* ---------- the controls ---------- */
+
+  function answer(guess) {
+    shown[steps.step].guess = guess;
+    update();
+  }
+  themButton.addEventListener('click', () => answer('them'));
+  meButton.addEventListener('click', () => answer('me'));
+  tossButton.addEventListener('click', () => {
+    tosses.push(takePair());     // a tap in a hurry does not wait for the one before
+    reveal = 0;
+    update();
+  });
+  countButton.addEventListener('click', () => {
+    counting = true;
+    update();
+  });
   slider.addEventListener('input', () => {
     moved = true;
-    reveal = 1;
     if (degree() >= 60) reachedAll = true;
-    drawLots();
     update();
   });
 
-  /* ---------- turning the ball ---------- */
+  /* ---------- pulling the star behind ---------- */
 
+  function pullTo(x) {
+    const { side } = pairs.place(false);
+    const far = (x - pairs.headX(side)) / pairs.lengthOf(side) * PULL_SPAN * pulled.near;
+    pulled.far = clamp(far, shown[SECOND].pair.far, PULL_LARGEST * pulled.near);
+    // closer to the near one than they are to each other? By the law of cosines:
+    const wasYours = pulled.yours;
+    pulled.yours = pulled.far > 2 * pulled.near * Math.cos(pulled.angle * Math.PI / 180);
+    if (pulled.yours) crossed = true;
+    if (pulled.yours !== wasYours) update();
+  }
   element.addEventListener('pointerdown', (event) => {
-    drag = pointerPosition(element, event);
+    if (!stars || steps.step !== PULL) return;
+    const { side } = pairs.place(false);
+    const [x, y] = pointerPosition(element, event);
+    const [starX] = pairs.onSide(side, pulled, PULL_SPAN * pulled.near, 1);
+    if (Math.abs(y - side.y) > GRAB_REACH) return;
     element.setPointerCapture?.(event.pointerId);
+    // near the star the drag is relative; anywhere else on the line the star comes to the finger
+    grabbed = Math.abs(x - starX) < GRAB_REACH / 2 ? starX - x : 0;
+    pullTo(x + grabbed);
   });
   element.addEventListener('pointermove', (event) => {
-    if (!drag) return;
-    const [x, y] = pointerPosition(element, event);
-    yaw -= 0.008 * (x - drag[0]);
-    pitch = clamp(pitch + 0.008 * (y - drag[1]), -1.3, 1.3);
-    drag = [x, y];
+    if (grabbed !== null) pullTo(pointerPosition(element, event)[0] + grabbed);
   });
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
-      drag = null;
+      grabbed = null;
     });
   }
 
   /* ---------- drawing ---------- */
 
-  /* The ball beside the dots on a wide figure, above them on an upright one.
-     Beside: a column with the range, the count, its two lines of words, the dots and the words
-     for the other colour. Above: the range in the corner, and the count and the words in a line
-     over the dots. */
-  function layout() {
-    const { width, height } = view;
-    if (width > 1.25 * height) {
-      const GAP = 36;
-      const WORDS = 112;     // px of the column above and below the dots
-      const step = Math.min(0.034 * width, (height - WORDS) / 10, 26);
-      const radius = Math.min(height / 2 - 6, (width - 10 * step - GAP) / 2);
-      const left = (width - 2 * radius - GAP - 10 * step) / 2;
-      const dotsY = (height - 10 * step - WORDS) / 2 + WORDS - 26;
-      return {
-        radius, x: left + radius, y: height / 2, step, columns: 10,
-        dotsX: left + 2 * radius + GAP, dotsY,
-      };
+  const colorOf = (pair) => (pair.yours ? YOU : THEM);
+
+  function drawShown(dt) {
+    const one = shown[steps.step];
+    if (one.guess && one.reveal < 1) {
+      one.reveal = Math.min(1, one.reveal + dt / TOLD_SECONDS);
+      if (one.reveal === 1) update();
     }
-    const step = Math.min(16, width / 21);
-    const radius = Math.min(width / 2 - 10, (height - 5 * step - 62) / 2);
-    return {
-      radius, x: width / 2, y: radius + 4, step, columns: 20,
-      dotsX: width / 2 - 10 * step, dotsY: height - 5 * step,
-    };
+    const place = pairs.place(false);
+    pairs.drawWindow(place.window, one.pair, { names: true, color: one.reveal === 1 ? colorOf(one.pair) : COLOR.a1 });
+    pairs.drawSide(place.side, one.pair, { reveal: one.reveal, span: one.pair.far, names: true });
   }
 
-  function ballAxes() {
-    const back = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)];
-    const right = normalize(cross([0, 0, 1], back));
-    return { back, right, up: cross(back, right) };
+  function drawPulled(dt) {
+    const { near, far } = pulled;
+    pullSpan = mix(pullSpan, PULL_SPAN, 1 - Math.exp(-dt * PULL_OPENS));
+    const place = pairs.place(false);
+    const span = pullSpan * near;
+    const pull = (far / near - 1) / (PULL_LARGEST - 1);
+    pairs.drawWindow(place.window, pulled, { color: colorOf(pulled), dim: pull });
+    pairs.drawSide(place.side, pulled, { reveal: 1, span, double: crossed ? 1 : 0 });
+    if (!crossed && grabbed === null && pullSpan > 0.9 * PULL_SPAN) {
+      touchMark(ctx, ...pairs.onSide(place.side, pulled, span, 1), t('dragMe'), time);
+    }
   }
 
-  function drawBall({ x: centerX, y: centerY, radius }) {
-    const { back, right, up } = ballAxes();
-    const place = (p) => [centerX + radius * dot(p, right), centerY - radius * dot(p, up)];
-    stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.3 }, () => ctx.arc(centerX, centerY, radius, 0, TAU));
-    ctx.save();
-    for (const group of GROUPS) {
-      const half = 0.5 + 0.45 * group;
-      for (const front of [false, true]) {
-        ctx.globalAlpha = (front ? 0.5 : 0.16) + 0.2 * group * (front ? 1 : 0.4);
-        TINTS.forEach((color, tint) => {
-          ctx.fillStyle = color;
-          for (const p of groups[group][tint]) {
-            if ((p[0] * back[0] + p[1] * back[1] + p[2] * back[2] > 0) !== front) continue;
-            const sx = centerX + radius * (p[0] * right[0] + p[1] * right[1] + p[2] * right[2]);
-            const sy = centerY - radius * (p[0] * up[0] + p[1] * up[1] + p[2] * up[2]);
-            ctx.fillRect(sx - half, sy - half, 2 * half, 2 * half);
-          }
-        });
-      }
+  function drawTosses(dt) {
+    if (reveal < 1) {
+      reveal = Math.min(1, reveal + dt / TOSS_SECONDS);
+      if (reveal === 1) update();
     }
-    ctx.restore();
-
-    const ringed = degree() < RINGED;
-    const shown = reveal * PAIRS;
-    pairs.forEach(({ from, to, yours }, index) => {
-      const color = index >= shown ? COLOR.ink : yours ? YOU : THEM;
-      const angle = Math.acos(clamp(dot(from, to), -1, 1));
-      const pieces = Math.ceil(angle / (6 * DEGREE));
-      const points = Array.from({ length: pieces + 1 }, (_, i) => {
-        const u = i / pieces;
-        const a = scale(from, Math.sin((1 - u) * angle) / Math.sin(angle));
-        const b = scale(to, Math.sin(u * angle) / Math.sin(angle));
-        return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    const place = pairs.place(true);
+    const pair = tosses.at(-1);
+    if (pair) {
+      const isOut = reveal === 1;
+      pairs.drawWindow(place.window, pair, { light: smoothStep(4 * reveal), color: isOut ? colorOf(pair) : COLOR.a1 });
+      pairs.drawSide(place.side, pair, {
+        reveal, span: Math.max(pair.far, TOSS_SPAN * pair.near), double: smoothStep(4 * reveal - 3),
       });
-      for (const front of [false, true]) {
-        stroke(ctx, { color, width: ringed ? 2.4 : 1.7, alpha: front ? 0.95 : 0.28 }, () => {
-          for (let i = 0; i < pieces; i++) {
-            if ((dot(points[i], back) + dot(points[i + 1], back) > 0) !== front) continue;
-            ctx.moveTo(...place(points[i]));
-            ctx.lineTo(...place(points[i + 1]));
-          }
-        });
-      }
-      if (ringed) {
-        const [sx, sy] = place(points[Math.floor(pieces / 2)]);
-        const front = dot(from, back) > 0;
-        const size = Math.max(6, 0.6 * angle * radius + 4);
-        stroke(ctx, { color, width: 1.4, alpha: front ? 0.9 : 0.25 }, () => ctx.arc(sx, sy, size, 0, TAU));
-      }
-    });
+    } else {
+      pairs.drawWindow(place.window, shown[SECOND].pair, { light: 0.35 });
+    }
+    // a dot for each, in the colour of whoever was closer
+    const { left, width, y } = place.dots;
+    const step = Math.min(30, width / MOST_TOSSES);
+    for (let i = 0; i < MOST_TOSSES; i++) {
+      const x = left + width / 2 + step * (i - (MOST_TOSSES - 1) / 2);
+      const isLast = i === tosses.length - 1;
+      if (i < tosses.length && !(isLast && reveal < 1)) drawDot(ctx, x, y, 0.36 * step, colorOf(tosses[i]));
+      else stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.4 }, () => ctx.arc(x, y, 0.32 * step, 0, 2 * Math.PI));
+    }
   }
 
-  function drawDots({ step, columns, dotsX, dotsY }) {
-    const yours = answer ? countYou() : 0;
-    const shown = Math.floor(reveal * 100);
-    for (let i = 0; i < 100; i++) {
-      const x = dotsX + step * (i % columns + 0.5);
-      const y = dotsY + step * (Math.floor(i / columns) + 0.5);
-      if (!answer || i >= shown) {
-        stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.35 }, () => ctx.arc(x, y, 0.32 * step, 0, TAU));
-      } else drawDot(ctx, x, y, 0.36 * step, i < yours ? YOU : THEM);
+  function drawHundred(dt) {
+    const { width, height } = view;
+    const isSliding = steps.step === SLIDE;
+    const at = isSliding ? degree() : GLUED;
+    const wasCounted = hundred.counted();
+    let area = { x: 0, y: 0, width, height };
+    if (isSliding) {
+      const isWide = width > 1.25 * height;
+      const half = isWide ? width / 2 : height * 0.44;
+      drawScissors(view, isWide ? { x: 0, y: 0, width: half - 12, height } : { x: 0, y: 0, width, height: half }, at);
+      area = isWide
+        ? { x: half + 12, y: 0, width: half - 12, height } : { x: 0, y: half + 8, width, height: height - half - 8 };
     }
-    const wide = columns === 10;
-    const range = t('s3range')(degree());
-    // the ball holds only 100 of the pairs: said in a corner that the ball leaves free
-    const sample = { size: 13, italic: true, alpha: 0.75 };
-    if (wide) {
-      label(ctx, range, dotsX, dotsY - 72, { size: 19, alpha: 1 });
-      label(ctx, t('s3sample'), 2, 13, sample);
-    } else {
-      label(ctx, range, 2, 15, { size: 19, alpha: 1 });
-      label(ctx, t('s3sample'), view.width - 2, 13, { ...sample, align: 'right' });
-    }
-    if (!answer) return;
-    const number = `${Math.min(yours, shown)}`;
-    const others = smoothStep(2 * reveal - 1);
-    if (wide) {
-      label(ctx, number, dotsX, dotsY - 28, { size: 40, color: YOU, alpha: 1 });
-      label(ctx, t('s3count'), dotsX + labelWidth(ctx, number, 40) + 8, dotsY - 28, { size: 15, color: YOU });
-      label(ctx, t('s3you'), dotsX, dotsY - 8, { size: 15, color: YOU });
-      label(ctx, t('s3them'), dotsX, dotsY + 10 * step + 19, { size: 15, color: THEM, alpha: others });
-    } else {
-      const after = dotsX + labelWidth(ctx, number, 34) + 8;
-      label(ctx, number, dotsX, dotsY - 10, { size: 34, color: YOU, alpha: 1 });
-      label(ctx, t('s3count'), after, dotsY - 25, { size: 15, color: YOU });
-      label(ctx, t('s3you'), after, dotsY - 10, { size: 15, color: YOU });
-      label(ctx, t('s3them'), dotsX + 20 * step, dotsY - 10, { size: 15, color: THEM, align: 'right', alpha: others });
-    }
+    hundred.draw(dt, area, countYou(at), counting);
+    if (hundred.counted() !== wasCounted) update();
   }
 
   function draw(dt) {
+    time += dt;
     clear(view);
     if (!stars) return;
-    if (!drag) yaw += SPIN * dt;
-    if (answer && reveal < 1) reveal = Math.min(1, reveal + dt / REVEAL_SECONDS);
-    const place = layout();
-    drawBall(place);
-    drawDots(place);
+    if (steps.step <= SECOND) drawShown(dt);
+    else if (steps.step === PULL) drawPulled(dt);
+    else if (steps.step === TOSS) drawTosses(dt);
+    else drawHundred(dt);
   }
+  // the figure changes size while the text above it folds away: it must not go blank meanwhile
+  view.redraw = () => draw(0);
 
-  update();
+  steps.goTo(FIRST);
   loadStars().then((loaded) => {
     stars = loaded;
-    directions = Array.from(stars.distance, (distance, i) => [
-      stars.x[i] / distance, stars.y[i] / distance, stars.z[i] / distance,
-    ]);
-    groups = GROUPS.map(() => TINTS.map(() => []));
-    directions.forEach((direction, i) => {
-      const group = GROUP_LIMITS.filter((limit) => stars.magnitude[i] < limit).length;
-      groups[group][stars.tint[i]].push(direction);
+    pairs = createPairView(view, stars);
+    hundred = createHundred(view);
+    PAIRS.forEach((names, i) => {
+      shown[i].pair = pairs.pairOf(...names.map(stars.find));
     });
-    slider.value = FIRST;
-    drawLots();
+    pulled = { ...shown[SECOND].pair };
+    slider.value = GLUED;
     update();
   }, () => {
     failed = true;

@@ -3,11 +3,15 @@
    A map of the project:
      ../index.html      the structure of the page: one <section class="stage" id="sN"> per stage
      ../citores.css     the styles of this page only (../../outreach.css has the shared ones)
-     ../data/           the stars, built from the HYG catalogue v4.0 (credited on stage 5)
+     ../data/           the stars, built from the HYG catalogue v4.0, and the lines of the
+                        constellations, from d3-celestial (both credited on stage 5)
      texts.js           every word on the page, in Spanish and English
      stages/sN-….js     the figure and the controls of stage N
      voyage.js          touching two stars and leaving the Earth to see their triangle (stages 1 and 4)
      space.js           the camera among the stars, and drawing the sky it sees
+     constellations.js  the lines and the names of the constellations, as the sky moves (stage 4)
+     pairview.js        two stars that almost touch: as they are seen, and from the side (stage 3)
+     hundred.js         the 100 dots, and you with two stars that open like scissors (stage 3)
      stars.js           the stars: where they are, their names, the counts over every pair
      deck.js            moving between stages, and the animation loop
      draw.js            drawing on a canvas: palette, pen, pencil, labels

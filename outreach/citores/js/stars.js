@@ -12,6 +12,7 @@
      angle(i, j)            how far apart two stars look from here, in degrees
      between(i, j)          how far apart they are, in light years
      youAreCloser(i, j)     are you closer to one of them than they are to each other?
+     pairCount(degree)      how many pairs look between `degree` and `degree` + 1 degrees apart
      shareYou(degree)       of all the pairs that look between `degree` and `degree` + 1 degrees
                             apart, the fraction in which you are closer to one of them
    The stars are sorted from the brightest to the faintest. */
@@ -49,6 +50,7 @@ function prepare(data) {
       return Math.acos(clamp(cosine, -1, 1)) / DEGREE;
     },
     youAreCloser: (i, j) => Math.min(distance[i], distance[j]) < between(i, j),
+    pairCount: (degree) => data.pairs[degree],
     shareYou: (degree) => data.earthCloser[degree] / data.pairs[degree],
   };
 }

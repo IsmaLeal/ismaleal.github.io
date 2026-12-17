@@ -1,28 +1,28 @@
 /* Stage 4 · any two stars. The reader picks them in a sky everybody knows, or drags to any other
-   part of the sky, says who is closer, and leaves the Earth to see it. The lines of the
-   constellation go along, and come apart. */
+   part of the sky, says who is closer, and leaves the Earth to see it. The lines and the names of
+   the constellations come and go as the sky moves; those of the stars picked leave the Earth too,
+   and come apart. */
 import { byId, createLead, setVisible } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
 import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
+import { createConstellations, loadConstellations } from '../constellations.js';
 import { createVoyage } from '../voyage.js';
 
-/* Each sky: the key of its name in texts.js and its lines, each through the stars named. */
+/* Each sky: the key of its name in texts.js, the constellation that leads and the stars to frame,
+   whose names are shown. The first of them is the one that asks to be touched. */
 const SKIES = [
-  { name: 'skyDipper', lines: [['Alkaid', 'Mizar', 'Alioth', 'Megrez', 'Phecda', 'Merak', 'Dubhe', 'Megrez']] },
+  { name: 'skyDipper', leader: 'UMa', stars: ['Alkaid', 'Mizar', 'Alioth', 'Megrez', 'Phecda', 'Merak', 'Dubhe'] },
   {
-    name: 'skyOrion',
-    lines: [
-      ['Betelgeuse', 'Bellatrix', 'Mintaka', 'Alnilam', 'Alnitak', 'Saiph', 'Rigel', 'Mintaka'],
-      ['Alnitak', 'Betelgeuse', 'Meissa', 'Bellatrix'],
-    ],
+    name: 'skyOrion', leader: 'Ori',
+    stars: ['Betelgeuse', 'Bellatrix', 'Mintaka', 'Alnilam', 'Alnitak', 'Saiph', 'Rigel', 'Meissa'],
   },
-  { name: 'skyCassiopeia', lines: [['Caph', 'Schedar', 'Cih', 'Ruchbah', 'Segin']] },
+  { name: 'skyCassiopeia', leader: 'Cas', stars: ['Caph', 'Schedar', 'Cih', 'Ruchbah', 'Segin'] },
   {
-    name: 'skyGemini',
-    lines: [['Castor', 'Mebsuta', 'Tejat', 'Propus'], ['Castor', 'Pollux', 'Wasat', 'Mekbuda', 'Alhena']],
+    name: 'skyGemini', leader: 'Gem',
+    stars: ['Castor', 'Mebsuta', 'Tejat', 'Propus', 'Pollux', 'Wasat', 'Mekbuda', 'Alhena'],
   },
-  { name: 'skyCross', lines: [['Acrux', 'Gacrux'], ['Mimosa', 'Imai'], ['Rigil Kentaurus', 'Hadar']] },
+  { name: 'skyCross', leader: 'Cru', stars: ['Acrux', 'Gacrux', 'Mimosa', 'Imai', 'Rigil Kentaurus', 'Hadar'] },
 ];
 const TIE = 0.06;    // two distances nearer than this fraction of each other are called a tie
 const ENOUGH = 1;    // pairs after which the arrow to the next stage leads
@@ -46,10 +46,8 @@ export default function setup() {
   let played = 0;
 
   function showSky(cut) {
-    const { lines } = SKIES[sky];
-    const groups = lines.map((names) => names.map(stars.find));
-    voyage.lines = groups.flatMap((group) => group.slice(1).map((star, i) => [group[i], star]));
-    voyage.named = [...new Set(groups.flat())];
+    voyage.named = SKIES[sky].stars.map(stars.find);
+    voyage.constellations?.prefer(SKIES[sky].leader);
     if (played === 0) [voyage.suggested] = voyage.named;
     voyage.lookAt(voyage.named, cut);
   }
@@ -117,6 +115,7 @@ export default function setup() {
     voyage.canLook = true;
     voyage.onPick = () => {
       if (voyage.picks.length > 0 || voyage.wandered) voyage.suggested = null;
+      if (voyage.wandered) voyage.constellations?.follow();
       update();
     };
     voyage.onArrive = () => {
@@ -130,6 +129,12 @@ export default function setup() {
     };
     showSky(true);
     update();
+    loadConstellations(stars).then((figures) => {
+      voyage.constellations = createConstellations(figures);
+      if (!voyage.wandered) voyage.constellations.prefer(SKIES[sky].leader);
+    }, () => {
+      // without the lines, the stars stay
+    });
   }, () => {
     failed = true;
     update();

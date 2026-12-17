@@ -64,6 +64,45 @@ export const TEXTS = {
     en: { 'Rigil Kentaurus': 'Alpha Centauri', Toliman: 'Alpha Centauri B', Hadar: 'Beta Centauri' },
   },
 
+  /* The 88 constellations, by the three letters of the IAU: in Spanish the usual Spanish names, in
+     English the official ones, which are Latin. */
+  constellationNames: {
+    es: {
+      And: 'Andrómeda', Ant: 'Máquina Neumática', Aps: 'Ave del Paraíso', Aqr: 'Acuario', Aql: 'Águila',
+      Ara: 'Altar', Ari: 'Aries', Aur: 'Cochero', Boo: 'Boyero', Cae: 'Cincel', Cam: 'Jirafa', Cnc: 'Cáncer',
+      CVn: 'Lebreles', CMa: 'Can Mayor', CMi: 'Can Menor', Cap: 'Capricornio', Car: 'Quilla', Cas: 'Casiopea',
+      Cen: 'Centauro', Cep: 'Cefeo', Cet: 'Ballena', Cha: 'Camaleón', Cir: 'Compás', Col: 'Paloma',
+      Com: 'Cabellera de Berenice', CrA: 'Corona Austral', CrB: 'Corona Boreal', Crv: 'Cuervo', Crt: 'Copa',
+      Cru: 'Cruz del Sur', Cyg: 'Cisne', Del: 'Delfín', Dor: 'Dorado', Dra: 'Dragón', Equ: 'Caballito',
+      Eri: 'Erídano', For: 'Horno', Gem: 'Géminis', Gru: 'Grulla', Her: 'Hércules', Hor: 'Reloj', Hya: 'Hidra',
+      Hyi: 'Hidra Macho', Ind: 'Indio', Lac: 'Lagarto', Leo: 'Leo', LMi: 'León Menor', Lep: 'Liebre',
+      Lib: 'Libra', Lup: 'Lobo', Lyn: 'Lince', Lyr: 'Lira', Men: 'Mesa', Mic: 'Microscopio', Mon: 'Unicornio',
+      Mus: 'Mosca', Nor: 'Escuadra', Oct: 'Octante', Oph: 'Ofiuco', Ori: 'Orión', Pav: 'Pavo', Peg: 'Pegaso',
+      Per: 'Perseo', Phe: 'Fénix', Pic: 'Pintor', Psc: 'Piscis', PsA: 'Pez Austral', Pup: 'Popa',
+      Pyx: 'Brújula', Ret: 'Retículo', Sge: 'Flecha', Sgr: 'Sagitario', Sco: 'Escorpio', Scl: 'Escultor',
+      Sct: 'Escudo', Ser: 'Serpiente', Sex: 'Sextante', Tau: 'Tauro', Tel: 'Telescopio', Tri: 'Triángulo',
+      TrA: 'Triángulo Austral', Tuc: 'Tucán', UMa: 'Osa Mayor', UMi: 'Osa Menor', Vel: 'Vela', Vir: 'Virgo',
+      Vol: 'Pez Volador', Vul: 'Zorra',
+    },
+    en: {
+      And: 'Andromeda', Ant: 'Antlia', Aps: 'Apus', Aqr: 'Aquarius', Aql: 'Aquila', Ara: 'Ara', Ari: 'Aries',
+      Aur: 'Auriga', Boo: 'Boötes', Cae: 'Caelum', Cam: 'Camelopardalis', Cnc: 'Cancer', CVn: 'Canes Venatici',
+      CMa: 'Canis Major', CMi: 'Canis Minor', Cap: 'Capricornus', Car: 'Carina', Cas: 'Cassiopeia',
+      Cen: 'Centaurus', Cep: 'Cepheus', Cet: 'Cetus', Cha: 'Chamaeleon', Cir: 'Circinus', Col: 'Columba',
+      Com: 'Coma Berenices', CrA: 'Corona Australis', CrB: 'Corona Borealis', Crv: 'Corvus', Crt: 'Crater',
+      Cru: 'Crux', Cyg: 'Cygnus', Del: 'Delphinus', Dor: 'Dorado', Dra: 'Draco', Equ: 'Equuleus',
+      Eri: 'Eridanus', For: 'Fornax', Gem: 'Gemini', Gru: 'Grus', Her: 'Hercules', Hor: 'Horologium',
+      Hya: 'Hydra', Hyi: 'Hydrus', Ind: 'Indus', Lac: 'Lacerta', Leo: 'Leo', LMi: 'Leo Minor', Lep: 'Lepus',
+      Lib: 'Libra', Lup: 'Lupus', Lyn: 'Lynx', Lyr: 'Lyra', Men: 'Mensa', Mic: 'Microscopium', Mon: 'Monoceros',
+      Mus: 'Musca', Nor: 'Norma', Oct: 'Octans', Oph: 'Ophiuchus', Ori: 'Orion', Pav: 'Pavo', Peg: 'Pegasus',
+      Per: 'Perseus', Phe: 'Phoenix', Pic: 'Pictor', Psc: 'Pisces', PsA: 'Piscis Austrinus', Pup: 'Puppis',
+      Pyx: 'Pyxis', Ret: 'Reticulum', Sge: 'Sagitta', Sgr: 'Sagittarius', Sco: 'Scorpius', Scl: 'Sculptor',
+      Sct: 'Scutum', Ser: 'Serpens', Sex: 'Sextans', Tau: 'Taurus', Tel: 'Telescopium', Tri: 'Triangulum',
+      TrA: 'Triangulum Australe', Tuc: 'Tucana', UMa: 'Ursa Major', UMi: 'Ursa Minor', Vel: 'Vela',
+      Vir: 'Virgo', Vol: 'Volans', Vul: 'Vulpecula',
+    },
+  },
+
   /* ---------- Stage 0 · title ---------- */
   s0kicker: { es: 'una idea de Citores del Páramo, Burgos', en: 'an idea from Citores del Páramo, a village in Spain' },
   s0h: { es: 'El teorema de Citores', en: 'The Citores theorem' },
@@ -106,33 +145,77 @@ export const TEXTS = {
   s2record: { es: (a) => `tu récord: ${a}°`, en: (a) => `your record: ${a}°` },
   s2show: { es: 'enséñamelo', en: 'show me' },
 
-  /* ---------- Stage 3 · every pair of the sky ---------- */
+  /* ---------- Stage 3 · two stars that almost touch ----------
+     s3cN is what step N asks, s3cNtold… what it says afterwards, s3kN its key idea. */
   s3h: { es: '¿Y si se ven casi pegadas?', en: 'What if they almost touch?' },
   s3p1: {
-    es: 'Hay 4965 estrellas a simple vista con distancia conocida. De dos en dos, 12 millones de parejas.',
-    en: 'There are 4,965 naked-eye stars with a known distance. Two by two, 12 million pairs.',
+    es: 'Muy separadas, ya lo sabes: siempre estás tú más cerca de una. Ahora, lo contrario: dos que casi se tocan. Vamos poco a poco.',
+    en: 'Far apart, you already know: you are always closer to one of them. Now the opposite: two that almost touch. Let’s take it slowly.',
   },
-  s3k0: { es: 'Casi pegadas: casi como una moneda al aire.', en: 'Almost touching: close to a coin toss.' },
-  s3k1: { es: 'Desde 60°, siempre tú. Hay 9 millones de parejas así, y ni una excepción.', en: 'From 60° on, always you. There are 9 million pairs like that, and not one exception.' },
-  s3c0: {
-    es: 'Parejas que se ven a entre 1 y 2 grados. De cada 100, ¿en cuántas estás tú más cerca de una?',
-    en: 'Pairs that look between 1 and 2 degrees apart. Out of every 100, in how many are you closer to one?',
+  s3seen: { es: 'lo que ves tú', en: 'what you see' },
+  s3side: { es: 'visto de lado, a escala', en: 'seen from the side, to scale' },
+  s3cFar: { es: 'A ver a qué distancia está cada una…', en: 'Let’s see how far away each one is…' },
+
+  s3c0: { es: 'Mira estas dos. Casi se tocan, y hasta se llaman casi igual. ¿Quién está más cerca?', en: 'Look at these two. They almost touch, and they even have almost the same name. Who is closer?' },
+  s3c0told: {
+    es: (right) => `${right ? '¡Eso es!' : 'Pues no.'} Una está casi doce veces más lejos que la otra. Solo parecían juntas.`,
+    en: (right) => `${right ? 'That’s it!' : 'Not this time.'} One is almost twelve times farther away than the other. They only looked close.`,
   },
-  s3few: { es: 'en casi ninguna', en: 'hardly any' },
-  s3half: { es: 'en la mitad', en: 'half' },
-  s3most: { es: 'en casi todas', en: 'almost all' },
-  s3cYes: { es: '¡Eso es! La mitad. Ahora sepáralas con la barra.', en: 'That’s it! Half. Now pull them apart with the slider.' },
-  s3cNo: { es: 'La mitad. Ahora sepáralas con la barra.', en: 'Half. Now pull them apart with the slider.' },
-  s3cTouching: { es: 'Así de juntas, ellas ganan más de la mitad de las veces. Hay vecinas de verdad, como Mizar y Alcor.', en: 'This close, they win more than half the time. Some are true neighbours, like Mizar and Alcor.' },
-  s3cMore: { es: 'Cuanto más separadas se ven, más veces eres tú.', en: 'The farther apart they look, the more often it is you.' },
-  s3cAll: { es: 'Todas. Es la regla de los 60°.', en: 'All of them. It is the 60° rule.' },
+  s3c1: { es: 'Otras dos, igual de pegadas. ¿Y ahora? ¿Quién está más cerca?', en: 'Another two, just as close. And now? Who is closer?' },
+  s3c1told: {
+    es: (right) => `${right ? '¡Eso es!' : 'Esta vez son ellas.'} Estas sí están juntas: son hermanas. Nacieron en el mismo grupo, las Híades.`,
+    en: (right) => `${right ? 'That’s it!' : 'This time it is them.'} These two really are together: they are sisters. They were born in the same group, the Hyades.`,
+  },
+  s3k1: { es: 'En el cielo, las dos parejas se ven igual de juntas. Mirando no se sabe.', en: 'In the sky, both pairs look just as close. You cannot tell by looking.' },
+
+  s3c2: { es: 'Imagina que puedes mover la de atrás. Llévatela lejos hasta que cambie el color.', en: 'Imagine you can move the one behind. Pull it away until the colour changes.' },
+  s3c2you: { es: '¡Ahí! En cuanto está a más del doble de lejos que la de delante, ganas tú.', en: 'There! As soon as it is more than twice as far as the one in front, you win.' },
+  s3c2them: { es: 'Aquí, a menos del doble, ganan ellas: están más cerca entre sí.', en: 'Here, at less than twice as far, they win: they are closer to each other.' },
+  s3k2: { es: 'Y arriba, en el cielo, no se ha movido del sitio.', en: 'And up in the sky, it has not moved from its place.' },
+  s3double: { es: 'el doble de lejos', en: 'twice as far' },
+
+  s3c3: { es: 'Vamos a sacar parejas al azar, todas así de pegadas. ¿Saldrás tú, o saldrán ellas?', en: 'Let’s take pairs at random, all as close as these. Will it be you, or them?' },
+  s3toss: { es: 'sacar una pareja', en: 'take a pair' },
+  s3tossAgain: { es: 'otra pareja', en: 'another pair' },
+  s3cTossing: { es: '¿Tú, o ellas?', en: 'You, or them?' },
+  s3cTossYou: { es: 'Esta, tú. Saca otra.', en: 'This one, you. Take another.' },
+  s3cTossThem: { es: 'Esta, ellas. Saca otra.', en: 'This one, them. Take another.' },
+  s3cTosses: {
+    es: (you, them) => {
+      if (them === 0) return `${you} de ${you}, todas tuyas. ¡Menuda racha! Con una moneda también pasa.`;
+      if (you === 0) return `${them} de ${them}, todas de ellas. ¡Menuda racha! Con una moneda también pasa.`;
+      return `Tú, ${you}. Ellas, ${them}. Y antes de sacarlas no había manera de saberlo.`;
+    },
+    en: (you, them) => {
+      if (them === 0) return `${you} out of ${you}, all yours. What a streak! It happens with a coin too.`;
+      if (you === 0) return `${them} out of ${them}, all theirs. What a streak! It happens with a coin too.`;
+      return `You, ${you}. Them, ${them}. And there was no way to know beforehand.`;
+    },
+  },
+  s3k3: { es: 'Se parece mucho a tirar una moneda al aire.', en: 'It is a lot like tossing a coin.' },
+
+  s3c4: {
+    es: (pairs) => `Con las estrellas que se ven a simple vista y sabemos a qué distancia están, salen ${pairs} parejas así de pegadas. ¿Las contamos todas?`,
+    en: (pairs) => `The stars we can see with the naked eye, and whose distance we know, make ${en(pairs)} pairs as close as these. Shall we count them all?`,
+  },
+  s3count: { es: 'contarlas todas', en: 'count them all' },
+  s3cCounting: { es: 'Contando…', en: 'Counting…' },
+  s3c4told: {
+    es: (each) => `Cada punto son unas ${each} parejas. Y sale mitad y mitad.`,
+    en: (each) => `Each dot is about ${each} pairs. And it comes out half and half.`,
+  },
+  s3k4: { es: 'Casi pegadas: una moneda al aire.', en: 'Almost touching: the toss of a coin.' },
+  s3you: { es: 'tú, más cerca de una', en: 'you, closer to one' },
+  s3them: { es: 'ellas, entre sí', en: 'they, to each other' },
+
+  s3c5: { es: 'Y si se ven cada vez más separadas, ¿seguirá siendo una moneda? Mueve la barra.', en: 'And if they look farther and farther apart, is it still a coin toss? Move the slider.' },
+  s3cTouching: { es: 'Así de juntas, ellas ganan más veces. Algunas son vecinas de verdad, como Mizar y Alcor.', en: 'This close, they win more often. Some are true neighbours, like Mizar and Alcor.' },
+  s3cMore: { es: 'Cuanto más separadas se ven, más puntos tuyos. ¿Cuándo serán todos?', en: 'The farther apart they look, the more dots are yours. When will it be all of them?' },
+  s3cAll: { es: '¡Los 100! Son los 60° de la parte 2: aquí se acaba la suerte.', en: 'All 100! It is the 60° of part 2: here luck runs out.' },
+  s3k5: { es: 'Desde 60°, siempre tú. Hay 9 millones de parejas así, y ni una excepción.', en: 'From 60° on, always you. There are 9 million pairs like that, and not one exception.' },
   s3close: { es: 'pegadas', en: 'touching' },
   s3apart: { es: 'separadas', en: 'far apart' },
   s3range: { es: (a) => `de ${a}° a ${a + 1}°`, en: (a) => `${a}° to ${a + 1}°` },
-  s3count: { es: 'de cada 100', en: 'out of every 100' },
-  s3you: { es: 'tú, más cerca de una', en: 'you, closer to one' },
-  s3them: { es: 'ellas, entre sí', en: 'they, to each other' },
-  s3sample: { es: '100 parejas al azar', en: '100 pairs at random' },
 
   /* ---------- Stage 4 · any two stars ---------- */
   s4h: { es: 'Ahora tú', en: 'Your turn' },
@@ -154,7 +237,7 @@ export const TEXTS = {
   skyOrion: { es: 'Orión', en: 'Orion' },
   skyCassiopeia: { es: 'Casiopea', en: 'Cassiopeia' },
   skyGemini: { es: 'Géminis, con Cástor y Pólux', en: 'Gemini, with Castor and Pollux' },
-  skyCross: { es: 'La Cruz del Sur, con Alfa y Beta Centauri', en: 'The Southern Cross, with Alpha and Beta Centauri' },
+  skyCross: { es: 'La Cruz del Sur, con Alfa y Beta Centauri', en: 'The Southern Cross, Crux, with Alpha and Beta Centauri' },
 
   /* ---------- Stage 5 · the end ---------- */
   s5h: { es: 'Esta noche, túmbate', en: 'Tonight, lie down' },
@@ -163,7 +246,7 @@ export const TEXTS = {
     en: 'If two stars look more than 60° apart, you are closer to one of them than they are to each other. No exceptions.',
   },
   s5credits: {
-    es: 'Estrellas: catálogo HYG v4.0, de The Astronomy Nexus (astronexus.com), con licencia CC BY-SA 4.0; aquí, las de magnitud 6 o más brillantes con distancia conocida. Quedan fuera 105 estrellas sin distancia. Los porcentajes dependen de qué estrellas se cuentan; los 60°, no.',
-    en: 'Stars: HYG catalogue v4.0, by The Astronomy Nexus (astronexus.com), licence CC BY-SA 4.0; here, those of magnitude 6 or brighter with a known distance. 105 stars without a known distance are left out. The percentages depend on which stars are counted; the 60° do not.',
+    es: 'Estrellas: catálogo HYG v4.0, de The Astronomy Nexus (astronexus.com), con licencia CC BY-SA 4.0; aquí, las de magnitud 6 o más brillantes con distancia conocida. Quedan fuera 105 estrellas sin distancia. Líneas de las constelaciones: d3-celestial, de Olaf Frohn, con licencia BSD de 3 cláusulas. Los porcentajes dependen de qué estrellas se cuentan; los 60°, no.',
+    en: 'Stars: HYG catalogue v4.0, by The Astronomy Nexus (astronexus.com), licence CC BY-SA 4.0; here, those of magnitude 6 or brighter with a known distance. 105 stars without a known distance are left out. Constellation lines: d3-celestial, by Olaf Frohn, BSD 3-clause licence. The percentages depend on which stars are counted; the 60° do not.',
   },
 };

@@ -26,7 +26,8 @@ const TEXT_FONT = '"Berenis ADF Pro", Georgia, serif';
 /* Prepares the <canvas> with this id for drawing and keeps it sharp on any screen.
    Returns a "view": { element, ctx, width, height, stale }.
    width and height are in CSS pixels, the unit every drawing function works in.
-   stale is true when the picture has to be drawn again (new size, new language). */
+   stale is true when the picture has to be drawn again (new size, new language).
+   A stage may set redraw(): it is called right after a change of size, which empties the canvas. */
 export function openCanvas(id) {
   const element = byId(id);
   const ctx = element.getContext('2d');
@@ -41,6 +42,7 @@ export function openCanvas(id) {
     view.width = box.width;
     view.height = box.height;
     view.stale = true;
+    view.redraw?.();
   };
   if (window.ResizeObserver) new ResizeObserver(fit).observe(element);
   window.addEventListener('resize', fit);
@@ -131,10 +133,11 @@ export function dot(ctx, x, y, radius, color, alpha = 1) {
 
 /* ---------- text ---------- */
 
-/* A line of text at (x, y). align: 'left' | 'center' | 'right'; base: the canvas textBaseline. */
+/* A line of text at (x, y). align: 'left' | 'center' | 'right'; base: the canvas textBaseline;
+   halo: the colour of the page around the letters, to read them over a line. */
 export function label(ctx, text, x, y, options = {}) {
   const {
-    size = 14, color = COLOR.ink, align = 'left', base = 'alphabetic', alpha = 0.9, italic = false,
+    size = 14, color = COLOR.ink, align = 'left', base = 'alphabetic', alpha = 0.9, italic = false, halo = false,
   } = options;
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -142,6 +145,12 @@ export function label(ctx, text, x, y, options = {}) {
   ctx.font = `${italic ? 'italic ' : ''}${size}px ${TEXT_FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = base;
+  if (halo) {
+    ctx.strokeStyle = COLOR.bg;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(text, x, y);
+  }
   ctx.fillText(text, x, y);
   ctx.restore();
 }

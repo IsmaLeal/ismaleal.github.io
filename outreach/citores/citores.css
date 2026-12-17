@@ -179,9 +179,10 @@
   max-width: 34rem;
 }
 
-#s3angle {
+#s3 .ctl #s3angle {
   flex: 1;
   min-width: 6rem;
+  height: 2.5rem;   /* a finger finds it */
 }
 
 /* ---------- stage 5 ---------- */
@@ -222,7 +223,16 @@
    The buttons of a stage, the arrow to the next stage, the dots and the language buttons are
    larger here than in ../outreach.css, and the arrow sits a little higher. */
 .ctl button {
+  position: relative;
   min-height: 2.5rem;
+}
+
+/* where a small screen makes a button lower, a finger that falls a little above or below it
+   still hits it */
+.ctl button::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem -0.1rem;
 }
 
 /* dim while the stage still has something to ask; bright once it leads */
@@ -465,5 +475,4 @@
   .ctl button {
     min-height: 2.1rem;
   }
-
 }
