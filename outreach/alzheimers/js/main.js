@@ -1,13 +1,14 @@
 /* The page: four stages (sections of ../outreach.css), the time line of each simulation,
-   the chart, and the language. Files: model.js (the equations), brain.js (the 3D drawing),
-   texts.js (the words). */
+   the chart, the region card, and the language. Files: model.js (the equations), brain.js (the 3D
+   drawing), names.js (the region names), texts.js (the words). */
 import { T } from "./texts.js";
 import { Brain } from "./brain.js";
+import { REGION_LINES, regionName } from "./names.js";
 import { DT, TMAX, laplacian, simulate } from "./model.js";
 
 const STAGES = ["s0", "s1", "s2", "s3"];
 const RAMP_SECONDS = 12;                              // one full run of the model, as watched
-const SEED_BRAAK_I = [26, 67];                        // regions 27 and 68 of his data (entorhinal)
+const SEED_BRAAK_I = [26, 67];                        // regions 27 and 68 of his data (transentorhinal)
 const STAGE_ORDER = ["II", "III", "IV", "V", "VI"];   // his Braak groups, without "rest of brain"
 const STAGE_COLOURS = ["#FEAC9E", "#9BD69C", "#E1AFED", "#CDC87A", "#8FB8DE"];
 
@@ -41,10 +42,28 @@ function run(seeds, withClearance) {
   return runs.get(key);
 }
 
-function regionLabel(i) {
-  const r = regions[i];
-  const side = r.hemi === "left" ? "L" : "R";
-  return `${r.name.replace(/^(Left|Right)-/, "")} (${side}) · ${r.id}`;
+/* ---- the region card: the name of a region, and one line where the report supports it ---- */
+const card = document.getElementById("rcard");
+
+function showCard(index, x, y) {
+  if (index === null) { hideCard(); return; }
+  const region = regions[index];
+  document.getElementById("rn").textContent = regionName(region, lang);
+  const line = REGION_LINES[region.id];
+  document.getElementById("rl").textContent = line ? line[lang] : "";
+  card.hidden = false;
+  // beside the pointer or the finger, kept on screen; above it when there is no room below
+  const w = card.offsetWidth;
+  const h = card.offsetHeight;
+  const left = Math.max(8, Math.min(x + 16, window.innerWidth - w - 8));
+  let top = y + 18;
+  if (top + h > window.innerHeight - 8) top = y - h - 18;
+  card.style.left = `${left}px`;
+  card.style.top = `${Math.max(8, top)}px`;
+}
+
+function hideCard() {
+  card.hidden = true;
 }
 
 /* The time line of one stage: a slider, a play button and the model time. `onFrame(k)` draws frame k. */
@@ -53,7 +72,6 @@ function timeline(ids, onFrame) {
     slider: document.getElementById(ids.slide),
     time: document.getElementById(ids.time),
     play: document.getElementById(ids.play),
-    again: ids.again ? document.getElementById(ids.again) : null,
   };
   const state = { frames: 1000, k: 0, playing: false, last: 0 };
 
@@ -78,6 +96,7 @@ function timeline(ids, onFrame) {
     if (state.playing) requestAnimationFrame(tick);
   }
 
+  // from the start when the run is over, or when asked to (a seed was just chosen)
   function start(fromStart) {
     if (fromStart || state.k >= state.frames - 1) state.k = 0;
     state.playing = true;
@@ -94,7 +113,6 @@ function timeline(ids, onFrame) {
   ui.play.addEventListener("click", () => {
     if (state.playing) { state.playing = false; paint(); } else start(false);
   });
-  if (ui.again) ui.again.addEventListener("click", () => start(true));
 
   return {
     start(fromStart) { start(fromStart); },
@@ -150,13 +168,11 @@ function makeChart(canvas) {
         ctx.fillStyle = STAGE_COLOURS[s];
         ctx.lineWidth = 2;
         ctx.beginPath();
-        let last = 0;
         for (let frame = 0; frame <= k; frame += 1) {
           let sum = 0;
           for (const i of members) sum += c[frame][i];
           const v = sum / members.length;
           if (frame === 0) ctx.moveTo(x(t[frame]), y(v)); else ctx.lineTo(x(t[frame]), y(v));
-          last = v;
         }
         ctx.stroke();
         if (marks2 && marks2[stage] !== null && marks2[stage] <= t[k]) {
@@ -205,6 +221,7 @@ function leave(index) {
 function setActive(index) {
   if (index === active) return;
   leave(active);
+  hideCard();
   active = index;
   document.querySelectorAll("#dots button").forEach((b, i) => b.setAttribute("aria-current", i === index ? "true" : "false"));
   document.getElementById("next").hidden = index === STAGES.length - 1;
@@ -218,7 +235,7 @@ function refreshAll() {
   tl1.refresh();
   tl2.refresh();
   tl3.refresh();
-  document.getElementById("s1name").textContent = seed1 === null ? tr("s1none") : regionLabel(seed1);
+  document.getElementById("s1name").textContent = seed1 === null ? tr("s1none") : regionName(regions[seed1], lang);
   for (const b of [document.getElementById("s3on"), document.getElementById("s3off")]) {
     const on = b.id === "s3on";
     b.setAttribute("aria-pressed", on === clearance3 ? "true" : "false");
@@ -228,8 +245,10 @@ function refreshAll() {
 }
 
 function applyLang() {
+  hideCard();
   document.documentElement.lang = lang;
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = tr(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-label]")) el.setAttribute("aria-label", tr(el.dataset.i18nLabel));
   for (const b of document.querySelectorAll(".lang button")) {
     b.setAttribute("aria-pressed", b.dataset.lang === lang ? "true" : "false");
   }
@@ -256,21 +275,27 @@ async function start() {
   }
   marks2 = computeMarks();
 
-  brain0 = new Brain(document.getElementById("c0"), regions, links);
+  // the region card follows the mouse over a region, and a tap on a region shows it too
+  const onHover = (i, x, y) => showCard(i, x, y);
+  brain0 = new Brain(document.getElementById("c0"), regions, links, { onHover, onTap: showCard });
   brain1 = new Brain(document.getElementById("c1"), regions, links, {
-    onTap(i) {
+    onHover,
+    onTap(i, x, y) {
+      if (i === null) { hideCard(); return; }
       seed1 = i;
       brain1.selected = i;
       tl1.reset();
       tl1.start(true);
       refreshAll();
+      showCard(i, x, y);
     },
   });
-  brain2 = new Brain(document.getElementById("c2"), regions, links);
-  brain3 = new Brain(document.getElementById("c3"), regions, links);
+  brain2 = new Brain(document.getElementById("c2"), regions, links, { zoomable: true });
+  brain3 = new Brain(document.getElementById("c3"), regions, links, { onHover, onTap: showCard });
   chart2 = makeChart(document.getElementById("c2chart"));
+  const brains = [brain0, brain1, brain2, brain3];
 
-  tl1 = timeline({ slide: "s1slide", time: "s1time", play: "s1play", again: "s1again" }, (k) => {
+  tl1 = timeline({ slide: "s1slide", time: "s1time", play: "s1play" }, (k) => {
     brain1.conc = seed1 === null ? null : run([seed1], true).c[k];
     brain1.draw();
   });
@@ -287,6 +312,16 @@ async function start() {
     const final = c[c.length - 1].reduce((s, v) => s + v, 0) / c[c.length - 1].length;
     document.getElementById("s3read").textContent = `${tr("s3now")}: ${numberText(mean)} · ${tr("s3final")}: ${numberText(final)}`;
   });
+
+  // the + − reset buttons of each figure: data-brain names the figure, data-zoom the action
+  for (const b of document.querySelectorAll(".zoom button")) {
+    b.addEventListener("click", () => {
+      const brain = brains[Number(b.closest(".zoom").dataset.brain)];
+      const action = b.dataset.zoom;
+      if (action === "reset") brain.resetZoom();
+      else brain.zoomBy(action === "in" ? 1.25 : 0.8);
+    });
+  }
 
   // dots and arrow
   const dots = document.getElementById("dots");
@@ -317,7 +352,7 @@ async function start() {
   }
   document.getElementById("s3on").addEventListener("click", () => { clearance3 = true; tl3.refresh(); refreshAll(); });
   document.getElementById("s3off").addEventListener("click", () => { clearance3 = false; tl3.refresh(); refreshAll(); });
-  window.addEventListener("resize", refreshAll);
+  window.addEventListener("resize", () => { hideCard(); refreshAll(); });
 
   applyLang();
   setActive(0);

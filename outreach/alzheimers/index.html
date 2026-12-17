@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cómo podría viajar el Alzheimer por el cerebro | Isma Leal</title>
   <meta name="description" content="Una simulación sencilla de cómo una proteína mal plegada podría extenderse por las conexiones del cerebro.">
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../outreach.css">
   <link rel="stylesheet" href="./css/alzheimers.css">
   <script type="module" src="./js/main.js"></script>
@@ -14,16 +15,22 @@
 <!-- Text: js/texts.js, by data-i18n key. The stages are the shared "stage" of ../outreach.css:
      one screen each, the reader moves with the dots, the arrow, or by scrolling. -->
 <a class="chrome home" href="../index.html" data-i18n="home"></a>
-<div class="chrome lang" role="group" aria-label="Idioma / Language">
+<div class="chrome lang" role="group" data-i18n-label="langLabel" aria-label="Idioma / Language">
   <button type="button" data-lang="es" aria-pressed="true">ES</button>
   <button type="button" data-lang="en" aria-pressed="false">EN</button>
 </div>
-<ol class="dots" id="dots" aria-label="Etapas"></ol>
-<button class="next-stage" type="button" id="next" aria-label="siguiente">↓</button>
+<ol class="dots" id="dots" data-i18n-label="dots" aria-label="Etapas"></ol>
+<button class="next-stage" type="button" id="next" data-i18n-label="nextLabel" aria-label="siguiente">↓</button>
+
+<!-- the region card: follows the mouse over a region, or a tap on one -->
+<div class="rcard" id="rcard" role="status" aria-live="polite" hidden>
+  <p class="rn" id="rn"></p>
+  <p class="rl" id="rl"></p>
+</div>
 
 <main class="deck" id="deck">
 
-  <!-- s0: one brain, turned by hand -->
+  <!-- s0: one brain, turned by hand, zoomed by wheel, pinch or the buttons -->
   <section class="stage" id="s0" aria-labelledby="s0h">
     <div class="txt">
       <h1 class="ttl" data-i18n="title"></h1>
@@ -33,7 +40,14 @@
       <p class="key hintline" data-i18n="s0hint"></p>
     </div>
     <div class="fig">
-      <div class="cv"><canvas id="c0" role="img" aria-label="Cerebro en tres dimensiones con sus 83 regiones y sus conexiones"></canvas></div>
+      <div class="cv">
+        <canvas id="c0" role="img" data-i18n-label="aria0" aria-label="Cerebro en tres dimensiones, con sus 83 regiones y sus conexiones"></canvas>
+        <div class="zoom" role="group" data-brain="0">
+          <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
+          <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
+          <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -42,17 +56,23 @@
     <div class="txt">
       <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
       <p data-i18n="s1p"></p>
-      <p class="key" id="s1key" data-i18n="s1key"></p>
+      <p class="key" data-i18n="s1key"></p>
       <p class="region" id="s1name"></p>
     </div>
     <div class="fig">
-      <div class="cv"><canvas id="c1" role="img" aria-label="Cerebro: el color de cada región muestra cuánta proteína tiene en el tiempo del modelo"></canvas></div>
+      <div class="cv">
+        <canvas id="c1" role="img" data-i18n-label="aria1" aria-label="Cerebro: el color de cada región muestra cuánta proteína tiene en el tiempo del modelo"></canvas>
+        <div class="zoom" role="group" data-brain="1">
+          <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
+          <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
+          <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
+        </div>
+      </div>
       <p class="caption" id="s1cap" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s1play" data-i18n="play"></button>
         <label><span data-i18n="time"></span> <input type="range" id="s1slide" min="0" max="999" step="1" value="0" aria-label="tiempo del modelo"></label>
         <span class="val" id="s1time"></span>
-        <button type="button" id="s1again" class="quiet" data-i18n="again"></button>
       </div>
     </div>
   </section>
@@ -62,13 +82,13 @@
     <div class="txt">
       <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
       <p data-i18n="s2p"></p>
-      <p class="key" id="s2key" data-i18n="s2key"></p>
+      <p class="key" data-i18n="s2key"></p>
       <p class="note" data-i18n="s2note"></p>
     </div>
     <div class="fig">
       <div class="pair">
-        <div class="cv small"><canvas id="c2" role="img" aria-label="Cerebro con la proteína sembrada en las dos regiones entorrinales"></canvas></div>
-        <div class="cv chart"><canvas id="c2chart" role="img" aria-label="Concentración media de cada estadio de Braak en el tiempo del modelo"></canvas></div>
+        <div class="cv small"><canvas id="c2" role="img" data-i18n-label="aria2" aria-label="Cerebro con la proteína sembrada en las dos regiones transentorrinales"></canvas></div>
+        <div class="cv chart"><canvas id="c2chart" role="img" data-i18n-label="aria2chart" aria-label="Concentración media de cada estadio de Braak en el tiempo del modelo"></canvas></div>
       </div>
       <p class="caption" data-i18n="s2cap"></p>
       <div class="ctl">
@@ -84,12 +104,19 @@
     <div class="txt">
       <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
       <p data-i18n="s3p"></p>
-      <p class="key" id="s3key" data-i18n="s3key"></p>
+      <p class="key" data-i18n="s3key"></p>
       <p class="end" data-i18n="end"></p>
       <p class="note" data-i18n="source"></p>
     </div>
     <div class="fig">
-      <div class="cv"><canvas id="c3" role="img" aria-label="Cerebro con las dos regiones entorrinales sembradas: su color muestra la concentración en el tiempo del modelo"></canvas></div>
+      <div class="cv">
+        <canvas id="c3" role="img" data-i18n-label="aria3" aria-label="Cerebro con las dos regiones transentorrinales sembradas: el color muestra la concentración en el tiempo del modelo"></canvas>
+        <div class="zoom" role="group" data-brain="3">
+          <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
+          <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
+          <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
+        </div>
+      </div>
       <p class="readout" id="s3read" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s3on" aria-pressed="true" data-i18n="s3on"></button>
