@@ -1,0 +1,347 @@
+/* The model on the graphics card, with WebGL2.
+
+   The grid is a texture of floats, one pixel per cell:
+     red = food eaten (1 − U) · green = V · blue = how newly grown the cell is, 1 to 0
+   Every step draws the next grid into a second texture, reading the first; then they swap.
+
+   createGpuEngine(canvas) returns the engine, or null where the browser cannot do it
+   (engine-cpu.js then takes over: it has the same methods). */
+import {
+  SPREAD_U, SPREAD_V, FEED, BESIDE, CORNER, DROP_EATEN, DROP_V, HOLE_EATEN,
+} from './recipe.js';
+
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+`;
+
+const float = (number) => number.toFixed(6);
+
+/* One triangle that covers the whole texture or screen. */
+const VERTEX = `${HEAD}
+void main() {
+  vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+/* One step of the model in every cell. */
+const STEP = `${HEAD}
+uniform sampler2D grid;
+uniform sampler2D holes;     // 1 where nothing may grow
+uniform float kill;
+uniform float scale;         // of the drawing: the spread of both substances times this
+uniform bool openEdges;      // true: beyond the grid there is nothing at all, as in the script
+out vec4 next;
+
+ivec2 size;
+vec2 at(ivec2 cell) {
+  if (openEdges && (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, size)))) return vec2(1.0, 0.0);
+  return texelFetch(grid, clamp(cell, ivec2(0), size - 1), 0).rg;
+}
+
+void main() {
+  size = textureSize(grid, 0);
+  ivec2 cell = ivec2(gl_FragCoord.xy);
+  vec4 here = texelFetch(grid, cell, 0);
+  vec2 spread = ${float(BESIDE)} * (at(cell + ivec2(1, 0)) + at(cell - ivec2(1, 0)) + at(cell + ivec2(0, 1)) + at(cell - ivec2(0, 1)))
+    + ${float(CORNER)} * (at(cell + ivec2(1, 1)) + at(cell - ivec2(1, 1)) + at(cell + ivec2(1, -1)) + at(cell + ivec2(-1, 1)))
+    - here.rg;
+  float eaten = here.r;
+  float v = here.g;
+  float bite = (1.0 - eaten) * v * v;
+  next.r = eaten + scale * ${float(SPREAD_U)} * spread.r + bite - ${float(FEED)} * eaten;
+  next.g = v + scale * ${float(SPREAD_V)} * spread.g + bite - (${float(FEED)} + kill) * v;
+  next.rg = mix(next.rg, vec2(${float(HOLE_EATEN)}, 0.0), 0.15 * texelFetch(holes, cell, 0).r);
+  // new where V is absent; from the moment V arrives, it ages
+  next.b = next.g > 0.1 ? here.b * 0.9995 : mix(here.b, 1.0, 0.02);
+  next.a = 1.0;
+}`;
+
+/* A stroke of the finger from a to b: drops of eater, or a clean wipe. */
+const STROKE = `${HEAD}
+uniform sampler2D grid;
+uniform vec2 a;
+uniform vec2 b;
+uniform float radius;        // cells
+uniform bool wipe;
+uniform float seed;
+out vec4 next;
+void main() {
+  next = texelFetch(grid, ivec2(gl_FragCoord.xy), 0);
+  vec2 along = b - a;
+  vec2 from = gl_FragCoord.xy - a;
+  vec2 off = from - along * clamp(dot(from, along) / max(dot(along, along), 1e-6), 0.0, 1.0);
+  float angle = atan(off.y, off.x);
+  // a drop is never perfectly round: that is why no two drawings are the same
+  float edge = wipe ? radius : radius * (1.0 + 0.16 * sin(2.0 * angle + seed) + 0.12 * sin(3.0 * angle + 2.7 * seed));
+  if (length(off) > edge) return;
+  if (wipe) next = vec4(0.0, 0.0, 1.0, 1.0);
+  else next = vec4(${float(DROP_EATEN)}, ${float(DROP_V)}, 1.0, 1.0);
+}`;
+
+/* The old grid, kept at the same place in a grid of another size. */
+const COPY = `${HEAD}
+uniform sampler2D grid;
+out vec4 next;
+void main() {
+  ivec2 cell = ivec2(gl_FragCoord.xy);
+  next = all(lessThan(cell, textureSize(grid, 0))) ? texelFetch(grid, cell, 0) : vec4(0.0, 0.0, 1.0, 1.0);
+}`;
+
+/* The picture. The grid is coarser than the screen: each pixel blends the 4 × 4 cells around it
+   with a smooth curve (a cubic B-spline), which also gives the slope, and the slope gives the light. */
+const PICTURE = `${HEAD}
+uniform sampler2D grid;
+uniform sampler2D shape;     // the silhouette, sharp
+uniform vec2 screen;         // pixels
+uniform vec2 cellsPerPixel;
+uniform vec3 ink;
+uniform vec3 light;
+uniform vec3 fresh;
+uniform vec3 body;
+uniform float bodyAlpha;
+uniform float shapeAmount;
+uniform vec3 water;
+uniform vec4 lens;           // x, y, radius in pixels, magnification; radius 0 = no lens
+uniform vec3 food;
+out vec4 color;
+
+vec4 weights(float t) {
+  float s = 1.0 - t;
+  return vec4(s * s * s, 3.0 * t * t * t - 6.0 * t * t + 4.0, 3.0 * s * s * s - 6.0 * s * s + 4.0, t * t * t) / 6.0;
+}
+vec4 slopes(float t) {
+  float s = 1.0 - t;
+  return vec4(-0.5 * s * s, 1.5 * t * t - 2.0 * t, -1.5 * s * s + 2.0 * s, 0.5 * t * t);
+}
+
+void main() {
+  vec2 pixel = vec2(gl_FragCoord.x, screen.y - gl_FragCoord.y);
+  vec2 fromLens = pixel - lens.xy;
+  bool inLens = length(fromLens) < lens.z;
+  if (inLens) pixel = lens.xy + fromLens / lens.w;
+
+  vec2 place = pixel * cellsPerPixel - 0.5;
+  ivec2 corner = ivec2(floor(place));
+  vec2 t = place - floor(place);
+  vec4 wx = weights(t.x), wy = weights(t.y), sx = slopes(t.x), sy = slopes(t.y);
+  ivec2 last = textureSize(grid, 0) - 1;
+  vec3 cell = vec3(0.0);
+  vec2 slope = vec2(0.0);
+  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+    vec3 value = texelFetch(grid, clamp(corner + ivec2(i - 1, j - 1), ivec2(0), last), 0).rgb;
+    cell += wx[i] * wy[j] * value;
+    slope += vec2(sx[i] * wy[j], wx[i] * sy[j]) * value.g;
+  }
+
+  // the substance stands up from the page like enamel: its slope catches a light from the top left
+  float height = cell.g;
+  float there = smoothstep(0.055, 0.125, height);
+  vec3 normal = normalize(vec3(-slope * 11.0, 1.0));
+  float lit = max(dot(normal, normalize(vec3(-0.45, -0.6, 0.66))), 0.0);
+  float shine = pow(max(dot(normal, normalize(vec3(-0.3, -0.4, 0.87))), 0.0), 26.0);
+  vec3 skin = mix(ink, fresh, 0.85 * smoothstep(0.35, 0.95, cell.b));
+  skin = skin * (0.5 + 0.62 * lit) + light * 0.3 * shine;
+
+  if (inLens) {
+    // the lens looks at the food: bright where it is all there, dark where it has been eaten;
+    // of the substance that eats it, only the outline
+    float left = clamp(1.0 - cell.r, 0.0, 1.0);
+    vec3 ground = mix(vec3(0.0, 0.04, 0.1), food, left * left);
+    float outline = 4.0 * there * (1.0 - there);
+    color = vec4(mix(ground, skin, max(outline, 0.16 * there)), 1.0);
+  } else {
+    float damp = 0.55 * smoothstep(0.02, 0.45, cell.r);
+    vec4 ground = mix(vec4(water, 1.0) * damp, vec4(body, 1.0), bodyAlpha);
+    color = mix(ground, vec4(skin, 1.0), there);
+    color *= mix(1.0, texture(shape, gl_FragCoord.xy / screen).a, shapeAmount);
+  }
+}`;
+
+function compile(gl, vertexSource, fragmentSource) {
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  const places = {};
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < count; i++) {
+    const { name } = gl.getActiveUniform(program, i);
+    places[name] = gl.getUniformLocation(program, name);
+  }
+  return { program, places };
+}
+
+export function createGpuEngine(canvas) {
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+  if (!gl) return null;
+  gl.getExtension('EXT_color_buffer_float');
+
+  const programs = {
+    step: compile(gl, VERTEX, STEP),
+    stroke: compile(gl, VERTEX, STROKE),
+    copy: compile(gl, VERTEX, COPY),
+    picture: compile(gl, VERTEX, PICTURE),
+  };
+  if (Object.values(programs).includes(null)) return null;
+  gl.bindVertexArray(gl.createVertexArray());
+
+  /* ---------- textures ---------- */
+
+  function newTexture(filter) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return texture;
+  }
+
+  /* A grid the card can draw into, or null if it cannot draw floats of this kind. */
+  function newGrid(format, columns, rows) {
+    const texture = newTexture(gl.NEAREST);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, format, columns, rows);
+    const frame = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    const works = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    if (works) {
+      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 1, 1]);
+      return { texture, frame, columns, rows };
+    }
+    gl.deleteTexture(texture);
+    gl.deleteFramebuffer(frame);
+    return null;
+  }
+
+  function dropGrid(grid) {
+    gl.deleteTexture(grid.texture);
+    gl.deleteFramebuffer(grid.frame);
+  }
+
+  // Only full 32-bit floats: 16-bit floats drift visibly from the script within a few thousand steps.
+  // Where the card cannot draw into 32-bit floats, this returns null and engine-cpu.js takes over.
+  const format = gl.RGBA32F;
+  const trial = newGrid(format, 4, 4);
+  if (trial === null) return null;
+  dropGrid(trial);
+
+  let now = null;      // the grid as it is
+  let next = null;     // where the next step is drawn
+  const holes = newTexture(gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+  const shape = newTexture(gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+
+  /* ---------- drawing ---------- */
+
+  function use(program, textures) {
+    gl.useProgram(program.program);
+    textures.forEach(([name, texture], unit) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.uniform1i(program.places[name], unit);
+    });
+    gl.activeTexture(gl.TEXTURE0);
+    return program.places;
+  }
+
+  function drawInto(target) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
+    gl.viewport(0, 0, target.columns, target.rows);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function swap() {
+    [now, next] = [next, now];
+  }
+
+  return {
+    kind: 'gpu32',
+    coarse: 1,
+
+    /* Gives the grid this many columns and rows, keeping what is alive in it. */
+    resize(columns, rows) {
+      if (now && now.columns === columns && now.rows === rows) return;
+      const before = now;
+      if (next) dropGrid(next);
+      now = newGrid(format, columns, rows);
+      next = newGrid(format, columns, rows);
+      if (!before) return;
+      use(programs.copy, [['grid', before.texture]]);
+      drawInto(now);
+      dropGrid(before);
+    },
+
+    /* bytes: one per cell, row by row from the top: 255 where nothing may grow. */
+    setHoles(bytes) {
+      gl.bindTexture(gl.TEXTURE_2D, holes);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, now.columns, now.rows, 0, gl.RED, gl.UNSIGNED_BYTE, bytes);
+    },
+
+    /* A silhouette: a canvas of the size of the screen, opaque inside it.
+       The picture shows only there when shapeAmount is 1, everywhere when it is 0 (see draw). */
+    setShape(drawing) {
+      gl.bindTexture(gl.TEXTURE_2D, shape);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawing);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    },
+
+    /* Drops along the segment from (ax, ay) to (bx, by), in cells; or, with wipe, nothing left there. */
+    stroke({ ax, ay, bx, by, radius, wipe = false, seed = Math.random() * 100 }) {
+      const places = use(programs.stroke, [['grid', now.texture]]);
+      gl.uniform2f(places.a, ax, ay);
+      gl.uniform2f(places.b, bx, by);
+      gl.uniform1f(places.radius, radius);
+      gl.uniform1i(places.wipe, wipe ? 1 : 0);
+      gl.uniform1f(places.seed, seed);
+      drawInto(next);
+      swap();
+    },
+
+    step(count, { kill, scale, openEdges = false }) {
+      const places = use(programs.step, [['grid', now.texture], ['holes', holes]]);
+      gl.uniform1f(places.kill, kill);
+      gl.uniform1f(places.scale, scale);
+      gl.uniform1i(places.openEdges, openEdges ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        gl.bindTexture(gl.TEXTURE_2D, now.texture);
+        drawInto(next);
+        swap();
+      }
+    },
+
+    /* look: ink, light, fresh, water, food and body as [r, g, b] from 0 to 1, and two numbers,
+       bodyAlpha (how much the ground is a body, and not the page) and shapeAmount.
+       lens: { x, y, radius, zoom } in pixels of the canvas, or null. */
+    draw(look, lens) {
+      const places = use(programs.picture, [['grid', now.texture], ['shape', shape]]);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(places.screen, canvas.width, canvas.height);
+      gl.uniform2f(places.cellsPerPixel, now.columns / canvas.width, now.rows / canvas.height);
+      for (const name of ['ink', 'light', 'fresh', 'water', 'food', 'body']) gl.uniform3fv(places[name], look[name]);
+      gl.uniform1f(places.bodyAlpha, look.bodyAlpha);
+      gl.uniform1f(places.shapeAmount, look.shapeAmount);
+      gl.uniform4f(places.lens, lens ? lens.x : 0, lens ? lens.y : 0, lens ? lens.radius : 0, lens ? lens.zoom : 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+
+    /* The grid as numbers, four per cell. */
+    read() {
+      const numbers = new Float32Array(now.columns * now.rows * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, now.frame);
+      gl.readPixels(0, 0, now.columns, now.rows, gl.RGBA, gl.FLOAT, numbers);
+      return numbers;
+    },
+  };
+}

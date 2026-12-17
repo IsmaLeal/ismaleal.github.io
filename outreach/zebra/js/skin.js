@@ -1,0 +1,445 @@
+/* The skin: the one living picture behind the whole page.
+
+   A canvas fixed to the screen shows the model (engine-gpu.js, or engine-cpu.js where the first
+   cannot work). The stages scroll over it and tell it what to be: how fast the golden substance
+   fades, how far apart the stripes are, its colours, a silhouette to grow on. Nothing grows
+   under the words of the page: the picture flows around them.
+
+   A second canvas, above everything, holds the marks that say what to touch. */
+import { createGpuEngine } from './engine-gpu.js';
+import { createCpuEngine } from './engine-cpu.js';
+import { KILL } from './recipe.js';
+import { SHAPES } from './shapes.js';
+import { TAU, clamp, mix } from './math.js';
+import { byId } from './dom.js';
+
+const STEPS_PER_SECOND = 1800;
+const MOST_STEPS_IN_A_FRAME = 60;
+/* Cells from one stripe to the next when `scale` is 1, measured in a grown labyrinth. */
+const STRIPE_CELLS = 6.3;
+/* The radius of a drop, of a drawn line and of the eraser, in stripe distances.
+   A drop this large always takes; a line that thin stays one stripe. */
+const DROP_STRIPES = 0.7;
+const LINE_STRIPES = 0.36;
+const WIPE_STRIPES = 0.85;
+const LENS_ZOOM = 2.4;
+/* The picture keeps this far, in pixels, from every word. */
+const MARGIN = 11;
+/* After anything on the page changes, the words are measured again for this long:
+   texts fade and fold over about a second. */
+const MEASURE_SECONDS = 1.2;
+/* Drops asked for with sow() are placed once the words have been still for this long. */
+const SETTLED_SECONDS = 0.3;
+/* What the picture flows around, in every stage. */
+const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .chrome, .next-stage, .counter, .dots button';
+const LINE_BY_LINE = new Set(['H1', 'H2', 'P']);
+
+const TEXT_FONT = '"Berenis ADF Pro", Georgia, serif';
+const CORAL = '#FEAC9E';
+const NAVY = '#002147';
+
+/* A colour of the page, '#rrggbb', as [r, g, b] from 0 to 1. */
+function rgb(hex) {
+  return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+}
+
+/* The looks of the picture. ink: the grown substance · light: where the light hits it ·
+   fresh: where it has just grown · water: the eaten ground around it · food: the food, in the lens ·
+   body: the ground of a silhouette · bodyAlpha, shapeAmount: 1 on a silhouette, 0 on the page. */
+const PAGE = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 0, shapeAmount: 0 };
+const BODY = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 1, shapeAmount: 1 };
+export const LOOKS = {
+  gold: { ...PAGE, ink: rgb('#CDC87A'), light: rgb('#F4EFE6'), fresh: rgb('#FEAC9E'), body: rgb('#002147') },
+  fish: { ...BODY, ink: rgb('#E4D364'), light: rgb('#FFF9DC'), fresh: rgb('#FEAC9E'), body: rgb('#1E55A3') },
+  zebra: { ...BODY, ink: rgb('#14243D'), light: rgb('#5B6E90'), fresh: rgb('#9A6F68'), body: rgb('#F4EFE6') },
+  finger: { ...BODY, ink: rgb('#FFD0C5'), light: rgb('#FFF6F2'), fresh: rgb('#F4EFE6'), body: rgb('#C7695B') },
+};
+
+export function createSkin() {
+  const canvas = byId('skin');
+  const marksCanvas = byId('marks');
+  const marks = marksCanvas.getContext('2d');
+  const engine = createGpuEngine(canvas) || createCpuEngine(canvas);
+  // a graphics card that comes back after the browser took it away has forgotten the picture
+  canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => window.location.reload());
+
+  let width = 0;            // of the screen, in CSS pixels
+  let height = 0;
+  let pixelRatio = 1;
+  let cell = 2;             // CSS pixels per cell
+  let columns = 0;
+  let rows = 0;
+  let holes = new Uint8Array(0);
+  let measureFor = MEASURE_SECONDS;
+  let measured = '';
+  let stillFor = 0;         // seconds for which the words have not moved
+  let toSow = 0;            // drops still to place
+
+  /* What the active stage has asked for. */
+  let kill = KILL;
+  let stripe = 30;          // CSS pixels from one stripe to the next
+  let look = { ...LOOKS.gold };
+  let wantedLook = LOOKS.gold;
+  let shape = null;         // { path, left, top, zoom }: the silhouette, placed on the screen
+  let lens = null;          // { x, y }: the centre of the magnifying glass
+  let wipeMark = null;      // { x, y }: where the eraser is
+
+  let stepsOwed = 0;
+  let pace = 1 / 60;        // seconds per frame, smoothed
+  let effort = 1;           // the share of the steps the machine manages
+
+  /* The grid of Ismael's script is scale 1; a larger scale is the same model on a finer grid. */
+  const scale = () => Math.max(1, (stripe / (cell * STRIPE_CELLS)) ** 2);
+
+  /* ---------- the size of everything ---------- */
+
+  function fit() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    for (const element of [canvas, marksCanvas]) {
+      element.width = Math.round(width * pixelRatio);
+      element.height = Math.round(height * pixelRatio);
+    }
+    marks.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    cell = clamp(width / 640, 1.6, 2) * engine.coarse;
+    columns = Math.round(width / cell);
+    rows = Math.round(height / cell);
+    engine.resize(columns, rows);
+    holes = new Uint8Array(columns * rows);
+    measured = '';
+    measureFor = MEASURE_SECONDS;
+  }
+
+  /* ---------- the picture flows around the words ---------- */
+
+  /* The boxes of the words on screen, each as [left, top, right, bottom]. */
+  function wordBoxes() {
+    const boxes = [];
+    const range = document.createRange();
+    for (const element of document.querySelectorAll(WORDS)) {
+      const whole = element.getBoundingClientRect();
+      if (whole.width < 1 || whole.height < 1 || whole.bottom < 0 || whole.top > height) continue;
+      if (Number(getComputedStyle(element).opacity) < 0.05) continue;
+      let lines = [whole];
+      if (LINE_BY_LINE.has(element.tagName)) {
+        range.selectNodeContents(element);
+        lines = [...range.getClientRects()];
+      }
+      for (const line of lines) {
+        // a paragraph that is folding away still reports the lines it hides
+        const box = [
+          Math.max(line.left, whole.left), Math.max(line.top, whole.top),
+          Math.min(line.right, whole.right), Math.min(line.bottom, whole.bottom),
+        ];
+        if (box[2] - box[0] > 1 && box[3] - box[1] > 1) boxes.push(box.map(Math.round));
+      }
+    }
+    return boxes;
+  }
+
+  /* The silhouette as a canvas of this size, opaque inside it; `grow` widens it, in pixels. */
+  function drawShape(canvasWidth, canvasHeight, pixelsPerUnit, grow) {
+    const drawing = document.createElement('canvas');
+    drawing.width = canvasWidth;
+    drawing.height = canvasHeight;
+    const ctx = drawing.getContext('2d');
+    ctx.setTransform(
+      shape.zoom * pixelsPerUnit, 0, 0, shape.zoom * pixelsPerUnit,
+      shape.left * pixelsPerUnit, shape.top * pixelsPerUnit,
+    );
+    ctx.fill(shape.path);
+    if (grow > 0) {
+      ctx.lineWidth = 2 * grow / (shape.zoom * pixelsPerUnit);
+      ctx.stroke(shape.path);
+    }
+    return drawing;
+  }
+
+  /* Marks the cells where nothing may grow: under the words, and outside the silhouette.
+     Returns whether they have changed since the last time. */
+  function findHoles() {
+    const boxes = wordBoxes();
+    const signature = JSON.stringify([boxes, shape && [shape.left, shape.top, shape.zoom]]);
+    if (signature === measured) return false;
+    measured = signature;
+
+    holes.fill(0);
+    if (shape) {
+      const inside = drawShape(columns, rows, 1 / cell, 1.5)
+        .getContext('2d').getImageData(0, 0, columns, rows).data;
+      for (let i = 0; i < holes.length; i++) holes[i] = inside[4 * i + 3] < 128 ? 255 : 0;
+    }
+    const round = 1.4 * MARGIN;    // the corners of a box are rounded
+    for (const [left, top, right, bottom] of boxes) {
+      const firstColumn = Math.max(0, Math.floor((left - MARGIN) / cell));
+      const lastColumn = Math.min(columns - 1, Math.ceil((right + MARGIN) / cell));
+      const firstRow = Math.max(0, Math.floor((top - MARGIN) / cell));
+      const lastRow = Math.min(rows - 1, Math.ceil((bottom + MARGIN) / cell));
+      for (let row = firstRow; row <= lastRow; row++) {
+        const y = (row + 0.5) * cell;
+        const beyondY = Math.max(top - MARGIN + round - y, y - (bottom + MARGIN - round), 0);
+        for (let column = firstColumn; column <= lastColumn; column++) {
+          const x = (column + 0.5) * cell;
+          const beyondX = Math.max(left - MARGIN + round - x, x - (right + MARGIN - round), 0);
+          if (beyondX * beyondX + beyondY * beyondY <= round * round) holes[row * columns + column] = 255;
+        }
+      }
+    }
+    engine.setHoles(holes);
+    return true;
+  }
+
+  /* Is the picture free to grow all around (x, y), `reach` pixels each way? */
+  function isFree(x, y, reach) {
+    for (const [dx, dy] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const column = Math.floor((x + dx * reach) / cell);
+      const row = Math.floor((y + dy * reach) / cell);
+      if (column < 0 || row < 0 || column >= columns || row >= rows) return false;
+      if (holes[row * columns + column]) return false;
+    }
+    return true;
+  }
+
+  /* ---------- the finger ---------- */
+
+  function strokeCells(ax, ay, bx, by, radius, wipe) {
+    engine.stroke({ ax: ax / cell, ay: ay / cell, bx: bx / cell, by: by / cell, radius: radius / cell, wipe });
+  }
+
+  const skin = {
+    kind: engine.kind,
+
+    get width() { return width; },
+    get height() { return height; },
+    /* The context of the canvas of marks, in CSS pixels; wiped at the start of every frame. */
+    marks,
+
+    /* What the picture is from now on. Any of:
+         kill     how fast the golden substance fades
+         stripe   pixels from one stripe to the next
+         look     one of LOOKS
+         shape    { name, box: [left, top, width, height] }: a silhouette of shapes.js, as large
+                  as fits in the box; null for none */
+    show(scene) {
+      if (scene.kill !== undefined) kill = scene.kill;
+      if (scene.stripe !== undefined) stripe = scene.stripe;
+      if (scene.look !== undefined) wantedLook = scene.look;
+      if (scene.shape !== undefined) {
+        shape = null;
+        if (scene.shape) {
+          const { width: shapeWidth, height: shapeHeight, path } = SHAPES[scene.shape.name];
+          const [left, top, boxWidth, boxHeight] = scene.shape.box;
+          const zoom = Math.min(boxWidth / shapeWidth, boxHeight / shapeHeight);
+          shape = {
+            path, zoom,
+            left: left + (boxWidth - zoom * shapeWidth) / 2,
+            top: top + (boxHeight - zoom * shapeHeight) / 2,
+          };
+          engine.setShape(drawShape(canvas.width, canvas.height, pixelRatio, 0));
+        }
+        measureFor = MEASURE_SECONDS;
+      }
+    },
+
+    /* The stripe distance that suits this screen when the picture fills it. */
+    get wideStripe() {
+      return clamp(width / 38, 24, 34);
+    },
+
+    /* Where the silhouette is on the screen: a point given in its own units, in pixels. */
+    onShape(x, y) {
+      return [shape.left + shape.zoom * x, shape.top + shape.zoom * y];
+    },
+
+    /* A drop of the golden substance at (ax, ay), in pixels; or a line of it from there to (bx, by). */
+    drop(ax, ay, bx = ax, by = ay) {
+      const isLine = ax !== bx || ay !== by;
+      strokeCells(ax, ay, bx, by, (isLine ? LINE_STRIPES : DROP_STRIPES) * stripe, false);
+    },
+
+    /* Nothing left along the segment; or, with no segment, nothing left anywhere. */
+    wipe(ax, ay, bx = ax, by = ay) {
+      if (ax === undefined) strokeCells(0, 0, width, height, width + height, true);
+      else strokeCells(ax, ay, bx, by, WIPE_STRIPES * stripe, true);
+    },
+
+    /* The first of these places, given as fractions of the screen, where the picture is free to
+       grow; the middle of the screen if none is. */
+    freeSpot(places) {
+      findHoles();
+      for (const [x, y] of places) {
+        if (isFree(x * width, y * height, 2 * stripe)) return [x * width, y * height];
+      }
+      return [width / 2, height / 2];
+    },
+
+    /* A few drops at random free places, as soon as the words of the page are still:
+       a stage asks for them while it is still scrolling in. */
+    sow(count) {
+      toSow = count;
+      stillFor = 0;
+    },
+
+    /* The magnifying glass at (x, y), or none (null). */
+    setLens(place) {
+      lens = place;
+    },
+    get lensRadius() {
+      return clamp(Math.min(width, height) * 0.17, 64, 125);
+    },
+
+    /* Lets the reader touch the picture through `element` (the .play of a stage).
+       tool(): what the finger is now: 'drop', 'wipe', 'lens' or null.
+       onUse(tool, distance): called at every touch and drag, with the pixels dragged. */
+    listen(element, tool, onUse) {
+      const fingers = new Map();    // the last place of each finger that is down
+      const act = (now, from, to) => {
+        if (now === 'drop') skin.drop(from.x, from.y, to.x, to.y);
+        if (now === 'wipe') {
+          skin.wipe(from.x, from.y, to.x, to.y);
+          wipeMark = to;
+        }
+        if (now === 'lens' && lens) {
+          lens.x = clamp(lens.x + to.x - from.x, 0, width);
+          lens.y = clamp(lens.y + to.y - from.y, 0, height);
+        }
+        onUse?.(now, Math.hypot(to.x - from.x, to.y - from.y));
+      };
+      element.addEventListener('pointerdown', (event) => {
+        const now = tool();
+        if (event.button > 0 || !now) return;
+        const place = { x: event.clientX, y: event.clientY };
+        fingers.set(event.pointerId, place);
+        element.setPointerCapture(event.pointerId);
+        act(now, place, place);
+      });
+      element.addEventListener('pointermove', (event) => {
+        const now = tool();
+        const place = { x: event.clientX, y: event.clientY };
+        const from = fingers.get(event.pointerId);
+        if (from && now) {
+          fingers.set(event.pointerId, place);
+          act(now, from, place);
+        } else if (now === 'wipe' && event.pointerType === 'mouse') {
+          wipeMark = place;     // the eraser follows the mouse before it presses
+        }
+      });
+      const lift = (event) => {
+        fingers.delete(event.pointerId);
+        if (event.pointerType !== 'mouse') wipeMark = null;
+      };
+      element.addEventListener('pointerup', lift);
+      element.addEventListener('pointercancel', lift);
+      element.addEventListener('pointerleave', () => { if (fingers.size === 0) wipeMark = null; });
+    },
+
+    /* ---------- marks: what to touch ---------- */
+
+    /* A pulsing ring at (x, y) with a word beside it: "touch here". */
+    callOut(x, y, word, seconds) {
+      const pulse = 0.5 + 0.5 * Math.sin(seconds * 4);
+      marks.save();
+      marks.strokeStyle = CORAL;
+      marks.lineWidth = 2;
+      marks.globalAlpha = 0.45 + 0.5 * pulse;
+      marks.beginPath();
+      marks.arc(x, y, 13 + 5 * pulse, 0, TAU);
+      marks.stroke();
+      marks.globalAlpha = 0.25 * (1 - pulse);
+      marks.beginPath();
+      marks.arc(x, y, 22 + 12 * pulse, 0, TAU);
+      marks.stroke();
+      marks.restore();
+      if (word) skin.word(word, x, y + 42);
+    },
+
+    /* A word on the picture, centred at (x, y), readable on any ground. */
+    word(text, x, y) {
+      marks.save();
+      marks.font = `17px ${TEXT_FONT}`;
+      marks.textAlign = 'center';
+      marks.textBaseline = 'middle';
+      const half = marks.measureText(text).width / 2 + 6;
+      x = clamp(x, half, width - half);
+      marks.lineJoin = 'round';
+      marks.lineWidth = 7;
+      marks.strokeStyle = NAVY;
+      marks.strokeText(text, x, y);
+      marks.fillStyle = CORAL;
+      marks.fillText(text, x, y);
+      marks.restore();
+    },
+
+    /* ---------- every frame ---------- */
+
+    frame(dt) {
+      // the words are measured again while the page is changing
+      if (measureFor > 0) {
+        measureFor -= dt;
+        stillFor = findHoles() ? 0 : stillFor + dt;
+      }
+      for (let tries = 0; stillFor > SETTLED_SECONDS && toSow > 0 && tries < 200; tries++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+        if (!isFree(x, y, stripe)) continue;
+        skin.drop(x, y);
+        toSow -= 1;
+      }
+      if (stillFor > SETTLED_SECONDS) toSow = 0;
+
+      // as many steps as the time asks for, fewer if the machine cannot keep up
+      pace = mix(pace, dt, 0.1);
+      if (pace > 0.036) effort = Math.max(0.15, effort * 0.97);
+      else if (pace < 0.022) effort = Math.min(1, effort * 1.01);
+      stepsOwed += STEPS_PER_SECOND * dt * effort / engine.coarse;
+      const steps = Math.min(MOST_STEPS_IN_A_FRAME, Math.floor(stepsOwed));
+      stepsOwed -= Math.floor(stepsOwed);
+      engine.step(steps, { kill, scale: scale() });
+
+      // the colours glide from one look to the next
+      const glide = 1 - Math.exp(-dt * 6);
+      for (const [name, wanted] of Object.entries(wantedLook)) {
+        look[name] = typeof wanted === 'number' ? mix(look[name], wanted, glide)
+          : wanted.map((value, channel) => mix(look[name][channel], value, glide));
+      }
+      const radius = skin.lensRadius;
+      engine.draw(look, lens && {
+        x: lens.x * pixelRatio, y: lens.y * pixelRatio, radius: radius * pixelRatio, zoom: LENS_ZOOM,
+      });
+
+      marks.clearRect(0, 0, width, height);
+      if (lens) {
+        marks.save();
+        marks.strokeStyle = '#F4EFE6';
+        marks.lineWidth = 3;
+        marks.beginPath();
+        marks.arc(lens.x, lens.y, radius, 0, TAU);
+        marks.stroke();
+        marks.restore();
+      }
+      if (wipeMark) {
+        marks.save();
+        marks.strokeStyle = CORAL;
+        marks.lineWidth = 1.5;
+        marks.setLineDash([5, 4]);
+        marks.beginPath();
+        marks.arc(wipeMark.x, wipeMark.y, WIPE_STRIPES * stripe, 0, TAU);
+        marks.stroke();
+        marks.restore();
+      }
+    },
+  };
+
+  /* Anything that can move the words: the reader scrolls, the window changes, a text changes. */
+  const measureAgain = () => { measureFor = MEASURE_SECONDS; };
+  byId('deck').addEventListener('scroll', measureAgain, { passive: true });
+  new MutationObserver(measureAgain).observe(document.body, {
+    subtree: true, childList: true, characterData: true, attributes: true,
+  });
+  document.fonts?.ready.then(measureAgain);
+  window.addEventListener('resize', fit);
+  fit();
+  return skin;
+}

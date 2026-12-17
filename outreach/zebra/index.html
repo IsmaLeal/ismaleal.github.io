@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dibujos que se hacen solos | Isma Leal</title>
+  <meta name="description" content="Manchas, rayas y laberintos que crecen solos: una página interactiva.">
+  <link rel="stylesheet" href="../outreach.css">
+  <link rel="stylesheet" href="./zebra.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+
+<!-- The living picture behind the whole page (js/skin.js), and over it the marks that say what to touch. -->
+<canvas id="skin" aria-hidden="true"></canvas>
+<canvas id="marks" aria-hidden="true"></canvas>
+
+<!-- The text of an element with data-i18n="key" is in js/texts.js, under that key. -->
+<a class="chrome home" href="../index.html" data-i18n="home"></a>
+<div class="chrome lang" role="group" aria-label="Idioma / Language">
+  <button type="button" data-lang="es" aria-pressed="true">ES</button>
+  <button type="button" data-lang="en" aria-pressed="false">EN</button>
+</div>
+<ol class="dots" aria-label="Etapas"></ol>
+<div class="counter" aria-hidden="true"></div>
+<button class="next-stage" type="button">↓</button>
+
+<!-- In every stage, .play is the part of the screen where a finger touches the picture. -->
+<main class="deck" id="deck">
+
+  <!-- 0 · title: a drop grows by itself, and every touch is another drop -->
+  <section class="stage title" id="s0" aria-labelledby="s0h">
+    <div class="play"></div>
+    <p class="kicker" data-i18n="s0kicker"></p>
+    <h1 id="s0h" data-i18n="s0h"></h1>
+    <p class="q" data-i18n="s0q"></p>
+    <p class="hint" data-i18n="s0hint"></p>
+  </section>
+
+  <!-- 1 · two substances: a magnifying glass shows the food; then the finger erases and the picture heals -->
+  <section class="stage" id="s1" aria-labelledby="s1h">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
+      <p data-i18n="s1p1"></p>
+      <p class="key" id="s1key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <p class="caption" id="s1cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s1prev" data-i18n="prev"></button>
+        <button type="button" id="s1next" class="primary" data-i18n="next"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · one number: a slider along a strip of the patterns it gives -->
+  <section class="stage" id="s2" aria-labelledby="s2h">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
+      <p data-i18n="s2p1"></p>
+      <p class="key" id="s2key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <p class="caption" id="s2cap" aria-live="polite"></p>
+      <div class="ctl">
+        <!-- the rail of the slider is a picture: the pattern that each of its places gives -->
+        <input type="range" id="s2kill" class="strip" min="0.0570" max="0.0635" step="0.0001" value="0.0600">
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · animals: the pattern grows on a silhouette -->
+  <section class="stage" id="s3" aria-labelledby="s3h">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
+      <p data-i18n="s3p1"></p>
+      <p class="key" id="s3key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <p class="caption" id="s3cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s3fish" aria-pressed="true" data-i18n="s3fish"></button>
+        <button type="button" id="s3zebra" aria-pressed="false" data-i18n="s3zebra"></button>
+        <button type="button" id="s3finger" aria-pressed="false" data-i18n="s3finger"></button>
+        <button type="button" id="s3again" data-i18n="s3again"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · the end -->
+  <section class="stage end" id="s4" aria-labelledby="s4h">
+    <div class="play"></div>
+    <h2 id="s4h" data-i18n="s4h"></h2>
+    <p class="credits" data-i18n="s4p1"></p>
+    <p class="credits" data-i18n="s4p2"></p>
+    <p><a href="../index.html" data-i18n="back"></a></p>
+  </section>
+
+</main>
+</body>
+</html>

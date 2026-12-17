@@ -1,0 +1,36 @@
+/* Stage 0 · the title. A drop is already growing when the page opens; a ring says where to put
+   the next one, until the reader's first touch. */
+import { byId } from '../dom.js';
+import { t } from '../i18n.js';
+import { KILL } from '../recipe.js';
+import { LOOKS } from '../skin.js';
+
+/* Where the first drop and the ring go, as fractions of the screen: the first of each list
+   that the words of the page leave free. */
+const FIRST_DROP = [[0.2, 0.78], [0.5, 0.86], [0.2, 0.2], [0.5, 0.12]];
+const RING = [[0.8, 0.26], [0.5, 0.16], [0.8, 0.74], [0.5, 0.88]];
+const WAIT = 0.5;    // seconds before the first drop: the fonts are in, the words are in place
+
+export default function setup(skin) {
+  let seconds = 0;
+  let dropped = false;
+  let touched = false;
+
+  skin.listen(byId('s0').querySelector('.play'), () => 'drop', () => { touched = true; });
+
+  return {
+    enter() {
+      skin.show({ kill: KILL, stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
+    },
+    draw(dt) {
+      seconds += dt;
+      if (seconds < WAIT) return;
+      if (!dropped) {
+        skin.drop(...skin.freeSpot(FIRST_DROP));
+        dropped = true;
+      }
+      if (!touched) skin.callOut(...skin.freeSpot(RING), t('s0tap'), seconds);
+    },
+    done: () => touched,
+  };
+}
