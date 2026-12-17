@@ -5,7 +5,9 @@
    fades, how far apart the stripes are, its colours, a silhouette to grow on. Nothing grows
    under the words of the page: the picture flows around them.
 
-   A second canvas, above everything, holds the marks that say what to touch. */
+   A second canvas, above everything, holds the marks that say what to touch.
+
+   In the stages that have a picture of their own (worlds/), the skin rests: it fades out and stops. */
 import { createGpuEngine } from './engine-gpu.js';
 import { createCpuEngine } from './engine-cpu.js';
 import { KILL } from './recipe.js';
@@ -28,6 +30,8 @@ const MARGIN = 11;
 /* After anything on the page changes, the words are measured again for this long:
    texts fade and fold over about a second. */
 const MEASURE_SECONDS = 1.2;
+/* The time the skin takes to fade out when it rests (#skin in zebra.css), and a little more. */
+const FADE_SECONDS = 0.8;
 /* Drops asked for with sow() are placed once the words have been still for this long. */
 const SETTLED_SECONDS = 0.3;
 /* On a silhouette the stripes can be thin: the cells shrink until a stripe has this many,
@@ -88,6 +92,10 @@ export function createSkin() {
   let stillFor = 0;         // seconds for which the words have not moved
   let toSow = 0;            // drops still to place
   let clock = 0;            // seconds
+  let resting = false;
+  let restedFor = 0;        // seconds
+  let boxes = [];           // of the words, as last measured
+  let wordsVersion = 0;     // goes up every time the words are found somewhere else
   let pointer = null;       // { x, y }: the last place of the mouse or of a finger
   const lamp = LAMP_REST.slice();    // fractions of the screen
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -184,6 +192,26 @@ export function createSkin() {
     return drawing;
   }
 
+  /* Marks with 255 the cells under the words, in a grid of cells this wide, in pixels. */
+  function stampWords(bytes, across, down, side) {
+    const round = 1.4 * MARGIN;    // the corners of a box are rounded
+    for (const [left, top, right, bottom] of boxes) {
+      const firstColumn = Math.max(0, Math.floor((left - MARGIN) / side));
+      const lastColumn = Math.min(across - 1, Math.ceil((right + MARGIN) / side));
+      const firstRow = Math.max(0, Math.floor((top - MARGIN) / side));
+      const lastRow = Math.min(down - 1, Math.ceil((bottom + MARGIN) / side));
+      for (let row = firstRow; row <= lastRow; row++) {
+        const y = (row + 0.5) * side;
+        const beyondY = Math.max(top - MARGIN + round - y, y - (bottom + MARGIN - round), 0);
+        for (let column = firstColumn; column <= lastColumn; column++) {
+          const x = (column + 0.5) * side;
+          const beyondX = Math.max(left - MARGIN + round - x, x - (right + MARGIN - round), 0);
+          if (beyondX * beyondX + beyondY * beyondY <= round * round) bytes[row * across + column] = 255;
+        }
+      }
+    }
+  }
+
   /* How far the body stands out at each cell of a coarse grid over the screen: the silhouette,
      blurred a little and blurred a lot, so that its edge falls away and its middle swells. */
   function findVolume() {
@@ -220,10 +248,11 @@ export function createSkin() {
   /* Marks the cells where nothing may grow: under the words, outside the silhouette, around its eye.
      Returns whether they have changed since the last time. */
   function findHoles() {
-    const boxes = wordBoxes();
+    boxes = wordBoxes();
     const signature = JSON.stringify([boxes, shape && [shape.left, shape.top, shape.zoom]]);
     if (signature === measured) return false;
     measured = signature;
+    wordsVersion += 1;
 
     holes.fill(0);
     if (shape) {
@@ -240,22 +269,7 @@ export function createSkin() {
         }
       }
     }
-    const round = 1.4 * MARGIN;    // the corners of a box are rounded
-    for (const [left, top, right, bottom] of boxes) {
-      const firstColumn = Math.max(0, Math.floor((left - MARGIN) / cell));
-      const lastColumn = Math.min(columns - 1, Math.ceil((right + MARGIN) / cell));
-      const firstRow = Math.max(0, Math.floor((top - MARGIN) / cell));
-      const lastRow = Math.min(rows - 1, Math.ceil((bottom + MARGIN) / cell));
-      for (let row = firstRow; row <= lastRow; row++) {
-        const y = (row + 0.5) * cell;
-        const beyondY = Math.max(top - MARGIN + round - y, y - (bottom + MARGIN - round), 0);
-        for (let column = firstColumn; column <= lastColumn; column++) {
-          const x = (column + 0.5) * cell;
-          const beyondX = Math.max(left - MARGIN + round - x, x - (right + MARGIN - round), 0);
-          if (beyondX * beyondX + beyondY * beyondY <= round * round) holes[row * columns + column] = 255;
-        }
-      }
-    }
+    stampWords(holes, columns, rows, cell);
     engine.setHoles(holes);
     return true;
   }
@@ -406,6 +420,33 @@ export function createSkin() {
       element.addEventListener('pointerleave', () => { if (fingers.size === 0) wipeMark = null; });
     },
 
+    /* ---------- for the pictures of worlds/ ---------- */
+
+    /* The skin fades out and stops, or comes back. */
+    rest(now) {
+      resting = now;
+      restedFor = 0;
+      canvas.classList.toggle('resting', now);
+      measureFor = MEASURE_SECONDS;
+    },
+    /* Goes up every time the words are found somewhere else on the screen. */
+    get wordsVersion() { return wordsVersion; },
+    /* 255 in the cells under the words, for a grid over the screen with cells this wide, in pixels. */
+    wordHoles(across, down, side) {
+      const bytes = new Uint8Array(across * down);
+      stampWords(bytes, across, down, side);
+      return bytes;
+    },
+    /* Is (x, y) clear of the words, with this much room around it, in pixels? */
+    isClear(x, y, room) {
+      return x > room && y > room && x < width - room && y < height - room
+        && boxes.every(([left, top, right, bottom]) => x < left - room || x > right + room || y < top - room || y > bottom + room);
+    },
+    /* The lamp that lights every picture, in pixels: [x, y, height]. */
+    get lamp() {
+      return [lamp[0] * width, lamp[1] * height, LAMP_HEIGHT * Math.max(width, height)];
+    },
+
     /* ---------- marks: what to touch ---------- */
 
     /* A pulsing ring at (x, y) with a word beside it: "touch here". */
@@ -487,6 +528,12 @@ export function createSkin() {
         measureFor -= dt;
         stillFor = findHoles() ? 0 : stillFor + dt;
       }
+      skin.moveLamp(dt);
+      if (resting) {
+        restedFor += dt;
+        marks.clearRect(0, 0, width, height);
+        if (restedFor > FADE_SECONDS) return;
+      }
       for (let tries = 0; stillFor > SETTLED_SECONDS && toSow > 0 && tries < 200; tries++) {
         const x = Math.random() * width;
         const y = Math.random() * height;
@@ -512,7 +559,6 @@ export function createSkin() {
           : wanted.map((value, channel) => mix(look[name][channel], value, glide));
       }
       const radius = skin.lensRadius;
-      skin.moveLamp(dt);
       engine.draw(look, lens && {
         x: lens.x * pixelRatio, y: lens.y * pixelRatio, radius: radius * pixelRatio, zoom: LENS_ZOOM,
       }, [lamp[0] * canvas.width, lamp[1] * canvas.height, LAMP_HEIGHT * Math.max(canvas.width, canvas.height)],

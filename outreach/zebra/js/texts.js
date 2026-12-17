@@ -13,8 +13,12 @@
      s1k2, s3czebra   Perales-Graván & Lahoz-Beltra, Int. J. Appl. Math. Comput. Sci. 14, 351 (2004)
      s3p1, s3k        Turing, Phil. Trans. R. Soc. B 237, 37 (1952)
      s3k              Lengyel & Epstein, Science 251, 650 (1991): experiments in a chemical gel
-     s4p2             the four sources above, and Yang & Kim, Chaos Solitons Fractals 169, 113249 (2023)
-     s4p1             PhyloPic silhouettes, see js/shapes.js */
+     s4               Barkley, Physica D 49, 61 (1991): the model
+     s5               Reiter, Chaos Solitons Fractals 23, 1111 (2005): the model
+     s6               Jones, Artificial Life 16, 127 (2010): the model
+     s6k              Tero et al., Science 327, 439 (2010)
+     s7p2             the sources above, and Yang & Kim, Chaos Solitons Fractals 169, 113249 (2023)
+     s7p1             PhyloPic silhouettes, see js/shapes.js */
 export const TEXTS = {
 
   /* ---------- The whole page ---------- */
@@ -131,14 +135,71 @@ export const TEXTS = {
   s3stroke: { es: 'pasa el dedo', en: 'run a finger' },
   s3tap: { es: 'toca aquí', en: 'tap here' },
 
-  /* ---------- Stage 4 · the end ---------- */
-  s4h: { es: 'Gracias por mirar', en: 'Thanks for looking' },
+  /* ---------- Stage 4 · waves ---------- */
+  s4h: { es: 'Ondas que se enroscan', en: 'Waves that curl up' },
   s4p1: {
-    es: 'El modelo es el de Gray y Scott. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página.',
-    en: 'The model is the one by Gray and Scott. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page.',
+    es: 'Otras reglas. Cada punto hace una de tres cosas: espera, se enciende o descansa. Al encenderse, enciende a sus vecinos.',
+    en: 'Other rules. Each point does one of three things: it waits, it lights up or it rests. When it lights up, it lights up its neighbours.',
   },
-  s4p2: {
-    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023).',
-    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023).',
+  s4k: {
+    es: 'Hay una mezcla de líquidos que hace ondas como estas: los químicos la llaman reacción de Belousov y Zhabotinski.',
+    en: 'There is a mixture of liquids that makes waves like these: chemists call it the Belousov–Zhabotinsky reaction.',
+  },
+  s4c0: { es: 'Toca el dibujo: cada toque es una chispa.', en: 'Tap the picture: every tap is a spark.' },
+  s4c1: { es: 'La chispa se hace anillo. Ahora córtalo: cruza el anillo con el dedo.', en: 'The spark becomes a ring. Now cut it: draw your finger across the ring.' },
+  s4c1b: { es: 'Mira las puntas sueltas…', en: 'Watch the loose ends…' },
+  s4c2: {
+    es: 'Una punta suelta se enrosca, y la espiral no para de girar. Cuando dos ondas chocan, se apagan las dos.',
+    en: 'A loose end curls up, and the spiral keeps turning. When two waves meet, both go out.',
+  },
+  s4tap: { es: 'toca aquí', en: 'tap here' },
+  s4again: { es: '↻ otra vez', en: '↻ again' },
+
+  /* ---------- Stage 5 · a snow crystal ---------- */
+  s5h: { es: 'Un copo, seis brazos', en: 'One snowflake, six arms' },
+  s5p1: {
+    es: 'Un copo empieza siendo un hielo diminuto. El vapor de agua del aire se le va pegando, y crece desde el centro.',
+    en: 'A snowflake starts as a tiny piece of ice. Water vapour from the air sticks to it, and it grows from the middle.',
+  },
+  s5k: {
+    es: 'Nadie coordina los seis brazos: crecen iguales porque a los seis les pasa lo mismo.',
+    en: 'Nobody coordinates the six arms: they grow alike because the same thing happens to all six.',
+  },
+  s5c0: { es: 'Está creciendo. Cambia el aire con la barra.', en: 'It is growing. Change the air with the slider.' },
+  s5c1: { es: 'Cambia el aire otra vez: los seis brazos responden a la vez.', en: 'Change the air again: the six arms answer at once.' },
+  s5c2: { es: 'Este copo es la historia del aire que le has puesto. Haz otro distinto.', en: 'This snowflake is the story of the air you gave it. Make a different one.' },
+  s5dry: { es: 'aire seco', en: 'dry air' },
+  s5damp: { es: 'aire húmedo', en: 'damp air' },
+  s5knob: { es: 'humedad del aire', en: 'dampness of the air' },
+  s5again: { es: '↻ otro copo', en: '↻ another one' },
+
+  /* ---------- Stage 6 · a slime mould ---------- */
+  s6h: { es: 'Un moho que hace caminos', en: 'A mould that builds roads' },
+  s6p1: {
+    es: 'Se llama moho mucilaginoso: una sola célula, enorme, que se extiende buscando comida. No tiene cerebro.',
+    en: 'It is called a slime mould: a single, huge cell that spreads out looking for food. It has no brain.',
+  },
+  s6k: {
+    es: 'En 2010 pusieron avena donde están las ciudades de alrededor de Tokio. El moho las unió con una red comparable a la del tren.',
+    en: 'In 2010, researchers put oats where the cities around Tokyo are. The mould joined them with a network comparable to the railway.',
+  },
+  s6c0: { es: 'Toca para dejarle un copo de avena.', en: 'Tap to leave it an oat flake.' },
+  s6c1: { es: 'Déjale más, repartidos por ahí.', en: 'Leave it more, here and there.' },
+  s6c2: {
+    es: 'Se queda con los caminos que usa; los demás desaparecen. Esto es un modelo: cada puntito solo sigue el rastro de los otros y el olor de la avena.',
+    en: 'It keeps the roads it uses; the others disappear. This is a model: each little dot only follows the trail of the others and the smell of the oats.',
+  },
+  s6tap: { es: 'toca aquí', en: 'tap here' },
+  s6again: { es: '↻ otra vez', en: '↻ again' },
+
+  /* ---------- Stage 7 · the end ---------- */
+  s7h: { es: 'Gracias por mirar', en: 'Thanks for looking' },
+  s7p1: {
+    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página.',
+    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page.',
+  },
+  s7p2: {
+    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero y otros (2010).',
+    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero et al. (2010).',
   },
 };

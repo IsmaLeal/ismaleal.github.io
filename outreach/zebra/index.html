@@ -11,8 +11,10 @@
 </head>
 <body>
 
-<!-- The living picture behind the whole page (js/skin.js), and over it the marks that say what to touch. -->
+<!-- The living picture behind the whole page (js/skin.js); the canvas of the stages that have a picture
+     of their own (js/worlds/); and over them the marks that say what to touch. -->
 <canvas id="skin" aria-hidden="true"></canvas>
+<canvas id="world" aria-hidden="true"></canvas>
 <canvas id="marks" aria-hidden="true"></canvas>
 
 <!-- The text of an element with data-i18n="key" is in js/texts.js, under that key. -->
@@ -93,12 +95,64 @@
     </div>
   </section>
 
-  <!-- 4 · the end -->
-  <section class="stage end" id="s4" aria-labelledby="s4h">
+  <!-- 4 · waves: a tap is a spark, and the finger cuts the rings -->
+  <section class="stage" id="s4" aria-labelledby="s4h">
     <div class="play"></div>
-    <h2 id="s4h" data-i18n="s4h"></h2>
-    <p class="credits" data-i18n="s4p1"></p>
-    <p class="credits" data-i18n="s4p2"></p>
+    <div class="txt">
+      <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
+      <p data-i18n="s4p1"></p>
+      <p class="key" id="s4key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <p class="caption" id="s4cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s4again" data-i18n="s4again"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · a snow crystal: the slider is the air around it -->
+  <section class="stage" id="s5" aria-labelledby="s5h">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h"></span></h2>
+      <p data-i18n="s5p1"></p>
+      <p class="key" id="s5key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <p class="caption" id="s5cap" aria-live="polite"></p>
+      <div class="ctl">
+        <label class="air"><span data-i18n="s5dry"></span><input type="range" id="s5air" min="0" max="1" step="0.01" value="0.3"><span data-i18n="s5damp"></span></label>
+        <button type="button" id="s5again" data-i18n="s5again"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · a slime mould: every tap leaves an oat flake -->
+  <section class="stage" id="s6" aria-labelledby="s6h">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="s6h"><span class="num">6</span><span data-i18n="s6h"></span></h2>
+      <p data-i18n="s6p1"></p>
+      <p class="key" id="s6key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <p class="caption" id="s6cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s6again" data-i18n="s6again"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · the end -->
+  <section class="stage end" id="s7" aria-labelledby="s7h">
+    <div class="play"></div>
+    <h2 id="s7h" data-i18n="s7h"></h2>
+    <p class="credits" data-i18n="s7p1"></p>
+    <p class="credits" data-i18n="s7p2"></p>
     <p><a href="../index.html" data-i18n="back"></a></p>
   </section>
 

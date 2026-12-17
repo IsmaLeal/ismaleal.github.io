@@ -10,6 +10,12 @@
      engine-gpu.js       the model on the graphics card
      engine-cpu.js       the same model on the processor, where the first cannot work
      shapes.js           the silhouettes the pattern can grow on
+     worlds/             the pictures of stages 4 to 6, which have other rules:
+       waves.js            waves that curl into spirals
+       flake.js            a snow crystal
+       mould.js            a slime mould looking for food
+       view.js, looks.js   the canvas that shows them, and their colours
+       open-world.js       a picture over the whole screen, and the finger on it
      deck.js             moving between stages, and the animation loop
      dom.js              the page's elements, and the back / next steps of a stage
      i18n.js             the language shown
@@ -25,14 +31,23 @@ import setupTitle from './stages/s0-title.js';
 import setupSubstances from './stages/s1-substances.js';
 import setupNumber from './stages/s2-number.js';
 import setupAnimals from './stages/s3-animals.js';
-import setupEnd from './stages/s4-end.js';
+import setupWaves from './stages/s4-waves.js';
+import setupFlake from './stages/s5-flake.js';
+import setupMould from './stages/s6-mould.js';
+import setupEnd from './stages/s7-end.js';
+import { createWorldView } from './worlds/view.js';
+import { byId } from './dom.js';
 
 const skin = createSkin();
+const view = createWorldView(byId('world'));
 
 startDeck({
   s0: setupTitle(skin),
   s1: setupSubstances(skin),
   s2: setupNumber(skin),
   s3: setupAnimals(skin),
-  s4: setupEnd(skin),
+  s4: setupWaves(skin, view),
+  s5: setupFlake(skin, view),
+  s6: setupMould(skin, view),
+  s7: setupEnd(skin),
 }, skin.frame);
