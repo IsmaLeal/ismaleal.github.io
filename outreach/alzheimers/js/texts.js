@@ -72,7 +72,7 @@ export const T = {
     s2k3: "Repartirse, sin más, solo diluye.",
     s2most: "La más llena: {max} · Si todas fueran iguales: {even}",
     s2note: "Los vasos son de juguete: hacen el mismo cálculo que el modelo, con números inventados para que quepan aquí.",
-    s2note3: "Este cerebro usa los datos de verdad y solo la parte del modelo que reparte, un millón de veces más rápida para que puedas verla.",
+    s2note3: "Ahora un cerebro de verdad: 83 regiones, unidas por sus conexiones reales. Aquí la proteína solo se reparte, no crece. Y se reparte un millón de veces más rápido que en el modelo, para que puedas verlo. Este reparto se llama difusión, y la operación que lo calcula, laplaciano.",
 
     s3h: "Multiplicarse: de gota a ola",
     s3p: "Si repartirse solo diluye, ¿cómo llega a llenarlo todo? Falta la otra mitad: en el modelo, donde hay proteína mal plegada, sale más.",
@@ -191,7 +191,7 @@ export const T = {
     s2k3: "Spreading, by itself, only dilutes.",
     s2most: "The fullest: {max} · If all were equal: {even}",
     s2note: "The glasses are a toy: they do the same sums as the model, with numbers made up so that they fit here.",
-    s2note3: "This brain uses the real data and only the part of the model that spreads, a million times faster so that you can see it.",
+    s2note3: "Now a real brain: 83 regions, joined by their real connections. Here the protein only spreads; it does not grow. And it spreads a million times faster than in the model, so that you can see it. This spreading is called diffusion, and the operation that computes it, the Laplacian.",
 
     s3h: "Multiplying: from drop to wave",
     s3p: "If spreading only dilutes, how does it come to fill everything? The other half is missing: in the model, where there is misfolded protein, more appears.",
