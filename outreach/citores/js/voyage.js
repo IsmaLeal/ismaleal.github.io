@@ -11,10 +11,13 @@
        suggested      a star that pulses to say that stars can be touched, or null
        constellations the lines and the names of the sky (see constellations.js), or null
        named          stars whose name is shown on the ground
-       canLook        may a drag on the ground turn the view? It glides on a little when let go
+       canLook        may the reader look around? A drag on the ground turns the view, which glides
+                      on a little when let go; two fingers or the wheel zoom, here and out there;
+                      and with two stars touched, a third one starts another pair
        onPick()       called when a star has been touched, or the view dragged away
        onArrive()     called at the end of the way out
        onReturn()     called at the end of the way back
+       alone          the sky is all there is on the screen: no hints, and the wheel only zooms
      what the stage reads:
        picks          the stars touched, none to two
        wandered       has the reader dragged the view away since the last lookAt?
@@ -22,6 +25,7 @@
      what the stage calls:
        lookAt(group, cut)   turns the view to that group of stars; cut: at once
        lookTowards(directions, cut)   the same with directions, of length 1
+       zoom(amount)         zooms smoothly: below 0 comes closer, above 0 goes away
        pickUp()             forgets the stars touched
        leave(), goBack()
        draw(dt)
@@ -62,6 +66,16 @@ const FAINT_COST = 3.5;                     // px a star seems farther from the 
 const VIEW_MARGIN = 1.22;                   // room around a group of stars
 const SMALLEST_RADIUS = 0.14;                // radians: a tiny group is seen with some sky around it
 const LARGEST_RADIUS = 1;                   // and a huge one, without stretching the sky too much
+const CLOSEST_RADIUS = 0.02;                // radians: how far the reader can zoom in, about one degree
+const WIDEST_RADIUS = 0.95;                 // and out
+const USUAL_RADII = [0.2, 0.4];             // between these the stars keep their size
+const NEAREST = 0.12;                       // out there: of the distance from which the triangle fits
+const FARTHEST = 8;
+const WHOLE_SKY = 6000;                     // light years: from here nearly every star is in view
+const ZOOM_PACE = 13;                       // per second: how quickly the view follows the wheel
+const WHEEL_RESTS = 300;                    // ms without a turn of the wheel: the next one is another gesture
+const PINCH_WANDERS = 60;                   // px two fingers may slide together without leaving the place
+const ON_PICK = 14;                         // px from a star already touched: a tap there is on that star
 const PERSON = 38;                          // px
 
 const rectsOverlap = (a, b) => (
@@ -75,7 +89,7 @@ export function createVoyage(view, box, stars) {
   const directionOf = (i) => scale(at(i), 1 / stars.distance[i]);
 
   const voyage = {
-    wanted: [], suggested: null, constellations: null, named: [], canLook: false,
+    wanted: [], suggested: null, constellations: null, named: [], canLook: false, alone: false,
     onPick() {}, onArrive() {}, onReturn() {},
     picks: [], place: 'ground', wandered: false,
   };
@@ -91,6 +105,9 @@ export function createVoyage(view, box, stars) {
   let triangle = null;         // see measureTriangle
   let orbited = false;         // has the reader turned the triangle yet?
   let swayFrom = 0;
+  let zoomed = false;          // has the reader zoomed since the last lookAt?
+  let zoomLeft = null;         // { amount, x, y }: what is still to be zoomed (see zoomSmoothly)
+  let spaceZoom = 1;           // out there: the distance of the camera, 1 where the triangle fits
   let glide = null;            // [x, y], px per second, while the sky glides on after a drag
   const placer = createLabelPlacer();
   let spots = new Map();       // where each label was last put, so that it does not jump
@@ -153,7 +170,7 @@ export function createVoyage(view, box, stars) {
     const [spanX, spanY] = triangle.wide
       ? [triangle.length, triangle.breadth] : [triangle.breadth, triangle.length];
     const pxPerLightYear = Math.min(roomX / Math.max(spanX, 1e-9), roomY / Math.max(spanY, 1e-9));
-    return focal() / pxPerLightYear;
+    return spaceZoom * focal() / pxPerLightYear;
   }
 
   function currentCamera() {
@@ -183,6 +200,8 @@ export function createVoyage(view, box, stars) {
 
   voyage.lookTowards = (directions, cut = false) => {
     voyage.wandered = false;
+    zoomed = false;
+    zoomLeft = null;
     glide = null;
     const middle = normalize(directions.reduce(add));
     const reach = Math.max(...directions.map((one) => Math.acos(clamp(dot(middle, one), -1, 1))));
@@ -204,6 +223,8 @@ export function createVoyage(view, box, stars) {
   voyage.leave = () => {
     voyage.place = 'leaving';
     glide = null;
+    zoomLeft = null;
+    spaceZoom = 1;
     voyage.constellations?.takeAlong(voyage.picks);
     measureTriangle();
     spaceTurn = triangle.turn;
@@ -214,6 +235,7 @@ export function createVoyage(view, box, stars) {
   voyage.goBack = () => {
     if (voyage.place === 'ground') return;
     voyage.place = 'returning';
+    zoomLeft = null;
   };
 
   /* Turns the view as if the sky had been dragged that many px. */
@@ -234,7 +256,13 @@ export function createVoyage(view, box, stars) {
       viewRadius = mix(turning.fromRadius, turning.toRadius, u);
       if (turning.u === 1) turning = null;
     }
-    if (voyage.wandered && voyage.place === 'ground' && viewRadius < ROAMING_RADIUS) {
+    if (zoomLeft) {
+      const part = zoomLeft.amount * (1 - Math.exp(-ZOOM_PACE * dt));
+      zoomBy(Math.exp(part), zoomLeft.x, zoomLeft.y);
+      zoomLeft.amount -= part;
+      if (Math.abs(zoomLeft.amount) < 0.002) zoomLeft = null;
+    }
+    if (voyage.wandered && !zoomed && voyage.place === 'ground' && viewRadius < ROAMING_RADIUS) {
       viewRadius = mix(viewRadius, ROAMING_RADIUS, 1 - Math.exp(-ROAMING_PACE * dt));
     }
     if (voyage.place === 'leaving') {
@@ -285,15 +313,82 @@ export function createVoyage(view, box, stars) {
     return best;
   }
 
+  /* Is the tap on a star already touched, and not nearer to this other one? */
+  function isOnPick(x, y, star) {
+    const camera = currentCamera();
+    const gapTo = (i) => {
+      const seen = project(camera, at(i));
+      return seen ? Math.hypot(seen[0] - x, seen[1] - y) : Infinity;
+    };
+    const nearest = Math.min(...voyage.picks.map(gapTo));
+    return nearest < ON_PICK && nearest <= gapTo(star);
+  }
+
+  function tap(x, y) {
+    const isFull = voyage.picks.length === 2;
+    if (voyage.place !== 'ground' || (isFull && !voyage.canLook)) return;
+    const star = starAt(x, y);
+    if (star < 0 || (voyage.canLook && isOnPick(x, y, star))) return;
+    // a third star lets go of the two before it, and is the first of another pair
+    if (isFull) voyage.picks = [star];
+    else voyage.picks.push(star);
+    voyage.onPick();
+  }
+
+  function wander() {
+    if (voyage.wandered) return;
+    voyage.wandered = true;
+    voyage.onPick();   // the stage has something new to say
+  }
+
+  const startPress = ([x, y], event, dragging) => {
+    press = { x, y, lastX: x, lastY: y, dragging, speed: [0, 0], movedAt: event.timeStamp };
+  };
+
+  const fingers = new Map();   // where each finger is, by its pointerId
+  let pinch = null;            // { gap, x, y, moved }: between two fingers, and the middle of the two
+
+  function measurePinch() {
+    const [[x0, y0], [x1, y1]] = [...fingers.values()];
+    return { gap: Math.max(20, Math.hypot(x1 - x0, y1 - y0)), x: (x0 + x1) / 2, y: (y0 + y1) / 2, moved: 0 };
+  }
+
+  function followPinch() {
+    const now = measurePinch();
+    zoomBy(pinch.gap / now.gap, now.x, now.y);
+    if (voyage.place === 'ground') {
+      const [dx, dy] = [now.x - pinch.x, now.y - pinch.y];
+      dragSky(dx, dy);
+      now.moved = pinch.moved + Math.hypot(dx, dy);
+      if (now.moved > PINCH_WANDERS) wander();
+    }
+    pinch = now;
+  }
+
   element.addEventListener('pointerdown', (event) => {
-    const [x, y] = pointerPosition(element, event);
-    press = { x, y, lastX: x, lastY: y, dragging: false, speed: [0, 0], movedAt: event.timeStamp };
+    const place = pointerPosition(element, event);
     glide = null;
     element.setPointerCapture?.(event.pointerId);
+    if (event.isPrimary) fingers.clear();
+    fingers.set(event.pointerId, place);
+    if (fingers.size === 1) {
+      pinch = null;
+      startPress(place, event, false);
+    } else if (voyage.canLook && fingers.size === 2) {
+      press = null;
+      zoomLeft = null;
+      pinch = measurePinch();
+    }
   });
   element.addEventListener('pointermove', (event) => {
-    if (!press) return;
+    if (!fingers.has(event.pointerId)) return;
     const [x, y] = pointerPosition(element, event);
+    fingers.set(event.pointerId, [x, y]);
+    if (pinch) {
+      followPinch();
+      return;
+    }
+    if (!press) return;
     if (!press.dragging && Math.hypot(x - press.x, y - press.y) < TAP) return;
     press.dragging = true;
     const dx = x - press.lastX;
@@ -305,31 +400,108 @@ export function createVoyage(view, box, stars) {
       spaceTurn = combine(spaceTurn, combine(turnAbout(UPWARDS, -ORBIT * dx), turnAbout(ACROSS, -ORBIT * dy)));
     } else if (voyage.place === 'ground' && voyage.canLook) {
       turning = null;
-      if (!voyage.wandered) {
-        voyage.wandered = true;
-        voyage.onPick();   // the stage has something new to say
-      }
+      wander();
       dragSky(dx, dy);
       const seconds = Math.max(0.004, (event.timeStamp - press.movedAt) / 1000);
       press.speed = [mix(press.speed[0], dx / seconds, 0.4), mix(press.speed[1], dy / seconds, 0.4)];
       press.movedAt = event.timeStamp;
     }
   });
-  element.addEventListener('pointerup', (event) => {
-    const tapped = press && !press.dragging;
-    const { x, y } = press ?? {};
-    const isFlung = press?.dragging && (event.timeStamp - press.movedAt) / 1000 < GLIDE_LONGEST;
-    if (isFlung && !CALM && voyage.place === 'ground' && voyage.canLook) glide = press.speed;
+  function liftFinger(event) {
+    fingers.delete(event.pointerId);
+    if (pinch) {
+      pinch = fingers.size >= 2 ? measurePinch() : null;
+      // the finger that stays goes on dragging, and is never a tap
+      if (fingers.size === 1) startPress([...fingers.values()][0], event, true);
+      return;
+    }
+    if (fingers.size > 0) return;
+    const ended = press;
     press = null;
-    if (!tapped || voyage.place !== 'ground' || voyage.picks.length === 2) return;
-    const star = starAt(x, y);
-    if (star < 0) return;
-    voyage.picks.push(star);
-    voyage.onPick();
-  });
-  element.addEventListener('pointercancel', () => {
-    press = null;
-  });
+    if (!ended || event.type === 'pointercancel') return;
+    if (!ended.dragging) {
+      tap(ended.x, ended.y);
+      return;
+    }
+    const isFlung = (event.timeStamp - ended.movedAt) / 1000 < GLIDE_LONGEST;
+    if (isFlung && !CALM && voyage.place === 'ground' && voyage.canLook) glide = ended.speed;
+  }
+  element.addEventListener('pointerup', liftFinger);
+  element.addEventListener('pointercancel', liftFinger);
+
+  /* ---------- zoom ---------- */
+
+  const isStill = () => voyage.place === 'ground' || voyage.place === 'space';
+
+  /* What is seen becomes `factor` times as wide: less than 1 comes closer. On the ground the place
+     of the sky under x, y stays there; out there the camera nears the triangle, or leaves it. */
+  function zoomBy(factor, x, y) {
+    if (voyage.place === 'space') {
+      const far = endDistance() / spaceZoom;
+      spaceZoom = clamp(spaceZoom * factor, NEAREST, Math.max(FARTHEST, WHOLE_SKY / far));
+      return;
+    }
+    if (voyage.place !== 'ground') return;
+    turning = null;
+    zoomed = true;
+    const before = focal();
+    viewRadius = clamp(Math.atan(Math.tan(viewRadius) * factor), CLOSEST_RADIUS, WIDEST_RADIUS);
+    const after = focal();
+    const [fromX, fromY] = [x - frame.x - frame.width / 2, y - frame.y - frame.height / 2];
+    const gap = Math.hypot(fromX, fromY);
+    if (gap < 1) return;
+    const angle = Math.atan(gap / after) - Math.atan(gap / before);
+    groundTurn = combine(groundTurn, turnAbout([fromY / gap, fromX / gap, 0], angle));
+  }
+
+  /* The same little by little: amount is the logarithm of the factor. */
+  function zoomSmoothly(amount, x, y) {
+    if (!isStill()) return;
+    zoomLeft = { amount: clamp((zoomLeft?.amount ?? 0) + amount, -2, 2), x, y };
+  }
+
+  /* The stars grow a little as the reader comes closer, and shrink with the whole sky in view,
+     where they would be a blot. */
+  function starSize() {
+    if (!voyage.canLook) return 1;
+    const [near, wide] = USUAL_RADII;
+    if (viewRadius < near) return (near / viewRadius) ** 0.35;
+    return viewRadius > wide ? (wide / viewRadius) ** 0.7 : 1;
+  }
+
+  function isAtWidest() {
+    if (voyage.place === 'space') return false;
+    return Math.tan(viewRadius) * Math.exp(zoomLeft?.amount ?? 0) >= 0.98 * Math.tan(WIDEST_RADIUS);
+  }
+
+  /* The wheel zooms, but it also scrolls the page: whoever comes scrolling goes on until the wheel
+     rests, and once the view is at its widest the next turn of the wheel goes on to the next stage. */
+  let scrolledAt = -Infinity;
+  let zoomedAt = -Infinity;
+  function onWheel(event) {
+    if (!voyage.canLook || event.target !== element) return;
+    const now = event.timeStamp;
+    const isPinch = event.ctrlKey;      // two fingers on a trackpad arrive as a wheel with Ctrl
+    if (!voyage.alone && !isPinch) {
+      const isSettled = Math.abs(element.getBoundingClientRect().top) < 2;
+      const isLeaving = event.deltaY > 0 && isAtWidest() && now - zoomedAt > WHEEL_RESTS;
+      if (!isSettled || now - scrolledAt < WHEEL_RESTS || isLeaving) {
+        scrolledAt = now;
+        return;
+      }
+    }
+    event.preventDefault();
+    zoomedAt = now;
+    const px = event.deltaY * [1, 16, 400][event.deltaMode];
+    zoomSmoothly(clamp(px * (isPinch ? 0.01 : 0.0018), -0.5, 0.5), ...pointerPosition(element, event));
+  }
+  element.addEventListener('wheel', onWheel, { passive: false });
+
+  /* In its own full screen Chrome gives the wheel to the canvas only if the window listens too; a
+     passive listener does, and does not slow down the scroll of the page. */
+  window.addEventListener('wheel', () => {}, { passive: true });
+
+  voyage.zoom = (amount) => zoomSmoothly(amount, frame.x + frame.width / 2, frame.y + frame.height / 2);
 
   /* ---------- drawing ---------- */
 
@@ -485,7 +657,7 @@ export function createVoyage(view, box, stars) {
     if (named <= 0) return;
     const taken = [[bodyX - 0.5 * PERSON, bodyY - 0.3 * PERSON, bodyX + 0.5 * PERSON, bodyY + 3]];
     for (const line of [between, toA, toB]) if (line) taken.push(...alongSegment(line));
-    if (voyage.canLook && !orbited) {
+    if (voyage.canLook && !voyage.alone && !orbited) {
       // room for drawTurnHint
       const [x, y] = [frame.x + frame.width / 2, frame.y + frame.height];
       taken.push([x - 85, y - 22, x + 85, y]);
@@ -513,7 +685,7 @@ export function createVoyage(view, box, stars) {
 
   /* How to turn the triangle, until the reader does it. */
   function drawTurnHint() {
-    if (voyage.place !== 'space' || orbited || arrived < 1.5) return;
+    if (voyage.place !== 'space' || voyage.alone || orbited || arrived < 1.5) return;
     const x = frame.x + frame.width / 2;
     const y = frame.y + frame.height - 6;
     label(ctx, t('turnMe'), x, y, { size: 16, color: COLOR.a1, align: 'center', alpha: 1 - 0.55 * pulseAt(time) });
@@ -527,12 +699,12 @@ export function createVoyage(view, box, stars) {
     const camera = currentCamera();
     const u = smoothStep(journey);
     clear(view);
-    paintStars(ctx, camera, view.width, view.height, 1 - 0.5 * u, 1 - 0.75 * u);
+    paintStars(ctx, camera, view.width, view.height, 1 - 0.5 * u, 1 - 0.75 * u, mix(starSize(), 1, u));
     const scene = { camera, view, frame, dt, away: u };
     voyage.constellations?.drawLines(ctx, scene);
     if (voyage.picks.length === 2) drawTriangle(camera, u);
     drawGround(scene, 1 - smoothStep(6 * u));
-    if (voyage.place === 'ground' && !turning) {
+    if (voyage.place === 'ground' && !turning && !voyage.alone) {
       const missing = voyage.wanted.filter((i) => !voyage.picks.includes(i));
       if (voyage.suggested !== null && voyage.picks.length === 0) missing.push(voyage.suggested);
       missing.slice(0, 1).forEach((i) => {

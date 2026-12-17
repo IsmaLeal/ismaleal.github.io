@@ -101,10 +101,18 @@
     <div class="txt">
       <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
       <p data-i18n="s4p1"></p>
-      <div class="search" id="s4search">
-        <input type="text" id="s4find" role="combobox" aria-expanded="false" aria-controls="s4found" aria-autocomplete="list"
-          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-        <ul id="s4found" role="listbox" hidden></ul>
+      <div class="skybar">
+        <div class="search" id="s4search">
+          <input type="text" id="s4find" role="combobox" aria-expanded="false" aria-controls="s4found" aria-autocomplete="list"
+            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <ul id="s4found" role="listbox" hidden></ul>
+        </div>
+        <button type="button" class="full" id="s4full">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path class="into" d="M2 7V2h5 M13 2h5v5 M18 13v5h-5 M7 18H2v-5"/>
+            <path class="out" d="M7 2v5H2 M18 7h-5V2 M13 18v-5h5 M2 13h5v5"/>
+          </svg>
+        </button>
       </div>
       <p class="note" data-i18n="s4note"></p>
     </div>

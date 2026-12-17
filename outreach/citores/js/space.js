@@ -146,6 +146,7 @@ export function projectSegment(camera, a, b, width, height) {
 /* ---------- drawing the stars ---------- */
 
 const BRIGHT = 2.6;      // a star brighter than this magnitude gets a round dot and a glow
+const ROUND_FROM = 1.3;  // px: a faint star drawn larger than it is would look square from this radius on
 const ALPHA_LEVELS = 6;  // the faint stars are drawn in this many strengths
 
 const radiusOf = (magnitude) => 0.6 + 5 * 10 ** (-0.16 * (magnitude + 1.5));
@@ -170,10 +171,10 @@ function glowOf(tint) {
   return glows.get(tint);
 }
 
-/* Returns a function drawStars(ctx, camera, width, height, light, glow) that draws every star as
+/* Returns a function drawStars(ctx, camera, width, height, light, glow, size) that draws every star as
    that camera sees it. Each keeps the size and the colour it has from the Earth, wherever the
    camera goes: that way the reader can follow them. light: from 0 to 1, for all of them; glow:
-   from 0 to 1, for the halo of the bright ones. */
+   from 0 to 1, for the halo of the bright ones; size: 1, or how many times as large they are drawn. */
 export function createStarPainter(stars) {
   const { count, x, y, z, magnitude, tint } = stars;
   const radius = Float32Array.from(magnitude, radiusOf);
@@ -183,7 +184,7 @@ export function createStarPainter(stars) {
   const faint = Array.from({ length: count - firstFaint }, (_, i) => firstFaint + i)
     .sort((i, j) => level[i] - level[j] || tint[i] - tint[j]);
 
-  return (ctx, camera, width, height, light = 1, glow = 1) => {
+  return (ctx, camera, width, height, light = 1, glow = 1, size = 1) => {
     const [px, py, pz] = camera.position;
     const [rx, ry, rz] = camera.right;
     const [ux, uy, uz] = camera.up;
@@ -207,13 +208,19 @@ export function createStarPainter(stars) {
         ctx.fillStyle = TINTS[tint[i]];
         ctx.globalAlpha = light * level[i] / ALPHA_LEVELS;
       }
-      const r = radius[i];
-      ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r);
+      const r = size * radius[i];
+      if (r < ROUND_FROM || size <= 1) {
+        ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r);
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, TAU);
+        ctx.fill();
+      }
     }
     for (let i = firstFaint - 1; i >= 0; i--) {
       const seen = project(camera, [x[i], y[i], z[i]]);
       if (!seen || seen[0] < -30 || seen[0] > width + 30 || seen[1] < -30 || seen[1] > height + 30) continue;
-      const r = radius[i];
+      const r = size * radius[i];
       ctx.globalAlpha = light * glow;
       ctx.drawImage(glowOf(tint[i]), seen[0] - 6 * r, seen[1] - 6 * r, 12 * r, 12 * r);
       ctx.globalAlpha = light;

@@ -1,13 +1,15 @@
 /* Stage 4 · any two stars. The reader picks them in a sky everybody knows, or drags to any other
    part of the sky, says who is closer, and leaves the Earth to see it. The lines and the names of
    the constellations come and go as the sky moves, and a field finds one by its name; those of the stars picked leave the Earth too,
-   and come apart. */
+   and come apart. The sky can be zoomed, and can take the whole screen. */
 import { byId, createLead, setVisible } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
 import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createConstellations, loadConstellations } from '../constellations.js';
 import { createSearch } from '../search.js';
+import { createFullSky } from '../fullsky.js';
+import { isActive } from '../deck.js';
 import { createVoyage } from '../voyage.js';
 
 /* Each sky: the key of its name in texts.js, the constellation that leads and the stars to frame,
@@ -26,6 +28,7 @@ const SKIES = [
   { name: 'skyCross', leader: 'Cru', stars: ['Acrux', 'Gacrux', 'Mimosa', 'Imai', 'Rigil Kentaurus', 'Hadar'] },
 ];
 const TIE = 0.06;    // two distances nearer than this fraction of each other are called a tie
+const KEY_ZOOM = 0.35;     // of the keys + and −: see zoom in voyage.js
 const ENOUGH = 1;    // pairs after which the arrow to the next stage leads
 
 export default function setup() {
@@ -39,6 +42,11 @@ export default function setup() {
   const lead = createLead('s4');
   const searchBox = byId('s4search');
   const search = createSearch(byId('s4find'), byId('s4found'), showFound);
+
+  const fullSky = createFullSky(byId('s4'), byId('s4full'), (isFull) => {
+    if (voyage) voyage.alone = isFull;
+    view.stale = true;
+  });
 
   let stars = null;
   let voyage = null;
@@ -127,11 +135,18 @@ export default function setup() {
     update();
   });
 
+  document.addEventListener('keydown', (event) => {
+    if (!voyage || !isActive('s4') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === '+') voyage.zoom(-KEY_ZOOM);
+    else if (event.key === '-') voyage.zoom(KEY_ZOOM);
+  });
+
   update();
   loadStars().then((loaded) => {
     stars = loaded;
     voyage = createVoyage(view, byId('s4box'), stars);
     voyage.canLook = true;
+    voyage.alone = fullSky.isFull();
     voyage.onPick = () => {
       if (voyage.picks.length > 0 || voyage.wandered) voyage.suggested = null;
       if (voyage.wandered) {
@@ -172,6 +187,7 @@ export default function setup() {
     },
     translate() {
       search.translate();
+      fullSky.translate();
       update();
     },
     done: () => played >= ENOUGH,

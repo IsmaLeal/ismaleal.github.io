@@ -226,9 +226,11 @@ export const TEXTS = {
 
   /* ---------- Stage 4 · any two stars ---------- */
   s4h: { es: 'Ahora tú', en: 'Your turn' },
-  s4p1: { es: 'Toca dos estrellas, las que quieras. Arrastra el cielo para mirar alrededor.', en: 'Touch any two stars. Drag the sky to look around.' },
+  s4p1: { es: 'Toca dos estrellas, las que quieras. Arrastra el cielo para mirar alrededor, y acércate con dos dedos o con la rueda del ratón.', en: 'Touch any two stars. Drag the sky to look around, and zoom with two fingers or the mouse wheel.' },
   s4note: { es: 'Las distancias son las del catálogo, redondeadas. Las más largas son poco seguras.', en: 'The distances are those of the catalogue, rounded. The longest are uncertain.' },
   s4search: { es: 'busca una constelación', en: 'find a constellation' },
+  s4full: { es: 'solo el cielo, a pantalla completa', en: 'only the sky, full screen' },
+  s4leaveFull: { es: 'salir de la pantalla completa', en: 'leave full screen' },
   s4searchNone: { es: 'Ninguna se llama así.', en: 'None has that name.' },
   s4c0: { es: (sky) => `${sky}. Toca una estrella.`, en: (sky) => `${sky}. Touch a star.` },
   s4cAny: { es: 'Toca una estrella.', en: 'Touch a star.' },

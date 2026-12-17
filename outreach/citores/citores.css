@@ -182,11 +182,18 @@
   overflow: visible;
 }
 
+.skybar {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+  position: relative;
+  z-index: 1;                  /* the list lies over the note below */
+}
+
 .search {
   position: relative;
-  z-index: 1;                  /* its list lies over the note below */
+  flex: 1;
   max-width: 17rem;
-  margin-bottom: 0.7rem;
   visibility: hidden;
   opacity: 0;
   transition: opacity 0.4s ease;
@@ -260,6 +267,113 @@
 .search .nothing {
   cursor: default;
   opacity: 0.7;
+}
+
+/* ---------- the sky alone ----------
+   The button beside the search puts the class "fullsky" on the body (js/fullsky.js): the stage has
+   the screen for itself, with the search above and, below, the buttons of the moment. */
+.full {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.7rem;
+  border: 1px solid rgba(155, 214, 156, 0.6);
+  border-radius: 0.35rem;
+  background: rgba(0, 33, 71, 0.85);
+  color: var(--a2);
+  cursor: pointer;
+}
+
+.full:hover,
+.full:focus-visible {
+  outline: none;
+  border-color: var(--a2);
+  box-shadow: 0 0 0 1px var(--a2);
+}
+
+.full svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.full .out,
+.fullsky .full .into {
+  display: none;
+}
+
+.fullsky .full .out {
+  display: inline;
+}
+
+.fullsky .chrome,
+.fullsky .dots,
+.fullsky .counter,
+.fullsky .next-stage,
+.fullsky #s4 h2,
+.fullsky #s4 .txt > p,
+.fullsky #s4 .status,
+.fullsky #s4 #s4other {
+  display: none !important;
+}
+
+.fullsky .deck {
+  overflow: hidden;
+}
+
+/* still read aloud, but not seen */
+.fullsky #s4 .caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fullsky .stage#s4:not(.title) {
+  display: block;
+  padding: 0;
+}
+
+.fullsky .stage#s4:not(.title) .txt {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  right: 0.8rem;
+  max-height: none;
+  margin: 0;
+  pointer-events: none;
+}
+
+.fullsky .skybar {
+  justify-content: space-between;
+  margin: 0;
+}
+
+.fullsky .skybar > * {
+  pointer-events: auto;
+}
+
+.fullsky #s4 .fig {
+  position: absolute;
+  inset: 4.2rem 0.8rem 4.2rem;
+}
+
+.fullsky #s4 .ctl {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: 0;
+  right: 0;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.fullsky #s4 .ctl button {
+  pointer-events: auto;
 }
 
 /* ---------- stage 3 ---------- */
