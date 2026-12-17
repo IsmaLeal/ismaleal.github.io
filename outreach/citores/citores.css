@@ -173,6 +173,95 @@
   pointer-events: auto;
 }
 
+/* the search: a field, and under it, over everything else, the names that fit */
+#s4 .txt {
+  z-index: 2;
+}
+
+.stage#s4:not(.title) .txt {
+  overflow: visible;
+}
+
+.search {
+  position: relative;
+  z-index: 1;                  /* its list lies over the note below */
+  max-width: 17rem;
+  margin-bottom: 0.7rem;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.search.on {
+  visibility: visible;
+  opacity: 1;
+}
+
+.search input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 1px solid rgba(155, 214, 156, 0.6);
+  border-radius: 0.35rem;
+  background: rgba(0, 33, 71, 0.85);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(16px, 1rem);   /* with less, an iPhone zooms the page in */
+}
+
+.search input::placeholder {
+  color: var(--ink);
+  opacity: 0.65;
+}
+
+.search input:focus {
+  outline: none;
+  border-color: var(--a2);
+  box-shadow: 0 0 0 1px var(--a2);
+}
+
+.search ul {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  right: 0;
+  max-height: min(15.5rem, 34dvh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(155, 214, 156, 0.5) transparent;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid rgba(155, 214, 156, 0.6);
+  border-radius: 0.35rem;
+  background: var(--bg);
+  text-shadow: none;
+}
+
+.search li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+
+.search li small {
+  opacity: 0.65;
+}
+
+.search li[aria-selected="true"],
+.search li[role="option"]:hover {
+  background: rgba(155, 214, 156, 0.18);
+  color: var(--a2);
+}
+
+.search .nothing {
+  cursor: default;
+  opacity: 0.7;
+}
+
 /* ---------- stage 3 ---------- */
 #s3anglel {
   flex: 1;

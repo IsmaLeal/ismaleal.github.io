@@ -21,6 +21,7 @@
        place          'ground', 'leaving', 'space' or 'returning'
      what the stage calls:
        lookAt(group, cut)   turns the view to that group of stars; cut: at once
+       lookTowards(directions, cut)   the same with directions, of length 1
        pickUp()             forgets the stars touched
        leave(), goBack()
        draw(dt)
@@ -59,6 +60,8 @@ const TAP = 8;                              // px a finger may move and still be
 const REACH = 34;                           // px from a star within which a tap finds it
 const FAINT_COST = 3.5;                     // px a star seems farther from the tap per magnitude
 const VIEW_MARGIN = 1.22;                   // room around a group of stars
+const SMALLEST_RADIUS = 0.14;                // radians: a tiny group is seen with some sky around it
+const LARGEST_RADIUS = 1;                   // and a huge one, without stretching the sky too much
 const PERSON = 38;                          // px
 
 const rectsOverlap = (a, b) => (
@@ -176,18 +179,21 @@ export function createVoyage(view, box, stars) {
 
   /* ---------- what the stage asks for ---------- */
 
-  voyage.lookAt = (group, cut = false) => {
+  voyage.lookAt = (group, cut = false) => voyage.lookTowards(group.map(directionOf), cut);
+
+  voyage.lookTowards = (directions, cut = false) => {
     voyage.wandered = false;
     glide = null;
-    const middle = normalize(group.map(directionOf).reduce(add));
-    const reach = Math.max(...group.map((i) => Math.acos(clamp(dot(middle, directionOf(i)), -1, 1))));
+    const middle = normalize(directions.reduce(add));
+    const reach = Math.max(...directions.map((one) => Math.acos(clamp(dot(middle, one), -1, 1))));
+    const radius = clamp(reach * VIEW_MARGIN, SMALLEST_RADIUS, LARGEST_RADIUS);
     const turn = turnLooking(middle, NORTH);
     if (cut || CALM) {
       turning = null;
       groundTurn = turn;
-      viewRadius = reach * VIEW_MARGIN;
+      viewRadius = radius;
     } else {
-      turning = { from: groundTurn, to: turn, fromRadius: viewRadius, toRadius: reach * VIEW_MARGIN, u: 0 };
+      turning = { from: groundTurn, to: turn, fromRadius: viewRadius, toRadius: radius, u: 0 };
     }
   };
 

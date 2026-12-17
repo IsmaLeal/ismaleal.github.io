@@ -10,6 +10,7 @@
      voyage.js          touching two stars and leaving the Earth to see their triangle (stages 1 and 4)
      space.js           the camera among the stars, and drawing the sky it sees
      constellations.js  the lines and the names of the constellations, as the sky moves (stage 4)
+     search.js          finding a constellation by its name (stage 4)
      pairview.js        two stars that almost touch: as they are seen, and from the side (stage 3)
      hundred.js         the 100 dots, and you with two stars that open like scissors (stage 3)
      stars.js           the stars: where they are, their names, the counts over every pair

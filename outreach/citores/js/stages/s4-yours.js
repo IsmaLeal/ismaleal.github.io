@@ -1,12 +1,13 @@
 /* Stage 4 · any two stars. The reader picks them in a sky everybody knows, or drags to any other
    part of the sky, says who is closer, and leaves the Earth to see it. The lines and the names of
-   the constellations come and go as the sky moves; those of the stars picked leave the Earth too,
+   the constellations come and go as the sky moves, and a field finds one by its name; those of the stars picked leave the Earth too,
    and come apart. */
 import { byId, createLead, setVisible } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
 import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createConstellations, loadConstellations } from '../constellations.js';
+import { createSearch } from '../search.js';
 import { createVoyage } from '../voyage.js';
 
 /* Each sky: the key of its name in texts.js, the constellation that leads and the stars to frame,
@@ -36,16 +37,33 @@ export default function setup() {
   const captionElement = byId('s4cap');
   const statusElement = byId('s4st');
   const lead = createLead('s4');
+  const searchBox = byId('s4search');
+  const search = createSearch(byId('s4find'), byId('s4found'), showFound);
 
   let stars = null;
   let voyage = null;
   let failed = false;
   let sky = 0;
+  let figures = [];            // the constellations, once they have arrived
+  let found = '';              // the one found by its name, until another sky is asked for
   let guess = null;
   let right = 0;
   let played = 0;
 
+  function showFound(id) {
+    const pieces = figures.filter((figure) => figure.id === id);
+    found = id;
+    voyage.pickUp();
+    voyage.suggested = null;
+    voyage.named = pieces.flatMap((figure) => [...figure.stars]).filter(stars.name);
+    voyage.constellations.prefer(id);
+    voyage.lookTowards(pieces.flatMap((figure) => figure.samples));
+    update();
+  }
+
   function showSky(cut) {
+    found = '';
+    search.clear();
     voyage.named = SKIES[sky].stars.map(stars.find);
     voyage.constellations?.prefer(SKIES[sky].leader);
     if (played === 0) [voyage.suggested] = voyage.named;
@@ -71,7 +89,7 @@ export default function setup() {
     if (voyage.place === 'space') return verdict();
     if (voyage.picks.length === 2) return t('who')(stars.angle(...voyage.picks));
     if (voyage.picks.length === 1) return t('s4c1')(stars.name(voyage.picks[0]) || t('nameless'));
-    return voyage.wandered ? t('s4cAny') : t('s4c0')(t(SKIES[sky].name));
+    return voyage.wandered ? t('s4cAny') : t('s4c0')(found ? t('constellationNames')[found] : t(SKIES[sky].name));
   }
 
   function update() {
@@ -82,6 +100,7 @@ export default function setup() {
     setVisible(meButton, asking);
     setVisible(homeButton, told);
     setVisible(otherButton, onGround && !asking);
+    searchBox.classList.toggle('on', onGround && figures.length > 0);
     if (asking) lead(themButton, meButton);
     else if (told) lead(homeButton);
     else lead();
@@ -115,7 +134,10 @@ export default function setup() {
     voyage.canLook = true;
     voyage.onPick = () => {
       if (voyage.picks.length > 0 || voyage.wandered) voyage.suggested = null;
-      if (voyage.wandered) voyage.constellations?.follow();
+      if (voyage.wandered) {
+        voyage.constellations?.follow();
+        search.clear();
+      }
       update();
     };
     voyage.onArrive = () => {
@@ -129,9 +151,11 @@ export default function setup() {
     };
     showSky(true);
     update();
-    loadConstellations(stars).then((figures) => {
+    loadConstellations(stars).then((loadedFigures) => {
+      figures = loadedFigures;
       voyage.constellations = createConstellations(figures);
       if (!voyage.wandered) voyage.constellations.prefer(SKIES[sky].leader);
+      update();
     }, () => {
       // without the lines, the stars stay
     });
@@ -146,7 +170,10 @@ export default function setup() {
       if (voyage) voyage.draw(dt);
       else clear(view);
     },
-    translate: update,
+    translate() {
+      search.translate();
+      update();
+    },
     done: () => played >= ENOUGH,
   };
 }

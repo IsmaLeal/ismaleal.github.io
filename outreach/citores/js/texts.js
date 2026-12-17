@@ -64,6 +64,13 @@ export const TEXTS = {
     en: { 'Rigil Kentaurus': 'Alpha Centauri', Toliman: 'Alpha Centauri B', Hadar: 'Beta Centauri' },
   },
 
+  /* Everyday names by which the search of stage 4 finds a constellation too. */
+  constellationNicknames: {
+    UMa: ['El Carro', 'Big Dipper', 'Plough', 'Great Bear'], UMi: ['Little Dipper', 'Little Bear'],
+    Cru: ['Southern Cross'], Cyg: ['Swan', 'Cruz del Norte', 'Northern Cross'], Sco: ['Escorpión', 'Scorpio'],
+    Cap: ['Capricorn'],
+  },
+
   /* The 88 constellations, by the three letters of the IAU: in Spanish the usual Spanish names, in
      English the official ones, which are Latin. */
   constellationNames: {
@@ -221,6 +228,8 @@ export const TEXTS = {
   s4h: { es: 'Ahora tú', en: 'Your turn' },
   s4p1: { es: 'Toca dos estrellas, las que quieras. Arrastra el cielo para mirar alrededor.', en: 'Touch any two stars. Drag the sky to look around.' },
   s4note: { es: 'Las distancias son las del catálogo, redondeadas. Las más largas son poco seguras.', en: 'The distances are those of the catalogue, rounded. The longest are uncertain.' },
+  s4search: { es: 'busca una constelación', en: 'find a constellation' },
+  s4searchNone: { es: 'Ninguna se llama así.', en: 'None has that name.' },
   s4c0: { es: (sky) => `${sky}. Toca una estrella.`, en: (sky) => `${sky}. Touch a star.` },
   s4cAny: { es: 'Toca una estrella.', en: 'Touch a star.' },
   s4c1: { es: (name) => `${name}. Y ahora, otra.`, en: (name) => `${name}. And now, another.` },

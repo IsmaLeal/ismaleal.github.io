@@ -147,7 +147,7 @@ export function createConstellations(figures) {
     }
     const step = 1 - Math.exp(-dt * FADE);
     for (const one of shown) {
-      const light = one === leader ? 1 : 1 - smoothStep((one.nearest / reach - 0.45) / 0.55);
+      const light = one.figure.id === leader?.figure.id ? 1 : 1 - smoothStep((one.nearest / reach - 0.45) / 0.55);
       one.light = mix(one.light, light, step);
       one.lead = mix(one.lead, one === leader ? 1 : 0, step);
     }
