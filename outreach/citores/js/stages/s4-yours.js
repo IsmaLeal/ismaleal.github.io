@@ -1,7 +1,8 @@
 /* Stage 4 · any two stars. The reader picks them in a sky everybody knows, or drags to any other
    part of the sky, says who is closer, and leaves the Earth to see it. The lines and the names of
    the constellations come and go as the sky moves, and a field finds one by its name; those of the stars picked leave the Earth too,
-   and come apart. The sky can be zoomed, and can take the whole screen. */
+   and come apart. The sky can be zoomed, and can take the whole screen. On a phone, a button makes
+   the view follow where the phone points (phone-sky.js). */
 import { byId, createLead, setVisible } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
 import { t } from '../i18n.js';
@@ -11,6 +12,7 @@ import { createSearch } from '../search.js';
 import { createFullSky } from '../fullsky.js';
 import { isActive } from '../deck.js';
 import { createVoyage } from '../voyage.js';
+import { createPhoneSky } from '../phone-sky.js';
 
 /* Each sky: the key of its name in texts.js, the constellation that leads and the stars to frame,
    whose names are shown. The first of them is the one that asks to be touched. */
@@ -37,6 +39,7 @@ export default function setup() {
   const meButton = byId('s4me');
   const homeButton = byId('s4home');
   const otherButton = byId('s4other');
+  const aimButton = byId('s4aim');
   const captionElement = byId('s4cap');
   const statusElement = byId('s4st');
   const lead = createLead('s4');
@@ -57,8 +60,24 @@ export default function setup() {
   let guess = null;
   let right = 0;
   let played = 0;
+  let aiming = 'off';          // see onState in phone-sky.js
+  const phone = createPhoneSky((forward, up) => voyage?.aim(forward, up), (state) => {
+    aiming = state;
+    if (state !== 'on') voyage?.stopAiming();
+    if (state === 'on') {
+      // no sky of the list any more: the names follow the view, as after a drag
+      voyage?.constellations?.follow();
+      search.clear();
+      found = '';
+    }
+    update();
+  });
+  const stopAiming = () => {
+    if (aiming === 'on' || aiming === 'asking') phone.stop();
+  };
 
   function showFound(id) {
+    stopAiming();
     const pieces = figures.filter((figure) => figure.id === id);
     found = id;
     voyage.pickUp();
@@ -97,6 +116,8 @@ export default function setup() {
     if (voyage.place === 'space') return verdict();
     if (voyage.picks.length === 2) return t('who')(stars.angle(...voyage.picks));
     if (voyage.picks.length === 1) return t('s4c1')(stars.name(voyage.picks[0]) || t('nameless'));
+    if (aiming === 'on') return t('s4cAim');
+    if (aiming !== 'off') return t(`s4aim_${aiming}`);
     return voyage.wandered ? t('s4cAny') : t('s4c0')(found ? t('constellationNames')[found] : t(SKIES[sky].name));
   }
 
@@ -108,6 +129,9 @@ export default function setup() {
     setVisible(meButton, asking);
     setVisible(homeButton, told);
     setVisible(otherButton, onGround && !asking);
+    setVisible(aimButton, phone.canTry && onGround && !asking);
+    aimButton.textContent = t(aiming === 'on' || aiming === 'asking' ? 's4aimOff' : 's4aimOn');
+    aimButton.setAttribute('aria-pressed', String(aiming === 'on'));
     searchBox.classList.toggle('on', onGround && figures.length > 0);
     if (asking) lead(themButton, meButton);
     else if (told) lead(homeButton);
@@ -128,7 +152,12 @@ export default function setup() {
     voyage.goBack();
     update();
   });
+  aimButton.addEventListener('click', () => {
+    if (aiming === 'on' || aiming === 'asking') phone.stop();
+    else if (voyage) phone.start();
+  });
   otherButton.addEventListener('click', () => {
+    stopAiming();
     sky = (sky + 1) % SKIES.length;
     voyage.pickUp();
     showSky(false);

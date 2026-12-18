@@ -244,6 +244,28 @@ export const TEXTS = {
   s4score: { es: (right, all) => `aciertos: ${right} de ${all}`, en: (right, all) => `right: ${right} out of ${all}` },
   s4home: { es: 'volver al suelo', en: 'back to the ground' },
   s4other: { es: 'otro cielo', en: 'another sky' },
+  s4aimOn: { es: '📱 orientar con el móvil', en: '📱 aim with your phone' },
+  s4aimOff: { es: '📱 dejar de orientar', en: '📱 stop aiming' },
+  s4cAim: {
+    es: 'Apunta el móvil al cielo: ves las estrellas que hay en esa dirección, desde donde estás, ahora. Si apuntas al suelo, ves las que están al otro lado de la Tierra. Toca una estrella.',
+    en: 'Point your phone at the sky: you see the stars that are in that direction, from where you are, now. Point it at the ground and you see those on the other side of the Earth. Touch a star.',
+  },
+  s4aim_asking: {
+    es: 'Para seguir al móvil hace falta saber hacia dónde apunta y dónde estás: el navegador te pedirá permiso.',
+    en: 'To follow your phone the page needs to know where it points and where you are: the browser will ask you.',
+  },
+  s4aim_noSensor: {
+    es: 'Este aparato no le dice al navegador hacia dónde apunta.',
+    en: 'This device does not tell the browser where it points.',
+  },
+  s4aim_noPlace: {
+    es: 'Sin saber dónde estás no se puede saber qué cielo tienes encima.',
+    en: 'Without knowing where you are, there is no knowing which sky is above you.',
+  },
+  s4aim_denied: {
+    es: 'Sin permiso para el sensor de orientación no se puede seguir al móvil.',
+    en: 'Without permission for the orientation sensor the view cannot follow your phone.',
+  },
   skyDipper: { es: 'El Carro, en la Osa Mayor', en: 'The Big Dipper, in Ursa Major' },
   skyOrion: { es: 'Orión', en: 'Orion' },
   skyCassiopeia: { es: 'Casiopea', en: 'Cassiopeia' },

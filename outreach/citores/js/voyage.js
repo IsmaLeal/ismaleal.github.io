@@ -25,6 +25,10 @@
      what the stage calls:
        lookAt(group, cut)   turns the view to that group of stars; cut: at once
        lookTowards(directions, cut)   the same with directions, of length 1
+       aim(forward, up)     follows a direction given from outside (the phone, see phone-sky.js):
+                            the view turns towards it, smoothly, until two stars are touched;
+                            dragging does nothing meanwhile
+       stopAiming()
        zoom(amount)         zooms smoothly: below 0 comes closer, above 0 goes away
        pickUp()             forgets the stars touched
        leave(), goBack()
@@ -58,6 +62,7 @@ const SWAY_SECONDS = 9;
 const ORBIT = 0.008;                        // radians per px dragged
 const ROAMING_RADIUS = 0.35;                // radians: the view opens to at least this once dragged
 const ROAMING_PACE = 1.6;                   // per second: how quickly it opens
+const AIM_PACE = 9;                         // per second: how quickly the view follows the phone
 const GLIDE_LOSS = 4.5;                     // per second: how quickly the sky stops once let go
 const GLIDE_LONGEST = 0.08;                 // s between the last move and letting go, for it to glide
 const TAP = 8;                              // px a finger may move and still be tapping
@@ -109,6 +114,7 @@ export function createVoyage(view, box, stars) {
   let zoomLeft = null;         // { amount, x, y }: what is still to be zoomed (see zoomSmoothly)
   let spaceZoom = 1;           // out there: the distance of the camera, 1 where the triangle fits
   let glide = null;            // [x, y], px per second, while the sky glides on after a drag
+  let aimed = null;            // the turn that the phone asks for, while it aims (see aim)
   const placer = createLabelPlacer();
   let spots = new Map();       // where each label was last put, so that it does not jump
 
@@ -216,6 +222,17 @@ export function createVoyage(view, box, stars) {
     }
   };
 
+  voyage.aim = (forward, up) => {
+    aimed = turnLooking(forward, up);
+    voyage.wandered = true;
+    turning = null;
+    glide = null;
+  };
+
+  voyage.stopAiming = () => {
+    aimed = null;
+  };
+
   voyage.pickUp = () => {
     voyage.picks = [];
   };
@@ -240,10 +257,14 @@ export function createVoyage(view, box, stars) {
 
   /* Turns the view as if the sky had been dragged that many px. */
   function dragSky(dx, dy) {
+    if (aimed) return;       // the phone decides where the view looks
     groundTurn = combine(groundTurn, combine(turnAbout(UPWARDS, dx / focal()), turnAbout(ACROSS, dy / focal())));
   }
 
   function travel(dt) {
+    // towards the phone's direction, smoothly: the sensor trembles. With two stars touched the view
+    // holds still, so that the reader can look at the pair and answer
+    if (aimed && voyage.place === 'ground' && voyage.picks.length < 2) groundTurn = turnTowards(groundTurn, aimed, 1 - Math.exp(-AIM_PACE * dt));
     if (glide) {
       dragSky(glide[0] * dt, glide[1] * dt);
       glide = glide.map((speed) => speed * Math.exp(-GLIDE_LOSS * dt));
