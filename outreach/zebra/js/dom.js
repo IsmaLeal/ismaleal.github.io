@@ -89,9 +89,10 @@ export function createSteps(id, lastStep, onStep) {
 /* A stage that can fill the screen: no text, only the picture and the controls of the stage.
    The button toggles it (class "full" on the stage and on <body>, see ../zebra.css), and asks the
    browser for the whole screen where it can give it (not every phone can: there the class is enough).
-   Escape, or the browser leaving its full screen, ends it. Returns { leave() }: the stage calls it
-   when it is no longer the one on screen. */
-export function createFullView(stageId, button) {
+   Escape, or the browser leaving its full screen, ends it. onChange(full), if given, is called at
+   every change. Returns { full, leave() }: leave() ends it, for when the stage is no longer the one
+   on screen. */
+export function createFullView(stageId, button, onChange) {
   const stage = byId(stageId);
   let full = false;
 
@@ -106,6 +107,7 @@ export function createFullView(stageId, button) {
     if (now === full) return;
     full = now;
     show();
+    onChange?.(full);
     if (full) document.documentElement.requestFullscreen?.().catch(() => {});
     else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   }
@@ -118,5 +120,8 @@ export function createFullView(stageId, button) {
     if (event.key === 'Escape') set(false);
   });
   show();
-  return { leave: () => set(false) };
+  return {
+    get full() { return full; },
+    leave: () => set(false),
+  };
 }

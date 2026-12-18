@@ -43,11 +43,11 @@ export function createCpuEngine(canvas) {
     }
   }
 
-  function oneStep(kill, scale, openEdges) {
+  function oneStep(kill, scale, feed, spreadOfV, openEdges) {
     fillBorder(eaten, openEdges ? 1 : undefined);
     fillBorder(v, openEdges ? 0 : undefined);
     const spreadU = scale * SPREAD_U;
-    const spreadV = scale * SPREAD_V;
+    const spreadV = scale * spreadOfV;
     for (let y = 1; y <= rows; y++) {
       for (let i = y * wide + 1, end = i + columns; i < end; i++) {
         const e = eaten[i];
@@ -57,8 +57,8 @@ export function createCpuEngine(canvas) {
           + CORNER * (eaten[i - wide - 1] + eaten[i - wide + 1] + eaten[i + wide - 1] + eaten[i + wide + 1]) - e;
         const aroundV = BESIDE * (v[i - 1] + v[i + 1] + v[i - wide] + v[i + wide])
           + CORNER * (v[i - wide - 1] + v[i - wide + 1] + v[i + wide - 1] + v[i + wide + 1]) - here;
-        eatenNext[i] = e + spreadU * aroundE + bite - FEED * e;
-        vNext[i] = here + spreadV * aroundV + bite - (FEED + kill) * here;
+        eatenNext[i] = e + spreadU * aroundE + bite - feed * e;
+        vNext[i] = here + spreadV * aroundV + bite - (feed + kill) * here;
       }
     }
     [eaten, eatenNext] = [eatenNext, eaten];
@@ -177,8 +177,8 @@ export function createCpuEngine(canvas) {
       }
     },
 
-    step(count, { kill, scale, openEdges = false }) {
-      for (let i = 0; i < count; i++) oneStep(kill, scale, openEdges);
+    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false }) {
+      for (let i = 0; i < count; i++) oneStep(kill, scale, feed, spreadV, openEdges);
       if (count > 0) finish(count);
     },
 

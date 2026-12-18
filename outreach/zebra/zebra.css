@@ -367,6 +367,49 @@ body.full .deck {
   justify-content: center;
 }
 
+/* the panel of stage 2 on the whole screen: the other numbers of the model, and more to play with */
+.stage .more {
+  display: none;
+}
+
+.stage.full .more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.3rem 1.2rem;
+  align-items: center;
+  margin: 0 auto;
+  width: min(100%, 62rem);
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 33, 71, 0.82);
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+
+.more label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 1.1fr);
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.more input {
+  width: 100%;
+  margin: 0;
+}
+
+.more .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* the strip shows the patterns of the starting numbers; with others it no longer does */
+#s2 .strip.other {
+  background-blend-mode: luminosity;
+  opacity: 0.55;
+}
+
 /* ---------- stage 7 ---------- */
 
 #s7 .credits {

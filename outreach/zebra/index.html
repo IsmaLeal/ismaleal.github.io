@@ -76,6 +76,18 @@
         <button type="button" id="s2clear" data-i18n="s2clear"></button>
         <button type="button" id="s2full" class="full-toggle"></button>
       </div>
+      <!-- only on the whole screen: the other numbers of the model, and more to play with -->
+      <div class="ctl more" id="s2more">
+        <label><span data-i18n="s2feed"></span><input type="range" id="s2feed" min="0.022" max="0.05" step="0.0005" value="0.035"></label>
+        <label><span data-i18n="s2ratio"></span><input type="range" id="s2ratio" min="1.25" max="3" step="0.025" value="1.875"></label>
+        <label><span data-i18n="s2size"></span><input type="range" id="s2size" min="0.5" max="2" step="0.05" value="1"></label>
+        <label><span data-i18n="s2speed"></span><input type="range" id="s2speed" min="0.1" max="2" step="0.05" value="1"></label>
+        <label><span data-i18n="s2rain"></span><input type="range" id="s2rain" min="0" max="4" step="0.1" value="0"></label>
+        <div class="buttons">
+          <button type="button" id="s2look"></button>
+          <button type="button" id="s2reset" data-i18n="s2reset"></button>
+        </div>
+      </div>
     </div>
   </section>
 

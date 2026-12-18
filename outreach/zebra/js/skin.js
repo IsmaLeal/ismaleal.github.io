@@ -10,7 +10,7 @@
    In the stages that have a picture of their own (worlds/), the skin rests: it fades out and stops. */
 import { createGpuEngine } from './engine-gpu.js';
 import { createCpuEngine } from './engine-cpu.js';
-import { KILL } from './recipe.js';
+import { FEED, KILL, SPREAD_V } from './recipe.js';
 import { SHAPES } from './shapes.js';
 import { TAU, clamp, mix } from './math.js';
 import { byId } from './dom.js';
@@ -47,7 +47,7 @@ const LAMP_WANDERS = 0.16;
 /* The volume of a silhouette is worked out on a grid this many cells wide or tall. */
 const VOLUME_CELLS = 200;
 /* What the picture flows around, in every stage. */
-const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .chrome, .next-stage, .counter, .dots button';
+const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .stage .more, .chrome, .next-stage, .counter, .dots button';
 const LINE_BY_LINE = new Set(['H1', 'H2', 'P']);
 
 const TEXT_FONT = '"Berenis ADF Pro", Georgia, serif';
@@ -103,6 +103,8 @@ export function createSkin() {
 
   /* What the active stage has asked for. */
   let kill = KILL;
+  let feed = FEED;
+  let spreadV = SPREAD_V;
   let stripe = 30;          // CSS pixels from one stripe to the next
   let look = { ...LOOKS.gold };
   let wantedLook = LOOKS.gold;
@@ -113,6 +115,8 @@ export function createSkin() {
   let stepsOwed = 0;
   let pace = 1 / 60;        // seconds per frame, smoothed
   let effort = 1;           // the share of the steps the machine manages
+
+  const wideStripe = () => clamp(width / 38, 24, 34);
 
   /* The grid of Ismael's script is scale 1; a larger scale is the same model on a finer grid. */
   const scale = () => Math.max(1, (stripe / (cell * STRIPE_CELLS)) ** 2);
@@ -134,7 +138,10 @@ export function createSkin() {
   /* The size of a cell that suits the screen and the silhouette. */
   function bestCell() {
     const usual = clamp(width / 640, 1.6, 2) * engine.coarse;
-    return shape && engine.coarse === 1 ? clamp(stripe / FINE_CELLS, 1, usual) : usual;
+    if (shape && engine.coarse === 1) return clamp(stripe / FINE_CELLS, 1, usual);
+    // stripes wider than those that fill the screen: wider cells, or the spread of one step
+    // would be more than the grid can take (it is already near that limit)
+    return usual * Math.max(1, stripe / wideStripe());
   }
 
   /* Lays the grid over the screen. ratio: the size of the new cells, in old cells. */
@@ -302,13 +309,23 @@ export function createSkin() {
 
     /* What the picture is from now on. Any of:
          kill     how fast the golden substance fades
+         feed, spreadV   the other numbers of the model (FEED and SPREAD_V of recipe.js); stage 2
+                  changes them on the whole screen, and puts them back
          stripe   pixels from one stripe to the next
          look     one of LOOKS
          shape    { name, box: [left, top, width, height] }: a silhouette of shapes.js, as large
                   as fits in the box; null for none */
     show(scene) {
       if (scene.kill !== undefined) kill = scene.kill;
-      if (scene.stripe !== undefined) stripe = scene.stripe;
+      if (scene.feed !== undefined) feed = scene.feed;
+      if (scene.spreadV !== undefined) spreadV = scene.spreadV;
+      if (scene.stripe !== undefined) {
+        stripe = scene.stripe;
+        if (!shape && scene.shape === undefined) {
+          const ratio = bestCell() / cell;
+          if (Math.abs(ratio - 1) > 1e-6) layGrid(ratio);
+        }
+      }
       if (scene.look !== undefined) wantedLook = scene.look;
       if (scene.shape !== undefined) {
         shape = null;
@@ -331,7 +348,7 @@ export function createSkin() {
 
     /* The stripe distance that suits this screen when the picture fills it. */
     get wideStripe() {
-      return clamp(width / 38, 24, 34);
+      return wideStripe();
     },
 
     /* Where the silhouette is on the screen: a point given in its own units, in pixels. */
@@ -548,7 +565,7 @@ export function createSkin() {
       stepsOwed += STEPS_PER_SECOND * speed * dt * effort / engine.coarse;
       const steps = Math.min(MOST_STEPS_IN_A_FRAME, Math.floor(stepsOwed));
       stepsOwed -= Math.floor(stepsOwed);
-      engine.step(steps, { kill, scale: scale() });
+      engine.step(steps, { kill, feed, spreadV, scale: scale() });
 
       // the colours glide from one look to the next
       const glide = 1 - Math.exp(-dt * 6);

@@ -30,6 +30,8 @@ const STEP = `${HEAD}
 uniform sampler2D grid;
 uniform sampler2D holes;     // 1 where nothing may grow
 uniform float kill;
+uniform float feed;          // FEED of recipe.js, unless stage 2 changes it
+uniform float spreadV;       // SPREAD_V of recipe.js, unless stage 2 changes it
 uniform float scale;         // of the drawing: the spread of both substances times this
 uniform bool openEdges;      // true: beyond the grid there is nothing at all, as in the script
 out vec4 next;
@@ -50,8 +52,8 @@ void main() {
   float eaten = here.r;
   float v = here.g;
   float bite = (1.0 - eaten) * v * v;
-  next.r = eaten + scale * ${float(SPREAD_U)} * spread.r + bite - ${float(FEED)} * eaten;
-  next.g = v + scale * ${float(SPREAD_V)} * spread.g + bite - (${float(FEED)} + kill) * v;
+  next.r = eaten + scale * ${float(SPREAD_U)} * spread.r + bite - feed * eaten;
+  next.g = v + scale * spreadV * spread.g + bite - (feed + kill) * v;
   next.rg = mix(next.rg, vec2(${float(HOLE_EATEN)}, 0.0), 0.15 * texelFetch(holes, cell, 0).r);
   // new where V is absent; from the moment V arrives, it ages
   next.b = next.g > 0.1 ? here.b * 0.9995 : mix(here.b, 1.0, 0.02);
@@ -343,9 +345,11 @@ export function createGpuEngine(canvas) {
       swap();
     },
 
-    step(count, { kill, scale, openEdges = false }) {
+    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false }) {
       const places = use(programs.step, [['grid', now.texture], ['holes', holes]]);
       gl.uniform1f(places.kill, kill);
+      gl.uniform1f(places.feed, feed);
+      gl.uniform1f(places.spreadV, spreadV);
       gl.uniform1f(places.scale, scale);
       gl.uniform1i(places.openEdges, openEdges ? 1 : 0);
       for (let i = 0; i < count; i++) {

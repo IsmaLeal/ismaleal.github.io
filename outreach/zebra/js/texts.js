@@ -115,6 +115,21 @@ export const TEXTS = {
     en: 'Empty. Tap anywhere: the pattern grows from there.',
   },
   s2tap: { es: 'toca aquí', en: 'tap here' },
+  s2more: {
+    es: 'Pulsa «⛶ pantalla completa»: allí salen más mandos para probar combinaciones.',
+    en: 'Press «⛶ full screen»: there you get more controls to try combinations.',
+  },
+  s2feed: { es: 'lo rápido que vuelve la otra', en: 'how fast the other one comes back' },
+  s2ratio: { es: 'cuánto más se extiende la otra que la dorada', en: 'how much more the other one spreads than the gold' },
+  s2size: { es: 'tamaño del dibujo', en: 'size of the pattern' },
+  s2speed: { es: 'velocidad', en: 'speed' },
+  s2rain: { es: 'lluvia de gotas', en: 'rain of drops' },
+  s2look: {
+    es: (name) => `aspecto: ${name}`,
+    en: (name) => `look: ${name}`,
+  },
+  s2looks: { es: ['dorado', 'pez', 'cebra', 'dedo'], en: ['gold', 'fish', 'zebra', 'finger'] },
+  s2reset: { es: '↺ como al principio', en: '↺ as at the start' },
 
   /* ---------- Stage 3 · animals ---------- */
   s3h: { es: '¿Y los animales?', en: 'And animals?' },

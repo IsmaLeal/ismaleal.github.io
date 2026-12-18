@@ -2,39 +2,116 @@
    changes is how fast the golden substance fades (`kill` in ../recipe.js), and the picture
    turns into the pattern under the knob. A touch on the picture is a drop. A button empties
    the picture: the reader then puts the first drop wherever they like, and watches what the
-   number chosen makes of it. */
+   number chosen makes of it.
+   On the whole screen (createFullView in ../dom.js) a panel gives the rest to play with: the other
+   numbers of the model (FEED and SPREAD_V), the size of the pattern, the speed, a rain of drops
+   and the look. Leaving the whole screen puts them all back as they were. */
 import { byId, createFullView, figureBox, showKeyIdea, setHighlighted } from '../dom.js';
 import { t, setText } from '../i18n.js';
+import { FEED, SPREAD_U, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
 
 /* The pattern that each value of the slider gives, seen in the model: [up to this value, caption]. */
 const PATTERNS = [[0.0578, 's2holes'], [0.0597, 's2maze'], [0.0618, 's2stripes'], [Infinity, 's2dots']];
 
+/* The looks of stage 3, over the whole screen: no silhouette, the ground of the body everywhere. */
+const PAGE_LOOKS = [
+  LOOKS.gold,
+  { ...LOOKS.fish, shapeAmount: 0 },
+  { ...LOOKS.zebra, shapeAmount: 0 },
+  { ...LOOKS.finger, shapeAmount: 0 },
+];
+
 export default function setup(skin) {
   const slider = byId('s2kill');
   const clearButton = byId('s2clear');
+  const fullButton = byId('s2full');
   const caption = byId('s2cap');
   const keyIdea = byId('s2key');
-  const fullView = createFullView('s2', byId('s2full'));
+  const knobs = {
+    feed: byId('s2feed'),
+    ratio: byId('s2ratio'),          // the spread of U over the spread of V
+    size: byId('s2size'),            // the stripe distance, over the one that fills the screen
+    speed: byId('s2speed'),
+    rain: byId('s2rain'),            // drops per second
+  };
+  const lookButton = byId('s2look');
+  const resetButton = byId('s2reset');
+  const starting = Object.fromEntries(Object.entries(knobs).map(([name, knob]) => [name, knob.value]));
   let active = false;
   let moved = false;
   let empty = false;        // the reader has emptied the picture and not touched it since
   let seconds = 0;          // since the picture was emptied
+  let lookIndex = 0;
+  let rainOwed = 0;         // drops
+
+  const fullView = createFullView('s2', fullButton, (full) => {
+    if (!full) putBack();
+    showGuidance();
+  });
 
   const kill = () => Number(slider.value);
+  const isFull = () => fullView.full;
+
+  /* The numbers of the panel, to the picture. */
+  function apply() {
+    if (!active) return;
+    skin.show({
+      kill: kill(),
+      feed: Number(knobs.feed.value),
+      spreadV: SPREAD_U / Number(knobs.ratio.value),
+      stripe: skin.wideStripe * Number(knobs.size.value),
+      look: PAGE_LOOKS[lookIndex],
+    });
+    skin.setSpeed(Number(knobs.speed.value));
+  }
+
+  /* The panel as at the start. */
+  function putBack() {
+    for (const [name, knob] of Object.entries(knobs)) knob.value = starting[name];
+    lookIndex = 0;
+    apply();
+  }
+
+  /* The strip shows the patterns of the starting numbers: with others, it fades. */
+  function markStrip() {
+    const same = Math.abs(Number(knobs.feed.value) - FEED) < 1e-6
+      && Math.abs(SPREAD_U / Number(knobs.ratio.value) - SPREAD_V) < 1e-4;
+    slider.classList.toggle('other', !same);
+  }
 
   function showGuidance() {
     let text = moved ? PATTERNS.find(([upTo]) => kill() < upTo)[1] : 's2c0';
     if (empty) text = 's2cempty';
     setText(caption, text);
+    if (moved && !empty && !isFull()) caption.textContent = `${t(text)} ${t('s2more')}`;
     showKeyIdea(keyIdea, moved ? 's2k' : '');
     setHighlighted(slider, !moved);
+    setHighlighted(fullButton, moved && !isFull());
     slider.setAttribute('aria-label', t('s2knob'));
+    for (const [name, knob] of Object.entries(knobs)) knob.setAttribute('aria-label', t(`s2${name}`));
+    lookButton.textContent = t('s2look')(t('s2looks')[lookIndex]);
+    markStrip();
   }
 
   slider.addEventListener('input', () => {
     moved = true;
-    if (active) skin.show({ kill: kill() });
+    apply();
+    showGuidance();
+  });
+  for (const knob of Object.values(knobs)) {
+    knob.addEventListener('input', () => {
+      apply();
+      markStrip();
+    });
+  }
+  lookButton.addEventListener('click', () => {
+    lookIndex = (lookIndex + 1) % PAGE_LOOKS.length;
+    apply();
+    showGuidance();
+  });
+  resetButton.addEventListener('click', () => {
+    putBack();
     showGuidance();
   });
   clearButton.addEventListener('click', () => {
@@ -56,17 +133,32 @@ export default function setup(skin) {
     enter() {
       active = true;
       skin.show({ kill: kill(), stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
+      apply();
       skin.sow(3);
       // the drops just asked for fill the picture again
       empty = false;
       showGuidance();
     },
     leave() {
-      active = false;
       fullView.leave();
+      active = false;
+      skin.show({ feed: FEED, spreadV: SPREAD_V });
+      skin.setSpeed(1);
     },
     draw(dt) {
-      if (!active || !empty) return;
+      if (!active) return;
+      // the rain: drops at random places clear of the controls
+      rainOwed += Number(knobs.rain.value) * dt;
+      for (let tries = 0; rainOwed >= 1 && tries < 20; tries++) {
+        const x = Math.random() * skin.width;
+        const y = Math.random() * skin.height;
+        if (!skin.isClear(x, y, 12)) continue;
+        skin.drop(x, y);
+        rainOwed -= 1;
+        empty = false;
+      }
+      rainOwed = Math.min(rainOwed, 1);
+      if (!empty) return;
       seconds += dt;
       const [left, top, width, height] = figureBox('s2');
       skin.callOut(left + width / 2, top + height / 2, t('s2tap'), seconds);

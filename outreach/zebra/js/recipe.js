@@ -5,7 +5,8 @@
      U  spreads to its neighbours · is used up by V · comes back by itself    (FEED)
      V  spreads to its neighbours · grows with the U it uses up · fades away  (FEED + kill)
    This is the Gray–Scott model, with the numbers of Ismael's script pattern_formation.py:
-   spread of U 0.15, spread of V 0.08, feed 0.035, kill 0.060. The page moves only `kill`.
+   spread of U 0.15, spread of V 0.08, feed 0.035, kill 0.060. Stage 2 moves `kill`, and on the whole
+   screen also the feed, the spread of V and the size of the drawing (`scale` in skin.js).
 
    Both engines store 1 − U (`eaten`: how much of U is used up) in place of U: it is 0 where
    nothing has happened yet, and numbers near 0 keep their precision. The graphics card works in
