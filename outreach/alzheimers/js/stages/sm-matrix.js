@@ -1,12 +1,16 @@
-/* The optional stage, between the stages 3 and 4 · from the brain to a graph to a matrix, in seven steps:
+/* The optional stage, between the stages 3 and 4 · from the brain to a graph to a matrix, in eight steps:
    the regions leave the brain and stand in a ring (ring.js); a graph of five regions and its matrix of
    weights A; its Laplacian L = D - A, built from what comes in to a region, the sum over its neighbours of
-   w_ij (c_j - c_i) (the glasses of stage 2), taken apart into A and D; a row of L times the levels, which
-   is that sum, drawn as arrows and colours with no numbers (toygraph.js); then the real 83: the matrix A as
-   a picture, where a cell is a fibre of the brain; a row of L as the equation of its region; and the whole
-   model in one line, dc/dt = -rho V^-1 L c + alpha c o (1 - c) (matrix.js).
+   w_ij (c_j - c_i) (the glasses of stage 2), taken apart into A and D; the link with the second derivative
+   of stage 2: the row of points is a graph too, its L has -1, 2, -1 in a row, and -L c is its second
+   difference, with the same green arrows, until the reader bends the row into the graph of five regions; a
+   row of L times the levels of that graph, drawn as arrows and colours with no numbers (toygraph.js); then
+   the real 83: the matrix A as a picture, where a cell is a fibre of the brain; a row of L as the equation
+   of its region, written under the diffusion equation of stage 2, each piece under the one it stands for;
+   and the whole model in one line, dc/dt = -rho V^-1 L c + alpha c o (1 - c) (matrix.js).
    The mathematics are those of model.js: L = D - A (laplacian), and fisherStep for the signs and the
-   volumes. Everything on the real brain is the model without clearance, seeded where the disease begins. */
+   volumes; on a row of points with weights 1, -L c is secondDifference() of line.js. Everything on the real
+   brain is the model without clearance, seeded where the disease begins. */
 import { hideCard, showCard } from "../card.js";
 import { CHANGE, GROWTH, INK } from "../colour.js";
 import { byId, createSteps, language, say, setHighlighted, setPressed, showKeyIdea, tr } from "../dom.js";
@@ -18,8 +22,8 @@ import { createTimeline } from "../timeline.js";
 import { TOY, ToyGraph } from "../toygraph.js";
 import { SEED_BRAAK_I } from "./shared.js";
 
-const [GRAPH, SMALL, LAPLACE, ROW, PICTURE, EQUATION, VECTOR] = [0, 1, 2, 3, 4, 5, 6];
-const TOY_VIEWS = { [SMALL]: "weights", [LAPLACE]: "laplace", [ROW]: "row" };
+const [GRAPH, SMALL, LAPLACE, LINE, ROW, PICTURE, EQUATION, VECTOR] = [0, 1, 2, 3, 4, 5, 6, 7];
+const TOY_VIEWS = { [SMALL]: "weights", [LAPLACE]: "laplace", [LINE]: "line", [ROW]: "row" };
 const UNITS = 30;                  // of the model's time: by then the 83 regions are full
 const SECONDS = 7.5;
 const DROPS = 0.03;                // how far a drop travels along its fibre in one step of the model
@@ -176,14 +180,61 @@ export default function setup(world) {
       return toy.row === null ? "smc1all" : "smc1row";
     }
     if (step === LAPLACE) return `smc2${toy.phase}${toy.phase === "L" && toy.row !== null ? "row" : ""}`;
-    if (step === ROW) return toy.row === null ? "smc3idle" : (even ? "smc3even" : "smc3row");
-    if (step === PICTURE) {
-      if (!picked) return "smc4idle";
-      if (matrix.row === matrix.column) return "smc4row";
-      return A[matrix.row][matrix.column] > 0 ? "smc4cell" : "smc4none";
+    if (step === LINE) {
+      if (toy.bent) return "smc3bent";
+      if (!toy.touched || toy.row === null) return "smc3idle";
+      // a point at an end of the row has one neighbour, and its row of L another shape
+      return toy.row === 0 || toy.row === TOY.nodes.length - 1 ? "smc3end" : "smc3held";
     }
-    if (step === EQUATION) return "smc5";
-    return `smc6${piece || "idle"}`;
+    if (step === ROW) return toy.row === null ? "smc4idle" : (even ? "smc4even" : "smc4row");
+    if (step === PICTURE) {
+      if (!picked) return "smc5idle";
+      if (matrix.row === matrix.column) return "smc5row";
+      return A[matrix.row][matrix.column] > 0 ? "smc5cell" : "smc5none";
+    }
+    if (step === EQUATION) return "smc6";
+    return `smc7${piece || "idle"}`;
+  }
+
+  /* LINE: the figure must not change its size, nor the buttons their place, when the caption or the formula
+     changes under the finger: with the first touch of a point, and with the button that bends the row. So
+     the two keep the room of their tallest version at the width that they have now. `again`: measure once
+     more (the size of the page, or its font, has changed). */
+  const formulas = byId("sm").querySelector(".fx");
+  let rooms = { key: "", caption: 0, formulas: 0 };
+  function reserve(again = false) {
+    if (steps.step !== LINE || !caption.clientWidth || !formulas.clientWidth) {
+      caption.style.minHeight = "";
+      formulas.style.minHeight = "";
+      return;
+    }
+    const key = `${caption.clientWidth} ${formulas.clientWidth} ${language()}`;
+    if (again || rooms.key !== key) {
+      // a copy that takes no room and is not seen, as wide as what it is a copy of
+      const probe = (element, wide, whole) => {
+        const copy = element.cloneNode(whole);
+        for (const name of ["id", "hidden", "aria-live"]) copy.removeAttribute(name);
+        copy.setAttribute("aria-hidden", "true");
+        copy.style.cssText = `position: absolute; visibility: hidden; min-height: 0; width: ${wide}px;`;
+        return copy;
+      };
+      rooms = { key, caption: 0, formulas: 0 };
+      const words = probe(caption, caption.clientWidth, false);
+      caption.after(words);
+      for (const name of ["smc3idle", "smc3held", "smc3end", "smc3bent"]) {
+        words.textContent = tr(name, { i: 3 });
+        rooms.caption = Math.max(rooms.caption, words.offsetHeight);
+      }
+      words.remove();
+      for (const line of formulas.querySelectorAll("[data-bent]")) {
+        const copy = probe(line, formulas.clientWidth, true);
+        formulas.append(copy);
+        rooms.formulas = Math.max(rooms.formulas, copy.offsetHeight);
+        copy.remove();
+      }
+    }
+    caption.style.minHeight = `${rooms.caption}px`;
+    formulas.style.minHeight = `${rooms.formulas}px`;
   }
 
   function write() {
@@ -207,6 +258,15 @@ export default function setup(world) {
     if (step === LAPLACE) {
       for (const line of byId("sm").querySelectorAll(".fx [data-phase]")) line.hidden = !line.dataset.phase.split(" ").includes(toy.phase);
     }
+    // the row of points: the stage says so, for the canvas to keep the height that the row needs
+    // (css/alzheimers.css); its formula while it is a row, the one of the graph once it is bent
+    byId("sm").classList.toggle("line", step === LINE);
+    if (step === LINE) {
+      for (const line of byId("sm").querySelectorAll(".fx [data-bent]")) line.hidden = (line.dataset.bent === "1") !== toy.bent;
+    }
+    reserve();
+    say(byId("smfold"), tr(toy.bent ? "smunfold" : "smfold"));
+    setHighlighted(byId("smfold"), step === LINE && toy.touched && !toy.bent && !done.has(LINE));
     setHighlighted(byId("smeven"), step === ROW && toy.row !== null && !even && !done.has(ROW));
     // the real brain: what the chosen cell is, and the equation of its row
     const { row, column } = matrix;
@@ -236,6 +296,11 @@ export default function setup(world) {
   for (const phase of ["A", "D", "L"]) {
     byId(`sm${phase}`).addEventListener("click", () => { toy.show(phase); write(); });
   }
+  byId("smfold").addEventListener("click", () => {
+    toy.bend(!toy.bent);
+    if (toy.bent) finish();
+    write();
+  });
   byId("smlevels").addEventListener("click", () => {
     levelSet = (levelSet + 1) % TOY.levels.length;
     even = false;
@@ -267,6 +332,6 @@ export default function setup(world) {
     },
     leave() { timeline.pause(); },
     translate() { write(); toy.draw(); if (steps.step === VECTOR) timeline.refresh(); },
-    redraw() { toy.draw(); ring.draw(); matrix.draw(); },
+    redraw() { reserve(true); toy.draw(); ring.draw(); matrix.draw(); },
   };
 }

@@ -235,7 +235,7 @@
       <p class="note" id="smnote"></p>
     </div>
     <div class="fig">
-      <div class="pair solo" id="smpair" data-step="0 4 5 6">
+      <div class="pair solo" id="smpair" data-step="0 5 6 7">
         <div class="cv small">
           <canvas id="cm" role="img" data-i18n-label="ariam" aria-label="Cerebro: sus regiones y sus fibras"></canvas>
           <canvas id="cmring" aria-hidden="true"></canvas>
@@ -245,15 +245,15 @@
           <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
         </div>
         </div>
-        <div class="cv chart" data-step="4 5 6" hidden>
+        <div class="cv chart" data-step="5 6 7" hidden>
           <canvas id="cmmat" role="img" data-i18n-label="ariammat" aria-label="La matriz de las conexiones, como una imagen" tabindex="0"></canvas>
-          <button type="button" class="again" id="smfly" data-step="4" data-i18n-label="smfly" aria-label="Repetir el vuelo" hidden>↻</button>
+          <button type="button" class="again" id="smfly" data-step="5" data-i18n-label="smfly" aria-label="Repetir el vuelo" hidden>↻</button>
         </div>
       </div>
-      <div class="cv" data-step="1 2 3" hidden>
+      <div class="cv" data-step="1 2 3 4" hidden>
         <canvas id="cmtoy" role="img" data-i18n-label="ariamtoy" aria-label="Un grafo de cinco regiones y su matriz" tabindex="0"></canvas>
       </div>
-      <div class="fx" data-step="1 2 3 5" hidden>
+      <div class="fx" data-step="1 2 3 4 6" hidden>
         <p data-step="1" hidden><span class="nb"><i>A<sub>ij</sub></i> <span class="op">=</span> <i>w<sub>ij</sub></i></span> <span class="w" data-i18n="smwA"></span> <b class="spread nb" id="smcells"></b></p>
         <!-- LAPLACE: what comes in to a region, taken apart one line for each matrix (data-phase: A, D, L) -->
         <p data-step="2" data-phase="A D L" hidden><span class="t spread"><span class="nb">∑<sub><i>j</i></sub> <i>w<sub>ij</sub></i> (<i>c<sub>j</sub></i> − <i>c<sub>i</sub></i>)</span><span class="w" data-i18n="smwIn"></span></span>
@@ -263,14 +263,39 @@
         <p data-step="2" data-phase="L" hidden><span class="nb spread">∑<sub><i>j</i></sub> <i>w<sub>ij</sub></i> (<i>c<sub>j</sub></i> − <i>c<sub>i</sub></i>)</span> <span class="nb"><span class="op">=</span> ∑<sub><i>j</i></sub> <i>A<sub>ij</sub> c<sub>j</sub></i> − <i>D<sub>ii</sub> c<sub>i</sub></i></span>
           <span class="nb"><span class="op">=</span> −∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span> <span class="nb"><span class="w" data-i18n="smwWith"></span> <i>L</i> <span class="op">=</span> <i>D</i> − <i>A</i></span></p>
         <p data-step="2" hidden><span class="w nb" id="smsum"></span></p>
-        <p data-step="3" hidden><span class="t"><span class="nb">−(<i>L c</i>)<sub><i>i</i></sub> <span class="op">=</span> −∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span><span class="w" data-i18n="smwRow"></span></span>
+        <!-- LINE: the row of points of stage 2 as a graph (data-bent="0"); bent into the graph of five regions,
+             the formula of the next step (data-bent="1") -->
+        <p data-step="3" data-bent="0" hidden><span class="t"><span class="nb">−(<i>L c</i>)<sub><i>i</i></sub></span><span class="w" data-i18n="smwRowMinus"></span></span>
+          <span class="op">=</span> <span class="t spread"><span class="nb">(<i>c</i><sub data-i18n="m2l"></sub> − <i>c<sub>i</sub></i>)</span><span class="w" data-i18n="m2moreL"></span></span>
+          <span class="op">+</span> <span class="t spread"><span class="nb">(<i>c</i><sub data-i18n="m2r"></sub> − <i>c<sub>i</sub></i>)</span><span class="w" data-i18n="m2moreR"></span></span></p>
+        <p data-step="3 4" data-bent="1" hidden><span class="t"><span class="nb">−(<i>L c</i>)<sub><i>i</i></sub> <span class="op">=</span> −∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span><span class="w" data-i18n="smwRow"></span></span>
           <span class="op">=</span> <span class="t spread"><span class="nb">∑<sub><i>j</i></sub> <i>w<sub>ij</sub></i> (<i>c<sub>j</sub></i> − <i>c<sub>i</sub></i>)</span><span class="w" data-i18n="smwIn"></span></span></p>
-        <p data-step="5" hidden><span class="nb"><span class="frac change"><span><i>dc<sub>i</sub></i></span><span><i>dt</i></span></span> <span class="op">=</span></span>
-          <span class="t spread"><span class="nb">−<span class="frac"><span><i>ρ</i></span><span><i>V<sub>i</sub></i></span></span> ∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span><span class="w" data-i18n="smwInSize"></span></span>
-          <span class="op">+</span> <span class="t"><span class="nb"><span class="grow"><i>α c<sub>i</sub></i></span> <span class="room">(1 − <i>c<sub>i</sub></i>)</span></span><span class="w" data-i18n="smwGrow"></span></span></p>
+        <!-- EQUATION: the diffusion equation of stage 2 (.a) and the equation of one region (.b), one over the
+             other, each piece over the one that it stands for; between them, the same sentence in words (.m).
+             css/alzheimers.css places them (.same) -->
+        <div class="same" data-step="6" hidden>
+          <span class="w where a" data-i18n="smwOnRow"></span>
+          <span class="a p1 change"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span></span>
+          <span class="a p2 op">=</span>
+          <span class="a p3"><i>D</i></span>
+          <span class="a pd op">·</span>
+          <span class="a p4 spread"><span class="frac"><span>∂²<i>u</i></span><span>∂<i>x</i>²</span></span></span>
+          <span class="w m p1" data-i18n="m2tchange"></span>
+          <span class="w m p2 op">=</span>
+          <span class="w m p3" data-i18n="m2tspeed"></span>
+          <span class="w m pd op">·</span>
+          <span class="w m p4" data-i18n="smwMore"></span>
+          <span class="w where b" data-i18n="smwOnBrain"></span>
+          <span class="b p1 change"><span class="frac"><span><i>dc<sub>i</sub></i></span><span><i>dt</i></span></span></span>
+          <span class="b p2 op">=</span>
+          <span class="b p3"><span class="frac"><span><i>ρ</i></span><span><i>V<sub>i</sub></i></span></span></span>
+          <span class="b pd op">·</span>
+          <span class="b p4 spread nb">(−∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i>)</span>
+          <span class="more"><span class="op">+</span> <span class="nb"><span class="grow"><i>α c<sub>i</sub></i></span> <span class="room">(1 − <i>c<sub>i</sub></i>)</span></span> <span class="w" data-i18n="smwGrow"></span></span>
+        </div>
       </div>
       <!-- the whole model in one line: every piece is a button that lights what it is -->
-      <div class="eqn" id="smeq" data-step="6" hidden>
+      <div class="eqn" id="smeq" data-step="7" hidden>
         <button type="button" class="change" data-piece="change"><span class="m"><span class="frac"><span><i>d</i><b>c</b></span><span><i>dt</i></span></span></span><span class="w" data-i18n="s3tchange"></span></button>
         <span class="op">= −</span>
         <button type="button" data-piece="scale"><span class="m"><i>ρ V</i><sup>−1</sup></span><span class="w" data-i18n="smtscale"></span></button>
@@ -280,16 +305,17 @@
         <button type="button" class="grow" data-piece="growth"><span class="m"><i>α</i> <b>c</b> ∘ (1 − <b>c</b>)</span><span class="w" data-i18n="smtgrowth"></span></button></span>
       </div>
       <p class="caption" id="smcap" aria-live="polite"></p>
-      <p class="readout" id="smread" data-step="4 5" hidden></p>
-      <div class="ctl run" data-step="0 2 3" hidden>
+      <p class="readout" id="smread" data-step="5 6" hidden></p>
+      <div class="ctl run" data-step="0 2 3 4" hidden>
         <button type="button" id="smfree" data-step="0"></button>
         <button type="button" id="smA" data-step="2" aria-pressed="true" hidden><i>A</i></button>
         <button type="button" id="smD" data-step="2" aria-pressed="false" hidden><i>D</i></button>
         <button type="button" id="smL" data-step="2" aria-pressed="false" hidden><i>L</i> = <i>D</i> − <i>A</i></button>
-        <button type="button" id="smlevels" data-step="3" data-i18n="smlevels" hidden></button>
-        <button type="button" id="smeven" data-step="3" data-i18n="smeven" hidden></button>
+        <button type="button" id="smfold" data-step="3" hidden></button>
+        <button type="button" id="smlevels" data-step="4" data-i18n="smlevels" hidden></button>
+        <button type="button" id="smeven" data-step="4" data-i18n="smeven" hidden></button>
       </div>
-      <div class="ctl time" data-step="6" hidden>
+      <div class="ctl time" data-step="7" hidden>
         <button type="button" id="smplay" data-i18n="play"></button>
         <label><span data-i18n="time"></span> <input type="range" id="smslide" min="0" max="999" step="1" value="0" data-i18n-label="time" aria-label="Tiempo del modelo"></label>
         <span class="val" id="smtime"></span>
