@@ -3,11 +3,12 @@
      "weights"  the reader touches a fibre and its weight flies to its two cells: the matrix of weights A;
      "laplace"  the same matrix as A, as D (the sum of each row, on the diagonal) or as L = D - A (`phase`),
                 with the sum of every row beside it;
-     "row"      every region has a level c: beside L, the levels and what L does to them, -L c, which is
-                the spreading term of each region (fisherTerms of model.js, with rho = 1 and volume 1).
+     "row"      every region has a level c, shown by its colour: beside L, the column of the levels and what
+                L does to them, -L c, the spreading term of each region (fisherTerms of model.js, with rho = 1
+                and volume 1), as arrows: up what comes in, down what goes out. No decimals are written.
    L is laplacian() of model.js. */
 import { concColour, css, INK, SPREAD } from "./colour.js";
-import { lessMotion, numberText, signedText } from "./dom.js";
+import { lessMotion } from "./dom.js";
 import { fisherTerms, laplacian } from "./model.js";
 import { arrow, FONT, prepare, text } from "./vessel.js";
 
@@ -271,12 +272,8 @@ export class ToyGraph {
       text(ctx, String(i + 1), x, y + 0.5, { size, colour: level === null ? INK : [0, 33, 71] });
       ctx.globalAlpha = 1;
       if (!spread) return;
-      // its level, on the outer side of the graph, and beside it what comes in (up) or goes out (down)
+      // beside it, on the outer side of the graph, what comes in (up) or goes out (down)
       const out = x < this.where.nodes[2][0] ? -1 : 1;
-      const [lx, ly] = i === 2
-        ? (flat ? [x + radius + size * 1.1, y] : [x, y + radius + size * 0.75])
-        : [x, y + (y > this.where.nodes[2][1] ? 1 : -1) * (radius + size * 0.7)];
-      text(ctx, numberText(level, 1), lx, ly, { size: size * 0.9, colour: concColour(level) });
       const reach = Math.sign(spread[i]) * Math.min(radius * 2.2, 5 + Math.abs(spread[i]) * radius * 1.1);
       if (i !== 2 && Math.abs(spread[i]) > 0.005) arrow(ctx, x + out * (radius + 9), y + reach / 2, x + out * (radius + 9), y - reach / 2, SPREAD, 3);
     });
@@ -362,7 +359,7 @@ export class ToyGraph {
     write(after, x, y, s);
   }
 
-  /* Beside L: the level of every region, and what the row gives with them. */
+  /* Beside L: the level of every region as its colour, and what the row gives with them as an arrow. */
   drawLevels(ctx) {
     const { cell, x, y } = this.where;
     const { size } = this;
@@ -380,8 +377,8 @@ export class ToyGraph {
       const cy = y + (i + 0.5) * cell;
       ctx.fillStyle = css(concColour(this.levels[i]), 0.9);
       ctx.fillRect(cx - cell / 2 + 2, cy - cell / 2 + 2, cell - 4, cell - 4);
-      text(ctx, numberText(this.levels[i], 1), cx, cy + 0.5, { size: size * 0.92, colour: [0, 33, 71] });
-      text(ctx, signedText(spread[i], 1), rx, cy + 0.5, { size, colour: SPREAD });
+      const reach = Math.sign(spread[i]) * Math.min(cell * 0.85, 4 + Math.abs(spread[i]) * cell * 0.35);
+      if (Math.abs(spread[i]) > 0.005) arrow(ctx, rx, cy + reach / 2, rx, cy - reach / 2, SPREAD, 3);
     }
   }
 

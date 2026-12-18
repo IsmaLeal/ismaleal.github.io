@@ -5,7 +5,7 @@
      "mean"      the same number as an arrow from each point to the middle of its two neighbours;
      "run"       every point moves as its arrow says, and the row evens out;
      "equation"  the pieces of du/dt = D d²u/dx², each with its own arrows (`piece`);
-     "glasses"   the same row drawn as the glasses and pipes of stage 2.
+     "glasses"   the same row drawn as the glasses and pipes of stage 2, with arrows and no numbers.
    The levels change by lineStep() of line.js with the growth switched off: the sum of model.js on a chain.
    The points are one step apart, so a slope is a difference and nothing has to be divided. */
 import { CHANGE, concColour, css, INK, SPREAD } from "./colour.js";
@@ -371,10 +371,11 @@ export class Profile {
     ctx.setLineDash([]);
   }
 
-  /* The same row as glasses joined by pipes. Along the two pipes of the chosen glass, what comes in from
-     each neighbour; above it, the two together. */
+  /* The same row as glasses joined by pipes. Under the two pipes of the chosen glass, an arrow for what
+     comes in from each neighbour (or goes out to it), longer the larger the difference; in the glass, the green
+     arrow to the mean of its two neighbours, which is where the two together take its level. */
   drawGlasses(ctx) {
-    const { at, up, u, plot, size } = this;
+    const { at, up, u, plot } = this;
     const wide = Math.min(46, plot.step * 0.62);
     const pipe = Math.max(5, Math.min(9, wide * 0.3));
     const low = up(0) - pipe - 3;       // where the pipes run
@@ -400,7 +401,6 @@ export class Profile {
       const middle = (from + to) / 2;
       const reach = Math.min(1, 0.25 + Math.abs(gain) * 2) * plot.step * 0.5 * Math.sign(to - from);
       if (Math.abs(gain) >= 0.005) arrow(ctx, middle - reach, up(0) + 9, middle + reach, up(0) + 9, SPREAD, 3);
-      label(ctx, signedText(gain), middle + (k < i ? -1 : 1) * Math.max(0, 22 - plot.step / 2), up(0) + 25, { size: size * 0.95, colour: SPREAD });
     }
     const bend = secondDifference(u, i);
     arrow(ctx, at(i), up(u[i]), at(i), up(u[i] + bend / 2), SPREAD, 3.5);

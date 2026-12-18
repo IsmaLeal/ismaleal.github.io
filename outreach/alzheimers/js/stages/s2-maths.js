@@ -1,7 +1,8 @@
 /* Stage 2, the optional maths · why spreading is a second derivative, in six steps on one row of points
-   (profile.js): the slope; how the slope changes; the same number as the distance to the mean of the two
-   neighbours; the row left to run; the equation du/dt = D d²u/dx²; and the row as the glasses of the stage,
-   which is where the sum over the neighbours of a network comes from.
+   (profile.js): the slope; how the slope changes; the same number written as what each of the two neighbours
+   has more than the point, and as the distance to their mean; the row left to run; the equation
+   du/dt = D d²u/dx²; and the row as the glasses of the stage, with no numbers: one pipe for each neighbour,
+   which is the sum over the neighbours that the optional stage "sm" writes for a network.
    s2-spread.js opens it after its last step and hands over the texts of the stage (ids s2cap, s2key...). */
 import { byId, numberText, say, setHighlighted, setPressed, showKeyIdea, signedText, tr } from "../dom.js";
 import { Profile, SPEED } from "../profile.js";
@@ -61,13 +62,13 @@ export default function setupSpreadMaths(ready) {
   function captionKey() {
     if (step === BEND && state !== "idle") return Math.abs(profile.bend()) < FLAT ? "m2c1flat" : "m2c1held";
     if (step === EQUATION) return `m2c4${profile.piece || "idle"}`;
-    if (step === RUN || step === GLASSES) return `m2c${step}${state === "held" ? "idle" : state}`;
+    if (step === RUN) return `m2c${step}${state === "held" ? "idle" : state}`;
+    if (step === GLASSES) return `m2c${step}${state}`;
     return `m2c${step}${state === "idle" ? "idle" : "held"}`;
   }
 
   function write() {
     if (step === null) return;
-    const u = profile.u;
     const i = profile.inner();
     say(byId("s2mhead"), tr(`m2t${step}`));
     say(byId("s2cap"), tr(captionKey()) || tr(`m2c${step}idle`));
@@ -77,13 +78,6 @@ export default function setupSpreadMaths(ready) {
     say(byId("s2mright"), `(${signedText(profile.slope(i))})`);
     say(byId("s2mleft"), `(${signedText(profile.slope(i - 1))})`);
     say(byId("s2mbend"), signedText(profile.bend()));
-    say(byId("s2mmean"), signedText(profile.bend()));
-    say(byId("s2mhalf"), signedText(profile.bend() / 2));
-    // the glasses: what comes in through each pipe of the chosen one
-    const g = profile.selected;
-    const sides = [g - 1, g + 1].filter((k) => k >= 0 && k < u.length);
-    const sum = sides.map((k) => `(${numberText(u[k])} − ${numberText(u[g])})`).join(" + ");
-    say(byId("s2mpipes"), `${sum} = ${signedText(sides.reduce((all, k) => all + u[k] - u[g], 0))}`);
     say(byId("s2mtotal"), tr("s2total", { n: numberText(profile.total()) }));
     say(byId("s2mDval"), numberText(profile.speed, 1));
     const play = byId("s2mplay");

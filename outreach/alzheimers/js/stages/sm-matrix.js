@@ -1,14 +1,15 @@
 /* The optional stage, between the stages 3 and 4 · from the brain to a graph to a matrix, in seven steps:
    the regions leave the brain and stand in a ring (ring.js); a graph of five regions and its matrix of
-   weights A; its Laplacian L = D - A, whose rows add up to zero; a row of L times the levels, which is the
-   equation of one region (toygraph.js); then the real 83: the matrix A as a picture, where a cell is a
-   fibre of the brain; a row of L as the equation of its region, with its own numbers; and the whole model
-   in one line, dc/dt = -rho V^-1 L c + alpha c o (1 - c) (matrix.js).
+   weights A; its Laplacian L = D - A, built from what comes in to a region, the sum over its neighbours of
+   w_ij (c_j - c_i) (the glasses of stage 2), taken apart into A and D; a row of L times the levels, which
+   is that sum, drawn as arrows and colours with no numbers (toygraph.js); then the real 83: the matrix A as
+   a picture, where a cell is a fibre of the brain; a row of L as the equation of its region; and the whole
+   model in one line, dc/dt = -rho V^-1 L c + alpha c o (1 - c) (matrix.js).
    The mathematics are those of model.js: L = D - A (laplacian), and fisherStep for the signs and the
    volumes. Everything on the real brain is the model without clearance, seeded where the disease begins. */
 import { hideCard, showCard } from "../card.js";
 import { CHANGE, GROWTH, INK } from "../colour.js";
-import { byId, createSteps, language, numberText, say, setHighlighted, setPressed, showKeyIdea, signedText, smallText, tr } from "../dom.js";
+import { byId, createSteps, language, say, setHighlighted, setPressed, showKeyIdea, tr } from "../dom.js";
 import { MatrixView } from "../matrix.js";
 import { DT, fisherTerms, PARAMS } from "../model.js";
 import { regionName } from "../names.js";
@@ -22,7 +23,7 @@ const TOY_VIEWS = { [SMALL]: "weights", [LAPLACE]: "laplace", [ROW]: "row" };
 const UNITS = 30;                  // of the model's time: by then the 83 regions are full
 const SECONDS = 7.5;
 const DROPS = 0.03;                // how far a drop travels along its fibre in one step of the model
-const FRONT = 11;                  // when the wave is half way: the moment of the equation of one region
+const FRONT = 11;                  // when the wave is half way: the levels of the equation of one region
 const PIECES = ["change", "scale", "matrix", "level", "growth"];
 const FASTEST = PARAMS.alpha / 4;  // the largest growth, at c = 1/2
 const SMALL_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
@@ -166,26 +167,6 @@ export default function setup(world) {
     steps.ready();
   }
 
-  /* The sum that a row of the small graph makes with the levels: 1·(0,8 − 0,2) + 3·(0,5 − 0,2)... */
-  function rowSum(i) {
-    const c = toy.levels;
-    const terms = toy.neighbours(i).map(([j, w]) => `<span class="nb">${w}·(${numberText(c[j], 1)} − ${numberText(c[i], 1)})</span>`);
-    return `${terms.join(" + ")} <span class="nb"><span class="op">=</span> <b class="spread">${signedText(toy.spread()[i], 1)}</b></span>`;
-  }
-
-  /* The equation of region i of the brain with its own numbers, at the moment FRONT of the run. */
-  function ownEquation(i) {
-    const conc = run().c[FRONT / DT];
-    const terms = fisherTerms(L, volumes, conc);
-    let sum = 0;                   // what the row of L gives with the levels
-    for (let j = 0; j < conc.length; j += 1) sum += L[i][j] * conc[j];
-    // each of the two results, and under it the numbers that it is made of
-    const spread = `−(${numberText(PARAMS.rho)} / ${numberText(volumes[i], 0)}) · (${smallText(sum)})`;
-    const growth = `${numberText(PARAMS.alpha, 1)} · ${numberText(conc[i])} · ${numberText(1 - conc[i])}`;
-    return `<span class="op">=</span> <span class="t spread"><b>${smallText(terms.spread[i])}</b><span class="w">${spread}</span></span>`
-      + ` <span class="op">+</span> <span class="t grow"><b>${smallText(terms.growth[i])}</b><span class="w">${growth}</span></span>`;
-  }
-
   function captionKey() {
     const { step } = steps;
     if (step === GRAPH) return loose ? "smc0loose" : "smc0idle";
@@ -214,7 +195,7 @@ export default function setup(world) {
     say(byId("smnote"), tr(`smnote${step}`));
     say(byId("smfree"), tr(loose ? "smback" : "smfree"));
     setHighlighted(byId("smfree"), step === GRAPH && !loose && !done.has(GRAPH));
-    // the small graph: the two cells of a fibre; the sum of a row; a row times the levels
+    // the small graph: the two cells of a fibre; the sum of a row; the lines of the matrix that is shown
     const [a, b, w] = TOY.edges[toy.edge ?? 0];
     say(byId("smcells"), toy.edge === null ? "" : `A${low(a)}${low(b)} = A${low(b)}${low(a)} = ${w}`);
     const cells = [0, 1, 2, 3, 4].map((j) => toy.value(i, j)).map((v) => (v < 0 ? `(−${-v})` : String(v)));
@@ -223,8 +204,9 @@ export default function setup(world) {
       setPressed(byId(`sm${phase}`), toy.phase === phase);
       setHighlighted(byId(`sm${phase}`), step === LAPLACE && !done.has(LAPLACE) && phase === { A: "D", D: "L" }[toy.phase]);
     }
-    say(byId("smrowi"), String(i + 1));
-    byId("smrow").innerHTML = step === ROW && toy.row !== null ? rowSum(i) : "";
+    if (step === LAPLACE) {
+      for (const line of byId("sm").querySelectorAll(".fx [data-phase]")) line.hidden = !line.dataset.phase.split(" ").includes(toy.phase);
+    }
     setHighlighted(byId("smeven"), step === ROW && toy.row !== null && !even && !done.has(ROW));
     // the real brain: what the chosen cell is, and the equation of its row
     const { row, column } = matrix;
@@ -232,13 +214,12 @@ export default function setup(world) {
     if (step === PICTURE && row !== null && picked) {
       readout = row === column
         ? tr("smreadRow", { a: name(row), n: A[row].filter((v) => v > 0).length })
-        : tr("smreadCell", { a: name(row), b: name(column), w: smallText(A[row][column]) });
+        : tr("smreadCell", { a: name(row), b: name(column) });
     }
     if (step === EQUATION && row !== null) {
-      readout = tr("smreadEq", { a: name(row), n: A[row].filter((v) => v > 0).length, v: numberText(volumes[row], 0) });
+      readout = tr("smreadEq", { a: name(row), n: A[row].filter((v) => v > 0).length });
     }
     say(byId("smread"), readout);
-    byId("smown").innerHTML = step === EQUATION && row !== null ? ownEquation(row) : "";
     for (const button of byId("smeq").querySelectorAll("button")) {
       setPressed(button, button.dataset.piece === piece);
       setHighlighted(button, step === VECTOR && touched.size === 0 && button.dataset.piece === "matrix");

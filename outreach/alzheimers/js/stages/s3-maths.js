@@ -113,24 +113,15 @@ export default function setupGrowthMaths(ready) {
     }) || tr(`m3c${step}idle`));
     showKeyIdea(byId("s3key"), done.has(step) ? tr(`m3k${step}`) : "");
     say(byId("s3note"), tr(`m3note${step}`) || tr("m3note"));
-    for (const el of document.querySelectorAll("#s3 [data-alpha]")) say(el, numberText(alpha, 1));
     // the slope of the curve, and the equation at that level
     const reading = level.reading();
     say(byId("s3mslope"), numberText(reading.slope));
-    say(byId("s3mc"), numberText(reading.c));
-    say(byId("s3mroom"), numberText(1 - reading.c));
     say(byId("s3mrate"), numberText(reading.rate));
-    // the product, and the push on the ball
-    say(byId("s3mpc"), numberText(level.level));
-    say(byId("s3mproom"), numberText(1 - level.level));
-    say(byId("s3mprate"), numberText(level.rate()));
+    // the push on the ball
     say(byId("s3mpush"), signedText(level.rate()));
     // the speed of the front
     say(byId("s3mDval"), numberText(wave.D, 1));
-    say(byId("s3mDin"), numberText(wave.D, 1));
     say(byId("s3mformula"), numberText(formula));
-    const [first, second] = wave.passed;
-    say(byId("s3mtimes"), second === null ? "…" : numberText(second - first, 1));
     say(byId("s3mspeed"), measured === null ? "…" : numberText(measured));
     for (const b of byId("s3meq").querySelectorAll("button")) {
       setPressed(b, wave.on[b.dataset.piece]);

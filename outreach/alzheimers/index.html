@@ -106,16 +106,18 @@
       <div class="cv" data-step="4 5 6 7 8 9" hidden>
         <canvas id="c2math" role="img" data-i18n-label="aria2math" aria-label="Una fila de puntos: el nivel en cada sitio" tabindex="0"></canvas>
       </div>
-      <div class="fx" data-step="4 5 6 9" hidden>
+      <div class="fx" data-step="4 5 6" hidden>
         <p data-step="4" hidden><span class="frac"><span><i>du</i></span><span><i>dx</i></span></span> <span class="op">≈</span> <span class="frac"><span>Δ<i>u</i></span><span>Δ<i>x</i></span></span> <span class="op">=</span> <b class="change" id="s2mslope"></b></p>
         <p data-step="5" hidden><span class="frac"><span><i>d</i>²<i>u</i></span><span><i>dx</i>²</span></span> <span class="op">≈</span>
           <span class="t change"><b id="s2mright"></b><span class="w" data-i18n="m2right"></span></span> <span class="op">−</span>
           <span class="t change"><b id="s2mleft"></b><span class="w" data-i18n="m2left"></span></span> <span class="op">=</span> <b class="spread" id="s2mbend"></b></p>
         <p data-step="6" hidden><span class="frac"><span><i>d</i>²<i>u</i></span><span><i>dx</i>²</span></span> <span class="op">≈</span>
-          <span class="nb"><i>u</i><sub data-i18n="m2l"></sub> − 2<i>u</i> + <i>u</i><sub data-i18n="m2r"></sub> <span class="op">=</span> <b class="spread" id="s2mmean"></b></span>
-          <span><span class="op">=</span> 2 · (<span data-i18n="m2mean"></span> − <i>u</i>) <span class="nb"><span class="op">=</span> 2 · (<b class="spread" id="s2mhalf"></b>)</span></span></p>
-        <p data-step="9" hidden><span class="nb spread">(<i>c</i><sub data-i18n="m2l"></sub> − <i>c</i>) + (<i>c</i><sub data-i18n="m2r"></sub> − <i>c</i>)</span> <span class="op">=</span> <b class="nb spread" id="s2mpipes"></b>
-          <span class="nb"><span class="w" data-i18n="m2net"></span> <span class="spread">∑ <i>w</i> (<i>c′</i> − <i>c</i>)</span></span></p>
+          <span class="t change"><span class="nb">(<i>u</i><sub data-i18n="m2r"></sub> − <i>u</i>)</span><span class="w" data-i18n="m2right"></span></span> <span class="op">−</span>
+          <span class="t change"><span class="nb">(<i>u</i> − <i>u</i><sub data-i18n="m2l"></sub>)</span><span class="w" data-i18n="m2left"></span></span></p>
+        <p data-step="6" hidden><span class="op">=</span>
+          <span class="t spread"><span class="nb">(<i>u</i><sub data-i18n="m2l"></sub> − <i>u</i>)</span><span class="w" data-i18n="m2moreL"></span></span> <span class="op">+</span>
+          <span class="t spread"><span class="nb">(<i>u</i><sub data-i18n="m2r"></sub> − <i>u</i>)</span><span class="w" data-i18n="m2moreR"></span></span>
+          <span class="nb"><span class="op">=</span> 2 · (<span data-i18n="m2mean"></span> − <i>u</i>)</span></p>
       </div>
       <div class="eqn" id="s2meq" data-step="8" hidden>
         <button type="button" class="change" data-piece="change"><span class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span></span><span class="w" data-i18n="m2tchange"></span></button>
@@ -181,13 +183,13 @@
       </div>
       <div class="fx" data-step="3 4 5 6 8" hidden>
         <p data-step="3" hidden><span class="t change"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span></span> <span class="op">=</span> <span class="t"><b class="change" id="s3mslope"></b><span class="w" data-i18n="m3wslope"></span></span></p>
-        <p data-step="3" hidden><span class="nb"><span class="grow"><i>α c</i></span> <span class="room">(1 − <i>c</i>)</span> <span class="op">=</span></span> <span class="nb"><span data-alpha></span> · <b class="grow" id="s3mc"></b> · <b class="room" id="s3mroom"></b> <span class="op">=</span> <b class="change" id="s3mrate"></b></span></p>
+        <p data-step="3" hidden><span class="nb"><span class="grow"><i>α c</i></span> <span class="room">(1 − <i>c</i>)</span> <span class="op">=</span> <b class="change" id="s3mrate"></b></span></p>
         <p data-step="4" hidden><span class="nb grow"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i></span> <span class="w" data-i18n="m3wfree"></span></p>
         <p data-step="4" hidden><span class="nb room"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i> (1 − <i>c</i>)</span> <span class="w" data-i18n="m3wroom"></span></p>
-        <p data-step="5" hidden><span class="nb"><span class="grow"><i>α</i> · <i>c</i></span> · <span class="room">(1 − <i>c</i>)</span> <span class="op">=</span></span> <span class="nb"><span data-alpha></span> · <b class="grow" id="s3mpc"></b> · <b class="room" id="s3mproom"></b> <span class="op">=</span> <b class="grow" id="s3mprate"></b></span></p>
+        <p data-step="5" hidden><i>α</i> · <span class="t grow"><i>c</i><span class="w" data-i18n="m3wpush"></span></span> · <span class="t room"><span class="nb">(1 − <i>c</i>)</span><span class="w" data-i18n="m3wbrake"></span></span></p>
         <p data-step="6" hidden><span class="nb"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i> (1 − <i>c</i>) <span class="op">=</span> <b class="change" id="s3mpush"></b></span> <span class="w" data-i18n="m3wzero"></span></p>
-        <p data-step="8" hidden><span class="nb"><i>v</i> <span class="op">=</span> 2 √<span class="root"><i>D α</i></span> <span class="op">=</span></span> <span class="nb">2 √<span class="root"><b id="s3mDin"></b> · <span data-alpha></span></span> <span class="op">=</span> <b class="change" id="s3mformula"></b></span></p>
-        <p data-step="8" hidden><span class="w" data-i18n="m3wmeasured"></span> <span class="nb"><span class="frac"><span>80 − 30</span><span><b id="s3mtimes"></b></span></span> <span class="op">=</span> <b class="change" id="s3mspeed"></b></span></p>
+        <p data-step="8" hidden><span class="nb"><i>v</i> <span class="op">=</span> 2 √<span class="root"><i>D α</i></span> <span class="op">=</span> <b class="change" id="s3mformula"></b></span></p>
+        <p data-step="8" hidden><span class="w" data-i18n="m3wmeasured"></span> <b class="change" id="s3mspeed"></b></p>
       </div>
       <!-- the Fisher-KPP equation on a line: its two terms are switches -->
       <div class="eqn" id="s3meq" data-step="7" hidden>
@@ -252,11 +254,20 @@
         <canvas id="cmtoy" role="img" data-i18n-label="ariamtoy" aria-label="Un grafo de cinco regiones y su matriz" tabindex="0"></canvas>
       </div>
       <div class="fx" data-step="1 2 3 5" hidden>
-        <p data-step="1" hidden><span class="nb"><i>A</i><sub><i>ij</i></sub> <span class="op">=</span> <i>w</i><sub><i>ij</i></sub></span> <span class="w" data-i18n="smwA"></span> <b class="spread nb" id="smcells"></b></p>
-        <p data-step="2" hidden><span class="nb"><i>L</i> <span class="op">=</span> <i>D</i> − <i>A</i></span> <span class="w nb" id="smsum"></span></p>
-        <p data-step="3" hidden><span class="nb">−(<i>L c</i>)<sub id="smrowi"></sub> <span class="op">=</span> <span class="spread">∑ <i>w</i> (<i>c′</i> − <i>c</i>)</span> <span class="op">=</span></span> <span class="live" id="smrow"></span></p>
-        <p data-step="5" hidden><span class="nb"><span class="frac change"><span><i>dc<sub>i</sub></i></span><span><i>dt</i></span></span> <span class="op">=</span> <span class="spread">−<span class="frac"><span><i>ρ</i></span><span><i>V<sub>i</sub></i></span></span> ∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span></span> <span class="nb"><span class="op">+</span> <span class="grow"><i>α c<sub>i</sub></i></span> <span class="room">(1 − <i>c<sub>i</sub></i>)</span></span></p>
-        <p class="own" id="smown" data-step="5" hidden></p>
+        <p data-step="1" hidden><span class="nb"><i>A<sub>ij</sub></i> <span class="op">=</span> <i>w<sub>ij</sub></i></span> <span class="w" data-i18n="smwA"></span> <b class="spread nb" id="smcells"></b></p>
+        <!-- LAPLACE: what comes in to a region, taken apart one line for each matrix (data-phase: A, D, L) -->
+        <p data-step="2" data-phase="A D L" hidden><span class="t spread"><span class="nb">∑<sub><i>j</i></sub> <i>w<sub>ij</sub></i> (<i>c<sub>j</sub></i> − <i>c<sub>i</sub></i>)</span><span class="w" data-i18n="smwIn"></span></span>
+          <span class="op">=</span> <span class="t"><span class="nb">∑<sub><i>j</i></sub> <i>A<sub>ij</sub> c<sub>j</sub></i></span><span class="w" data-i18n="smwTheirs"></span></span>
+          <span class="op">−</span> <span class="t"><span class="nb">(∑<sub><i>j</i></sub> <i>A<sub>ij</sub></i>) <i>c<sub>i</sub></i></span><span class="w" data-i18n="smwOwn"></span></span></p>
+        <p data-step="2" data-phase="D L" hidden><span class="nb"><i>D<sub>ii</sub></i> <span class="op">=</span> ∑<sub><i>j</i></sub> <i>A<sub>ij</sub></i></span> <span class="w" data-i18n="smwD"></span></p>
+        <p data-step="2" data-phase="L" hidden><span class="nb spread">∑<sub><i>j</i></sub> <i>w<sub>ij</sub></i> (<i>c<sub>j</sub></i> − <i>c<sub>i</sub></i>)</span> <span class="nb"><span class="op">=</span> ∑<sub><i>j</i></sub> <i>A<sub>ij</sub> c<sub>j</sub></i> − <i>D<sub>ii</sub> c<sub>i</sub></i></span>
+          <span class="nb"><span class="op">=</span> −∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span> <span class="nb"><span class="w" data-i18n="smwWith"></span> <i>L</i> <span class="op">=</span> <i>D</i> − <i>A</i></span></p>
+        <p data-step="2" hidden><span class="w nb" id="smsum"></span></p>
+        <p data-step="3" hidden><span class="t"><span class="nb">−(<i>L c</i>)<sub><i>i</i></sub> <span class="op">=</span> −∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span><span class="w" data-i18n="smwRow"></span></span>
+          <span class="op">=</span> <span class="t spread"><span class="nb">∑<sub><i>j</i></sub> <i>w<sub>ij</sub></i> (<i>c<sub>j</sub></i> − <i>c<sub>i</sub></i>)</span><span class="w" data-i18n="smwIn"></span></span></p>
+        <p data-step="5" hidden><span class="nb"><span class="frac change"><span><i>dc<sub>i</sub></i></span><span><i>dt</i></span></span> <span class="op">=</span></span>
+          <span class="t spread"><span class="nb">−<span class="frac"><span><i>ρ</i></span><span><i>V<sub>i</sub></i></span></span> ∑<sub><i>j</i></sub> <i>L<sub>ij</sub> c<sub>j</sub></i></span><span class="w" data-i18n="smwInSize"></span></span>
+          <span class="op">+</span> <span class="t"><span class="nb"><span class="grow"><i>α c<sub>i</sub></i></span> <span class="room">(1 − <i>c<sub>i</sub></i>)</span></span><span class="w" data-i18n="smwGrow"></span></span></p>
       </div>
       <!-- the whole model in one line: every piece is a button that lights what it is -->
       <div class="eqn" id="smeq" data-step="6" hidden>
