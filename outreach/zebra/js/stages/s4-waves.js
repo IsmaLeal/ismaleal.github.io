@@ -1,7 +1,13 @@
-/* Stage 4 · waves. A tap is a spark, and the spark becomes a ring. The finger cuts the ring, and
-   its loose ends curl up into spirals that never stop. */
-import { byId, createFullView, figureBox, setHighlighted, showKeyIdea } from '../dom.js';
-import { t, setText } from '../i18n.js';
+/* Stage 4 · waves.
+   Step 0: a tap is a spark, and the spark becomes a ring. The finger cuts the ring, and its loose
+   ends curl up into spirals that never stop.
+   Steps 1 to 4: the same model in a heart. A point near the top sparks at a steady pace, a beat; the
+   reader cuts a ring, and the spiral that curls up takes over; "defibrillate" fires every cell at
+   once, the spiral goes out, and the beat comes back.
+   Every step moves on only when the reader presses "next". */
+import { byId, createFullView, createSteps, figureBox, setHighlighted, setVisible, showKeyIdea } from '../dom.js';
+import { t } from '../i18n.js';
+import { TAU } from '../math.js';
 import { createOpenWorld } from '../worlds/open-world.js';
 import { WAVES } from '../worlds/looks.js';
 import { createWaves } from '../worlds/waves.js';
@@ -11,42 +17,158 @@ const CUT = 3.5;             // and of the finger that cuts
 const BEAT = 2.6;            // seconds between the sparks that go off by themselves until the first touch
 const CURLED = 3;            // seconds after the last cut at which the ends have curled
 const ENOUGH = 60;           // pixels of cutting
+const HEART_BEAT = 2.4;      // seconds between the beats of the heart: a spiral of this model turns
+                             // about twice as fast (180 steps of the model, 1.2 s)
+const SHOCK = 0.9;           // what the shock does to every cell: it fires (u at least this)
+const LAST_STEP = 4;
+const MARGIN = 0.06;         // of the figure, left free around the heart
+const STILL = 0.6;           // seconds the figure keeps still before the heart is laid in it
+const MOVED = 16;            // px: the heart is laid again only if the figure asks it to move this much,
+const RESIZED = 0.05;        // or to grow or shrink by this part of its size
+
+/* A heart, the usual curve of the drawings: x = 16 sin³ s, y = −(13 cos s − 5 cos 2s − 2 cos 3s − cos 4s),
+   for s from 0 to 2π; it spans x from −16 to 16 and y from about −12 to 17. */
+const HEART = Array.from({ length: 120 }, (_, n) => {
+  const s = (TAU * n) / 120;
+  return [16 * Math.sin(s) ** 3, -(13 * Math.cos(s) - 5 * Math.cos(2 * s) - 2 * Math.cos(3 * s) - Math.cos(4 * s))];
+});
+const HEART_TOP = -12.1;
+const HEART_HEIGHT = 29.1;
+const PACEMAKER = [-6, -6.5];   // the point that beats, in the units of the curve: high in the left lobe
 
 export default function setup(skin, view) {
-  const caption = byId('s4cap');
   const keyIdea = byId('s4key');
   const again = byId('s4again');
+  const shock = byId('s4shock');
   const fullView = createFullView('s4', byId('s4full'));
   const model = createWaves();
+  let active = false;
   let seconds = 0;
   let nextBeat = 0;
   let taps = 0;
-  let cut = 0;              // pixels
+  let cut = 0;              // pixels, since the grid was laid or the last shock
   let sinceCut = 0;         // seconds
+  let shocked = false;      // the reader has pressed "defibrillate" since the last cut
+  let beats = 0;            // of the heart, since it was laid
+  let lastBeat = -10;       // seconds, when the heart last beat
+  let place = null;         // where the heart is: { x, y, zoom }, the top middle in pixels and pixels per unit
+  let asked = null;         // the place that the figure asks for
+  let askedFor = 0;         // seconds for which the figure has asked for that same place
+  let outside = null;       // 255 in the cells outside the heart
+  let placedOn = '';        // the size of the screen when the heart was placed
+
+  const inHeart = () => steps.step > 0;
 
   function middle() {
     const [left, top, width, height] = figureBox('s4');
     return [left + width / 2, top + height / 2];
   }
 
+  /* The heart's place, in pixels, for the figure as it is now. */
+  function heartFor([left, top, width, height]) {
+    const zoom = (1 - 2 * MARGIN) * Math.min(width / 32, height / HEART_HEIGHT);
+    return { x: left + width / 2, y: top + height / 2 - (HEART_HEIGHT / 2) * zoom, zoom };
+  }
+  const toScreen = ([x, y]) => [place.x + place.zoom * x, place.y + place.zoom * (y - HEART_TOP)];
+
+  function tracePath(context) {
+    context.beginPath();
+    HEART.forEach((point, n) => context[n ? 'lineTo' : 'moveTo'](...toScreen(point)));
+    context.closePath();
+  }
+
+  /* The cells outside the heart, for a grid with cells this wide in pixels: all of them until the
+     heart has a place. */
+  function cellsOutside(columns, rows, side) {
+    const bytes = new Uint8Array(columns * rows).fill(255);
+    if (!place) return bytes;
+    const canvas = document.createElement('canvas');
+    canvas.width = columns;
+    canvas.height = rows;
+    const context = canvas.getContext('2d');
+    context.scale(1 / side, 1 / side);
+    tracePath(context);
+    context.fill();
+    const { data } = context.getImageData(0, 0, columns, rows);
+    for (let i = 0; i < bytes.length; i++) if (data[4 * i + 3] > 127) bytes[i] = 0;
+    return bytes;
+  }
+
   const world = createOpenWorld({
     skin, view, model, look: WAVES, stepsPerSecond: 150,
     cell: (width, height) => Math.max(2, Math.sqrt((width * height) / 110000)),
+    closed(columns, rows, side) {
+      if (!inHeart()) return null;
+      outside = cellsOutside(columns, rows, side);
+      return outside;
+    },
     onStart() {
       taps = 0;
       cut = 0;
       nextBeat = 0;
       seconds = 0;
+      shocked = false;
+      beats = 0;
+      lastBeat = -10;
     },
   });
 
   const spark = (x, y) => model.spark(x / world.side, y / world.side, SPARK);
+  const curled = () => cut > ENOUGH && sinceCut > CURLED;
+
+  /* The shock: every cell of the heart fires at once, whatever it was doing. */
+  function defibrillate() {
+    const fired = model.first;
+    for (let i = 0; i < fired.length; i++) if (!outside?.[i]) fired[i] = Math.max(fired[i], SHOCK);
+    shocked = true;
+    cut = 0;
+  }
+
+  /* A new heart, not yet placed: placeHeart() lays it once the figure keeps still. */
+  function startHeart() {
+    place = null;
+    asked = null;
+    placedOn = '';
+    if (active) world.lay();
+  }
+
+  const steps = createSteps('s4', LAST_STEP, (step, previousStep) => {
+    if (step === 0 || previousStep === 0) {
+      if (step > 0) startHeart();
+      else if (active) world.lay();
+    }
+    showGuidance();
+  });
 
   function showGuidance() {
-    const curled = cut > ENOUGH && sinceCut > CURLED;
-    setText(caption, curled ? 's4c2' : cut > ENOUGH ? 's4c1b' : taps > 0 ? 's4c1' : 's4c0');
-    showKeyIdea(keyIdea, curled ? 's4k' : '');
-    again.disabled = taps === 0 && cut === 0;
+    const step = steps.step;
+    let caption;
+    let key = '';
+    let lead = false;
+    if (step === 0) {
+      caption = curled() ? 's4c2' : cut > ENOUGH ? 's4c1b' : taps > 0 ? 's4c1' : 's4c0';
+      if (curled()) key = 's4k';
+      lead = curled();
+    } else if (step === 1) {
+      caption = 's4c3';
+      lead = beats >= 2;
+    } else if (step === 2) {
+      caption = 's4c4';
+      lead = beats >= 2;
+    } else if (step === 3) {
+      caption = curled() ? 's4c6' : cut > ENOUGH ? 's4c1b' : 's4c5';
+      if (curled()) key = 's4k2';
+      lead = curled();
+    } else {
+      caption = shocked ? 's4c9' : curled() ? 's4c8' : cut > ENOUGH ? 's4c1b' : 's4c7';
+      if (shocked) key = 's4k3';
+    }
+    steps.say(t(caption));
+    showKeyIdea(keyIdea, key);
+    setHighlighted(steps.nextButton, lead);
+    setVisible(shock, step === LAST_STEP);
+    setHighlighted(shock, step === LAST_STEP && curled());
+    again.disabled = step === 0 && taps === 0 && cut === 0;
     setHighlighted(again, false);
   }
 
@@ -57,12 +179,57 @@ export default function setup(skin, view) {
     model.cut(from.x / world.side, from.y / world.side, to.x / world.side, to.y / world.side, CUT);
     cut += Math.hypot(to.x - from.x, to.y - from.y);
     sinceCut = 0;
+    shocked = false;
   });
   again.addEventListener('click', () => world.lay());
+  shock.addEventListener('click', defibrillate);
 
+  /* The heart is laid once the figure has kept still: while the first paragraph folds away, the
+     figure grows. Laying it again empties it, and the spiral would go with it: so once laid, the heart
+     stays where it is until the screen changes size, whatever the captions and buttons below it do. */
+  function placeHeart(dt) {
+    if (placedOn === `${skin.width} ${skin.height}`) return;
+    const wanted = heartFor(figureBox('s4'));
+    const same = (a, b) => a && b && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1
+      && Math.abs(a.zoom / b.zoom - 1) < 0.002;
+    const near = (a, b) => b && Math.abs(a.zoom / b.zoom - 1) < RESIZED
+      && Math.hypot(a.x - b.x, a.y - b.y) < MOVED;
+    if (same(wanted, asked)) askedFor += dt;
+    else [asked, askedFor] = [wanted, 0];
+    if (askedFor < STILL) return;
+    placedOn = `${skin.width} ${skin.height}`;
+    if (near(wanted, place)) return;
+    place = wanted;
+    world.lay();
+  }
+
+  /* The heart's outline, and the point that beats: it glows when it sparks. */
+  function drawHeart() {
+    if (!place) return;
+    const { marks } = skin;
+    marks.save();
+    tracePath(marks);
+    marks.strokeStyle = 'rgba(254, 172, 158, 0.35)';
+    marks.lineWidth = 1.5;
+    marks.stroke();
+    const [x, y] = toScreen(PACEMAKER);
+    const glow = Math.max(0, 1 - (seconds - lastBeat) / 0.5);
+    marks.fillStyle = `rgba(254, 172, 158, ${0.5 + 0.5 * glow})`;
+    marks.beginPath();
+    marks.arc(x, y, 4 + 4 * glow, 0, TAU);
+    marks.fill();
+    marks.restore();
+  }
+
+  steps.goTo(0);
   return {
-    enter: world.enter,
+    enter() {
+      active = true;
+      world.enter();
+      showGuidance();
+    },
     leave() {
+      active = false;
       world.leave();
       fullView.leave();
     },
@@ -70,16 +237,28 @@ export default function setup(skin, view) {
       if (!world.active) return;
       seconds += dt;
       sinceCut += dt;
-      const [x, y] = middle();
-      if (taps === 0 && cut === 0 && seconds > nextBeat) {
-        spark(x, y);
-        nextBeat = seconds + BEAT;
+      if (inHeart()) {
+        placeHeart(dt);
+        if (place && seconds > nextBeat) {
+          spark(...toScreen(PACEMAKER));
+          nextBeat = seconds + HEART_BEAT;
+          lastBeat = seconds;
+          beats += 1;
+        }
+        world.draw(dt);
+        drawHeart();
+      } else {
+        const [x, y] = middle();
+        if (taps === 0 && cut === 0 && seconds > nextBeat) {
+          spark(x, y);
+          nextBeat = seconds + BEAT;
+        }
+        world.draw(dt);
+        if (taps === 0 && cut === 0) skin.callOut(x, y, t('s4tap'), seconds);
       }
-      world.draw(dt);
-      if (taps === 0 && cut === 0) skin.callOut(x, y, t('s4tap'), seconds);
       showGuidance();
     },
     translate: showGuidance,
-    done: () => cut > ENOUGH && sinceCut > CURLED,
+    done: () => steps.step === LAST_STEP && shocked,
   };
 }
