@@ -17,6 +17,7 @@ const CELL = 0.5;                        // the side of a cell, in units of the 
 const SPREAD = DT / (CELL * CELL * 6);   // of u, for the nine-cell stencil below
 const REST = 1e-4;                       // a cell this calm stays at rest
 const TIRED = 0.8;                       // what a cut leaves: cells that cannot fire for a while
+const TOP = 0.9999;                      // u never quite reaches 1 (see oneStep)
 
 export function createWaves() {
   let columns = 0;
@@ -103,7 +104,10 @@ export function createWaves() {
           const threshold = (v + B) / A;
           const kick = (DT / EPSILON) * (u - threshold);
           const reacted = u < threshold ? u / (1 - kick * (1 - u)) : (u + kick * u) / (1 + kick * u);
-          nextFired[i] = reacted + SPREAD * around;
+          // u = 1 is a state that the equation never leaves. A wave never sits on it, because its
+          // neighbours pull it down; a shock (below) fires all at once, nothing pulls, and the rounding
+          // of the numbers would land on it: so u stops just under it
+          nextFired[i] = Math.min(reacted, TOP) + SPREAD * around;
           tired[i] = v + DT * (u - v);
         }
       }

@@ -19,6 +19,15 @@
      s4p1             Farkas, Helbing & Vicsek, Nature 419, 131 (2002): the wave of a stadium as a
                       medium of this kind. In the picture the front is coral, and the cells that have
                       just fired and cannot fire yet are the violet band behind it (worlds/looks.js)
+     s4c3, s4k2       Davidenko, Pertsov, Salomonsz, Baxter & Jalife, Nature 355, 349 (1992),
+                      "Stationary and drifting spiral waves of excitation in isolated cardiac muscle":
+                      spiral waves of excitation filmed in heart muscle, an excitable medium; a turn
+                      every 180 ms or so, 3 to 5 times faster than the normal heart rate; the authors
+                      suggest that such spirals may cause ventricular tachycardia and fibrillation.
+                      1 / 0.18 s ≈ 5.6 turns per second is the page's own sum
+     s4k3             Zipes, Fischer, King, Nicoll & Jolly, Am. J. Cardiol. 36, 37 (1975), "Termination
+                      of ventricular fibrillation in dogs by depolarizing a critical amount of myocardium"
+     s4c4             the beat at a steady pace from one point is the picture's, not a claim about the heart
      s5               Reiter, Chaos Solitons Fractals 23, 1111 (2005): the model
      s5b              Niemeyer, Pietronero & Wiesmann, Phys. Rev. Lett. 52, 1033 (1984), "Fractal
                       dimension of dielectric breakdown": the model (the spark at 0, the rim at 1,
@@ -341,8 +350,45 @@ export const TEXTS = {
     es: 'Una punta suelta se enrosca, y la espiral no para de girar. Cuando dos ondas chocan, se apagan las dos.',
     en: 'A loose end curls up, and the spiral keeps turning. When two waves meet, both go out.',
   },
+  s4c3: {
+    es: 'Tu corazón es un músculo, y sus células hacen lo mismo que estas casillas: cada una se dispara, descansa un momento y dispara a sus vecinas.',
+    en: 'Your heart is a muscle, and its cells do the same as these: each one fires, rests for a moment and fires its neighbours.',
+  },
+  s4c4: {
+    es: 'En este dibujo, el punto de arriba da una chispa a ritmo fijo. Cada chispa es un latido: un anillo que cruza el corazón y se apaga en el borde. Luego viene el siguiente.',
+    en: 'In this picture, the point at the top gives a spark at a steady pace. Each spark is a beat: a ring that crosses the heart and goes out at the edge. Then the next one comes.',
+  },
+  s4c5: {
+    es: 'Ahora algo sale mal: corta un anillo con el dedo, como antes.',
+    en: 'Now something goes wrong: cut a ring with your finger, as before.',
+  },
+  s4c6: {
+    es: 'La punta suelta se ha enroscado. La espiral da vueltas más deprisa que el latido y le quita el sitio: ahora manda ella, no el punto de arriba.',
+    en: 'The loose end has curled up. The spiral turns faster than the beat and takes its place: now the spiral is in charge, not the point at the top.',
+  },
+  s4c7: {
+    es: 'Primero corta un anillo con el dedo, para que salga una espiral.',
+    en: 'First cut a ring with your finger, so that a spiral appears.',
+  },
+  s4c8: {
+    es: 'Pulsa «⚡ desfibrilar»: es una descarga que hace disparar a la vez todas las células del corazón.',
+    en: 'Press «⚡ defibrillate»: it is a shock that fires every cell of the heart at once.',
+  },
+  s4c9: {
+    es: 'Todas se han disparado a la vez, y ahora descansan todas a la vez: la espiral no encuentra ninguna célula lista para dispararse, y se apaga. Mira el punto de arriba: vuelve el latido.',
+    en: 'They all fired at once, and now they all rest at once: the spiral finds no cell ready to fire, and it goes out. Watch the point at the top: the beat comes back.',
+  },
+  s4k2: {
+    es: 'En 1992 se grabaron espirales así en músculo de corazón. Daban una vuelta cada 0,18 segundos: 1 ÷ 0,18 ≈ 5,6 vueltas por segundo, de 3 a 5 veces más deprisa que un latido normal. Sus autores proponen que pueden causar dos de los fallos del ritmo más peligrosos: la taquicardia y la fibrilación ventriculares.',
+    en: 'In 1992, spirals like this were filmed in heart muscle. They turned once every 0.18 seconds: 1 ÷ 0.18 ≈ 5.6 turns per second, 3 to 5 times faster than a normal heartbeat. The authors suggest they can cause two of the most dangerous faults of the heart’s rhythm: ventricular tachycardia and ventricular fibrillation.',
+  },
+  s4k3: {
+    es: 'Una descarga eléctrica de verdad hace algo parecido. En 1975 pararon la fibrilación en corazones de perro haciendo disparar a la vez una parte suficientemente grande del músculo.',
+    en: 'A real electric shock does something similar. In 1975, fibrillation was stopped in dogs’ hearts by firing a large enough part of the muscle at once.',
+  },
   s4tap: { es: 'toca aquí', en: 'tap here' },
   s4again: { es: '↻ otra vez', en: '↻ again' },
+  s4shock: { es: '⚡ desfibrilar', en: '⚡ defibrillate' },
 
   /* ---------- Stage 5 · a snow crystal ---------- */
   s5h: { es: 'Un copo, seis brazos', en: 'One snowflake, six arms' },
@@ -456,7 +502,7 @@ export const TEXTS = {
     en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; the spark, that of Niemeyer, Pietronero and Wiesmann; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain.',
   },
   s7p2: {
-    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Niemeyer, Pietronero y Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero y otros (2010).',
-    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Reiter (2005) · Niemeyer, Pietronero & Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero et al. (2010).',
+    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Davidenko y otros (1992) · Zipes y otros (1975) · Reiter (2005) · Niemeyer, Pietronero y Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero y otros (2010).',
+    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Davidenko et al. (1992) · Zipes et al. (1975) · Reiter (2005) · Niemeyer, Pietronero & Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero et al. (2010).',
   },
 };
