@@ -1,7 +1,7 @@
-/* The canvas of the stages that have a picture of their own: waves, a snow crystal, a slime mould.
+/* The canvas of the stages that have a picture of their own: a sea shell, waves, a snow crystal, a slime mould.
    It lies where the skin lies (../skin.js) and shows while the skin rests.
 
-   A model (waves.js, flake.js, mould.js) is a grid with two numbers per cell:
+   A model (shell.js, waves.js, flake.js, mould.js) is a grid with two numbers per cell:
      columns, rows    its size
      first, second    the numbers, as Float32Array, row by row
      hex              false: square cells · true: hexagons, cell (q, r) at x = q + r / 2, y = r √3 / 2

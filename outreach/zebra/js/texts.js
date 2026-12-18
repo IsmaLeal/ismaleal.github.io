@@ -15,6 +15,21 @@
      s3czebra         Perales-Graván & Lahoz-Beltra, Int. J. Appl. Math. Comput. Sci. 14, 351 (2004)
      s3p1, s3k        Turing, Phil. Trans. R. Soc. B 237, 37 (1952)
      s3k              Lengyel & Epstein, Science 251, 650 (1991): experiments in a chemical gel
+     s3b              Meinhardt & Klingler, J. Theor. Biol. 126, 63 (1987): the model of the shell, and
+                      Meinhardt's own program for it, with its numbers: "A simple Basic program to
+                      simulate the patterns on Oliva porphyria", Max Planck Institute for Biology,
+                      Tübingen, https://www.bio.mpg.de/270405/a-simple-basic-program-to-simulate-the-patterns-on-oliva-porphyria
+                      (see js/worlds/shell.js). That the shell grows only at its edge, and its pattern
+                      is the record in time of that edge: Meinhardt, The Algorithmic Beauty of Sea
+                      Shells, 4th ed., Springer (2009), the introduction
+     s3bc2            "the same kind as the zebra's": in both models a substance makes more of itself
+                      (a² here, u v² in Gray–Scott) and spreads to its neighbours
+     s3bc3, s3bc4     the sums of one step of that program, for small a (the saturation 1 + 0.25 a²
+                      left out): a loses RA a = 0.1 a, gains z a² / (SB + b) with z ≈ RA = 0.1 and
+                      SB = 0.1, and passes DA a = 0.015 a to each neighbour; b gains z a² ≈ 0.1 a²
+     s3bc5            "when active cells become too few, backwards waves are triggered": a comment
+                      of that program
+     s3bk6            that Oliva porphyria is a tropical sea snail: the page of that program
      s4               Barkley, Physica D 49, 61 (1991): the model
      s4p1             Farkas, Helbing & Vicsek, Nature 419, 131 (2002): the wave of a stadium as a
                       medium of this kind. In the picture the front is coral, and the cells that have
@@ -315,6 +330,64 @@ export const TEXTS = {
   s3stroke: { es: 'pasa el dedo', en: 'run a finger' },
   s3tap: { es: 'toca aquí', en: 'tap here' },
 
+  /* ---------- Stage 3b · a sea shell ---------- */
+  s3bh: { es: 'El dibujo de una concha', en: 'The pattern on a shell' },
+  s3bp1: {
+    es: 'Una concha solo crece por el borde. El animal va añadiendo borde nuevo y lo pinta, y lo que ya está pintado no cambia. Así que el dibujo de una concha es como una película: cada línea es un momento.',
+    en: 'A shell only grows at its edge. The animal keeps adding new edge and paints it, and what is already painted never changes. So the pattern on a shell is like a film: each line is a moment.',
+  },
+  s3bc0: {
+    es: 'La línea de color coral es el borde, donde crece la concha. Toca la línea para encender un punto. Puedes encender varios.',
+    en: 'The coral line is the edge, where the shell grows. Tap the line to light up a spot. You can light up several.',
+  },
+  s3bc0lit: {
+    es: 'Ya hay un punto encendido en el borde. Cuando quieras, pulsa «siguiente».',
+    en: 'There is a lit spot on the edge now. When you are ready, press «next».',
+  },
+  s3bc1: {
+    es: 'Mantén pulsado «crecer». Cada vez que crece, el borde se queda pintado tal como está y sale uno nuevo justo debajo. Arriba queda el pasado; la línea coral es el ahora.',
+    en: 'Hold down «grow». Each time it grows, the edge stays painted just as it is and a new one appears right below. The past stays above; the coral line is now.',
+  },
+  s3bk1: {
+    es: 'Lo encendido se extiende por el borde hacia los dos lados. Como el borde baja a la vez, queda pintado un triángulo: sus lados inclinados son ese avance.',
+    en: 'The lit part spreads along the edge to both sides. As the edge moves down at the same time, a triangle is painted: its slanted sides are that spreading.',
+  },
+  s3bc2: {
+    es: 'Las reglas son del mismo tipo que las de la cebra, pero en una sola línea. Hay una sustancia que se fabrica a sí misma y se pasa a las casillas de al lado. Mientras está encendida, deja un freno que tarda mucho en irse. Sigue creciendo y mira el medio.',
+    en: 'The rules are the same kind as the zebra’s, but on a single line. There is a substance that makes more of itself and passes into the cells next to it. While it is lit, it leaves behind a brake that takes a long time to go away. Keep growing and watch the middle.',
+  },
+  s3bk2: {
+    es: 'El freno se ha ido juntando, y el medio se apaga casi a la vez: por eso el triángulo acaba en una base recta.',
+    en: 'The brake has built up, and the middle goes out almost all at once: that is why the triangle ends in a straight base.',
+  },
+  s3bc3: {
+    es: 'Las cuentas, en fácil. Pongamos que a es lo encendida que está una casilla, y f, su freno. En cada paso, a pierde 0,1 × a y gana más o menos 0,1 × a × a ÷ (f + 0,1). Si a se duplica, lo que gana se multiplica casi por cuatro: por eso se enciende de golpe.',
+    en: 'The sums, made easy. Say a is how lit a cell is, and b is its brake. At every step, a loses 0.1 × a and gains roughly 0.1 × a × a ÷ (b + 0.1). If a doubles, what it gains is multiplied by almost four: that is why it lights up all at once.',
+  },
+  s3bc4: {
+    es: 'Además, cada casilla le pasa 0,015 × a a cada vecina: así se extiende. Y el freno f gana más o menos 0,1 × a × a en cada paso, pero se va despacio. Cuando se junta mucho, a pierde más de lo que gana, y se apaga.',
+    en: 'Also, each cell passes 0.015 × a to each neighbour: that is how it spreads. And the brake b gains roughly 0.1 × a × a at every step, but goes away slowly. Once a lot has built up, a loses more than it gains, and goes out.',
+  },
+  s3bc5: {
+    es: 'Hay una tercera sustancia, repartida igual por todo el borde, que cuenta cuánto hay encendido. Cuando queda poco, el freno se va antes y nacen ondas nuevas, que vuelven hacia atrás. Sigue creciendo y mira qué pasa cuando dos ondas se encuentran.',
+    en: 'There is a third substance, spread evenly along the whole edge, which counts how much is lit. When little is lit, the brake goes away sooner and new waves are born, which head back the other way. Keep growing and watch what happens when two waves meet.',
+  },
+  s3bk5: {
+    es: 'Al encontrarse, las dos ondas se apagan: cada una llega a casillas que la otra acaba de dejar frenadas. Ahí se cierra un triángulo.',
+    en: 'When they meet, both waves go out: each one reaches cells that the other has just left braked. That is where a triangle closes.',
+  },
+  s3bc6: {
+    es: 'Ahora la concha es tuya: toca el borde para encender más puntos, y mantén «crecer» todo lo que quieras.',
+    en: 'Now the shell is yours: tap the edge to light up more spots, and hold «grow» as long as you like.',
+  },
+  s3bk6: {
+    es: 'Hans Meinhardt hizo este modelo para pintar la concha de Oliva porphyria, un caracol de mar tropical. Es un modelo: da el dibujo, pero no dice qué sustancias hay en el animal.',
+    en: 'Hans Meinhardt made this model to paint the shell of Oliva porphyria, a tropical sea snail. It is a model: it gives the pattern, but it does not say which substances are in the animal.',
+  },
+  s3btap: { es: 'toca el borde', en: 'tap the edge' },
+  s3bgrow: { es: 'crecer ▼', en: 'grow ▼' },
+  s3bagain: { es: '↻ otra concha', en: '↻ another shell' },
+
   /* ---------- Stage 4 · waves ---------- */
   s4h: { es: 'Ondas que se enroscan', en: 'Waves that curl up' },
   s4p1: {
@@ -394,11 +467,11 @@ export const TEXTS = {
   /* ---------- Stage 7 · the end ---------- */
   s7h: { es: 'Gracias por mirar', en: 'Thanks for looking' },
   s7p1: {
-    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público.',
-    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain.',
+    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de la concha, el de Meinhardt; el de las ondas, el de Barkley; el del copo, el de Reiter; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público.',
+    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the shell, Meinhardt’s; the waves, Barkley’s; the snow crystal, Reiter’s; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain.',
   },
   s7p2: {
-    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero y otros (2010).',
-    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero et al. (2010).',
+    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Meinhardt y Klingler (1987) · Meinhardt (2009) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero y otros (2010).',
+    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Meinhardt & Klingler (1987) · Meinhardt (2009) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero et al. (2010).',
   },
 };
