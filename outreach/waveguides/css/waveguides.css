@@ -1,0 +1,317 @@
+/* EM waveguides page: only what this page adds. The stages, dots, controls and colours are in ../outreach.css.
+   Most of it is a copy of ../alzheimers/css/alzheimers.css (its three layouts, the steps, the optional maths,
+   "touch this next"), without what is only for the brains there. */
+
+:root {
+  --room: #8FB8DE;                        /* the room that is left, in the equation (ROOM in js/colour.js) */
+  --fade: linear-gradient(#000 calc(100% - 1.4rem), transparent);   /* on a phone, a text that goes on below */
+}
+[hidden] { display: none !important; }
+
+/* a light behind the figures, so that they do not float on a flat colour */
+.stage .fig .cv::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(96, 140, 200, 0.24), rgba(80, 124, 184, 0.12) 45%, rgba(60, 100, 160, 0.03) 80%, transparent);
+}
+
+.stage .txt .ttl { font-weight: 400; font-size: clamp(2.2rem, 4.4vw, 3.4rem); line-height: 1.08; color: var(--ink); margin-bottom: 0.4em; }
+.stage .txt .sub { opacity: 0.85; margin-bottom: 1.6em; }
+.stage .txt .key {
+  color: var(--curve); font-size: clamp(1.2rem, 2.2vw, 1.5rem); line-height: 1.3;
+  border-left: 3px solid var(--curve); padding: 0.1rem 0 0.1rem 0.9rem; margin: 1.1rem 0;
+  opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.stage .txt .key.on { opacity: 1; transform: none; }
+.stage .txt .key:empty { display: none; }
+.stage .txt .hintline { color: var(--a2); }
+.stage .txt .region { font-size: 0.95rem; opacity: 0.85; min-height: 1.5em; }
+.stage .txt .end { font-size: 0.95rem; opacity: 0.9; margin-top: 1.2em; }
+.stage .txt .note { font-size: 0.85rem; opacity: 0.7; }
+.stage .fig .caption { min-height: 2.9em; }
+.stage .fig .readout { font-size: 0.98rem; color: var(--ink); opacity: 0.85; font-variant-numeric: tabular-nums; min-height: 1.5em; margin: 0; }
+
+/* ---------- on the figures ---------- */
+/* a finger on a figure that is dragged (.drag) moves what is in it, and on one that is touched (.tap)
+   sends light; elsewhere it scrolls the page */
+.stage .cv canvas.drag { touch-action: none; cursor: grab; outline: none; }
+.stage .cv canvas.tap { cursor: pointer; }
+.stage .cv canvas.drag:focus-visible { outline: 1px dashed var(--curve); }
+
+/* ---------- the controls ---------- */
+/* what changes in every frame of a run has a layer of its own: otherwise the browser paints the whole page
+   again for one number, and a phone loses half of the frames */
+.ctl.time, .ctl .readout, .fig > .readout, .bars { will-change: transform; }
+.stage .ctl.time { flex-wrap: nowrap; }
+.stage .ctl.time button { white-space: nowrap; min-width: 7.2rem; }
+.stage .ctl.time label { flex: 0 1 26rem; min-width: 0; white-space: nowrap; }
+.stage .ctl.time input { flex: 1 1 auto; min-width: 4rem; }
+.stage .ctl.time .val { min-width: 2.6rem; }
+/* the part of the run already played is brighter (--done, from timeline.js) */
+.ctl.time input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--curve) var(--done, 0%), rgba(244, 239, 230, 0.35) var(--done, 0%)); }
+.ctl.time input[type="range"]::-moz-range-progress { height: 2px; background: var(--curve); }
+.ctl input:disabled { opacity: 0.4; }
+.stage .ctl.nav button { min-width: 7rem; }
+.stage .ctl.nav .val { min-width: 0; opacity: 0.8; }
+
+/* the equation */
+.eqn { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.35rem 0.45rem; }
+.eqn .side { display: flex; gap: inherit; }      /* what multiplies: it goes to the next line whole */
+.eqn .op { align-self: center; font-size: 1.5rem; }
+.eqn button {
+  --own: var(--curve); font: inherit; color: var(--own); background: transparent; cursor: pointer; min-height: 44px;
+  border: 1px solid rgba(244, 239, 230, 0.2); border-bottom: 3px solid var(--own); border-radius: 0.45rem;
+  padding: 0.3rem 0.8rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  transition: background 0.2s;
+}
+.eqn .spread { --own: var(--a2); }
+.eqn .grow { --own: var(--a1); }
+.eqn .room { --own: var(--room); }
+.eqn button:focus-visible { outline: 1px dashed var(--own); outline-offset: 2px; }
+.eqn button[aria-pressed="true"] { border-color: var(--own); background: rgba(244, 239, 230, 0.12); }
+.eqn button.off { opacity: 0.45; border-bottom-style: dashed; }
+.eqn .lhs { align-self: center; color: var(--curve); padding: 0 0.2rem; }
+.eqn .m { font-size: 1.6rem; line-height: 1.5; white-space: nowrap; font-variant-numeric: lining-nums; }
+.eqn .w { font-size: 0.85rem; line-height: 1.2; color: var(--ink); opacity: 0.85; white-space: nowrap; }
+.eqn .frac { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.68em; line-height: 1.05; text-align: center; }
+.eqn .frac > i:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em 0.1em; }
+
+/* ---------- the optional maths ----------
+   The button that opens them takes the place of "next" on the last step of a stage (createSteps in js/dom.js),
+   and looks like nothing else: dashed, in the colour that the maths keep while they are open (.extra). */
+.stage .ctl.nav .maths {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+  min-width: 0; padding: 0.2rem 0.9rem; color: var(--a3); border: 1px dashed var(--a3); white-space: nowrap;
+}
+.stage .ctl.nav .maths:hover, .stage .ctl.nav .maths:focus-visible { color: var(--bg); background: var(--a3); border-style: solid; }
+.maths .short { display: none; }
+.maths small { font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+.stage .ctl.nav .close { min-width: 0; padding: 0.25rem 0.6rem; color: var(--a3); border: 1px dashed rgba(225, 175, 237, 0.6); border-radius: 50%; }
+.stage.extra .ctl.nav .val { color: var(--a3); }
+.stage .txt .mhead { color: var(--a3); font-size: 1.12rem; line-height: 1.3; border-top: 1px dashed rgba(225, 175, 237, 0.5); padding-top: 0.7rem; margin-top: 1rem; }
+.stage.extra .first { display: none; }
+.stage h2 .tag { display: inline-block; vertical-align: middle; margin-left: 0.6rem; padding: 0.05rem 0.5rem; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--a3); border: 1px dashed var(--a3); border-radius: 1rem; }
+.stage h2 .num.opt { color: var(--a3); }
+
+/* a formula that is not made of buttons: one line for each thing said, the live numbers in the colour of
+   what they measure; .t is a term with a word under it, .nb a group that does not break */
+.fx { display: flex; flex-direction: column; gap: 0.25rem; }
+.stage .fx p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; font-size: 1.4rem; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }
+.fx b { font-weight: 400; }
+.fx sub { font-size: 0.6em; font-style: normal; }
+.fx .nb { white-space: nowrap; }
+.fx .op { opacity: 0.8; }
+.fx .w { font-size: 0.85rem; line-height: 1.2; opacity: 0.85; white-space: nowrap; }
+.fx .t { display: inline-flex; flex-direction: column; align-items: center; }
+.fx .off { opacity: 0.3; }
+.fx .change, .fx .change b { color: var(--curve); }
+.fx .spread, .fx .spread b { color: var(--a2); }
+.fx .grow, .fx .grow b { color: var(--a1); }
+.fx .room, .fx .room b { color: var(--room); }
+.fx .frac, .eqn .frac { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.72em; line-height: 1.1; text-align: center; }
+.fx .frac > span:first-child, .eqn .frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em 0.08em; }
+.fx .root { border-top: 1px solid currentColor; padding: 0 0.1em; }
+.stage .ctl.run label { gap: 0.4rem; }
+.stage .ctl.run input { width: 7rem; }
+.stage .ctl.run .val { min-width: 2rem; }
+
+/* ---------- "touch this next" ---------- */
+.hint { animation: hint 1.3s ease-in-out infinite; border-color: var(--a1) !important; }
+@keyframes hint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(254, 172, 158, 0); }
+  50% { box-shadow: 0 0 0 5px rgba(254, 172, 158, 0.45); }
+}
+
+/* the arrow to the next stage has no frame: it takes the colour and nods */
+.next-stage.hint { color: var(--a1); opacity: 1; animation: nod 1.3s ease-in-out infinite; }
+@keyframes nod {
+  0%, 100% { transform: translate(var(--at, -50%), 0); }
+  50% { transform: translate(var(--at, -50%), -6px); }
+}
+
+/* ---------- told step by step ----------
+   The first paragraph, read already, steps back; on a phone it folds away, and a tap on the title (▾)
+   brings it back (createSteps in js/dom.js puts on the classes "told" and "reread"). */
+.stage .first { transition: opacity 0.6s ease; }
+.told:not(.reread) .first { opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hint { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); }
+  .next-stage.hint { animation: none; box-shadow: none; }
+  .stage .txt .key, .switch b, .switch b::after { transition: none; }
+}
+
+/* a computer, or a window with room: the defaults of ../outreach.css plus the fixed sizes below */
+.stage .fig .cv { min-height: 0; }
+
+/* a phone held upright: the figure on top at full width; the text below, scrolling */
+@media (max-width: 860px) and (orientation: portrait) {
+  .stage {
+    display: flex; flex-direction: column; gap: 0.5rem;
+    padding: 3.2rem 2.95rem 3rem 1rem;        /* on the right, the dots */
+  }
+  .stage .fig { order: -1; flex: none; width: 100%; gap: 0.45rem; }
+  .stage .fig .cv { flex: none; height: 41dvh; }
+  .stage#s0 .fig .cv { height: 45dvh; }
+  .stage#s5 .fig .cv { height: 33dvh; }                /* the end has more to read, and no arrow below */
+  .stage#s5 { padding-bottom: 0.6rem; }
+  .stage .scale b { width: 4rem; }
+  .stage .txt { flex: 1 1 auto; min-height: 0; align-self: stretch; max-height: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(205, 200, 122, 0.5) transparent; padding: 0 0.6rem 1.4rem 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+  .stage .txt h2 { font-size: 1.35rem; margin-bottom: 0.4rem; }
+  .stage .txt p { font-size: 0.95rem; margin-bottom: 0.45rem; }
+  .stage .txt .ttl { font-size: 1.9rem; }
+  .stage .txt .sub { margin-bottom: 0.6rem; }
+  .stage .txt .key { font-size: 1.12rem; margin: 0.5rem 0; padding-left: 0.7rem; }
+  .stage .txt .note { font-size: 0.82rem; }
+  .stage .fig .caption { font-size: 1.02rem; line-height: 1.35; }
+  .stage#s1 .fig .caption, .stage#s4 .fig .caption { min-height: 0; }
+  /* told step by step: the title, the figure (as tall as the rest leaves it), and the key idea, whose place
+     is kept empty until it comes, so that the figure does not change its size in the middle of a step */
+  .stage.steps { gap: 0.35rem; overflow-y: auto; scrollbar-width: none; }
+  .stage.steps .txt { display: contents; }
+  .stage.steps h2 { order: -3; flex: none; margin: 0; }
+  .stage.steps .first { order: -2; flex: none; margin: 0; }
+  .stage.steps .fig { flex: 1 0 auto; }               /* on a very short phone the stage scrolls */
+  .stage.steps .fig .cv { flex: 1 1 0; height: auto; min-height: 10rem; }
+  .stage.steps .fig .caption { min-height: 4.05em; }
+  .stage.steps .eqn:not([hidden]) ~ .caption { min-height: 5.4em; }
+  .stage.steps .key, .stage.steps .key:empty { display: block; flex: none; min-height: 2.7em; margin: 0.2rem 0 0; }
+  .stage.steps .key:empty { border-color: transparent; }
+  .stage.steps .note { flex: none; margin: 0; line-height: 1.3; }
+  .stage .ctl { font-size: 0.9rem; }
+  .stage .ctl.time { gap: 0.7rem; }
+  .stage .ctl.time label { flex: 1 1 auto; }
+  .stage .ctl.time label span { display: none; }      /* the slider keeps its name for screen readers */
+  .stage .ctl.nav { justify-content: space-between; }
+  .stage .ctl.rules { gap: 0.4rem 0.6rem; }
+  .stage .ctl.rules button { padding: 0.25rem 0.6rem; gap: 0.45rem; flex: 1 1 0; justify-content: center; white-space: nowrap; }
+  .stage .ctl.rules .readout { flex: 1 0 100%; }
+  .eqn { gap: 0.3rem; }
+  .eqn button { padding: 0.15rem 0.55rem; }
+  .eqn .m { font-size: 1.3rem; }
+  .eqn .w { font-size: 0.8rem; }
+  .told:not(.reread) .first { display: none; }
+  .told h2::after { content: " ▾"; font-size: 0.8em; opacity: 0.6; }
+  .extra h2::after { content: none; }
+  .stage.steps .mhead { order: -2; flex: none; margin: 0; padding: 0; border: 0; font-size: 0.92rem; }
+  .stage .fx p { font-size: 1.12rem; gap: 0.1rem 0.35rem; }
+  .fx .w { font-size: 0.78rem; }
+  .stage .ctl.nav { flex-wrap: nowrap; }
+  .stage .ctl.nav .maths { padding: 0.15rem 0.55rem; }
+  .stage.extra .ctl.nav button { min-width: 6rem; }
+  .stage.extra .ctl.nav .close { min-width: 44px; }
+  .stage .ctl.run { gap: 0.4rem 0.6rem; }
+  .stage .ctl.run input { width: 5.5rem; }
+  .stage .fx .own { font-size: 1.05rem; }
+  .stage h2 .tag { font-size: 0.68rem; margin-left: 0.4rem; }
+  .told h2 .tag { display: none; }
+  .next-stage { min-width: 44px; min-height: 44px; }
+}
+
+/* a phone held sideways: the text beside the figure, as on a computer, but short */
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr);
+    gap: 1.2rem; align-content: stretch;
+    padding: 3.05rem 3.2rem 0.6rem 1.6rem;
+  }
+  .stage .fig { order: 0; width: auto; min-height: 0; gap: 0.3rem; }
+  .stage .fig .cv { flex: 1 1 0; height: auto; min-height: 0; }
+  .stage .txt { align-self: center; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(205, 200, 122, 0.5) transparent; padding: 0 0.5rem 1.2rem 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+  .stage .txt .ttl { font-size: 1.75rem; }
+  .stage .txt .sub { margin-bottom: 0.5rem; }
+  .stage .txt h2 { font-size: 1.25rem; margin-bottom: 0.3rem; }
+  .stage .txt p { font-size: 0.9rem; line-height: 1.35; margin-bottom: 0.35rem; }
+  .stage .txt .key { font-size: 1.05rem; margin: 0.4rem 0; padding-left: 0.7rem; }
+  .stage .txt .end, .stage .txt .note { font-size: 0.78rem; margin-top: 0.4em; }
+  .stage .fig .caption { font-size: 0.95rem; line-height: 1.3; min-height: 0; }
+  .stage .scale { font-size: 0.72rem; }
+  .stage .scale b { width: 3rem; }
+  .stage.steps .fig .caption { min-height: 2.6em; }
+  /* told step by step: what is played with and the steps share the last line */
+  .stage.steps .fig { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; position: relative; }
+  .stage.steps .fig > * { grid-column: 1 / -1; }
+  .stage.steps .fig .ctl.rules, .stage.steps .fig .ctl.time { grid-column: 1; }
+  .stage.steps .fig .ctl.rules ~ .nav { grid-column: 2; }
+  .stage.steps .txt h2 { font-size: 1.12rem; }
+  .stage.steps .ctl.nav button { min-width: 44px; padding: 0.25rem 0.45rem; }
+  .stage.steps .ctl.nav .val { display: none; }
+  .stage.steps .ctl button { white-space: nowrap; }
+  .stage.steps .ctl.time button { flex: none; min-width: 0; padding: 0.25rem 0.5rem; }
+  .stage .ctl.rules { flex-wrap: nowrap; }
+  .stage .ctl.rules button { padding: 0.25rem 0.45rem; gap: 0.35rem; }
+  .stage .ctl.rules .readout { position: absolute; left: 0; top: 2.6rem; width: 7rem; line-height: 1.3; }
+  .told .first { display: none; }
+  .told.reread .first { display: block; }
+  .told h2::after { content: " ▾"; font-size: 0.8em; opacity: 0.6; }
+  .extra h2::after { content: none; }
+  .told h2 .tag { display: none; }
+  .stage .txt .mhead { font-size: 0.92rem; margin-top: 0.3rem; padding-top: 0.3rem; }
+  .stage .fx p { font-size: 1.05rem; line-height: 1.25; }
+  .fx .w { font-size: 0.72rem; }
+  .stage.steps .fig .ctl.run { grid-column: 1; }
+  .stage.steps .fig .ctl.run:not([hidden]) ~ .nav { grid-column: 2; }
+  .stage .ctl.run { flex-wrap: nowrap; gap: 0.4rem; }
+  .stage .ctl.run button { padding-left: 0.55rem; padding-right: 0.55rem; white-space: nowrap; }
+  .stage .ctl.run .readout { font-size: 0.8rem; line-height: 1.2; }
+  .stage .ctl.run input { width: 4.5rem; }
+  .stage .ctl.nav .maths small { display: none; }
+  /* the last step shares its line with the time: a shorter name, and the slider says the time by its place */
+  .maths .long, .stage.steps .ctl.time .val { display: none; }
+  .maths .short { display: inline; }
+  .stage .ctl { font-size: 0.85rem; gap: 0.3rem 0.7rem; }
+  .stage .ctl.time label span { display: none; }
+  .stage .ctl.time label { flex: 1 1 auto; }
+  .eqn .m { font-size: 1.15rem; line-height: 1.3; }
+  .eqn .w { font-size: 0.75rem; }
+  .eqn button { padding: 0.1rem 0.5rem; }
+  .eqn { gap: 0.25rem; }
+  .next-stage { --at: 0px; left: auto; right: 0.3rem; bottom: 0; transform: none; padding: 0; min-width: 44px; min-height: 44px; }
+}
+
+/* touch screens: every control at least 44 px */
+@media (pointer: coarse) {
+  .chrome { top: 0.1rem; }
+  .home { padding: 0.8rem 0; }
+  .lang button { min-height: 44px; min-width: 44px; }
+  .stage .ctl button { min-height: 44px; min-width: 44px; }
+  .stage .ctl label { min-height: 44px; }
+  input[type="range"] { height: 44px; }
+  input[type="range"]::-webkit-slider-thumb { width: 1.25rem; height: 1.25rem; margin-top: -0.58rem; }
+  .dots { right: 0.1rem; gap: 0; }
+  .dots button {
+    width: 2.75rem; height: 2.75rem; position: relative; background: transparent; border: 0;
+  }
+  .dots button::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 0.6rem; height: 0.6rem; margin: -0.3rem 0 0 -0.3rem; box-sizing: border-box;
+    border: 1px solid var(--ink); border-radius: 50%;
+  }
+  .dots button[aria-current="true"]::before { background: var(--curve); border-color: var(--curve); }
+  .dots button[aria-current="true"] { background: transparent; border-color: transparent; }
+  .next-stage { min-width: 44px; min-height: 44px; }
+}
+
+/* ---------- this page ---------- */
+/* a formula written by KaTeX; .live: the same with the reader's numbers in it */
+.stage .fx p { font-size: 1.15rem; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.fx .tex .katex { font-size: 1.15em; }
+/* a formula stays on one line; on a narrow screen it slides sideways instead of breaking */
+.stage .fx p { max-width: 100%; overflow-x: auto; scrollbar-width: thin; flex-wrap: nowrap; }
+.fx .tex .katex-html { white-space: nowrap; }
+.fx .live .katex { color: var(--curve); }
+.stage .txt .links a { white-space: nowrap; }
+
+/* the results of the modes (stage 3, optional maths) */
+.results { border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; font-size: 1rem; align-self: flex-start; }
+.results th, .results td { padding: 0.25rem 0.8rem; text-align: right; border-bottom: 1px solid rgba(244, 239, 230, 0.15); }
+.results thead th { color: var(--curve); font-weight: 400; }
+.results tbody th { text-align: left; font-weight: 400; opacity: 0.85; }
+@media (max-width: 860px) and (orientation: portrait) {
+  .results { font-size: 0.85rem; }
+  .results th, .results td { padding: 0.2rem 0.4rem; }
+  .stage .fx p { font-size: 1rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .results { font-size: 0.8rem; }
+  .results th, .results td { padding: 0.1rem 0.4rem; }
+}

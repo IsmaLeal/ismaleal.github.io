@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cómo viaja la luz por un hilo que se dobla | Isma Leal</title>
+  <meta name="description" content="Una simulación de la luz dentro de una fibra óptica: la reflexión total, los modos, y la luz que se escapa en una curva.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../outreach.css">
+  <link rel="stylesheet" href="./css/waveguides.css">
+  <script defer src="../vendor/katex/katex.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+
+<!-- Text: js/texts.js, by data-i18n key. The stages are the shared "stage" of ../outreach.css:
+     one screen each, the reader moves with the dots, the arrow, or by scrolling.
+     A stage told step by step (class "steps") shows each element only on the steps in its data-step;
+     the steps after the last one are the optional maths (createSteps in js/dom.js). -->
+<a class="chrome home" href="../index.html" data-i18n="home"></a>
+<div class="chrome lang" role="group" data-i18n-label="langLabel" aria-label="Idioma / Language">
+  <button type="button" data-lang="es" aria-pressed="true">ES</button>
+  <button type="button" data-lang="en" aria-pressed="false">EN</button>
+</div>
+<ol class="dots" id="dots" data-i18n-label="dots" aria-label="Etapas"></ol>
+<button class="next-stage" type="button" id="next" data-i18n-label="nextLabel" aria-label="siguiente">↓</button>
+
+<main class="deck" id="deck">
+
+  <!-- s0: a fibre that turns a corner, with a pulse of light going round it; a tap sends another -->
+  <section class="stage" id="s0" aria-labelledby="s0h">
+    <div class="txt">
+      <h1 class="ttl" data-i18n="title"></h1>
+      <p class="sub" data-i18n="subtitle"></p>
+      <h2 id="s0h" data-i18n="s0h"></h2>
+      <p data-i18n="s0p"></p>
+      <p data-i18n="s0p2"></p>
+      <p class="hintline" data-i18n="s0hint"></p>
+      <p class="note" data-i18n="s0note"></p>
+    </div>
+    <div class="fig">
+      <div class="cv">
+        <canvas id="c0" class="tap" role="img" data-i18n-label="aria0" aria-label=""></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- s1: the border: a ray to tilt; the same in the simulation; the report's results.
+       Optional maths: Snell's law and the critical angle, on the same ray -->
+  <section class="stage steps" id="s1" aria-labelledby="s1h">
+    <div class="txt">
+      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
+      <p class="first" data-i18n="s1p"></p>
+      <p class="mhead" id="s1mhead" data-step="3 4" hidden></p>
+      <p class="key" id="s1key" aria-live="polite"></p>
+      <p class="hintline" id="s1hint"></p>
+      <p class="note" id="s1note"></p>
+    </div>
+    <div class="fig">
+      <div class="cv" data-step="0 3 4">
+        <canvas id="c1rays" class="drag" role="img" data-i18n-label="aria1rays" aria-label="" tabindex="0"></canvas>
+      </div>
+      <div class="cv" data-step="1" hidden>
+        <canvas id="c1sim" role="img" data-i18n-label="aria1sim" aria-label=""></canvas>
+      </div>
+      <div class="cv" data-step="2" hidden>
+        <canvas id="c1chart" role="img" data-i18n-label="aria1chart" aria-label=""></canvas>
+      </div>
+      <div class="fx" data-step="3 4" hidden>
+        <p data-step="3" hidden><span class="tex" id="s1f3"></span></p>
+        <p data-step="4" hidden><span class="tex" id="s1f4"></span></p>
+        <p data-step="4" hidden><span class="tex live" id="s1f4n"></span></p>
+      </div>
+      <p class="caption" id="s1cap" aria-live="polite"></p>
+      <div class="ctl run" data-step="1" hidden>
+        <button type="button" data-angle="35">35°</button>
+        <button type="button" data-angle="50">50°</button>
+        <button type="button" data-angle="70">70°</button>
+        <button type="button" id="s1again" data-i18n="again"></button>
+      </div>
+      <div class="ctl nav">
+        <button type="button" id="s1prev" data-i18n="prev"></button>
+        <span class="val" id="s1count"></span>
+        <button type="button" class="close" id="s1close" data-i18n-label="mClose" aria-label="" hidden>✕</button>
+        <button type="button" id="s1next" data-i18n="next"></button>
+        <button type="button" class="maths" id="s1maths" hidden><small data-i18n="mOptional"></small><span class="long" data-i18n="mOpen"></span><span class="short" data-i18n="mOpenShort"></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- s2: the grid: drops of light; Yee's cells. Optional maths: a slope as a subtraction, the update
+       equations, and the limit of the time step -->
+  <section class="stage steps" id="s2" aria-labelledby="s2h">
+    <div class="txt">
+      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
+      <p class="first" data-i18n="s2p"></p>
+      <p class="mhead" id="s2mhead" data-step="2 3 4" hidden></p>
+      <p class="key" id="s2key" aria-live="polite"></p>
+      <p class="hintline" id="s2hint"></p>
+      <p class="note" id="s2note"></p>
+    </div>
+    <div class="fig">
+      <div class="cv" data-step="0">
+        <canvas id="c2pond" class="tap" role="img" data-i18n-label="aria2pond" aria-label=""></canvas>
+      </div>
+      <div class="cv" data-step="1 3" hidden>
+        <canvas id="c2yee" role="img" data-i18n-label="aria2yee" aria-label=""></canvas>
+      </div>
+      <div class="cv" data-step="2" hidden>
+        <canvas id="c2diff" class="drag" role="img" data-i18n-label="aria2diff" aria-label="" tabindex="0"></canvas>
+      </div>
+      <div class="cv" data-step="4" hidden>
+        <canvas id="c2blow" class="tap" role="img" data-i18n-label="aria2blow" aria-label=""></canvas>
+      </div>
+      <div class="fx" data-step="2 3 4" hidden>
+        <p data-step="2" hidden><span class="tex" id="s2f2"></span></p>
+        <p data-step="3" hidden><span class="tex" id="s2f3a"></span></p>
+        <p data-step="3" hidden><span class="tex" id="s2f3b"></span></p>
+        <p data-step="3" hidden><span class="tex" id="s2f3c"></span></p>
+        <p data-step="4" hidden><span class="tex" id="s2f4"></span></p>
+      </div>
+      <p class="caption" id="s2cap" aria-live="polite"></p>
+      <div class="ctl run" data-step="4" hidden>
+        <label><span data-i18n="m2step"></span> <input type="range" id="s2dt" min="0.3" max="0.8" step="0.01" value="0.33" data-i18n-label="m2step" aria-label=""></label>
+        <span class="val" id="s2dtval"></span>
+        <button type="button" id="s2drop" data-i18n="m2drop"></button>
+      </div>
+      <div class="ctl nav">
+        <button type="button" id="s2prev" data-i18n="prev"></button>
+        <span class="val" id="s2count"></span>
+        <button type="button" class="close" id="s2close" data-i18n-label="mClose" aria-label="" hidden>✕</button>
+        <button type="button" id="s2next" data-i18n="next"></button>
+        <button type="button" class="maths" id="s2maths" hidden><small data-i18n="mOptional"></small><span class="long" data-i18n="mOpen"></span><span class="short" data-i18n="mOpenShort"></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- s3: a straight fibre; one mode or two. Optional maths: a mode as a zigzag ray; the effective indices -->
+  <section class="stage steps" id="s3" aria-labelledby="s3h">
+    <div class="txt">
+      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
+      <p class="first" data-i18n="s3p"></p>
+      <p class="mhead" id="s3mhead" data-step="2 3" hidden></p>
+      <p class="key" id="s3key" aria-live="polite"></p>
+      <p class="note" data-i18n="s3note"></p>
+    </div>
+    <div class="fig">
+      <div class="cv" data-step="0 1">
+        <canvas id="c3sim" role="img" data-i18n-label="aria3sim" aria-label=""></canvas>
+      </div>
+      <div class="cv" data-step="2 3" hidden>
+        <canvas id="c3zig" role="img" data-i18n-label="aria3zig" aria-label=""></canvas>
+      </div>
+      <div class="fx" data-step="2 3" hidden>
+        <p data-step="2" hidden><span class="tex" id="s3f2a"></span></p>
+        <p data-step="2" hidden><span class="tex" id="s3f2b"></span></p>
+        <p data-step="2" hidden><span class="w" data-i18n="m3w1"></span> <span class="tex" id="s3f2c"></span></p>
+        <p data-step="3" hidden><span class="tex" id="s3f3"></span></p>
+      </div>
+      <table class="results" data-step="3" hidden>
+        <thead><tr><th></th><th>θ</th><th data-i18n="m3theory"></th><th data-i18n="m3fdtd"></th><th data-i18n="m3error"></th></tr></thead>
+        <tbody>
+          <tr><th data-i18n="m3row1"></th><td>71,26°</td><td>1,47</td><td>1,46</td><td>0,68 %</td></tr>
+          <tr><th data-i18n="m3row2"></th><td>78,48°</td><td>1,52</td><td>1,52</td><td>0,13 %</td></tr>
+          <tr><th data-i18n="m3row3"></th><td>67,44°</td><td>1,43</td><td>1,36</td><td>4,90 %</td></tr>
+        </tbody>
+      </table>
+      <p class="caption" id="s3cap" aria-live="polite"></p>
+      <div class="ctl run" data-step="0 1" hidden>
+        <button type="button" id="s3one" data-step="1" data-i18n="s3one" aria-pressed="true" hidden></button>
+        <button type="button" id="s3two" data-step="1" data-i18n="s3two" aria-pressed="false" hidden></button>
+        <button type="button" id="s3again" data-i18n="again"></button>
+      </div>
+      <div class="ctl run" data-step="2" hidden>
+        <button type="button" data-mode="0" data-i18n="m3pick1" aria-pressed="true"></button>
+        <button type="button" data-mode="1" data-i18n="m3pick2" aria-pressed="false"></button>
+        <button type="button" data-mode="2" data-i18n="m3pick3" aria-pressed="false"></button>
+      </div>
+      <div class="ctl nav">
+        <button type="button" id="s3prev" data-i18n="prev"></button>
+        <span class="val" id="s3count"></span>
+        <button type="button" class="close" id="s3close" data-i18n-label="mClose" aria-label="" hidden>✕</button>
+        <button type="button" id="s3next" data-i18n="next"></button>
+        <button type="button" class="maths" id="s3maths" hidden><small data-i18n="mOptional"></small><span class="long" data-i18n="mOpen"></span><span class="short" data-i18n="mOpenShort"></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- s4: the bend: three radii in the simulation; the report's five -->
+  <section class="stage steps" id="s4" aria-labelledby="s4h">
+    <div class="txt">
+      <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
+      <p class="first" data-i18n="s4p"></p>
+      <p class="key" id="s4key" aria-live="polite"></p>
+      <p class="hintline" id="s4hint"></p>
+      <p class="note" data-i18n="s4note"></p>
+    </div>
+    <div class="fig">
+      <div class="cv" data-step="0">
+        <canvas id="c4sim" role="img" data-i18n-label="aria4sim" aria-label=""></canvas>
+      </div>
+      <div class="cv" data-step="1" hidden>
+        <canvas id="c4chart" role="img" data-i18n-label="aria4chart" aria-label=""></canvas>
+      </div>
+      <p class="caption" id="s4cap" aria-live="polite"></p>
+      <div class="ctl run" data-step="0">
+        <button type="button" data-radius="20">20 µm</button>
+        <button type="button" data-radius="50">50 µm</button>
+        <button type="button" data-radius="100">100 µm</button>
+        <button type="button" id="s4again" data-i18n="again"></button>
+      </div>
+      <div class="ctl nav">
+        <button type="button" id="s4prev" data-i18n="prev"></button>
+        <span class="val" id="s4count"></span>
+        <button type="button" id="s4next" data-i18n="next"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- s5: what came out of it, the limits, and the report -->
+  <section class="stage" id="s5" aria-labelledby="s5h">
+    <div class="txt">
+      <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h"></span></h2>
+      <p data-i18n="s5p"></p>
+      <p data-i18n="s5p2"></p>
+      <p class="links"><span data-i18n="s5links"></span>
+        <a href="../../resources/pdf/em_waveguides.pdf" target="_blank" rel="noopener" data-i18n="s5pdf"></a> ·
+        <a href="https://github.com/IsmaLeal/em-waveguides" target="_blank" rel="noopener noreferrer" data-i18n="s5code"></a></p>
+      <p class="end" data-i18n="end"></p>
+      <p class="note" data-i18n="source"></p>
+    </div>
+    <div class="fig">
+      <div class="cv">
+        <canvas id="c5" class="tap" role="img" data-i18n-label="aria5" aria-label=""></canvas>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>
