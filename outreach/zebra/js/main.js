@@ -16,6 +16,7 @@
        flake.js            a snow crystal
        mould.js            a slime mould looking for food
        country-map.js      the map under it in the last part of stage 6 (data: spain.js, netherlands.js)
+                           and its relief (data: spain-relief.js, netherlands-relief.js)
        view.js, looks.js   the canvas that shows them, and their colours
        open-world.js       a picture over the whole screen, and the finger on it
      deck.js             moving between stages, and the animation loop

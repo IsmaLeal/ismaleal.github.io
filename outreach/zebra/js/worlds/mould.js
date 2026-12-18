@@ -4,7 +4,14 @@
    a step if no other is there already, and leaves a drop of trail, which spreads and fades. A path that many use stays; one that
    nobody uses vanishes. The food smells too, from afar. This is Jones's model of Physarum
    (Artificial Life 16, 127, 2010); the smell of the food from afar is simplified for this page.
-   This file knows nothing of the page: js/worlds/view.js draws it. */
+   This file knows nothing of the page: js/worlds/view.js draws it.
+
+   On a relief (setGround), the same model with every length measured over the ground: from one
+   point to another, √(dx² + dy² + dz²), dz being how much the ground rises between them. A walker's
+   step, the distance at which it smells and the distance to the food are that long over the ground,
+   so on a slope they are shorter on the map; the trail is an amount per area of ground, and it
+   spreads between two cells the more slowly the longer the ground between them is. The angles are
+   still those of the map. On flat ground all of it is what it was. */
 
 const SMELL_AT = 9;              // cells from a walker to where it smells
 const SMELL_ANGLE = Math.PI / 8;
@@ -16,6 +23,10 @@ const FOOD_REACH = 0.1;          // of the longer side: how far the food is smel
 const FOOD_PULL = 0.13;
 const FOOD_TRAIL = 0.9;          // the trail around the food itself
 const FOOD_RADIUS = 4;
+/* On a relief, the distance to the food goes from cell to cell, to these 16 neighbours: along
+   them it is never more than 3 % longer than a straight line on flat ground. */
+const ROUTES = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1],
+  [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [1, -2], [2, -1]];
 
 export function createMould() {
   let columns = 0;
@@ -29,16 +40,55 @@ export function createMould() {
   let x = null;
   let y = null;
   let heading = null;
+  let ground = null;             // on a relief: the height of the middle of each cell, in cells; null when flat
+  let slopeX = null;             // how much the ground rises per cell to the east and to the south
+  let slopeY = null;
+  let area = null;               // the area of ground under each cell, in cells
+  let spreadTo = null;           // how readily the trail goes from a cell to the one east of it, south,
+                                 // south-east and south-west (1 on flat ground)
+  let nearest = null;            // on a relief: the distance over the ground to the nearest food
 
   const isOpen = (px, py) => px >= 1 && py >= 1 && px < columns - 1 && py < rows - 1
     && !closed[Math.floor(py) * columns + Math.floor(px)];
 
   const cellOf = (px, py) => Math.floor(py) * columns + Math.floor(px);
 
+  /* The height of the ground at a point, between the middles of the four cells around it. */
+  function heightAt(px, py) {
+    const fx = Math.min(columns - 1.001, Math.max(0, px - 0.5));
+    const fy = Math.min(rows - 1.001, Math.max(0, py - 0.5));
+    const column = Math.floor(fx);
+    const row = Math.floor(fy);
+    const i = row * columns + column;
+    const u = fx - column;
+    const v = fy - row;
+    return (1 - v) * ((1 - u) * ground[i] + u * ground[i + 1]) + v * ((1 - u) * ground[i + columns] + u * ground[i + columns + 1]);
+  }
+
+  /* How far to go on the map from (px, py), whose ground is `here` high, along (cos, sin), for the
+     line over the ground to be `length` long: first with the slope where the walker stands, then
+     once more with the height at the end. On flat ground, `length`. */
+  function onMap(px, py, here, cos, sin, length) {
+    if (!ground) return length;
+    const i = cellOf(px, py);
+    const rise = slopeX[i] * cos + slopeY[i] * sin;
+    const far = length / Math.sqrt(1 + rise * rise);
+    const dz = heightAt(px + far * cos, py + far * sin) - here;
+    return (far * length) / Math.sqrt(far * far + dz * dz);
+  }
+
   function smellAt(px, py) {
     if (!isOpen(px, py)) return -1;
     const i = Math.floor(py) * columns + Math.floor(px);
     return Math.min(trail[i], STRONGEST) + smell[i];
+  }
+
+  /* What walker n, whose ground is `here` high, smells looking `towards` this angle. */
+  function sniff(n, here, towards) {
+    const cos = Math.cos(towards);
+    const sin = Math.sin(towards);
+    const far = onMap(x[n], y[n], here, cos, sin, SMELL_AT);
+    return smellAt(x[n] + far * cos, y[n] + far * sin);
   }
 
   const mould = {
@@ -58,6 +108,43 @@ export function createMould() {
       [x, y, heading] = [0, 1, 2].map(() => new Float32Array(walkers));
       count = 0;
       mould.foods = [];
+      ground = null;
+    },
+
+    /* The ground under the grid: `heights` of the middle of each cell, in cells, row by row (as
+       many as cells); null for flat ground. Before scatter() and feed(). */
+    setGround(heights) {
+      ground = heights;
+      if (!ground) return;
+      const size = columns * rows;
+      [slopeX, slopeY, area] = [0, 1, 2].map(() => new Float32Array(size));
+      nearest = new Float64Array(size);    // as `further` below: a distance rounded to 32 bits is not the same distance
+      spreadTo = [0, 1, 2, 3].map(() => new Float32Array(size));
+      nearest.fill(Infinity);
+      const at = (column, row) => ground[Math.min(rows - 1, Math.max(0, row)) * columns + Math.min(columns - 1, Math.max(0, column))];
+      for (let row = 0, i = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++, i++) {
+          slopeX[i] = (at(column + 1, row) - at(column - 1, row)) / 2;
+          slopeY[i] = (at(column, row + 1) - at(column, row - 1)) / 2;
+          area[i] = Math.sqrt(1 + slopeX[i] * slopeX[i] + slopeY[i] * slopeY[i]);
+        }
+      }
+      // Between two cells the trail goes as on flat ground, times (length on the map / length over
+      // the ground)², as heat along a bar: a bar twice as long takes four times as long to even out.
+      // It goes across the smaller of the two areas, so that no cell can give away more than it has.
+      const neighbours = [[1, 0], [0, 1], [1, 1], [-1, 1]];
+      for (let row = 0, i = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++, i++) {
+          neighbours.forEach(([dx, dy], k) => {
+            const [toColumn, toRow] = [column + dx, row + dy];
+            if (toColumn < 0 || toColumn >= columns || toRow >= rows) return;
+            const j = toRow * columns + toColumn;
+            const flat = dx * dx + dy * dy;
+            const dz = ground[j] - ground[i];
+            spreadTo[k][i] = (Math.min(area[i], area[j]) * flat) / (flat + dz * dz);
+          });
+        }
+      }
     },
 
     setHoles(bytes) {
@@ -86,6 +173,10 @@ export function createMould() {
     feed(atX, atY) {
       mould.foods.push({ x: atX, y: atY });
       const reach = FOOD_REACH * Math.max(columns, rows);
+      if (ground) {
+        smellOverGround(atX, atY, reach);
+        return;
+      }
       for (let row = 0, i = 0; row < rows; row++) {
         for (let column = 0; column < columns; column++, i++) {
           const pull = FOOD_PULL * Math.exp(-Math.hypot(column - atX, row - atY) / reach);
@@ -101,14 +192,16 @@ export function createMould() {
     oneStep() {
       for (let n = 0; n < count; n++) {
         let angle = heading[n];
-        const ahead = smellAt(x[n] + SMELL_AT * Math.cos(angle), y[n] + SMELL_AT * Math.sin(angle));
-        const left = smellAt(x[n] + SMELL_AT * Math.cos(angle - SMELL_ANGLE), y[n] + SMELL_AT * Math.sin(angle - SMELL_ANGLE));
-        const right = smellAt(x[n] + SMELL_AT * Math.cos(angle + SMELL_ANGLE), y[n] + SMELL_AT * Math.sin(angle + SMELL_ANGLE));
+        const here = ground ? heightAt(x[n], y[n]) : 0;
+        const ahead = sniff(n, here, angle);
+        const left = sniff(n, here, angle - SMELL_ANGLE);
+        const right = sniff(n, here, angle + SMELL_ANGLE);
         if (ahead < left && ahead < right) angle += Math.random() < 0.5 ? TURN : -TURN;
         else if (left > ahead && left > right) angle -= TURN;
         else if (right > ahead && right > left) angle += TURN;
-        const toX = x[n] + Math.cos(angle);
-        const toY = y[n] + Math.sin(angle);
+        const stride = onMap(x[n], y[n], here, Math.cos(angle), Math.sin(angle), 1);
+        const toX = x[n] + stride * Math.cos(angle);
+        const toY = y[n] + stride * Math.sin(angle);
         const from = cellOf(x[n], y[n]);
         const to = cellOf(toX, toY);
         if (isOpen(toX, toY) && (to === from || !taken[to])) {
@@ -116,7 +209,7 @@ export function createMould() {
           taken[to] = 1;
           x[n] = toX;
           y[n] = toY;
-          trail[to] += DROP;
+          trail[to] += ground ? DROP / area[to] : DROP;    // the same drop, over more ground on a slope
         } else {
           angle = Math.random() * 2 * Math.PI;
           // words that have just come to rest on a walker push it out
@@ -143,6 +236,10 @@ export function createMould() {
 
     /* The trail of each cell becomes the mean of the nine around it, a little faded. */
     spread() {
+      if (ground) {
+        mould.spreadOverGround();
+        return;
+      }
       const share = KEEPS / 9;
       for (let row = 1; row < rows - 1; row++) {
         for (let i = row * columns + 1, end = i + columns - 2; i < end; i++) {
@@ -152,6 +249,90 @@ export function createMould() {
       }
       [trail, nextTrail] = [nextTrail, trail];
     },
+
+    /* The same on a relief: the mean of the nine is the trail of the cell plus a ninth of what
+       it differs from each of its eight neighbours; here each difference is weighted by spreadTo
+       and shared over the area of ground of the cell. With every weight 1, it is the mean again. */
+    spreadOverGround() {
+      const [east, south, southEast, southWest] = spreadTo;
+      for (let row = 1; row < rows - 1; row++) {
+        for (let i = row * columns + 1, end = i + columns - 2; i < end; i++) {
+          if (closed[i]) {
+            nextTrail[i] = 0;
+            continue;
+          }
+          const here = trail[i];
+          const flow = east[i] * (trail[i + 1] - here) + east[i - 1] * (trail[i - 1] - here)
+            + south[i] * (trail[i + columns] - here) + south[i - columns] * (trail[i - columns] - here)
+            + southEast[i] * (trail[i + columns + 1] - here) + southEast[i - columns - 1] * (trail[i - columns - 1] - here)
+            + southWest[i] * (trail[i + columns - 1] - here) + southWest[i - columns + 1] * (trail[i - columns + 1] - here);
+          nextTrail[i] = KEEPS * (here + flow / (9 * area[i]));
+        }
+      }
+      [trail, nextTrail] = [nextTrail, trail];
+    },
   };
+
+  /* On a relief, the smell of a food: the distance to it over the ground, from cell to cell along
+     ROUTES (Dijkstra's way), through the land and the sea alike, as on flat ground. Only the cells
+     to which this food is nearer than any other are reached: the smell is that of the nearest. */
+  function smellOverGround(atX, atY, reach) {
+    const start = Math.min(rows - 1, Math.max(0, Math.round(atY - 0.5))) * columns
+      + Math.min(columns - 1, Math.max(0, Math.round(atX - 0.5)));
+    const distance = new Float64Array(columns * rows).fill(Infinity);
+    // a binary heap of cells, the nearest first; a cell may be in it more than once
+    let keys = new Float64Array(1024);
+    let cells = new Int32Array(1024);
+    let size = 0;
+    const swap = (a, b) => {
+      [keys[a], keys[b], cells[a], cells[b]] = [keys[b], keys[a], cells[b], cells[a]];
+    };
+    const push = (d, i) => {
+      if (size === keys.length) {
+        [keys, cells] = [keys, cells].map((old) => {
+          const grown = new old.constructor(2 * old.length);
+          grown.set(old);
+          return grown;
+        });
+      }
+      keys[size] = d;
+      cells[size] = i;
+      for (let k = size++; k > 0 && keys[(k - 1) >> 1] > keys[k]; k = (k - 1) >> 1) swap(k, (k - 1) >> 1);
+    };
+    const pop = () => {
+      size--;
+      swap(0, size);
+      for (let k = 0; ;) {
+        let least = k;
+        if (2 * k + 1 < size && keys[2 * k + 1] < keys[least]) least = 2 * k + 1;
+        if (2 * k + 2 < size && keys[2 * k + 2] < keys[least]) least = 2 * k + 2;
+        if (least === k) break;
+        swap(k, least);
+        k = least;
+      }
+      return size;
+    };
+    distance[start] = 0;
+    push(0, start);
+    while (size > 0) {
+      const last = pop();
+      const [d, i] = [keys[last], cells[last]];
+      if (d > distance[i] || d >= nearest[i]) continue;
+      nearest[i] = d;
+      smell[i] = FOOD_PULL * Math.exp(-d / reach);
+      const [column, row] = [i % columns, Math.floor(i / columns)];
+      for (const [dx, dy] of ROUTES) {
+        const [toColumn, toRow] = [column + dx, row + dy];
+        if (toColumn < 0 || toRow < 0 || toColumn >= columns || toRow >= rows) continue;
+        const j = toRow * columns + toColumn;
+        const dz = ground[j] - ground[i];
+        const further = d + Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (further < distance[j] && further < nearest[j]) {
+          distance[j] = further;
+          push(further, j);
+        }
+      }
+    }
+  }
   return mould;
 }
