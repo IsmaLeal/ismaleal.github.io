@@ -390,6 +390,11 @@ export function createSkin() {
       stillFor = 0;
     },
 
+    /* The radius of the brush ('paint') or of the eraser ('wipe'), in pixels. */
+    toolRadius(tool) {
+      return TOOL_STRIPES[tool] * stripe;
+    },
+
     /* How fast the model runs from now on: 1 is its usual pace, less is slow motion. */
     setSpeed(value) {
       speed = value;
@@ -397,7 +402,8 @@ export function createSkin() {
 
     /* Lets the reader touch the picture through `element` (the .play of a stage).
        tool(): what the finger is now: 'drop', 'paint', 'wipe' or null.
-       onUse(tool, distance): called at every touch and drag, with the pixels dragged. */
+       onUse(tool, distance, from, to): called at every touch and drag, with the pixels dragged and
+       the segment, { x, y } to { x, y }, in pixels. */
     listen(element, tool, onUse) {
       const fingers = new Map();    // the last place of each finger that is down
       const act = (now, from, to) => {
@@ -405,7 +411,7 @@ export function createSkin() {
         if (now === 'paint') skin.paint(from.x, from.y, to.x, to.y);
         if (now === 'wipe') skin.wipe(from.x, from.y, to.x, to.y);
         if (TOOL_STRIPES[now]) toolMark = { ...to, tool: now };
-        onUse?.(now, Math.hypot(to.x - from.x, to.y - from.y));
+        onUse?.(now, Math.hypot(to.x - from.x, to.y - from.y), from, to);
       };
       element.addEventListener('pointerdown', (event) => {
         const now = tool();

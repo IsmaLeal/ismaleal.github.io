@@ -90,7 +90,9 @@ export default function setupMaths(panel, onToggle) {
   let step = 0;
   let owed = 0;            // steps of the sums not made yet
   let seen = false;        // the idea of the step has been seen happen
-  let state = 'start';     // of the last step: start, split, wide, full, dead, still
+  let state = 'start';     // of the last step: start, split, wide, full, dead, still;
+                           // of the spreading step: start, u (the hollow of u flattens faster), same
+  let sizes = null;        // spreading step: the depth of the hollow of u and the height of v when they were put there
 
   /* The numbers the row runs with, from the sliders of the step. */
   function setNumbers() {
@@ -113,8 +115,25 @@ export default function setupMaths(panel, onToggle) {
     owed = 0;
     seen = false;
     state = 'start';
+    sizes = shapeSizes();
     write();
     row.draw();
+  }
+
+  /* Spreading step: how deep the hollow of the other is, and how tall the bump of the gold. */
+  function shapeSizes() {
+    return { u: 1 - Math.min(...row.u), v: Math.max(...row.v) };
+  }
+
+  /* Spreading step: what the row shows now, measured, so that the caption says only what is seen.
+     Each shape is compared with its own size when it was put there. */
+  function spreadState() {
+    const now = shapeSizes();
+    const leftU = now.u / sizes.u;
+    const leftV = now.v / sizes.v;
+    if (leftU < leftV - 0.08) return 'u';
+    // "almost equally fast" only once both have clearly flattened and still keep step
+    return leftU < 0.6 && leftV < 0.6 ? 'same' : 'start';
   }
 
   function show(index) {
@@ -155,6 +174,7 @@ export default function setupMaths(panel, onToggle) {
   function captionKey() {
     if (step === 0) return 's2mc0';
     if (step === LAST) return `s2mc5${state}`;
+    if (step === 1 && !seen) return `s2mc1${state}`;
     return seen ? `s2mc${step}done` : `s2mc${step}`;
   }
 
@@ -166,7 +186,10 @@ export default function setupMaths(panel, onToggle) {
   function write() {
     if (!open) return;
     byId('s2mhead').textContent = `${t('s2mhead')} · ${t(`s2mt${step}`)}`;
-    caption.textContent = t(captionKey());
+    const text = t(captionKey());
+    // the numbers of the spreading step: the D of the other, fixed, and the D of the gold, from its slider
+    const spreads = [number(SPREAD_U), number(Number(Number(sliders.spreadV.value).toFixed(3)))];
+    caption.textContent = typeof text === 'function' ? text(...spreads) : text;
     note.textContent = t([0, 4, LAST].includes(step) ? `s2mnote${step}` : 's2mnoteSlow');
     byId('s2mex2a').innerHTML = example('v', '', '²', 0.5, 0.25);
     byId('s2mex2b').innerHTML = example('v', '', '²', 0.1, 0.01);
@@ -199,6 +222,7 @@ export default function setupMaths(panel, onToggle) {
       setNumbers();
       // the height is where the row starts; after the idea is seen, the others show it again
       if (name === 'height' || seen) restart();
+      else write();      // a caption may show the number
     });
   }
   for (const [mine, theirs] of shared) {
@@ -219,6 +243,7 @@ export default function setupMaths(panel, onToggle) {
     const rect = canvas.getBoundingClientRect();
     STEPS[step].tap(row, row.cellAt(event.clientX - rect.left), Number(sliders.height.value));
     seen = false;
+    sizes = shapeSizes();
     write();
     row.draw();
   });
@@ -227,6 +252,7 @@ export default function setupMaths(panel, onToggle) {
     event.preventDefault();
     STEPS[step].tap(row, MIDDLE + (Math.random() - 0.5) * CELLS * 0.6, Number(sliders.height.value));
     seen = false;
+    sizes = shapeSizes();
     row.draw();
   });
 
@@ -244,10 +270,11 @@ export default function setupMaths(panel, onToggle) {
         row.step(count);
         owed -= count;
       }
-      if (step === LAST) {
-        const now = lastState();
+      if (step === LAST || (step === 1 && !seen)) {
+        const now = step === LAST ? lastState() : spreadState();
         if (now !== state) { state = now; write(); }
-      } else if (!seen && s.done(row)) {
+      }
+      if (step !== LAST && !seen && s.done(row)) {
         seen = true;
         write();
       }

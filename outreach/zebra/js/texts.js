@@ -74,12 +74,28 @@ export const TEXTS = {
     en: 'It happens for real: in dry parts of Africa, Australia and Mexico there are plants that grow in stripes, with bare ground between them. A model with only plants and water gives those stripes: the plants play the gold, and the water, the other substance.',
   },
   s1c0: {
-    es: 'Intenta rellenar un trozo de dorado: pinta con el dedo.',
-    en: 'Try to fill a patch with gold: paint with your finger.',
+    es: 'Intenta rellenar un trozo de dorado: pinta con el dedo. La cámara lenta está puesta.',
+    en: 'Try to fill a patch with gold: paint with your finger. Slow motion is on.',
+  },
+  s1c0off: {
+    es: 'Intenta rellenar un trozo de dorado: pinta con el dedo. Sin cámara lenta, pasa muy deprisa.',
+    en: 'Try to fill a patch with gold: paint with your finger. Without slow motion, it happens very fast.',
   },
   s1c0a: {
-    es: 'A cámara lenta. En el medio, la dorada gasta toda la otra sustancia y se apaga. En el borde aguanta: de fuera le sigue llegando.',
-    en: 'In slow motion. In the middle, the gold uses up all of the other substance and goes out. At the rim it holds: more keeps coming in from outside.',
+    es: 'Mira el centro de lo que has pintado: ahí la dorada gasta toda la otra sustancia y se apaga.',
+    en: 'Watch the middle of what you painted: there the gold uses up all of the other substance and goes out.',
+  },
+  s1c0r: {
+    es: 'Ahora mira el borde, por dentro de la línea blanca: ahí la dorada aguanta, porque de fuera le sigue llegando la otra.',
+    en: 'Now watch the rim, just inside the white line: there the gold holds, because the other one keeps coming in from outside.',
+  },
+  s1c0s: {
+    es: 'Quita la cámara lenta para ver cómo acaba.',
+    en: 'Turn the slow motion off to see how it ends.',
+  },
+  s1c0f: {
+    es: 'A velocidad normal. Mira en qué se convierte lo que has pintado.',
+    en: 'At the usual speed. Watch what your patch turns into.',
   },
   s1c0b: {
     es: 'No se deja rellenar: la dorada vuelve al hueco, pero en rayas, con sitio vacío entre ellas. Pulsa siguiente.',
@@ -95,6 +111,8 @@ export const TEXTS = {
     en: 'It has healed by itself, and not the way it was. Erase more, or go on with the arrow ↓.',
   },
   s1paint: { es: 'pinta aquí', en: 'paint here' },
+  s1middle: { es: 'mira aquí', en: 'watch here' },
+  s1slow: { es: 'cámara lenta', en: 'slow motion' },
   s1rub: { es: 'frota aquí', en: 'rub here' },
 
   /* ---------- Stage 2 · one number ---------- */
@@ -187,9 +205,17 @@ export const TEXTS = {
   },
 
   s2mt1: { es: 'Extenderse: D ∇²', en: 'Spreading: D ∇²' },
-  s2mc1: {
-    es: 'Las flechas verdes llevan cada casilla hacia la media de sus dos vecinas: la dorada se aplana, y la otra rellena su hueco más deprisa, porque Dᵤ es mayor que Dᵥ.',
-    en: 'The green arrows take each cell towards the mean of its two neighbours: the gold flattens, and the other fills its hollow faster, because Dᵤ is larger than Dᵥ.',
+  s2mc1start: {
+    es: 'Las flechas verdes llevan cada casilla hacia la media de sus dos vecinas. Mira el hueco azul y el bulto dorado.',
+    en: 'The green arrows take each cell towards the mean of its two neighbours. Watch the blue hollow and the golden bump.',
+  },
+  s2mc1u: {
+    es: (du, dv) => `El hueco azul se aplana más deprisa que el bulto dorado: la otra se extiende más, Dᵤ = ${du} y Dᵥ = ${dv}.`,
+    en: (du, dv) => `The blue hollow flattens faster than the golden bump: the other one spreads more, Dᵤ = ${du} and Dᵥ = ${dv}.`,
+  },
+  s2mc1same: {
+    es: (du, dv) => `El hueco azul y el bulto dorado se aplanan casi igual de deprisa: Dᵥ = ${dv} está cerca de Dᵤ = ${du}.`,
+    en: (du, dv) => `The blue hollow and the golden bump flatten almost equally fast: Dᵥ = ${dv} is close to Dᵤ = ${du}.`,
   },
   s2mc1done: {
     es: 'Cuanto más plana, más cortas las flechas, y más despacio cambia: sin diferencias con las vecinas, nada se mueve. Mueve Dᵥ y mira otra vez: cuanto mayor, más deprisa se aplana la dorada.',
