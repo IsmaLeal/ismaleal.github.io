@@ -1,7 +1,7 @@
 /* The model on the graphics card, with WebGL2.
 
    The grid is a texture of floats, one pixel per cell:
-     red = food eaten (1 − U) · green = V · blue = how newly grown the cell is, 1 to 0
+     red = how much of U is used up (1 − U) · green = V · blue = how newly grown the cell is, 1 to 0
    Every step draws the next grid into a second texture, reading the first; then they swap.
 
    createGpuEngine(canvas) returns the engine, or null where the browser cannot do it
@@ -58,7 +58,7 @@ void main() {
   next.a = 1.0;
 }`;
 
-/* A stroke of the finger from a to b: drops of eater, or a clean wipe. */
+/* A stroke of the finger from a to b: drops of V, or a clean wipe. */
 const STROKE = `${HEAD}
 uniform sampler2D grid;
 uniform vec2 a;
@@ -110,8 +110,6 @@ uniform vec3 body;
 uniform float bodyAlpha;
 uniform float shapeAmount;
 uniform vec3 water;
-uniform vec4 lens;           // x, y, radius in pixels, magnification; radius 0 = no lens
-uniform vec3 food;
 out vec4 color;
 
 vec4 weights(float t) {
@@ -137,10 +135,6 @@ float amount(vec2 place) {
 
 void main() {
   vec2 pixel = vec2(gl_FragCoord.x, screen.y - gl_FragCoord.y);
-  vec2 fromLens = pixel - lens.xy;
-  bool inLens = length(fromLens) < lens.z;
-  if (inLens) pixel = lens.xy + fromLens / lens.w;
-
   vec2 place = pixel * cellsPerPixel - 0.5;
   ivec2 corner = ivec2(floor(place));
   vec2 t = place - floor(place);
@@ -184,21 +178,12 @@ void main() {
   vec2 away = toLamp.xy * stripeCells;
   float shadow = smoothstep(0.03, 0.22, 0.5 * (amount(place + 0.2 * away) + amount(place + 0.36 * away)));
 
-  if (inLens) {
-    // the lens looks at the food: bright where it is all there, dark where it has been eaten;
-    // of the substance that eats it, only the outline
-    float left = clamp(1.0 - cell.r, 0.0, 1.0);
-    vec3 ground = mix(vec3(0.0, 0.04, 0.1), food, left * left);
-    float outline = 4.0 * there * (1.0 - there);
-    color = vec4(mix(ground, skin, max(outline, 0.16 * there)), 1.0);
-  } else {
-    float damp = 0.55 * smoothstep(0.02, 0.45, cell.r);
-    vec4 ground = mix(vec4(water, 1.0) * damp, vec4(body, 1.0), bodyAlpha);
-    ground.rgb *= mix(1.0, 0.6 + 0.46 * max(dot(normalize(vec3(-bodySlope, 1.0)), toLamp), 0.0), bodyAlpha);
-    ground = mix(ground, vec4(water * 0.12, 1.0), 0.55 * mix(1.0, 0.6, bodyAlpha) * shadow);
-    color = mix(ground, vec4(skin, 1.0), there);
-    color *= mix(1.0, texture(shape, gl_FragCoord.xy / screen).a, shapeAmount);
-  }
+  float damp = 0.55 * smoothstep(0.02, 0.45, cell.r);
+  vec4 ground = mix(vec4(water, 1.0) * damp, vec4(body, 1.0), bodyAlpha);
+  ground.rgb *= mix(1.0, 0.6 + 0.46 * max(dot(normalize(vec3(-bodySlope, 1.0)), toLamp), 0.0), bodyAlpha);
+  ground = mix(ground, vec4(water * 0.12, 1.0), 0.55 * mix(1.0, 0.6, bodyAlpha) * shadow);
+  color = mix(ground, vec4(skin, 1.0), there);
+  color *= mix(1.0, texture(shape, gl_FragCoord.xy / screen).a, shapeAmount);
 }`;
 
 function compile(gl, vertexSource, fragmentSource) {
@@ -370,23 +355,21 @@ export function createGpuEngine(canvas) {
       }
     },
 
-    /* look: ink, deep, light, fresh, water, food and body as [r, g, b] from 0 to 1, and three numbers,
+    /* look: ink, deep, light, fresh, water and body as [r, g, b] from 0 to 1, and three numbers,
        bodyAlpha (how much the ground is a body, and not the page), shapeAmount and relief.
-       lens: { x, y, radius, zoom } in pixels of the canvas, or null.
        lamp: [x, y, height] in pixels of the canvas. stripeCells: cells from one stripe to the next. */
-    draw(look, lens, lamp, stripeCells) {
+    draw(look, lamp, stripeCells) {
       const places = use(programs.picture, [['grid', now.texture], ['shape', shape], ['volume', volume]]);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(places.screen, canvas.width, canvas.height);
       gl.uniform2f(places.cellsPerPixel, now.columns / canvas.width, now.rows / canvas.height);
-      for (const name of ['ink', 'deep', 'light', 'fresh', 'water', 'food', 'body']) gl.uniform3fv(places[name], look[name]);
+      for (const name of ['ink', 'deep', 'light', 'fresh', 'water', 'body']) gl.uniform3fv(places[name], look[name]);
       gl.uniform1f(places.bodyAlpha, look.bodyAlpha);
       gl.uniform1f(places.shapeAmount, look.shapeAmount);
       gl.uniform1f(places.relief, look.relief);
       gl.uniform3fv(places.lamp, lamp);
       gl.uniform1f(places.stripeCells, stripeCells);
-      gl.uniform4f(places.lens, lens ? lens.x : 0, lens ? lens.y : 0, lens ? lens.radius : 0, lens ? lens.zoom : 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
 

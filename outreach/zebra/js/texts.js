@@ -10,7 +10,9 @@
 
    Where each fact comes from:
      the model, and its numbers: Ismael's script pattern_formation.py (the Gray–Scott model)
-     s1k2, s3czebra   Perales-Graván & Lahoz-Beltra, Int. J. Appl. Math. Comput. Sci. 14, 351 (2004)
+     s1k2             Klausmeier, Science 284, 1826 (1999): the plants in stripes, where they grow,
+                      and the model of plants and water that gives the stripes
+     s3czebra         Perales-Graván & Lahoz-Beltra, Int. J. Appl. Math. Comput. Sci. 14, 351 (2004)
      s3p1, s3k        Turing, Phil. Trans. R. Soc. B 237, 37 (1952)
      s3k              Lengyel & Epstein, Science 251, 650 (1991): experiments in a chemical gel
      s4               Barkley, Physica D 49, 61 (1991): the model
@@ -46,24 +48,28 @@ export const TEXTS = {
   /* ---------- Stage 1 · two substances ---------- */
   s1h: { es: 'Solo dos sustancias', en: 'Just two substances' },
   s1p1: {
-    es: 'Aquí solo hay dos sustancias, y las dos se extienden. Una es comida, y al principio está por todas partes. La otra, la dorada, se la come y se multiplica.',
-    en: 'There are only two substances here, and both spread. One is food, and at first it is everywhere. The other, the golden one, eats it and multiplies.',
+    es: 'Aquí solo hay dos sustancias. La dorada hace más dorada a su alrededor, pero para eso gasta la otra, que no se ve. La otra vuelve sola, poco a poco.',
+    en: 'There are only two substances here. The golden one makes more gold around itself, but to do so it uses up the other one, which you cannot see. The other one comes back by itself, little by little.',
   },
   s1k1: {
-    es: 'Donde la dorada come, la comida se acaba.',
-    en: 'Where the gold eats, the food runs out.',
+    es: 'La dorada no puede estar en todas partes: vive de lo que le llega por los lados.',
+    en: 'The gold cannot be everywhere: it lives on what reaches it from the sides.',
   },
   s1k2: {
-    es: 'Cómo se forman las rayas de una cebra de verdad sigue sin estar claro.',
-    en: 'How a real zebra’s stripes form is still unclear.',
+    es: 'Pasa de verdad: en zonas secas de África, Australia y México hay plantas que crecen en rayas, con suelo desnudo entre ellas. Un modelo con solo plantas y agua da esas rayas: las plantas hacen de dorada, y el agua, de la otra sustancia.',
+    en: 'It happens for real: in dry parts of Africa, Australia and Mexico there are plants that grow in stripes, with bare ground between them. A model with only plants and water gives those stripes: the plants play the gold, and the water, the other substance.',
   },
   s1c0: {
-    es: 'Arrastra la lupa por el dibujo. Dentro solo se ve la comida: cuanto más verde, más queda.',
-    en: 'Drag the magnifying glass over the pattern. Inside, only the food shows: the greener, the more is left.',
+    es: 'Intenta rellenar un trozo de dorado: pinta con el dedo.',
+    en: 'Try to fill a patch with gold: paint with your finger.',
+  },
+  s1c0a: {
+    es: 'A cámara lenta. En el medio, la dorada gasta toda la otra sustancia y se apaga. En el borde aguanta: de fuera le sigue llegando.',
+    en: 'In slow motion. In the middle, the gold uses up all of the other substance and goes out. At the rim it holds: more keeps coming in from outside.',
   },
   s1c0b: {
-    es: 'Donde hay dorado queda poca comida: por eso lo dorado no lo llena todo. Pulsa siguiente.',
-    en: 'Where the gold is, little food is left: that is why the gold does not fill everything. Press next.',
+    es: 'No se deja rellenar: la dorada vuelve al hueco, pero en rayas, con sitio vacío entre ellas. Pulsa siguiente.',
+    en: 'It will not be filled: the gold comes back into the gap, but in stripes, with empty room between them. Press next.',
   },
   s1c1: {
     es: 'Ahora tu dedo borra. Frota sobre el dibujo.',
@@ -74,7 +80,7 @@ export const TEXTS = {
     es: 'Se ha curado sola, y no ha quedado igual que antes. Borra más, o sigue con la flecha ↓.',
     en: 'It has healed by itself, and not the way it was. Erase more, or go on with the arrow ↓.',
   },
-  s1drag: { es: 'arrástrame', en: 'drag me' },
+  s1paint: { es: 'pinta aquí', en: 'paint here' },
   s1rub: { es: 'frota aquí', en: 'rub here' },
 
   /* ---------- Stage 2 · one number ---------- */
@@ -96,6 +102,12 @@ export const TEXTS = {
     en: 'It fades fast: the stripes break up and only spots survive.',
   },
   s2knob: { es: 'lo rápido que se apaga la sustancia dorada', en: 'how fast the golden substance fades' },
+  s2clear: { es: 'borrar todo', en: 'clear all' },
+  s2cempty: {
+    es: 'Vacío. Toca donde quieras: de ahí crece el dibujo.',
+    en: 'Empty. Tap anywhere: the pattern grows from there.',
+  },
+  s2tap: { es: 'toca aquí', en: 'tap here' },
 
   /* ---------- Stage 3 · animals ---------- */
   s3h: { es: '¿Y los animales?', en: 'And animals?' },
@@ -199,7 +211,7 @@ export const TEXTS = {
     en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page.',
   },
   s7p2: {
-    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero y otros (2010).',
-    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero et al. (2010).',
+    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero y otros (2010).',
+    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero et al. (2010).',
   },
 };

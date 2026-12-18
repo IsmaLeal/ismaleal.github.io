@@ -19,12 +19,13 @@ const STEPS_PER_SECOND = 1800;
 const MOST_STEPS_IN_A_FRAME = 60;
 /* Cells from one stripe to the next when `scale` is 1, measured in a grown labyrinth. */
 const STRIPE_CELLS = 6.3;
-/* The radius of a drop, of a drawn line and of the eraser, in stripe distances.
-   A drop this large always takes; a line that thin stays one stripe. */
+/* The radius of a drop, of a drawn line, of the brush and of the eraser, in stripe distances.
+   A drop this large always takes; a line that thin stays one stripe; the brush covers several. */
 const DROP_STRIPES = 0.7;
 const LINE_STRIPES = 0.36;
+const PAINT_STRIPES = 1.5;
 const WIPE_STRIPES = 0.85;
-const LENS_ZOOM = 2.4;
+const TOOL_STRIPES = { paint: PAINT_STRIPES, wipe: WIPE_STRIPES };
 /* The picture keeps this far, in pixels, from every word. */
 const MARGIN = 11;
 /* After anything on the page changes, the words are measured again for this long:
@@ -59,11 +60,11 @@ function rgb(hex) {
 }
 
 /* The looks of the picture. ink: the grown substance · deep: the foot of its stripes · light: where the light hits it ·
-   fresh: where it has just grown · water: the eaten ground around it · food: the food, in the lens ·
+   fresh: where it has just grown · water: the ground around it, where the other substance is short ·
    body: the ground of a silhouette · bodyAlpha, shapeAmount: 1 on a silhouette, 0 on the page ·
    relief: how far the substance stands up: like enamel on the page, like skin or fur on an animal. */
-const PAGE = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 0, shapeAmount: 0, relief: 1 };
-const BODY = { water: rgb('#0B3D6E'), food: rgb('#9BD69C'), bodyAlpha: 1, shapeAmount: 1, relief: 0.4 };
+const PAGE = { water: rgb('#0B3D6E'), bodyAlpha: 0, shapeAmount: 0, relief: 1 };
+const BODY = { water: rgb('#0B3D6E'), bodyAlpha: 1, shapeAmount: 1, relief: 0.4 };
 export const LOOKS = {
   gold: { ...PAGE, ink: rgb('#CDC87A'), deep: rgb('#E0A866'), light: rgb('#F4EFE6'), fresh: rgb('#FEAC9E'), body: rgb('#002147') },
   fish: { ...BODY, ink: rgb('#E4D364'), deep: rgb('#E0A83E'), light: rgb('#FFF9DC'), fresh: rgb('#FEAC9E'), body: rgb('#1E55A3') },
@@ -106,8 +107,8 @@ export function createSkin() {
   let look = { ...LOOKS.gold };
   let wantedLook = LOOKS.gold;
   let shape = null;         // { path, left, top, zoom }: the silhouette, placed on the screen
-  let lens = null;          // { x, y }: the centre of the magnifying glass
-  let wipeMark = null;      // { x, y }: where the eraser is
+  let speed = 1;            // how fast the model runs: 1 is its usual pace
+  let toolMark = null;      // { x, y, tool }: where the brush or the eraser is
 
   let stepsOwed = 0;
   let pace = 1 / 60;        // seconds per frame, smoothed
@@ -344,6 +345,11 @@ export function createSkin() {
       strokeCells(ax, ay, bx, by, (isLine ? LINE_STRIPES : DROP_STRIPES) * stripe, false);
     },
 
+    /* A patch of the golden substance as wide as several stripes, along the segment. */
+    paint(ax, ay, bx = ax, by = ay) {
+      strokeCells(ax, ay, bx, by, PAINT_STRIPES * stripe, false);
+    },
+
     /* Nothing left along the segment; or, with no segment, nothing left anywhere. */
     wipe(ax, ay, bx = ax, by = ay) {
       if (ax === undefined) strokeCells(0, 0, width, height, width + height, true);
@@ -367,29 +373,21 @@ export function createSkin() {
       stillFor = 0;
     },
 
-    /* The magnifying glass at (x, y), or none (null). */
-    setLens(place) {
-      lens = place;
-    },
-    get lensRadius() {
-      return clamp(Math.min(width, height) * 0.17, 64, 125);
+    /* How fast the model runs from now on: 1 is its usual pace, less is slow motion. */
+    setSpeed(value) {
+      speed = value;
     },
 
     /* Lets the reader touch the picture through `element` (the .play of a stage).
-       tool(): what the finger is now: 'drop', 'wipe', 'lens' or null.
+       tool(): what the finger is now: 'drop', 'paint', 'wipe' or null.
        onUse(tool, distance): called at every touch and drag, with the pixels dragged. */
     listen(element, tool, onUse) {
       const fingers = new Map();    // the last place of each finger that is down
       const act = (now, from, to) => {
         if (now === 'drop') skin.drop(from.x, from.y, to.x, to.y);
-        if (now === 'wipe') {
-          skin.wipe(from.x, from.y, to.x, to.y);
-          wipeMark = to;
-        }
-        if (now === 'lens' && lens) {
-          lens.x = clamp(lens.x + to.x - from.x, 0, width);
-          lens.y = clamp(lens.y + to.y - from.y, 0, height);
-        }
+        if (now === 'paint') skin.paint(from.x, from.y, to.x, to.y);
+        if (now === 'wipe') skin.wipe(from.x, from.y, to.x, to.y);
+        if (TOOL_STRIPES[now]) toolMark = { ...to, tool: now };
         onUse?.(now, Math.hypot(to.x - from.x, to.y - from.y));
       };
       element.addEventListener('pointerdown', (event) => {
@@ -407,17 +405,17 @@ export function createSkin() {
         if (from && now) {
           fingers.set(event.pointerId, place);
           act(now, from, place);
-        } else if (now === 'wipe' && event.pointerType === 'mouse') {
-          wipeMark = place;     // the eraser follows the mouse before it presses
+        } else if (TOOL_STRIPES[now] && event.pointerType === 'mouse') {
+          toolMark = { ...place, tool: now };     // the brush or the eraser follows the mouse before it presses
         }
       });
       const lift = (event) => {
         fingers.delete(event.pointerId);
-        if (event.pointerType !== 'mouse') wipeMark = null;
+        if (event.pointerType !== 'mouse') toolMark = null;
       };
       element.addEventListener('pointerup', lift);
       element.addEventListener('pointercancel', lift);
-      element.addEventListener('pointerleave', () => { if (fingers.size === 0) wipeMark = null; });
+      element.addEventListener('pointerleave', () => { if (fingers.size === 0) toolMark = null; });
     },
 
     /* ---------- for the pictures of worlds/ ---------- */
@@ -547,7 +545,7 @@ export function createSkin() {
       pace = mix(pace, dt, 0.1);
       if (pace > 0.036) effort = Math.max(0.15, effort * 0.97);
       else if (pace < 0.022) effort = Math.min(1, effort * 1.01);
-      stepsOwed += STEPS_PER_SECOND * dt * effort / engine.coarse;
+      stepsOwed += STEPS_PER_SECOND * speed * dt * effort / engine.coarse;
       const steps = Math.min(MOST_STEPS_IN_A_FRAME, Math.floor(stepsOwed));
       stepsOwed -= Math.floor(stepsOwed);
       engine.step(steps, { kill, scale: scale() });
@@ -558,30 +556,19 @@ export function createSkin() {
         look[name] = typeof wanted === 'number' ? mix(look[name], wanted, glide)
           : wanted.map((value, channel) => mix(look[name][channel], value, glide));
       }
-      const radius = skin.lensRadius;
-      engine.draw(look, lens && {
-        x: lens.x * pixelRatio, y: lens.y * pixelRatio, radius: radius * pixelRatio, zoom: LENS_ZOOM,
-      }, [lamp[0] * canvas.width, lamp[1] * canvas.height, LAMP_HEIGHT * Math.max(canvas.width, canvas.height)],
-      STRIPE_CELLS * Math.sqrt(scale()));
+      engine.draw(look,
+        [lamp[0] * canvas.width, lamp[1] * canvas.height, LAMP_HEIGHT * Math.max(canvas.width, canvas.height)],
+        STRIPE_CELLS * Math.sqrt(scale()));
 
       marks.clearRect(0, 0, width, height);
       if (shape?.eye) skin.drawEye();
-      if (lens) {
-        marks.save();
-        marks.strokeStyle = '#F4EFE6';
-        marks.lineWidth = 3;
-        marks.beginPath();
-        marks.arc(lens.x, lens.y, radius, 0, TAU);
-        marks.stroke();
-        marks.restore();
-      }
-      if (wipeMark) {
+      if (toolMark) {
         marks.save();
         marks.strokeStyle = CORAL;
         marks.lineWidth = 1.5;
         marks.setLineDash([5, 4]);
         marks.beginPath();
-        marks.arc(wipeMark.x, wipeMark.y, WIPE_STRIPES * stripe, 0, TAU);
+        marks.arc(toolMark.x, toolMark.y, TOOL_STRIPES[toolMark.tool] * stripe, 0, TAU);
         marks.stroke();
         marks.restore();
       }

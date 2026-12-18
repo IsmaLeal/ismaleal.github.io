@@ -40,7 +40,7 @@
 
 /* ---------- where a finger touches the picture ----------
    .play fills its stage, under the text. A finger that moves up or down on it scrolls the page
-   in the stages where a tap is enough (pan-y); where the finger drags a lens, erases or draws,
+   in the stages where a tap is enough (pan-y); where the finger paints, erases or draws,
    every move belongs to the picture, and the page moves with the arrow, the dots or the text. */
 .stage {
   position: relative;

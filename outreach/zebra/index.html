@@ -39,7 +39,8 @@
     <p class="hint" data-i18n="s0hint"></p>
   </section>
 
-  <!-- 1 · two substances: a magnifying glass shows the food; then the finger erases and the picture heals -->
+  <!-- 1 · two substances: the finger tries to fill a patch with gold, and stripes are left; then it erases
+       and the picture heals -->
   <section class="stage" id="s1" aria-labelledby="s1h">
     <div class="play"></div>
     <div class="txt">
@@ -57,7 +58,7 @@
     </div>
   </section>
 
-  <!-- 2 · one number: a slider along a strip of the patterns it gives -->
+  <!-- 2 · one number: a slider along a strip of the patterns it gives, and a button that empties the picture -->
   <section class="stage" id="s2" aria-labelledby="s2h">
     <div class="play"></div>
     <div class="txt">
@@ -71,6 +72,7 @@
       <div class="ctl">
         <!-- the rail of the slider is a picture: the pattern that each of its places gives -->
         <input type="range" id="s2kill" class="strip" min="0.0570" max="0.0635" step="0.0001" value="0.0600">
+        <button type="button" id="s2clear" data-i18n="s2clear"></button>
       </div>
     </div>
   </section>

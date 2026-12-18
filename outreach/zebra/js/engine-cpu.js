@@ -16,8 +16,6 @@ export function createCpuEngine(canvas) {
   const ctx = canvas.getContext('2d');
   const small = document.createElement('canvas');   // the picture, one pixel per cell
   const smallCtx = small.getContext('2d');
-  const lensView = document.createElement('canvas');
-  const lensCtx = lensView.getContext('2d');
 
   /* Every array has one more row and column on each side, so that the cells at the edge
      have neighbours too. */
@@ -83,9 +81,9 @@ export function createCpuEngine(canvas) {
     }
   }
 
-  /* The colour of every cell, a simpler PICTURE of engine-gpu.js: enamel lit from the top left
-     on the page or on a body; or, for the lens, the food, and of the substance only its outline. */
-  function paint(look, asLens) {
+  /* The colour of every cell, a simpler PICTURE of engine-gpu.js: enamel lit from the top left,
+     on the page or on a body. */
+  function paint(look) {
     const image = smallCtx.createImageData(columns, rows);
     const { data } = image;
     for (let y = 0; y < rows; y++) {
@@ -98,15 +96,12 @@ export function createCpuEngine(canvas) {
         const lit = Math.max(0, (0.45 * slopeX + 0.6 * slopeY + 0.66) / length);
         const shine = Math.max(0, (0.3 * slopeX + 0.4 * slopeY + 0.87) / length) ** 26;
         const young = 0.85 * ramp(0.35, 0.95, newness[i]);
-        const left = Math.max(0, 1 - eaten[i]) ** 2;
-        const cover = asLens ? Math.max(4 * there * (1 - there), 0.16 * there) : there;
-        const groundAlpha = asLens ? 1 : mix(0.55 * ramp(0.02, 0.45, eaten[i]), 1, look.bodyAlpha);
-        const alpha = mix(groundAlpha, 1, cover);
+        const groundAlpha = mix(0.55 * ramp(0.02, 0.45, eaten[i]), 1, look.bodyAlpha);
+        const alpha = mix(groundAlpha, 1, there);
         for (let c = 0; c < 3; c++) {
           const skin = mix(look.ink[c], look.fresh[c], young) * (0.5 + 0.62 * lit) + look.light[c] * 0.3 * shine;
-          const ground = asLens ? mix([0, 0.04, 0.1][c], look.food[c], left)
-            : mix(look.water[c], look.body[c], look.bodyAlpha);
-          data[4 * (y * columns + x) + c] = 255 * mix(ground * groundAlpha, skin, cover) / Math.max(alpha, 0.001);
+          const ground = mix(look.water[c], look.body[c], look.bodyAlpha);
+          data[4 * (y * columns + x) + c] = 255 * mix(ground * groundAlpha, skin, there) / Math.max(alpha, 0.001);
         }
         data[4 * (y * columns + x) + 3] = 255 * alpha;
       }
@@ -187,10 +182,10 @@ export function createCpuEngine(canvas) {
       if (count > 0) finish(count);
     },
 
-    draw(look, lens) {
+    draw(look) {
       const { width, height } = canvas;
       fillBorder(v);
-      paint(look, false);
+      paint(look);
       ctx.clearRect(0, 0, width, height);
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(small, 0, 0, width, height);
@@ -199,22 +194,6 @@ export function createCpuEngine(canvas) {
         ctx.drawImage(shape, 0, 0, width, height);
         ctx.globalCompositeOperation = 'source-over';
       }
-      if (!lens) return;
-      paint(look, true);
-      const size = Math.ceil(2 * lens.radius);
-      lensView.width = size;
-      lensView.height = size;
-      const part = size / lens.zoom;
-      lensCtx.imageSmoothingQuality = 'high';
-      lensCtx.drawImage(small,
-        (lens.x - part / 2) * columns / width, (lens.y - part / 2) * rows / height,
-        part * columns / width, part * rows / height, 0, 0, size, size);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(lens.x, lens.y, lens.radius, 0, 2 * Math.PI);
-      ctx.clip();
-      ctx.drawImage(lensView, lens.x - lens.radius, lens.y - lens.radius);
-      ctx.restore();
     },
 
     read() {
