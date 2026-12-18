@@ -46,6 +46,7 @@ export default function setup(skin) {
   let seconds = 0;          // since the picture was emptied
   let lookIndex = 0;
   let rainOwed = 0;         // drops
+  let dead = false;         // the gold has gone out everywhere by itself (not by "clear all")
 
   const fullView = createFullView('s2', fullButton, (full) => {
     if (!full) {
@@ -93,8 +94,12 @@ export default function setup(skin) {
   function showGuidance() {
     let text = moved ? PATTERNS.find(([upTo]) => kill() < upTo)[1] : 's2c0';
     if (empty) text = 's2cempty';
+    if (dead) text = 's2dead';
     setText(caption, text);
-    if (moved && !empty && !isFull()) caption.textContent = `${t(text)} ${t('s2more')}`;
+    if (moved && !empty && !dead && !isFull()) caption.textContent = `${t(text)} ${t('s2more')}`;
+    // on the whole screen the caption is hidden, but not this one: without it, nothing says why
+    // the picture has emptied
+    caption.classList.toggle('alert', dead);
     showKeyIdea(keyIdea, moved ? 's2k' : '');
     setHighlighted(slider, !moved);
     setHighlighted(fullButton, moved && !isFull());
@@ -169,7 +174,19 @@ export default function setup(skin) {
         empty = false;
       }
       rainOwed = Math.min(rainOwed, 1);
-      if (!empty) return;
+      // the gold may go out everywhere with some numbers: v = 0 then stays, even if the numbers
+      // come back, until new drops are put in
+      const nowDead = !empty && skin.goldShare() < 0.001;
+      if (nowDead !== dead) {
+        dead = nowDead;
+        if (dead) {
+          caption.classList.remove('fresh');
+          void caption.offsetWidth;    // the flash of a new caption (../zebra.css) starts again
+          caption.classList.add('fresh');
+        }
+        showGuidance();
+      }
+      if (!empty && !dead) return;
       seconds += dt;
       const [left, top, width, height] = figureBox('s2');
       skin.callOut(left + width / 2, top + height / 2, t('s2tap'), seconds);

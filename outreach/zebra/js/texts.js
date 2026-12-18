@@ -127,6 +127,10 @@ export const TEXTS = {
     en: 'Empty. Tap anywhere: the pattern grows from there.',
   },
   s2tap: { es: 'toca aquí', en: 'tap here' },
+  s2dead: {
+    es: 'Se ha apagado todo: con estos números la dorada no aguanta, y no vuelve sola aunque cambies los mandos. Toca para poner gotas.',
+    en: 'Everything has gone out: with these numbers the gold cannot hold, and it does not come back by itself even if you move the controls. Tap to add drops.',
+  },
   s2more: {
     es: 'Pulsa «⛶ pantalla completa»: allí salen más mandos para probar combinaciones.',
     en: 'Press «⛶ full screen»: there you get more controls to try combinations.',

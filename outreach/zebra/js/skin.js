@@ -93,6 +93,8 @@ export function createSkin() {
   let stillFor = 0;         // seconds for which the words have not moved
   let toSow = 0;            // drops still to place
   let clock = 0;            // seconds
+  let share = 1;            // the part of the cells with gold, when last read (goldShare)
+  let shareReadAt = -1;     // seconds
   let resting = false;
   let restedFor = 0;        // seconds
   let boxes = [];           // of the words, as last measured
@@ -388,6 +390,18 @@ export function createSkin() {
     sow(count) {
       toSow = count;
       stillFor = 0;
+    },
+
+    /* The part of the cells where the golden substance is, from 0 to 1. Read back from the engine
+       at most twice a second: reading stalls the graphics card for a moment. */
+    goldShare() {
+      if (clock - shareReadAt < 0.5) return share;
+      shareReadAt = clock;
+      const numbers = engine.read();
+      let gold = 0;
+      for (let i = 1; i < numbers.length; i += 4) if (numbers[i] > 0.1) gold += 1;
+      share = gold / (numbers.length / 4);
+      return share;
     },
 
     /* The radius of the brush ('paint') or of the eraser ('wipe'), in pixels. */

@@ -367,6 +367,17 @@ body.full .deck {
   justify-content: center;
 }
 
+/* the one caption shown on the whole screen: the gold has gone out everywhere (js/stages/s2-number.js) */
+.stage.full .caption.alert {
+  display: block;
+  margin: 0 auto;
+  padding: 0.4rem 0.8rem;
+  max-width: 40rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 33, 71, 0.85);
+  pointer-events: none;
+}
+
 /* the panel of stage 2 on the whole screen: the other numbers of the model, and more to play with */
 .stage .more {
   display: none;
