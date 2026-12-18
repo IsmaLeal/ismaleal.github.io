@@ -70,6 +70,9 @@ export const LOOKS = {
   fish: { ...BODY, ink: rgb('#E4D364'), deep: rgb('#E0A83E'), light: rgb('#FFF9DC'), fresh: rgb('#FEAC9E'), body: rgb('#1E55A3') },
   zebra: { ...BODY, ink: rgb('#14243D'), deep: rgb('#1B2B45'), relief: 0.12, light: rgb('#5B6E90'), fresh: rgb('#9A6F68'), body: rgb('#F4EFE6') },
   finger: { ...BODY, ink: rgb('#FFD0C5'), deep: rgb('#EDA595'), relief: 0.7, light: rgb('#FFF6F2'), fresh: rgb('#F4EFE6'), body: rgb('#C7695B') },
+  cheetah: { ...BODY, ink: rgb('#2A1E16'), deep: rgb('#3B2A1E'), relief: 0.15, light: rgb('#8A7058'), fresh: rgb('#7A5A40'), body: rgb('#E2B66E') },
+  /* the gold drawn cream and the ground brown: the gold makes the net, its holes the patches */
+  giraffe: { ...BODY, ink: rgb('#F3E6C8'), deep: rgb('#E6D2A8'), relief: 0.2, light: rgb('#FFF9EC'), fresh: rgb('#FEAC9E'), body: rgb('#9A5A2C') },
 };
 
 export function createSkin() {
@@ -107,6 +110,7 @@ export function createSkin() {
   let kill = KILL;
   let feed = FEED;
   let spreadV = SPREAD_V;
+  let sealed = false;       // nothing flows across the edges of the silhouette and of the words
   let stripe = 30;          // CSS pixels from one stripe to the next
   let look = { ...LOOKS.gold };
   let wantedLook = LOOKS.gold;
@@ -312,7 +316,10 @@ export function createSkin() {
     /* What the picture is from now on. Any of:
          kill     how fast the golden substance fades
          feed, spreadV   the other numbers of the model (FEED and SPREAD_V of recipe.js); stage 2
-                  changes them on the whole screen, and puts them back
+                  changes them on the whole screen, and puts them back; stage 3 changes the feed
+                  for the cheetah and the giraffe
+         sealed   true: nothing flows across the edge of the silhouette, as across the skin of an
+                  animal; false (as at first): the edge takes the golden substance away
          stripe   pixels from one stripe to the next
          look     one of LOOKS
          shape    { name, box: [left, top, width, height] }: a silhouette of shapes.js, as large
@@ -321,6 +328,7 @@ export function createSkin() {
       if (scene.kill !== undefined) kill = scene.kill;
       if (scene.feed !== undefined) feed = scene.feed;
       if (scene.spreadV !== undefined) spreadV = scene.spreadV;
+      if (scene.sealed !== undefined) sealed = scene.sealed;
       if (scene.stripe !== undefined) {
         stripe = scene.stripe;
         if (!shape && scene.shape === undefined) {
@@ -348,6 +356,15 @@ export function createSkin() {
       }
     },
 
+    /* The picture stretched by `factor` around (x, y), in pixels: what has grown keeps its place on
+       a body that grows (the angelfish of stage 3). The silhouette is moved with show(). */
+    stretch(factor, x, y) {
+      const ratio = 1 / factor;
+      engine.resize(columns, rows, ratio, [(x / cell) * (1 - ratio), (y / cell) * (1 - ratio)]);
+      measured = '';
+      measureFor = MEASURE_SECONDS;
+    },
+
     /* The stripe distance that suits this screen when the picture fills it. */
     get wideStripe() {
       return wideStripe();
@@ -362,6 +379,11 @@ export function createSkin() {
     drop(ax, ay, bx = ax, by = ay) {
       const isLine = ax !== bx || ay !== by;
       strokeCells(ax, ay, bx, by, (isLine ? LINE_STRIPES : DROP_STRIPES) * stripe, false);
+    },
+
+    /* A small drop at (x, y), in pixels: as wide as a drawn line, a third of a stripe distance. */
+    seed(x, y) {
+      strokeCells(x, y, x, y, LINE_STRIPES * stripe, false);
     },
 
     /* A patch of the golden substance as wide as several stripes, along the segment. */
@@ -585,7 +607,7 @@ export function createSkin() {
       stepsOwed += STEPS_PER_SECOND * speed * dt * effort / engine.coarse;
       const steps = Math.min(MOST_STEPS_IN_A_FRAME, Math.floor(stepsOwed));
       stepsOwed -= Math.floor(stepsOwed);
-      engine.step(steps, { kill, feed, spreadV, scale: scale() });
+      engine.step(steps, { kill, feed, spreadV, sealed, scale: scale() });
 
       // the colours glide from one look to the next
       const glide = 1 - Math.exp(-dt * 6);

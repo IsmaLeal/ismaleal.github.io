@@ -31,6 +31,8 @@ export function createCpuEngine(canvas) {
   let shape = null;
 
   const indexOf = (x, y) => (y + 1) * wide + x + 1;
+  /* The eight neighbours of a cell: how far away in the arrays, and how much each spreads. */
+  let NEIGHBOURS = [];
 
   function fillBorder(array, outside) {
     for (let x = 0; x < wide; x++) {
@@ -43,7 +45,7 @@ export function createCpuEngine(canvas) {
     }
   }
 
-  function oneStep(kill, scale, feed, spreadOfV, openEdges) {
+  function oneStep(kill, scale, feed, spreadOfV, openEdges, sealed) {
     fillBorder(eaten, openEdges ? 1 : undefined);
     fillBorder(v, openEdges ? 0 : undefined);
     const spreadU = scale * SPREAD_U;
@@ -53,10 +55,19 @@ export function createCpuEngine(canvas) {
         const e = eaten[i];
         const here = v[i];
         const bite = (1 - e) * here * here;
-        const aroundE = BESIDE * (eaten[i - 1] + eaten[i + 1] + eaten[i - wide] + eaten[i + wide])
+        let aroundE = BESIDE * (eaten[i - 1] + eaten[i + 1] + eaten[i - wide] + eaten[i + wide])
           + CORNER * (eaten[i - wide - 1] + eaten[i - wide + 1] + eaten[i + wide - 1] + eaten[i + wide + 1]) - e;
-        const aroundV = BESIDE * (v[i - 1] + v[i + 1] + v[i - wide] + v[i + wide])
+        let aroundV = BESIDE * (v[i - 1] + v[i + 1] + v[i - wide] + v[i + wide])
           + CORNER * (v[i - wide - 1] + v[i - wide + 1] + v[i + wide - 1] + v[i + wide + 1]) - here;
+        if (sealed && !holes[i]) {
+          // a neighbour where nothing may grow counts as the cell itself (see STEP in engine-gpu.js)
+          for (const [offset, weight] of NEIGHBOURS) {
+            const j = i + offset;
+            if (!holes[j]) continue;
+            aroundE += weight * (e - eaten[j]);
+            aroundV += weight * (here - v[j]);
+          }
+        }
         eatenNext[i] = e + spreadU * aroundE + bite - feed * e;
         vNext[i] = here + spreadV * aroundV + bite - (feed + kill) * here;
       }
@@ -113,12 +124,14 @@ export function createCpuEngine(canvas) {
     kind: 'cpu',
     coarse: 2,        // each cell this many times wider than on the graphics card: fewer cells, fewer steps
 
-    resize(newColumns, newRows, ratio = 1) {
-      if (newColumns === columns && newRows === rows && ratio === 1) return;
+    resize(newColumns, newRows, ratio = 1, origin = [0, 0]) {
+      if (newColumns === columns && newRows === rows && ratio === 1 && !origin[0] && !origin[1]) return;
       const before = { columns, rows, wide, eaten, v, newness };
       columns = newColumns;
       rows = newRows;
       wide = columns + 2;
+      NEIGHBOURS = [[-1, BESIDE], [1, BESIDE], [-wide, BESIDE], [wide, BESIDE],
+        [-wide - 1, CORNER], [-wide + 1, CORNER], [wide - 1, CORNER], [wide + 1, CORNER]];
       const cells = wide * (rows + 2);
       [eaten, v, eatenNext, vNext] = [0, 1, 2, 3].map(() => new Float64Array(cells));
       newness = new Float64Array(cells).fill(1);
@@ -127,9 +140,9 @@ export function createCpuEngine(canvas) {
       small.height = rows;
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < columns; x++) {
-          const oldX = Math.floor((x + 0.5) * ratio);
-          const oldY = Math.floor((y + 0.5) * ratio);
-          if (oldX >= before.columns || oldY >= before.rows) continue;
+          const oldX = Math.floor(origin[0] + (x + 0.5) * ratio);
+          const oldY = Math.floor(origin[1] + (y + 0.5) * ratio);
+          if (oldX < 0 || oldY < 0 || oldX >= before.columns || oldY >= before.rows) continue;
           const from = (oldY + 1) * before.wide + oldX + 1;
           const to = indexOf(x, y);
           eaten[to] = before.eaten[from];
@@ -177,8 +190,8 @@ export function createCpuEngine(canvas) {
       }
     },
 
-    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false }) {
-      for (let i = 0; i < count; i++) oneStep(kill, scale, feed, spreadV, openEdges);
+    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false, sealed = false }) {
+      for (let i = 0; i < count; i++) oneStep(kill, scale, feed, spreadV, openEdges, sealed);
       if (count > 0) finish(count);
     },
 

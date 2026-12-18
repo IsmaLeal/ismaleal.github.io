@@ -1,26 +1,63 @@
-/* Stage 3 · animals. The pattern grows on a silhouette: an emperor angelfish, a zebra or a
-   fingertip. A ring shows what to try (a stroke down the head, a stroke along the back, a tap
-   on the pad); the stripes start from wherever the reader's finger passes, across the stroke.
-   Once something has grown, the caption says what is known about that animal. */
-import { byId, figureBox, showKeyIdea, setPressed } from '../dom.js';
-import { t, setText } from '../i18n.js';
+/* Stage 3 · animals. The pattern grows on a silhouette: an emperor angelfish, a zebra, a cheetah,
+   a giraffe or a fingertip. A ring shows what to try (a stroke down the head, a stroke along the
+   back, a tap on the pad); the stripes start from wherever the reader's finger passes, across the stroke.
+   Once something has grown, the caption says what is known about that animal.
+
+   The angelfish starts half grown. Once its stripes have grown, a button makes it grow to twice its
+   length: the picture is stretched with it, the stripes move apart, and new ones grow in the gaps.
+
+   The cheetah and the giraffe are told step by step, with ← back and next →; the reader decides
+   when each step comes, and a new caption flashes (createSteps in ../dom.js):
+     0  the cheetah, empty: a tap drops small drops all over it. Spots grow on the body, rings on the tail
+     1  a ring on the tail: rings there, spots on the body, the same equation and the same numbers
+     2  the room of one spot, a dashed circle, laid across the chest: several fit
+     3  the same circle on the tail: the tail is narrower than it
+     4  real cheetahs, and Murray (1988)
+     5  Murray's prediction: a spotted animal can have a striped tail, a striped one no spotted tail
+     6  the giraffe, empty: the same equation, the gold fading more slowly; a touch sows it as the cheetah
+     7  the giraffe sown again, and a slider that moves the numbers from the cheetah's to the
+        giraffe's; letting go of it sows again
+   "next" lights up once the picture shows what the step says. */
+import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showKeyIdea } from '../dom.js';
+import { t } from '../i18n.js';
 import { clamp, mix } from '../math.js';
+import { FEED } from '../recipe.js';
 import { LOOKS } from '../skin.js';
-import { SHAPES } from '../shapes.js';
+import { CHEETAH_TAIL, SHAPES, TAIL_WIDTH } from '../shapes.js';
 
 /* kill: how fast the dark (or light) substance fades on this animal, chosen by eye
-   stripes: how many fit across the silhouette
+   stripes: how many fit across the silhouette, at its full size
+   size: the part of the figure that the silhouette takes at first (1 if left out)
    stroke: the stroke to try, as points in the units of the shape; one point is a tap
    word: the word beside it
+   feed: the other number of the model (FEED of ../recipe.js if left out)
+   sealed: nothing flows across the edge of the silhouette (see skin.show); the stripes across the
+           narrow tail need it: an edge that takes the gold away leaves no room for them
+   seeds: the first touch drops small drops all over the silhouette, a stripe distance apart
    say / fact: the captions before and after the reader's first touch */
 const ANIMALS = {
   fish: {
-    kill: 0.060, stripes: 30, word: 's3stroke', say: 's3dofish', fact: 's3cfish',
+    kill: 0.060, stripes: 30, size: 0.46, word: 's3stroke', say: 's3dofish', fact: 's3cfish',
     stroke: [[184, 370], [184, 690]],
   },
   zebra: {
     kill: 0.0595, stripes: 28, word: 's3stroke', say: 's3dozebra', fact: 's3czebra',
     stroke: [[470, 115], [690, 195], [845, 210], [1000, 185], [1150, 160], [1300, 170], [1385, 205]],
+  },
+  /* kill and feed: round spots that stay where they start, and, on a sealed strip as narrow as
+     the tail, bands across it. Found by trying, on a wide patch and on such a strip: with this
+     feed, at kill 0.066 the strip gets dots and not bands, and at 0.064 the spots of the patch
+     stretch into short stripes; with the feed of the other animals, no kill gives both */
+  cheetah: {
+    kill: 0.065, feed: 0.05, sealed: true, seeds: true, stripes: 28, word: 's3tap', say: 's3docheetah', fact: 's3c0',
+    stroke: [[640, 352]],
+  },
+  /* kill and feed: the gold fills the body and leaves holes, a net; found by trying, on a sealed
+     patch, as the cheetah's: at kill 0.0595 the holes are small, at 0.0605 they join into a maze.
+     The gold fades a little more slowly than on the cheetah (feed + kill: 0.1048 against 0.115) */
+  giraffe: {
+    kill: 0.0598, feed: 0.045, sealed: true, seeds: true, stripes: 14, word: 's3tap', say: 's3dogiraffe', fact: 's3c6',
+    stroke: [[560, 712]],
   },
   finger: {
     kill: 0.060, stripes: 18, word: 's3tap', say: 's3dofinger', fact: 's3cfinger',
@@ -30,6 +67,35 @@ const ANIMALS = {
 
 const HINT_SECONDS = 2.6;    // one pass of the ring along the stroke, and a short rest
 
+/* The angelfish grows to twice its length, by GROW_STEPS stretches over GROW_SECONDS. */
+const GROWN = 2;
+const GROW_STEPS = 14;
+const GROW_SECONDS = 3.5;
+
+/* The steps of the cheetah and the giraffe. */
+const TOUCH = 0;
+const TAIL = 1;
+const CHEST = 2;
+const NARROW = 3;
+const REAL = 4;
+const PREDICTION = 5;
+const GIRAFFE = 6;
+const PLAY = 7;
+/* Seconds after the first touch until the pattern has grown: on the half-grown angelfish (its button
+   to grow waits until then), the spots of the cheetah, the net of the giraffe. */
+const GROWN_SECONDS = { fish: 12, cheetah: 4, giraffe: 8 };
+/* Where the circles of step 2 and 3 go, in the units of the cheetah: the middle of its chest,
+   and a point of its tail (one of CHEETAH_TAIL in ../shapes.js); and how deep the chest is there. */
+const CHEST_AT = [450, 372];
+const CHEST_DEPTH = 250;
+const TAIL_AT = CHEETAH_TAIL[3];
+/* The ends of the slider of step 7: kill at the cheetah's end and at the giraffe's. */
+const SLIDER_KILL = [ANIMALS.cheetah.kill, ANIMALS.giraffe.kill];
+const SLIDER_FEED = [ANIMALS.cheetah.feed, ANIMALS.giraffe.feed];
+/* The small drops of the cheetah: tries at random places, kept at least this many stripe distances apart. */
+const SEED_TRIES = 6000;
+const SEED_APART = 0.9;
+
 /* The point `along` (0 to 1) of the way through a line of points. */
 function pointAlong(points, along) {
   if (points.length === 1) return points[0];
@@ -38,49 +104,196 @@ function pointAlong(points, along) {
   return [0, 1].map((axis) => mix(points[from][axis], points[from + 1][axis], place - from));
 }
 
+/* A number as the reader's language writes it, with one decimal. */
+const decimal = (number) => (t('s2mcomma') === ',' ? number.toFixed(1).replace('.', ',') : number.toFixed(1));
+
 export default function setup(skin) {
   const caption = byId('s3cap');
   const keyIdea = byId('s3key');
-  const buttons = { fish: byId('s3fish'), zebra: byId('s3zebra'), finger: byId('s3finger') };
+  const growButton = byId('s3grow');
+  const slider = byId('s3spots');
+  const sliderBox = slider.closest('label');
+  const buttons = {
+    fish: byId('s3fish'), zebra: byId('s3zebra'), cheetah: byId('s3cheetah'), giraffe: byId('s3giraffe'), finger: byId('s3finger'),
+  };
   let active = false;
   let seconds = 0;
   let name = 'fish';
   let drawn = false;        // has the reader touched this silhouette since it was last empty?
   let everDrawn = false;
+  let sinceDrawn = 0;       // seconds since the first touch on this silhouette
+  let size = 1;             // of the silhouette, as a part of the figure
+  let growing = 0;          // stretches of the angelfish still to come
+  let grown = false;        // has the angelfish grown since it was last empty?
+  let played = false;       // has the reader moved the slider of step 7?
+
+  const toldStepByStep = () => name === 'cheetah' || name === 'giraffe';
+
+  const steps = createSteps('s3', PLAY, (step, previous) => {
+    const animal = step >= GIRAFFE ? 'giraffe' : 'cheetah';
+    // the cheetah and the giraffe each grow from empty; the steps on one of them keep its picture
+    if (animal !== name || (step === TOUCH && previous !== TOUCH) || (step === GIRAFFE && previous !== PLAY)) {
+      name = animal;
+      if (active) place();
+      // back from the giraffe to a later step of the cheetah: the cheetah grows again by itself
+      if (active && step > TOUCH && step < GIRAFFE) sow();
+    }
+    // the slider and "next" take each other's place, and the figure may move with them:
+    // the giraffe grows again, by itself, in its new place
+    if (active && (step === PLAY || (step === GIRAFFE && previous === PLAY))) {
+      showGuidance();     // the controls of the step first: the figure is measured after them
+      place();
+      if (step === PLAY) applySlider();
+      sow();
+    }
+    showGuidance();
+  });
+
+  /* The caption: the text with this key, flashing when it is new. A text that is a function
+     gets the arguments. */
+  function say(key, ...args) {
+    const text = t(key);
+    delete caption.dataset.i18n;
+    steps.say(typeof text === 'function' ? text(...args) : text);
+  }
+
+  /* Has the picture grown, so that the step can be read against it, or the angelfish grow? */
+  const ready = () => drawn && sinceDrawn > GROWN_SECONDS[name];
+
+  /* How many of the circles of steps 2 and 3 fit across the chest, and the tail where it leaves the body. */
+  const spotsAcross = (units) => units * ANIMALS.cheetah.stripes / SHAPES.cheetah.width;
 
   function showGuidance() {
-    setText(caption, drawn ? ANIMALS[name].fact : ANIMALS[name].say);
+    const step = steps.step;
+    if (!toldStepByStep()) {
+      if (name === 'fish' && grown) say('s3cgrown');
+      else say(drawn ? ANIMALS[name].fact : ANIMALS[name].say);
+    } else if (step === TOUCH || step === GIRAFFE) {
+      say(drawn ? ANIMALS[name].fact : ANIMALS[name].say);
+    } else if (step === CHEST) {
+      say('s3c2', Math.floor(spotsAcross(CHEST_DEPTH)));
+    } else if (step === NARROW) {
+      say('s3c3', decimal(spotsAcross(TAIL_WIDTH)));
+    } else {
+      say(`s3c${step}`);
+    }
     showKeyIdea(keyIdea, everDrawn ? 's3k' : '');
     for (const [animal, button] of Object.entries(buttons)) setPressed(button, animal === name);
     byId('s3again').disabled = !drawn;
+    setVisible(growButton, name === 'fish' && drawn && !grown);
+    growButton.disabled = growing > 0 || !ready();
+    setHighlighted(growButton, name === 'fish' && !grown && !growButton.disabled);
+    // the back / next of the steps, only on the cheetah and the giraffe
+    setVisible(steps.backButton, toldStepByStep() && step > TOUCH);
+    setVisible(steps.nextButton, toldStepByStep() && step < PLAY);
+    steps.nextButton.disabled = (step === TOUCH || step === GIRAFFE) && !ready();
+    setHighlighted(steps.nextButton, toldStepByStep() && step < PLAY && !steps.nextButton.disabled);
+    setVisible(sliderBox, toldStepByStep() && step === PLAY);
+    setHighlighted(slider, step === PLAY && !played);
+    slider.setAttribute('aria-label', t('s3knob'));
+    byId('s3').classList.toggle('told', toldStepByStep() && step > TOUCH);
   }
 
   /* Puts the silhouette in the figure, empty. */
   function place() {
+    size = ANIMALS[name].size ?? 1;
+    show();
+    skin.wipe();
+    drawn = false;
+    sinceDrawn = 0;
+    grown = false;
+    growing = 0;
+    seconds = 0;
+    showGuidance();
+  }
+
+  /* The silhouette at its size, in the middle of the figure; the stripes as far apart as at its full size. */
+  function show() {
     const [left, top, width, height] = figureBox('s3');
     const shape = SHAPES[name];
     const shownWidth = shape.width * Math.min(width / shape.width, height / shape.height);
     skin.show({
       kill: ANIMALS[name].kill,
+      feed: ANIMALS[name].feed ?? FEED,
+      sealed: Boolean(ANIMALS[name].sealed),
       stripe: shownWidth / ANIMALS[name].stripes,
       look: LOOKS[name],
-      shape: { name, box: [left, top, width, height] },
+      shape: {
+        name,
+        box: [left + width * (1 - size) / 2, top + height * (1 - size) / 2, width * size, height * size],
+      },
     });
-    skin.wipe();
-    drawn = false;
-    seconds = 0;
-    showGuidance();
+  }
+
+  /* Small drops all over the silhouette, at random places, none nearer another than SEED_APART
+     stripe distances: as many as fit, the narrow tail too. */
+  const pen = document.createElement('canvas').getContext('2d');
+  function sow() {
+    const shape = SHAPES[name];
+    const apart = SEED_APART * shape.width / ANIMALS[name].stripes;
+    const kept = [];
+    for (let i = 0; i < SEED_TRIES; i++) {
+      const x = Math.random() * shape.width;
+      const y = Math.random() * shape.height;
+      if (!pen.isPointInPath(shape.path, x, y)) continue;
+      if (kept.some(([keptX, keptY]) => Math.hypot(x - keptX, y - keptY) < apart)) continue;
+      kept.push([x, y]);
+    }
+    for (const [x, y] of kept) skin.seed(...skin.onShape(x, y));
+    drawn = true;
+  }
+
+  /* The middle of the figure, in pixels: the angelfish grows around it. */
+  function middle() {
+    const [left, top, width, height] = figureBox('s3');
+    return [left + width / 2, top + height / 2];
+  }
+
+  /* The number of the slider of step 7, and the colours: the cheetah's at one end, the giraffe's at the other. */
+  function applySlider() {
+    const along = Number(slider.value);
+    const look = Object.fromEntries(Object.entries(LOOKS.giraffe).map(([key, value]) => [key,
+      typeof value === 'number' ? mix(LOOKS.cheetah[key], value, along)
+        : value.map((channel, i) => mix(LOOKS.cheetah[key][i], channel, along))]));
+    skin.show({ kill: mix(SLIDER_KILL[0], SLIDER_KILL[1], along), feed: mix(SLIDER_FEED[0], SLIDER_FEED[1], along), look });
   }
 
   for (const [animal, button] of Object.entries(buttons)) {
     button.addEventListener('click', () => {
       name = animal;
+      if (animal === 'cheetah') steps.goTo(TOUCH);
+      else if (animal === 'giraffe') steps.goTo(GIRAFFE);
       if (active) place();
     });
   }
-  byId('s3again').addEventListener('click', () => { if (active) place(); });
+  byId('s3again').addEventListener('click', () => {
+    if (!active) return;
+    if (name === 'giraffe') steps.goTo(GIRAFFE);
+    else if (name === 'cheetah') steps.goTo(TOUCH);
+    place();
+  });
+  growButton.addEventListener('click', () => {
+    if (!active || name !== 'fish' || grown || growing > 0) return;
+    growing = GROW_STEPS;
+    seconds = 0;
+    showGuidance();
+  });
+  slider.addEventListener('input', () => {
+    played = true;
+    applySlider();
+    showGuidance();
+  });
+  // when the reader lets go, the picture starts again from small drops, with the new numbers:
+  // a pattern grown with some numbers does not always turn into the one that others give
+  slider.addEventListener('change', () => {
+    if (!active) return;
+    skin.wipe();
+    sow();
+  });
   window.addEventListener('resize', () => { if (active) place(); });
-  skin.listen(byId('s3').querySelector('.play'), () => 'drop', () => {
+  // on the cheetah and the giraffe the finger drops nothing itself: its first touch sows the small drops
+  skin.listen(byId('s3').querySelector('.play'), () => (ANIMALS[name].seeds ? 'sow' : 'drop'), () => {
+    if (ANIMALS[name].seeds && !drawn) sow();
     drawn = true;
     everDrawn = true;
     showGuidance();
@@ -102,8 +315,38 @@ export default function setup(skin) {
     const along = (seconds % HINT_SECONDS) / (HINT_SECONDS - 0.6);
     skin.callOut(...pointAlong(points, along), '', seconds);
     const top = Math.min(...points.map(([, y]) => y));
-    const middle = (Math.min(...points.map(([x]) => x)) + Math.max(...points.map(([x]) => x))) / 2;
-    skin.word(t(ANIMALS[name].word), middle, top - 32);
+    const middleX = (Math.min(...points.map(([x]) => x)) + Math.max(...points.map(([x]) => x))) / 2;
+    skin.word(t(ANIMALS[name].word), middleX, top - 32);
+  }
+
+  /* The room of one spot: a dashed circle as wide as from one spot to the next, at a point of the
+     cheetah, with a word beside it. */
+  function drawRoom([x, y], word) {
+    const [centreX, centreY] = skin.onShape(x, y);
+    const room = skin.onShape(SHAPES.cheetah.width / ANIMALS.cheetah.stripes, 0)[0] - skin.onShape(0, 0)[0];
+    const { marks } = skin;
+    marks.save();
+    marks.beginPath();
+    marks.arc(centreX, centreY, room / 2, 0, 2 * Math.PI);
+    // a dark line under the dashes: the circle shows on the spots and between them
+    marks.strokeStyle = '#002147';
+    marks.lineWidth = 4.5;
+    marks.stroke();
+    marks.strokeStyle = '#FEAC9E';
+    marks.lineWidth = 2.5;
+    marks.setLineDash([4, 3]);
+    marks.stroke();
+    marks.restore();
+    if (word) skin.word(word, centreX, centreY - room / 2 - 22);
+  }
+
+  /* The steps of the chest: circles one above another, from the top of the chest to its foot. */
+  function drawChest() {
+    const count = Math.floor(spotsAcross(CHEST_DEPTH));
+    const room = SHAPES.cheetah.width / ANIMALS.cheetah.stripes;
+    for (let i = 0; i < count; i++) {
+      drawRoom([CHEST_AT[0], CHEST_AT[1] + (i - (count - 1) / 2) * room], i === 0 ? t('s3room') : '');
+    }
   }
 
   showGuidance();
@@ -114,11 +357,38 @@ export default function setup(skin) {
     },
     leave() {
       active = false;
+      skin.show({ feed: FEED, sealed: false });
     },
     draw(dt) {
       if (!active) return;
       seconds += dt;
+      if (drawn) sinceDrawn += dt;
+      // the angelfish grows, a stretch at a time
+      if (growing > 0 && seconds >= (GROW_STEPS - growing + 1) * GROW_SECONDS / GROW_STEPS) {
+        const factor = GROWN ** (1 / GROW_STEPS);
+        const fullSize = ANIMALS.fish.size * GROWN;
+        size = Math.min(fullSize, size * factor);
+        skin.stretch(factor, ...middle());
+        show();
+        growing -= 1;
+        if (growing === 0) {
+          size = fullSize;
+          grown = true;
+        }
+        showGuidance();
+      }
       if (!drawn) drawHint();
+      const step = steps.step;
+      // "next" waits until the pattern has grown, and lights up then
+      if (toldStepByStep() && (step === TOUCH || step === GIRAFFE) && steps.nextButton.disabled && ready()) showGuidance();
+      if (name === 'fish' && !grown && growing === 0 && growButton.disabled && ready()) showGuidance();
+      if (name !== 'cheetah') return;
+      if (step === TAIL) skin.callOut(...skin.onShape(...TAIL_AT), t('s3look'), seconds);
+      if (step === CHEST) drawChest();
+      if (step === NARROW) {
+        drawChest();
+        drawRoom(TAIL_AT, '');
+      }
     },
     translate: showGuidance,
     done: () => everDrawn,

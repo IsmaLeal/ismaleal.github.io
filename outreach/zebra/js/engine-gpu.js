@@ -34,18 +34,23 @@ uniform float feed;          // FEED of recipe.js, unless stage 2 changes it
 uniform float spreadV;       // SPREAD_V of recipe.js, unless stage 2 changes it
 uniform float scale;         // of the drawing: the spread of both substances times this
 uniform bool openEdges;      // true: beyond the grid there is nothing at all, as in the script
+uniform bool sealed;         // true: nothing flows into or out of the cells where nothing may grow
 out vec4 next;
 
 ivec2 size;
+vec4 here;
 vec2 at(ivec2 cell) {
   if (openEdges && (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, size)))) return vec2(1.0, 0.0);
-  return texelFetch(grid, clamp(cell, ivec2(0), size - 1), 0).rg;
+  ivec2 inside = clamp(cell, ivec2(0), size - 1);
+  // sealed: a neighbour where nothing may grow counts as the cell itself
+  if (sealed && texelFetch(holes, ivec2(gl_FragCoord.xy), 0).r < 0.5 && texelFetch(holes, inside, 0).r > 0.5) return here.rg;
+  return texelFetch(grid, inside, 0).rg;
 }
 
 void main() {
   size = textureSize(grid, 0);
   ivec2 cell = ivec2(gl_FragCoord.xy);
-  vec4 here = texelFetch(grid, cell, 0);
+  here = texelFetch(grid, cell, 0);
   vec2 spread = ${float(BESIDE)} * (at(cell + ivec2(1, 0)) + at(cell - ivec2(1, 0)) + at(cell + ivec2(0, 1)) + at(cell - ivec2(0, 1)))
     + ${float(CORNER)} * (at(cell + ivec2(1, 1)) + at(cell - ivec2(1, 1)) + at(cell + ivec2(1, -1)) + at(cell + ivec2(-1, 1)))
     - here.rg;
@@ -83,14 +88,17 @@ void main() {
 }`;
 
 /* The old grid, kept at the same place in a grid of another size, or of other cells:
-   one new cell is `ratio` old ones wide. */
+   one new cell is `ratio` old ones wide, and the corner of the new grid is at `origin`, in old cells
+   (0 but when the picture is stretched, see resize). */
 const COPY = `${HEAD}
 uniform sampler2D grid;
 uniform float ratio;
+uniform vec2 origin;
 out vec4 next;
 void main() {
-  ivec2 cell = ivec2(gl_FragCoord.xy * ratio);
-  next = all(lessThan(cell, textureSize(grid, 0))) ? texelFetch(grid, cell, 0) : vec4(0.0, 0.0, 1.0, 1.0);
+  ivec2 cell = ivec2(floor(origin + gl_FragCoord.xy * ratio));
+  next = all(lessThan(cell, textureSize(grid, 0))) && all(greaterThanEqual(cell, ivec2(0)))
+    ? texelFetch(grid, cell, 0) : vec4(0.0, 0.0, 1.0, 1.0);
 }`;
 
 /* The picture. The grid is coarser than the screen: each pixel blends the 4 × 4 cells around it
@@ -300,9 +308,11 @@ export function createGpuEngine(canvas) {
     coarse: 1,
 
     /* Gives the grid this many columns and rows, keeping what is alive in it.
-       ratio: the size of the new cells, in old cells. */
-    resize(columns, rows, ratio = 1) {
-      if (now && now.columns === columns && now.rows === rows && ratio === 1) return;
+       ratio: the size of the new cells, in old cells.
+       origin: [x, y], where the corner of the new grid falls in the old one, in old cells; with the
+       same size and a ratio under 1, the picture is stretched (the angelfish of stage 3 grows). */
+    resize(columns, rows, ratio = 1, origin = [0, 0]) {
+      if (now && now.columns === columns && now.rows === rows && ratio === 1 && !origin[0] && !origin[1]) return;
       const before = now;
       if (next) dropGrid(next);
       now = newGrid(format, columns, rows);
@@ -310,6 +320,7 @@ export function createGpuEngine(canvas) {
       if (!before) return;
       const places = use(programs.copy, [['grid', before.texture]]);
       gl.uniform1f(places.ratio, ratio);
+      gl.uniform2f(places.origin, origin[0], origin[1]);
       drawInto(now);
       dropGrid(before);
     },
@@ -345,13 +356,14 @@ export function createGpuEngine(canvas) {
       swap();
     },
 
-    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false }) {
+    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false, sealed = false }) {
       const places = use(programs.step, [['grid', now.texture], ['holes', holes]]);
       gl.uniform1f(places.kill, kill);
       gl.uniform1f(places.feed, feed);
       gl.uniform1f(places.spreadV, spreadV);
       gl.uniform1f(places.scale, scale);
       gl.uniform1i(places.openEdges, openEdges ? 1 : 0);
+      gl.uniform1i(places.sealed, sealed ? 1 : 0);
       for (let i = 0; i < count; i++) {
         gl.bindTexture(gl.TEXTURE_2D, now.texture);
         drawInto(next);
