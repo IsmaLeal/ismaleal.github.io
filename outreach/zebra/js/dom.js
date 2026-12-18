@@ -85,3 +85,38 @@ export function createSteps(id, lastStep, onStep) {
   stage.querySelector('h2').addEventListener('click', () => stage.classList.toggle('reread'));
   return steps;
 }
+
+/* A stage that can fill the screen: no text, only the picture and the controls of the stage.
+   The button toggles it (class "full" on the stage and on <body>, see ../zebra.css), and asks the
+   browser for the whole screen where it can give it (not every phone can: there the class is enough).
+   Escape, or the browser leaving its full screen, ends it. Returns { leave() }: the stage calls it
+   when it is no longer the one on screen. */
+export function createFullView(stageId, button) {
+  const stage = byId(stageId);
+  let full = false;
+
+  function show() {
+    stage.classList.toggle('full', full);
+    document.body.classList.toggle('full', full);
+    setText(button, full ? 'fullOff' : 'fullOn');
+    setPressed(button, full);
+  }
+
+  function set(now) {
+    if (now === full) return;
+    full = now;
+    show();
+    if (full) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
+
+  button.addEventListener('click', () => set(!full));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) set(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') set(false);
+  });
+  show();
+  return { leave: () => set(false) };
+}

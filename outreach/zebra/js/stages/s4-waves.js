@@ -1,6 +1,6 @@
 /* Stage 4 · waves. A tap is a spark, and the spark becomes a ring. The finger cuts the ring, and
    its loose ends curl up into spirals that never stop. */
-import { byId, figureBox, setHighlighted, showKeyIdea } from '../dom.js';
+import { byId, createFullView, figureBox, setHighlighted, showKeyIdea } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { createOpenWorld } from '../worlds/open-world.js';
 import { WAVES } from '../worlds/looks.js';
@@ -16,6 +16,7 @@ export default function setup(skin, view) {
   const caption = byId('s4cap');
   const keyIdea = byId('s4key');
   const again = byId('s4again');
+  const fullView = createFullView('s4', byId('s4full'));
   const model = createWaves();
   let seconds = 0;
   let nextBeat = 0;
@@ -61,7 +62,10 @@ export default function setup(skin, view) {
 
   return {
     enter: world.enter,
-    leave: world.leave,
+    leave() {
+      world.leave();
+      fullView.leave();
+    },
     draw(dt) {
       if (!world.active) return;
       seconds += dt;

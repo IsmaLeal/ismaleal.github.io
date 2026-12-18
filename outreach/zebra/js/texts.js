@@ -36,6 +36,8 @@ export const TEXTS = {
   nextStage: { es: 'siguiente etapa', en: 'next stage' },
   prev: { es: '← atrás', en: '← back' },
   next: { es: 'siguiente →', en: 'next →' },
+  fullOn: { es: '⛶ pantalla completa', en: '⛶ full screen' },
+  fullOff: { es: '✕ salir', en: '✕ exit' },
 
   /* ---------- Stage 0 · title ---------- */
   s0h: { es: 'Dibujos que se hacen solos', en: 'Patterns that draw themselves' },

@@ -3,7 +3,7 @@
    turns into the pattern under the knob. A touch on the picture is a drop. A button empties
    the picture: the reader then puts the first drop wherever they like, and watches what the
    number chosen makes of it. */
-import { byId, figureBox, showKeyIdea, setHighlighted } from '../dom.js';
+import { byId, createFullView, figureBox, showKeyIdea, setHighlighted } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { LOOKS } from '../skin.js';
 
@@ -15,6 +15,7 @@ export default function setup(skin) {
   const clearButton = byId('s2clear');
   const caption = byId('s2cap');
   const keyIdea = byId('s2key');
+  const fullView = createFullView('s2', byId('s2full'));
   let active = false;
   let moved = false;
   let empty = false;        // the reader has emptied the picture and not touched it since
@@ -62,6 +63,7 @@ export default function setup(skin) {
     },
     leave() {
       active = false;
+      fullView.leave();
     },
     draw(dt) {
       if (!active || !empty) return;

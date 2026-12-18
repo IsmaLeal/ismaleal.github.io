@@ -340,6 +340,33 @@
   }
 }
 
+/* ---------- a stage on the whole screen (stages 2 and 4) ----------
+   No text: only the picture and, at the bottom, the controls of the stage (createFullView in
+   js/dom.js). The deck does not scroll meanwhile. */
+body.full .chrome,
+body.full .dots,
+body.full .counter,
+body.full .next-stage,
+.stage.full .txt,
+.stage.full .caption {
+  display: none;
+}
+
+body.full .deck {
+  overflow: hidden;
+}
+
+.stage.full .fig {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  padding: 0.8rem 0.8rem max(0.8rem, env(safe-area-inset-bottom));
+}
+
+.stage.full .ctl {
+  justify-content: center;
+}
+
 /* ---------- stage 7 ---------- */
 
 #s7 .credits {

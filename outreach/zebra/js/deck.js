@@ -96,6 +96,12 @@ function watchSections() {
 
 function onKeyDown(event) {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
+  // a stage on the whole screen stays where it is (createFullView in dom.js): no key moves the deck
+  if (document.body.classList.contains('full')) {
+    const moves = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key);
+    if (moves && !['INPUT', 'BUTTON'].includes(event.target.tagName)) event.preventDefault();
+    return;
+  }
   const inInput = event.target.tagName === 'INPUT';   // Home and End move a slider that has the focus
   let destination = null;
   if (event.key === 'ArrowDown' || event.key === 'PageDown') destination = activeIndex + 1;
