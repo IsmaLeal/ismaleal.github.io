@@ -87,3 +87,27 @@ vec4 colour(vec2 value, float edge, vec3 normal, vec3 toLamp, float glint) {
     return spark > 0 ? [1, 0.97, 1, 1] : [0.996, 0.6, 0.52, Math.min(1, tickets)];
   },
 };
+
+/* A sea shell: cream, with the pigment dark brown where the activator is above 0.5, as in
+   Meinhardt's program (see shell.js); glossy, with the light of the lamp. The edge, where the shell
+   grows, glows coral. */
+export const SHELL = {
+  relief: 0.8,
+  sharpness: 1.6,
+  shader: `
+vec4 colour(vec2 value, float edge, vec3 normal, vec3 toLamp, float glint) {
+  float shell = smoothstep(0.3, 0.7, value.g);
+  float rim = smoothstep(1.2, 1.8, value.g);
+  float pigment = smoothstep(0.38, 0.62, value.r);
+  vec3 skin = mix(vec3(0.95, 0.88, 0.76), vec3(0.3, 0.12, 0.1), pigment);
+  skin *= 0.7 + 0.4 * max(dot(normal, toLamp), 0.0);
+  skin += vec3(1.0, 0.97, 0.9) * 0.35 * pow(glint, 40.0);
+  skin = mix(skin, vec3(0.996, 0.67, 0.62), 0.55 * rim);
+  return vec4(clamp(skin, 0.0, 1.0) * shell, shell);
+}`,
+  plain(lit, grown) {
+    const pigment = lit > 0.5 ? 1 : 0;
+    const rim = grown > 1.5 ? 1 : 0;
+    return [0.95 - 0.65 * pigment + 0.05 * rim, 0.88 - 0.76 * pigment - 0.2 * rim, 0.76 - 0.66 * pigment - 0.14 * rim, grown > 0.5 ? 1 : 0];
+  },
+};
