@@ -1,9 +1,11 @@
-/* The three silhouettes that the pattern can grow on.
+/* The silhouettes that the pattern can grow on.
 
    Zebra and emperor angelfish: PhyloPic (https://www.phylopic.org), public domain (CC0 1.0),
      images 81caf94e-5cbe-4e5e-8101-545abea2bfc0 (Equus quagga) and
      4bdff04b-64ca-4830-8265-d44c54d53f70 (Pomacanthus imperator).
-   The fingertip is drawn for this page.
+   The fingertip, the cheetah and the giraffe are drawn for this page (PhyloPic's files could not be
+   fetched from where the page was built): the two animals are joined tubes and ovals, so that the
+   width of every part, the tail above all, is chosen and known.
 
    Each shape: its width and height, and its path: a Path2D in those units, y downwards.
    eye: { x, y, radius, iris } in the same units, iris being its colour, for the animals that show one; placed by hand. */
@@ -19,10 +21,106 @@ const ZEBRA = 'M2096 10719 c-55 -5 -102 -11 -105 -14 -2 -3 -7 -44 -9 -91 -3 -47 
 
 const FISH = 'M7770 11129 l-115 -48 -50 29 c-40 22 -67 29 -130 32 -75 5 -82 3 -130 -25 -27 -17 -83 -57 -123 -89 -59 -48 -77 -57 -97 -52 -34 8 -80 66 -102 126 -9 26 -22 48 -27 48 -6 0 -36 -12 -67 -28 -47 -22 -71 -44 -136 -127 -44 -55 -104 -121 -133 -147 -54 -46 -54 -46 -80 -28 -21 15 -27 32 -37 94 -14 87 -41 186 -51 186 -23 -1 -206 -153 -309 -257 -68 -68 -125 -123 -127 -123 -10 0 -66 174 -77 237 -6 37 -13 70 -15 72 -5 5 -85 -60 -158 -129 -32 -30 -104 -115 -160 -189 -117 -156 -121 -161 -129 -161 -11 0 -39 148 -44 238 -4 66 -10 95 -20 99 -7 3 -35 -1 -62 -8 -39 -11 -59 -27 -110 -84 -60 -67 -200 -248 -270 -350 l-34 -49 -29 34 c-16 19 -38 66 -50 103 -19 64 -69 146 -94 154 -6 2 -35 -16 -64 -40 -46 -38 -64 -65 -135 -205 -46 -88 -95 -198 -110 -244 -15 -46 -31 -87 -36 -93 -28 -30 -63 101 -79 299 -5 65 -11 120 -13 123 -11 10 -129 -114 -159 -165 -18 -32 -76 -158 -129 -282 -54 -126 -103 -226 -111 -228 -20 -4 -55 70 -72 152 -7 37 -17 70 -20 73 -11 11 -80 -34 -93 -59 -13 -27 -37 -168 -54 -326 -16 -150 -19 -153 -218 -249 -218 -105 -474 -253 -551 -319 -36 -31 -122 -103 -191 -160 -139 -114 -344 -322 -478 -483 -47 -58 -120 -146 -162 -195 -41 -50 -95 -120 -119 -156 -24 -36 -74 -100 -111 -142 -36 -43 -83 -104 -104 -135 -30 -47 -57 -71 -138 -125 -123 -82 -257 -230 -313 -347 -45 -95 -105 -188 -215 -331 -116 -152 -184 -217 -304 -291 -95 -58 -105 -62 -200 -75 -80 -11 -116 -21 -183 -54 -46 -23 -97 -54 -115 -69 -18 -15 -58 -47 -89 -70 -54 -41 -58 -46 -58 -85 0 -65 -10 -85 -49 -106 -20 -11 -42 -23 -48 -28 -7 -4 -29 -80 -49 -167 -32 -144 -34 -168 -28 -248 7 -88 8 -91 59 -163 29 -40 81 -117 115 -171 47 -73 78 -109 122 -143 37 -28 69 -64 88 -97 17 -29 64 -103 105 -163 47 -69 99 -164 141 -257 45 -102 76 -157 97 -176 56 -50 130 -94 222 -132 83 -35 98 -46 190 -139 55 -56 177 -193 271 -306 94 -113 206 -238 247 -277 169 -161 484 -390 822 -598 61 -37 204 -133 319 -213 243 -169 327 -219 433 -257 43 -15 119 -53 168 -85 50 -31 137 -82 195 -113 117 -62 149 -91 208 -189 32 -53 51 -106 92 -260 72 -268 93 -331 167 -503 114 -263 190 -406 365 -686 l110 -177 146 -125 c81 -69 194 -174 252 -233 156 -160 269 -240 410 -291 156 -56 312 -105 317 -99 3 2 -27 49 -66 103 -72 100 -163 264 -176 318 -4 17 -7 143 -6 280 1 226 4 267 31 425 16 96 36 229 46 295 9 66 27 149 41 184 33 91 39 208 16 338 -18 102 -18 103 -78 172 -59 68 -62 70 -230 144 -93 41 -247 101 -342 132 -95 31 -177 63 -184 71 -18 22 0 18 159 -35 81 -27 183 -55 227 -61 150 -22 520 -100 598 -126 74 -25 84 -25 215 -19 154 8 307 -8 496 -50 85 -20 137 -25 239 -25 72 0 159 -5 195 -11 50 -9 107 -8 270 6 191 15 216 19 322 55 195 66 332 83 472 56 123 -24 183 -45 231 -82 37 -29 47 -45 61 -95 16 -54 22 -63 67 -92 41 -27 57 -46 96 -122 41 -79 60 -102 152 -188 108 -100 149 -132 157 -125 2 3 8 65 14 139 6 74 14 152 18 174 l8 40 33 -64 c51 -100 67 -116 186 -193 60 -40 144 -104 185 -143 41 -40 107 -92 145 -117 39 -25 104 -75 145 -111 41 -36 78 -63 81 -61 19 11 31 176 22 290 -5 65 -9 120 -9 121 1 0 29 -32 64 -73 48 -58 76 -80 118 -99 31 -14 113 -56 182 -94 117 -63 137 -71 256 -95 71 -14 140 -26 153 -26 12 0 58 19 101 42 l79 42 74 -17 c90 -21 170 -21 309 -2 58 9 211 20 342 25 196 8 255 14 350 35 268 62 470 155 725 337 279 197 439 341 539 485 35 50 105 140 155 200 92 110 116 146 256 384 76 129 82 144 137 338 79 281 93 383 78 559 -7 75 -19 180 -27 232 -8 52 -15 125 -15 162 0 93 -34 261 -74 366 -18 48 -50 152 -70 231 -32 121 -50 170 -116 300 -77 152 -81 158 -159 223 -65 55 -97 74 -173 102 -54 20 -123 37 -163 41 -81 7 -129 20 -145 40 -15 18 77 47 263 81 135 25 140 25 211 10 125 -28 221 -81 580 -319 117 -78 258 -167 313 -199 54 -31 155 -97 223 -146 110 -78 142 -95 263 -141 135 -50 139 -51 250 -51 135 0 243 25 267 62 8 12 54 75 102 140 155 209 167 234 253 561 114 432 125 484 125 617 0 63 7 176 15 250 28 263 14 518 -37 646 -31 78 -32 80 -33 269 l-1 190 -41 90 c-23 50 -55 125 -71 167 -26 68 -46 96 -158 225 -71 82 -138 157 -149 168 -11 12 -63 33 -119 49 -98 28 -100 28 -215 16 -175 -18 -327 -71 -526 -181 -106 -58 -189 -113 -245 -160 -47 -40 -122 -96 -168 -126 -45 -29 -136 -94 -203 -143 -120 -90 -237 -164 -350 -221 -114 -57 -112 -64 -21 120 71 143 88 186 118 311 32 130 37 166 44 345 5 110 14 227 19 260 6 33 16 123 21 200 6 77 15 172 21 210 9 65 7 83 -30 262 -22 105 -55 227 -72 270 -17 43 -59 162 -94 264 -59 174 -69 196 -170 359 -129 209 -169 270 -250 375 -34 44 -100 136 -146 205 -53 79 -123 165 -190 235 l-107 110 -108 37 c-164 56 -252 78 -376 93 -62 7 -162 25 -223 39 -259 60 -423 77 -815 86 -445 10 -679 29 -794 66 -156 49 -202 56 -276 43 -64 -11 -73 -10 -216 26 l-148 37 -121 -17 c-66 -10 -123 -19 -126 -21 -4 -2 -34 8 -68 21 l-61 25 -72 -24 c-40 -14 -104 -28 -143 -31 -61 -6 -79 -4 -137 18 l-67 26 -118 -26 c-176 -37 -242 -40 -306 -13 -119 52 -100 52 -227 -1z';
 
+/* A tube along a smooth line through points [x, y, width]: the line passes through every point
+   (a Catmull–Rom curve), the width changes evenly between them, and both ends are round. */
+function tube(path, points) {
+  const line = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [a, b, c, d] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
+    for (let k = 0; k < 12; k++) {
+      const u = k / 12;
+      const at = (axis) => 0.5 * (2 * b[axis] + (c[axis] - a[axis]) * u
+        + (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * u * u
+        + (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * u * u * u);
+      line.push([at(0), at(1), b[2] + (c[2] - b[2]) * u]);
+    }
+  }
+  line.push(points[points.length - 1]);
+  const left = [];
+  const right = [];
+  line.forEach(([x, y, width], i) => {
+    const [px, py] = line[Math.max(0, i - 1)];
+    const [nx, ny] = line[Math.min(line.length - 1, i + 1)];
+    const length = Math.hypot(nx - px, ny - py) || 1;
+    const [ox, oy] = [(-(ny - py) / length) * width / 2, ((nx - px) / length) * width / 2];
+    left.push([x + ox, y + oy]);
+    right.push([x - ox, y - oy]);
+  });
+  const cap = (centre, from, turns) => {
+    const [cx, cy] = centre;
+    const start = Math.atan2(from[1] - cy, from[0] - cx);
+    const radius = Math.hypot(from[0] - cx, from[1] - cy);
+    return Array.from({ length: 9 }, (_, k) => [cx + radius * Math.cos(start + turns * Math.PI * (k + 1) / 10),
+      cy + radius * Math.sin(start + turns * Math.PI * (k + 1) / 10)]);
+  };
+  const end = line[line.length - 1];
+  let outline = [...left, ...cap(end, left[left.length - 1], -1), ...right.reverse(), ...cap(line[0], right[right.length - 1], -1)];
+  // every piece turns the same way, so that where two overlap they add up (the rule "nonzero")
+  let area = 0;
+  outline.forEach(([x, y], i) => {
+    const [x2, y2] = outline[(i + 1) % outline.length];
+    area += x * y2 - x2 * y;
+  });
+  if (area < 0) outline = outline.reverse();
+  outline.forEach(([x, y], i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
+  path.closePath();
+}
+
+/* A silhouette made of tubes and ovals ([x, y, width, height, turn in degrees]). */
+function joined(tubes, ovals) {
+  const path = new Path2D();
+  for (const points of tubes) tube(path, points);
+  for (const [x, y, width, height, turn = 0] of ovals) {
+    path.moveTo(x + (width / 2) * Math.cos(turn * Math.PI / 180), y + (width / 2) * Math.sin(turn * Math.PI / 180));
+    path.ellipse(x, y, width / 2, height / 2, turn * Math.PI / 180, 0, 2 * Math.PI);
+    path.closePath();
+  }
+  return path;
+}
+
+/* Facing left, as the others. The tail is TAIL_WIDTH wide where it leaves the body and tapers to
+   two thirds of that at its tip: thinner than one spot of the pattern grown on it (see ANIMALS in
+   stages/s3-animals.js). */
+export const CHEETAH_TAIL = [[1060, 330], [1140, 380], [1195, 470], [1225, 570], [1250, 650], [1295, 715], [1360, 738], [1415, 712], [1440, 660]];
+export const TAIL_WIDTH = 40;
+const CHEETAH = () => joined([
+  [[290, 365, 235], [450, 372, 250], [640, 352, 180], [840, 338, 182], [1010, 332, 196]],    // the body
+  [[320, 335, 160], [205, 268, 112]],                                                       // the neck
+  [[385, 400, 110], [398, 560, 62], [392, 700, 44], [384, 768, 40]],                         // the legs
+  [[470, 410, 100], [474, 580, 56], [484, 700, 42], [494, 768, 38]],
+  [[925, 350, 176], [958, 480, 112], [922, 605, 56], [958, 722, 42], [966, 768, 38]],
+  [[1005, 352, 150], [1040, 500, 92], [1062, 625, 52], [1082, 768, 38]],
+  CHEETAH_TAIL.map(([x, y], i) => [x, y, TAIL_WIDTH * (1 - i / (3 * (CHEETAH_TAIL.length - 1)))]),
+], [
+  [140, 250, 160, 124],      // the head
+  [82, 272, 96, 72],         // the muzzle
+  [168, 190, 44, 54, -15],   // the ear
+  [370, 772, 62, 30], [480, 772, 62, 30], [950, 772, 62, 30], [1070, 772, 62, 30],   // the feet
+]);
+
+const GIRAFFE = () => joined([
+  [[370, 720, 300], [560, 712, 290], [735, 690, 262]],                                       // the body
+  [[400, 650, 210], [325, 470, 134], [262, 290, 100], [222, 165, 86]],                       // the neck
+  [[225, 118, 80], [95, 162, 56]],                                                           // the head
+  [[232, 88, 18], [238, 38, 16]], [[262, 92, 18], [274, 44, 16]],                            // the horns
+  [[372, 820, 92], [366, 1000, 56], [370, 1200, 46], [372, 1268, 46]],                       // the legs
+  [[452, 820, 86], [462, 1000, 52], [472, 1200, 44], [474, 1268, 46]],
+  [[700, 760, 140], [720, 900, 82], [702, 1050, 52], [704, 1200, 44], [706, 1268, 46]],
+  [[768, 760, 120], [796, 920, 72], [784, 1060, 48], [792, 1268, 46]],
+  [[826, 640, 22], [856, 760, 16], [866, 900, 14]],                                         // the tail
+], [
+  [190, 120, 150, 92],       // the head
+  [240, 36, 28, 22], [276, 42, 28, 22],   // the knobs of the horns
+  [292, 112, 56, 26, -25],   // the ear
+  [868, 935, 30, 76],        // the tuft of the tail
+]);
+
 const FINGER = 'M 90 1000 C 70 760 60 640 70 480 C 85 190 220 20 400 20 C 580 20 715 190 730 480 C 740 640 730 760 710 1000 C 600 1045 200 1045 90 1000 Z';
 
 export const SHAPES = {
   zebra: { width: 1536, height: 1073, path: phylopicPath(ZEBRA, 1073), eye: { x: 122, y: 172, radius: 15, iris: '#5A4030' } },
   fish: { width: 1536, height: 1118, path: phylopicPath(FISH, 1118), eye: { x: 262, y: 420, radius: 30, iris: '#E8C86A' } },
   finger: { width: 800, height: 1050, path: new Path2D(FINGER) },
+  cheetah: { width: 1500, height: 800, path: CHEETAH(), eye: { x: 118, y: 236, radius: 11, iris: '#C89A3C' } },
+  giraffe: { width: 960, height: 1300, path: GIRAFFE(), eye: { x: 168, y: 110, radius: 12, iris: '#4A2E1A' } },
 };

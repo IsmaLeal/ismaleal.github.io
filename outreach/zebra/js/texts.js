@@ -13,6 +13,18 @@
      s1k2             Klausmeier, Science 284, 1826 (1999): the plants in stripes, where they grow,
                       and the model of plants and water that gives the stripes
      s3czebra         Perales-Graván & Lahoz-Beltra, Int. J. Appl. Math. Comput. Sci. 14, 351 (2004)
+     s3cgrown         Kondo & Asai, Nature 376, 765 (1995): juveniles of Pomacanthus semicirculatus;
+                      the stripes move apart as the fish grows until it is 4 cm long, then new ones
+                      emerge between them and the spacing is that of the 2 cm fish again
+     s3c1 to s3c5     Murray, Sci. Am. 258(3), 80 (1988), "How the leopard gets its spots": a narrow
+                      region turns spots into stripes; the tails of cheetahs and jaguars have striped
+                      parts; and, in his words, "it is possible for a spotted animal to have a
+                      striped tail but impossible for a striped animal to have a spotted tail".
+                      The numbers of s3c2 and s3c3 are measured on the silhouette (stages/s3-animals.js)
+     s3c0, s3c1, s3c6, s3c7, s3dogiraffe   what the model does with the numbers of ANIMALS in
+                      stages/s3-animals.js, seen on the page (Pearson 1993, cited for s2m…, maps
+                      which numbers give spots, stripes and holes). Drawing the gold cream and its
+                      holes brown is a choice of the drawing, said so in s3c6
      s3p1, s3k        Turing, Phil. Trans. R. Soc. B 237, 37 (1952)
      s3k              Lengyel & Epstein, Science 251, 650 (1991): experiments in a chemical gel
      s4               Barkley, Physica D 49, 61 (1991): the model
@@ -55,7 +67,7 @@
                       less than 0.3 %, times 60 under 0.18, which lengthens a step by less than 1.6 %
                       (√(1 + 0.18²) = 1.016)
      s7p2             the sources above, and Yang & Kim, Chaos Solitons Fractals 169, 113249 (2023)
-     s7p1             PhyloPic silhouettes, see js/shapes.js; Natural Earth, see js/worlds/spain.js and netherlands.js;
+     s7p1             PhyloPic silhouettes, and those drawn for this page, see js/shapes.js; Natural Earth, see js/worlds/spain.js and netherlands.js;
                       the relief, see js/worlds/spain-relief.js and netherlands-relief.js
      s2m…             the optional maths of stage 2. The two equations as they are written in
                       Pearson, Science 261, 189 (1993), "Complex patterns in a simple system", with
@@ -332,8 +344,12 @@ export const TEXTS = {
   },
   s3dofinger: { es: 'Toca la yema del dedo.', en: 'Tap the fingertip.' },
   s3cfish: {
-    es: 'Pez ángel emperador. Es el modelo dibujado sobre su silueta, no una simulación de su piel.',
-    en: 'Emperor angelfish. This is the model drawn on its silhouette, not a simulation of its skin.',
+    es: 'Pez ángel emperador, todavía pequeño. Es el modelo dibujado sobre su silueta, no una simulación de su piel. Deja que crezcan las rayas, y pulsa «hacer crecer al pez».',
+    en: 'Emperor angelfish, still small. This is the model drawn on its silhouette, not a simulation of its skin. Let the stripes grow, then press «make the fish grow».',
+  },
+  s3cgrown: {
+    es: 'El pez mide ahora el doble, y sus rayas se han separado. Mira: salen rayas nuevas, hasta que vuelven a estar tan juntas como antes. Kondo y Asai (1995) lo vieron en un pariente de este pez: al crecer de 2 a 4 cm, le salen rayas nuevas entre las viejas.',
+    en: 'The fish is now twice as long, and its stripes have moved apart. Watch: new stripes appear, until they are as close together as before. Kondo and Asai (1995) saw this in a relative of this fish: growing from 2 to 4 cm, it gets new stripes between the old ones.',
   },
   s3czebra: {
     es: 'Cebra. En la cebra real, cómo se forman las rayas sigue sin estar claro.',
@@ -343,6 +359,55 @@ export const TEXTS = {
     es: 'Tu huella. Es el modelo dibujado sobre una yema de dedo, no una simulación de tu piel.',
     en: 'Your fingerprint. This is the model drawn on a fingertip, not a simulation of your skin.',
   },
+  s3cheetah: { es: 'guepardo', en: 'cheetah' },
+  s3giraffe: { es: 'jirafa', en: 'giraffe' },
+  s3grow: { es: 'hacer crecer al pez', en: 'make the fish grow' },
+  s3docheetah: {
+    es: 'Un guepardo. Tócalo: le caerán gotas pequeñas por todo el cuerpo, también en la cola.',
+    en: 'A cheetah. Tap it: small drops will fall all over its body, the tail too.',
+  },
+  s3c0: {
+    es: 'Es la misma ecuación que en la cebra, solo que con otros números: con estos, cada gota se queda en una mancha redonda. Cuando hayan crecido, pulsa «siguiente».',
+    en: 'It is the same equation as on the zebra, only with other numbers: with these, each drop stays a round spot. Once they have grown, press «next».',
+  },
+  s3c1: {
+    es: 'Mira la cola: ahí no hay manchas, hay anillos. Y es la misma ecuación, con los mismos números, en todo el guepardo. Lo único que cambia es lo ancha que es cada parte.',
+    en: 'Look at the tail: there are no spots there, but rings. And it is the same equation, with the same numbers, all over the cheetah. The only thing that changes is how wide each part is.',
+  },
+  s3c2: {
+    es: (count) => `Cada mancha necesita su sitio, más o menos este círculo. En el pecho caben ${count}, una encima de otra.`,
+    en: (count) => `Each spot needs its own room, about this circle. ${count} fit on the chest, one above another.`,
+  },
+  s3c3: {
+    es: (width) => `La cola es más estrecha: mide ${width} círculos de ancho. Ahí una mancha toca los dos bordes y se estira de lado a lado: queda una banda. Una tras otra, son anillos.`,
+    en: (width) => `The tail is narrower: it is ${width} circles wide. There a spot touches both edges and stretches from side to side: it becomes a band. One after another, they are rings.`,
+  },
+  s3c4: {
+    es: 'Los guepardos de verdad también tienen manchas en el cuerpo y rayas en parte de la cola. El matemático James Murray propuso en 1988 que es por esto: estas ecuaciones dan manchas donde hay sitio, y rayas donde es estrecho.',
+    en: 'Real cheetahs also have spots on the body and stripes on part of the tail. In 1988 the mathematician James Murray proposed that this is why: these equations give spots where there is room, and stripes where it is narrow.',
+  },
+  s3c5: {
+    es: 'Y de ahí sacó una predicción: un animal con manchas puede tener la cola con rayas, pero uno con rayas no puede tener la cola con manchas. Lo estrecho vuelve rayas las manchas, nunca al revés, y la cola nunca es más ancha que el cuerpo.',
+    en: 'And from this he made a prediction: a spotted animal can have a striped tail, but a striped one cannot have a spotted tail. Narrowness turns spots into stripes, never the other way round, and the tail is never wider than the body.',
+  },
+  s3dogiraffe: {
+    es: 'Ahora, una jirafa. La misma ecuación, con otros números: con ellos la dorada se apaga un poco más despacio que en el guepardo. Tócala.',
+    en: 'Now, a giraffe. The same equation, with other numbers: with them the gold fades a little more slowly than on the cheetah. Tap it.',
+  },
+  s3c6: {
+    es: 'La dorada lo llena casi todo y deja agujeros. Pintamos la dorada de crema y los agujeros de marrón, y parecen las manchas de una jirafa. Es solo cómo lo pintamos: no dice cómo se forman las de una jirafa de verdad.',
+    en: 'The gold fills almost everything and leaves holes. We paint the gold cream and the holes brown, and they look like a giraffe’s patches. That is only how we paint it: it does not say how a real giraffe’s patches form.',
+  },
+  s3c7: {
+    es: 'Ahora juega: el mando lleva los números del guepardo a los de la jirafa. Muévelo y suéltalo, y el dibujo vuelve a crecer con esos números. Las reglas no cambian nunca.',
+    en: 'Now play: the slider takes the numbers of the cheetah to those of the giraffe. Move it and let go, and the pattern grows again with those numbers. The rules never change.',
+  },
+  s3knob: {
+    es: 'del guepardo a la jirafa: los números del modelo',
+    en: 'from the cheetah to the giraffe: the numbers of the model',
+  },
+  s3look: { es: 'mira aquí', en: 'look here' },
+  s3room: { es: 'el sitio de una mancha', en: 'the room of one spot' },
   s3stroke: { es: 'pasa el dedo', en: 'run a finger' },
   s3tap: { es: 'toca aquí', en: 'tap here' },
 
@@ -544,11 +609,11 @@ export const TEXTS = {
   /* ---------- Stage 7 · the end ---------- */
   s7h: { es: 'Gracias por mirar', en: 'Thanks for looking' },
   s7p1: {
-    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; el de la chispa, el de Niemeyer, Pietronero y Wiesmann; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público. El relieve es de ETOPO1 (NOAA), de dominio público, en la versión de Fatiando a Terra (L. Uieda), con licencia CC BY 4.0.',
-    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; the spark, that of Niemeyer, Pietronero and Wiesmann; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain. The relief is from ETOPO1 (NOAA), in the public domain, in the version of Fatiando a Terra (L. Uieda), licence CC BY 4.0.',
+    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; el de la chispa, el de Niemeyer, Pietronero y Wiesmann; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo, el guepardo y la jirafa están dibujados para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público. El relieve es de ETOPO1 (NOAA), de dominio público, en la versión de Fatiando a Terra (L. Uieda), con licencia CC BY 4.0.',
+    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; the spark, that of Niemeyer, Pietronero and Wiesmann; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip, the cheetah and the giraffe are drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain. The relief is from ETOPO1 (NOAA), in the public domain, in the version of Fatiando a Terra (L. Uieda), licence CC BY 4.0.',
   },
   s7p2: {
-    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Davidenko y otros (1992) · Zipes y otros (1975) · Reiter (2005) · Niemeyer, Pietronero y Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero y otros (2010) · Amante y Eakins (2009).',
-    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Davidenko et al. (1992) · Zipes et al. (1975) · Reiter (2005) · Niemeyer, Pietronero & Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero et al. (2010) · Amante & Eakins (2009).',
+    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Murray (1988) · Kondo y Asai (1995) · Yang y Kim (2023) · Barkley (1991) · Davidenko y otros (1992) · Zipes y otros (1975) · Reiter (2005) · Niemeyer, Pietronero y Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero y otros (2010) · Amante y Eakins (2009).',
+    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Murray (1988) · Kondo & Asai (1995) · Yang & Kim (2023) · Barkley (1991) · Davidenko et al. (1992) · Zipes et al. (1975) · Reiter (2005) · Niemeyer, Pietronero & Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero et al. (2010) · Amante & Eakins (2009).',
   },
 };

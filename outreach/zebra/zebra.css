@@ -270,7 +270,7 @@
 
 /* ---------- stage 3 ----------
    The silhouette is placed in the room that the caption leaves, and stays there while its
-   pattern grows: the caption keeps the height of its longest text. */
+   pattern grows: the caption keeps the height of its longest text (the steps of the cheetah). */
 @media (orientation: portrait) {
   /* the key idea comes after the first touch: its room is kept, or it would fall on the silhouette */
   #s3 .key,
@@ -293,12 +293,12 @@
 }
 
 #s3 .caption {
-  min-height: 2.8em;
+  min-height: 4.3em;
 }
 
 @media (max-width: 860px) {
   #s3 .caption {
-    min-height: 4.3em;
+    min-height: 7.2em;
   }
 }
 
@@ -306,6 +306,15 @@
   #s3 .caption {
     min-height: 2.8em;
   }
+}
+
+/* the slider of the last step of the cheetah and the giraffe, between their two names */
+#s3 .spots {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1 1 17rem;
+  max-width: 30rem;
 }
 
 /* ---------- stage 5 ---------- */
