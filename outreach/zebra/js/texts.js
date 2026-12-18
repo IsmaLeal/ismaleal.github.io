@@ -150,8 +150,8 @@ export const TEXTS = {
   /* ---------- Stage 4 · waves ---------- */
   s4h: { es: 'Ondas que se enroscan', en: 'Waves that curl up' },
   s4p1: {
-    es: 'Otras reglas. Cada punto hace una de tres cosas: espera, se enciende o descansa. Al encenderse, enciende a sus vecinos.',
-    en: 'Other rules. Each point does one of three things: it waits, it lights up or it rests. When it lights up, it lights up its neighbours.',
+    es: 'Otras reglas, como las de un fuego en la hierba seca. Un punto que arde prende a sus vecinos y se apaga. Y no vuelve a arder hasta que le crece la hierba.',
+    en: 'Other rules, like those of a fire in dry grass. A point that burns sets its neighbours alight and goes out. And it does not burn again until its grass has grown back.',
   },
   s4k: {
     es: 'Hay una mezcla de líquidos que hace ondas como estas: los químicos la llaman reacción de Belousov y Zhabotinski.',
