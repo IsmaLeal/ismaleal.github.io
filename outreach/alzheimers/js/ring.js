@@ -1,9 +1,11 @@
 /* From the brain to a graph: the regions leave their places in the brain and stand in a ring, and every
    fibre goes with its two regions. Drawn on a canvas that lies over the brain of the optional stage: it
-   begins exactly where the brain draws its regions (Brain.screen) and the bends of its fibres, so that
-   nothing jumps. A tap on a node of the ring lights its fibres. */
+   begins exactly where the brain draws its regions (Brain.screen) and its fibres, bent or straight
+   (edges.js), so that nothing jumps. In the ring every fibre is a straight line. A tap on a node of the
+   ring lights its fibres. */
 import { css, INK } from "./colour.js";
 import { lessMotion } from "./dom.js";
+import { edges } from "./edges.js";
 import { prepare } from "./vessel.js";
 
 const FLIGHT_MS = 1300;
@@ -84,12 +86,13 @@ export class Ring {
     const place = brain.place || (() => [w / 2, h / 2]);
     const ring = regions.map((r, i) => ringPlace(i, n, w / 2, h / 2, radius));
     this.nodes = regions.map((r, i) => between(brain.screen[i], ring[i], s));
-    // In the ring a fibre bends towards the centre, the more the further apart its two nodes are.
+    // In the ring a fibre is a straight line: on the way, the bend that the brain gave it flattens.
     // The fibres of about the same strength are drawn in one stroke: 1654 strokes a frame are too many
     // for a phone.
-    // The brain draws its main fibres only (fibres.js): the others come in the second half of the way.
+    // A brain of main fibres only (fibres.js, edges.js) gets the others in the second half of the way.
     ctx.lineCap = "round";
-    const late = Math.max(0, 2 * s - 1);
+    const simple = edges.mode === "simple";
+    const late = simple ? Math.max(0, 2 * s - 1) : 1;
     const draw = (lit, main) => {
       if (!main && late === 0) return;
       for (let shade = 0; shade < SHADES; shade += 1) {
@@ -100,9 +103,8 @@ export class Ring {
           const mine = this.focus !== null && (i === this.focus || j === this.focus);
           if (mine !== lit || Math.min(SHADES - 1, Math.floor(curve.strength * SHADES)) !== shade) return;
           if ((k < fibres.mainCount) !== main) return;
-          const middle = between(ring[i], ring[j], 0.5);
-          const pull = Math.hypot(ring[i][0] - ring[j][0], ring[i][1] - ring[j][1]) / (2 * radius);
-          const control = between(place(curve.bend), between(middle, [w / 2, h / 2], 0.75 * (1 - pull)), s);
+          const bend = simple ? place(curve.bend) : between(brain.screen[i], brain.screen[j], 0.5);
+          const control = between(bend, between(ring[i], ring[j], 0.5), s);
           ctx.moveTo(...this.nodes[i]);
           ctx.quadraticCurveTo(...control, ...this.nodes[j]);
         });

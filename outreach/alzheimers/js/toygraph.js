@@ -26,6 +26,7 @@ const FLIGHT_MS = 520;             // a weight on its way to its cells
 const SHIFT_MS = 650;              // from one matrix to another
 const NODE_REACH = 30;             // how near a finger must be, in CSS pixels
 const EDGE_REACH = 28;
+const WAITING = [254, 172, 158];   // a weight that has not been touched yet
 
 const ease = (s) => s * s * (3 - 2 * s);
 
@@ -216,6 +217,8 @@ export class ToyGraph {
     const { size } = this;
     const radius = Math.max(11, Math.min(18, size * 1.05));
     const lit = this.row === null ? null : new Set([this.row, ...this.neighbours(this.row).map(([j]) => j)]);
+    // drawn flat (a phone held upright) or about as high as wide
+    const flat = Math.abs(nodes[0][1] - nodes[2][1]) < 0.6 * Math.abs(nodes[0][0] - nodes[2][0]);
     TOY.edges.forEach(([i, j, weight], k) => {
       const mine = this.edge === k || (this.row !== null && (i === this.row || j === this.row));
       const faint = (this.edge !== null || this.row !== null) && !mine;
@@ -225,17 +228,33 @@ export class ToyGraph {
       ctx.moveTo(...nodes[i]);
       ctx.lineTo(...nodes[j]);
       ctx.stroke();
-      // its weight, on a plate in the middle of it
-      const [x, y] = [(nodes[i][0] + nodes[j][0]) / 2, (nodes[i][1] + nodes[j][1]) / 2];
+      // its weight, written along the middle of it: a label, with no plate, so that it is not taken for
+      // a region. Outside the graph for the fibres of its border, and between the two fibres of a side
+      // for the others (the spokes). One still to be touched is in the colour of the hint.
+      const [mx, my] = [(nodes[i][0] + nodes[j][0]) / 2, (nodes[i][1] + nodes[j][1]) / 2];
+      const long = Math.hypot(nodes[j][0] - nodes[i][0], nodes[j][1] - nodes[i][1]);
+      let [nx, ny] = [(nodes[j][1] - nodes[i][1]) / long, (nodes[i][0] - nodes[j][0]) / long];
+      const [ox, oy] = [mx - nodes[2][0], my - nodes[2][1]];
+      const away = nx * ox + ny * oy;
+      const spoke = Math.abs(away) <= 0.5;      // a fibre of the region in the middle
+      if (away < -0.5 || (spoke && ny * oy > 0)) [nx, ny] = [-nx, -ny];
+      // in a graph drawn flat, the two spokes of one side come together in the middle: their labels
+      // stand nearer the outer ends
+      const out = spoke && flat ? 0.3 : 0;
+      const [lx, ly] = [mx + ox * out, my + oy * out];
+      const off = ctx.lineWidth / 2 + size * 0.68;
       const waiting = this.view === "weights" && !this.placed.has(k);
-      ctx.fillStyle = waiting ? css([254, 172, 158], 0.9) : "rgb(0,33,71)";
-      ctx.strokeStyle = css(mine ? SPREAD : INK, faint ? 0.3 : 0.8);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(x, y, size * 0.72, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      text(ctx, String(weight), x, y + 0.5, { size, colour: waiting ? [0, 33, 71] : (mine ? SPREAD : INK), alpha: faint ? 0.4 : 1 });
+      let turn = Math.atan2(nodes[j][1] - nodes[i][1], nodes[j][0] - nodes[i][0]);
+      if (Math.abs(turn) > Math.PI / 2) turn -= Math.sign(turn) * Math.PI;
+      ctx.save();
+      ctx.translate(lx + nx * off, ly + ny * off);
+      ctx.rotate(turn);
+      ctx.font = `italic ${waiting ? "bold " : ""}${size * 0.95}px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = css(waiting ? WAITING : (mine ? SPREAD : INK), faint ? 0.4 : (waiting || mine ? 1 : 0.8));
+      ctx.fillText(`w = ${weight}`, 0, 0.5);
+      ctx.restore();
     });
     const spread = this.view === "row" ? this.spread() : null;
     nodes.forEach(([x, y], i) => {
@@ -255,7 +274,7 @@ export class ToyGraph {
       // its level, on the outer side of the graph, and beside it what comes in (up) or goes out (down)
       const out = x < this.where.nodes[2][0] ? -1 : 1;
       const [lx, ly] = i === 2
-        ? [x + radius + size * 1.1, y]
+        ? (flat ? [x + radius + size * 1.1, y] : [x, y + radius + size * 0.75])
         : [x, y + (y > this.where.nodes[2][1] ? 1 : -1) * (radius + size * 0.7)];
       text(ctx, numberText(level, 1), lx, ly, { size: size * 0.9, colour: concColour(level) });
       const reach = Math.sign(spread[i]) * Math.min(radius * 2.2, 5 + Math.abs(spread[i]) * radius * 1.1);
