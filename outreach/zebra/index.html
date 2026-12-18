@@ -11,7 +11,7 @@
 </head>
 <body>
 
-<!-- The living picture behind the whole page (js/skin.js); the map of Spain of stage 6 (js/worlds/spain-map.js);
+<!-- The living picture behind the whole page (js/skin.js); the map of stage 6 (js/worlds/country-map.js);
      the canvas of the stages that have a picture of their own (js/worlds/); and over them the marks that say what to touch. -->
 <canvas id="skin" aria-hidden="true"></canvas>
 <canvas id="map" aria-hidden="true"></canvas>
@@ -133,7 +133,7 @@
     </div>
   </section>
 
-  <!-- 6 · a slime mould: every tap leaves an oat flake; then the same on a map of Spain, oats on its cities -->
+  <!-- 6 · a slime mould: every tap leaves an oat flake; then the same on a map of Spain or of the Netherlands -->
   <section class="stage" id="s6" aria-labelledby="s6h">
     <div class="play"></div>
     <div class="txt">
@@ -147,6 +147,8 @@
       <div class="ctl">
         <button type="button" id="s6prev" data-i18n="prev"></button>
         <button type="button" id="s6again" data-i18n="s6again"></button>
+        <button type="button" id="s6es" data-i18n="s6es" aria-pressed="true"></button>
+        <button type="button" id="s6nl" data-i18n="s6nl" aria-pressed="false"></button>
         <button type="button" id="s6next" class="primary" data-i18n="next"></button>
       </div>
     </div>

@@ -1,24 +1,25 @@
 /* Stage 6 · a slime mould.
    Step 0: it covers the screen with a web. Each tap leaves an oat flake, and the web gathers into
    tubes that join the flakes; the tubes that nobody uses disappear.
-   Step 1: the same model on a faint map of Spain with its main railway lines (worlds/spain-map.js).
-   The mould lives only on the land, and a tap leaves an oat flake on the nearest city. */
-import { byId, createSteps, figureBox, setHighlighted, showKeyIdea } from '../dom.js';
+   Step 1: the same model on a faint map, of Spain or of the Netherlands, with its main railway lines
+   (worlds/country-map.js). The mould lives only on the land; each tap on the land leaves an oat flake.
+   In both steps the reader leaves as many flakes as they like, and "again" starts again. */
+import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showKeyIdea } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
 import { MOULD } from '../worlds/looks.js';
 import { createMould } from '../worlds/mould.js';
 import { createOpenWorld } from '../worlds/open-world.js';
-import { createSpainMap } from '../worlds/spain-map.js';
+import { createCountryMap } from '../worlds/country-map.js';
+import { SPAIN } from '../worlds/spain.js';
+import { NETHERLANDS } from '../worlds/netherlands.js';
 
 const WALKERS = 0.11;        // per open cell
 const ENOUGH = 4;            // oat flakes after which there is a net to look at
 const JOINED = 6;            // seconds after the last one at which the net has settled
 const MAP_JOINED = 12;       // the same, on the map
-const MOST_OATS = 24;
 const OAT = 7;               // px, the radius of an oat flake
 const WARM_UP = 60;          // steps before the reader first sees the web
-const CITY_REACH = 34;       // px: a tap this close to a city leaves the oats on it
 const STILL = 0.6;           // seconds the figure keeps still before the map is laid on it
 const MOVED = 16;            // px: the map is laid again only if the figure asks it to move this much,
 const RESIZED = 0.05;        // or to grow or shrink by this part of its size
@@ -26,12 +27,15 @@ const RESIZED = 0.05;        // or to grow or shrink by this part of its size
 export default function setup(skin, view) {
   const keyIdea = byId('s6key');
   const again = byId('s6again');
+  const countryButtons = [[byId('s6es'), SPAIN], [byId('s6nl'), NETHERLANDS]];
   const model = createMould();
-  const map = createSpainMap(byId('map'));
+  const map = createCountryMap(byId('map'));
+  map.use(SPAIN);
   let active = false;
   let seconds = 0;
   let sinceOat = 0;
-  let fed = [];              // on the map: the cities with oats, in the order they got them
+  let oats = [];             // on the map: where the reader left oats, in units of the map
+  let sea = null;            // on the map: the cells of the grid that are not land (see country-map.js)
   let asked = null;          // the place of the map that the figure asks for
   let askedFor = 0;          // seconds for which the figure has asked for that same place
 
@@ -42,82 +46,91 @@ export default function setup(skin, view) {
     cell: (width, height) => Math.max(2, Math.sqrt((width * height) / 90000)),
     extra(columns, rows) {
       if (!onMap()) return Math.round(WALKERS * columns * rows);
-      const land = map.sea(columns, rows, world.side).reduce((sum, value) => sum + (value === 0), 0);
-      return Math.round(WALKERS * land);
+      sea = map.sea(columns, rows, world.side);
+      return Math.round(WALKERS * sea.reduce((sum, value) => sum + (value === 0), 0));
     },
-    closed: (columns, rows, side) => (onMap() ? map.sea(columns, rows, side) : null),
+    closed: () => (onMap() ? sea : null),
     onStart() {
       model.scatter();
       model.step(WARM_UP);
       sinceOat = 0;
-      if (onMap()) for (const city of fed) feed(city);
+      if (onMap()) for (const oat of oats) feed(oat);
     },
   });
 
-  function feed(city) {
-    const { x, y } = map.at(city);
+  /* An oat flake on the map: where it is on the screen now, for the model. */
+  function feed(oat) {
+    const { x, y } = map.at(oat);
     model.feed(x / world.side, y / world.side);
   }
 
-  const steps = createSteps('s6', 1, () => {
-    fed = [];
+  /* A new map, not yet placed: placeMap() lays it once the figure keeps still. */
+  function startMap() {
+    oats = [];
     asked = null;
     map.place = null;
     map.show(active && onMap());
     if (active) world.lay();
+  }
+
+  const steps = createSteps('s6', 1, () => {
+    startMap();
     showGuidance();
   });
 
-  const settled = () => (onMap()
-    ? fed.length === map.cities.length && sinceOat > MAP_JOINED
-    : model.foods.length >= ENOUGH && sinceOat > JOINED);
+  const settled = () => model.foods.length >= ENOUGH && sinceOat > (onMap() ? MAP_JOINED : JOINED);
 
   function showGuidance() {
     let caption;
     let key = '';
     if (onMap()) {
-      const left = map.cities.length - fed.length;
-      caption = fed.length === 0 ? t('s6c3') : left > 0 ? t('s6c4')(left) : settled() ? t('s6c6') : t('s6c5');
+      caption = oats.length === 0 ? 's6c3' : settled() ? 's6c6' : oats.length < ENOUGH ? 's6c4' : 's6c5';
       key = settled() ? 's6k2' : 's6k';
     } else {
-      const oats = model.foods.length;
-      caption = t(settled() ? 's6c2' : oats > 0 ? 's6c1' : 's6c0');
+      caption = settled() ? 's6c2' : model.foods.length > 0 ? 's6c1' : 's6c0';
       if (settled()) key = 's6k';
     }
-    steps.say(caption);
+    steps.say(t(caption));
     showKeyIdea(keyIdea, key);
-    again.disabled = onMap() ? fed.length === 0 : model.foods.length === 0;
     setHighlighted(steps.nextButton, !onMap() && settled());
+    for (const [button, country] of countryButtons) {
+      setVisible(button, onMap());
+      setPressed(button, map.data === country);
+    }
   }
 
   world.listen(byId('s6').querySelector('.play'), (x, y) => {
+    if (!skin.isClear(x, y, OAT)) return;
     if (onMap()) {
-      if (!map.placed) return;
-      let nearest = null;
-      let distance = CITY_REACH;
-      for (const city of map.cities) {
-        const at = map.at(city);
-        const d = Math.hypot(at.x - x, at.y - y);
-        if (d < distance) [nearest, distance] = [city, d];
-      }
-      if (!nearest || fed.includes(nearest)) return;
-      fed.push(nearest);
-      feed(nearest);
-      sinceOat = 0;
-      return;
+      if (!map.placed || !sea) return;
+      const cell = Math.floor(y / world.side) * model.columns + Math.floor(x / world.side);
+      if (sea[cell]) return;                  // not on the land
+      const { left, top, zoom } = map.place;
+      oats.push({ x: (x - left) / zoom, y: (y - top) / zoom });
+      feed(oats[oats.length - 1]);
+    } else {
+      model.feed(x / world.side, y / world.side);
     }
-    if (model.foods.length >= MOST_OATS || !skin.isClear(x, y, OAT)) return;
-    model.feed(x / world.side, y / world.side);
     sinceOat = 0;
   });
+
   again.addEventListener('click', () => {
-    fed = [];
+    oats = [];
     world.lay();
   });
 
+  for (const [button, country] of countryButtons) {
+    button.addEventListener('click', () => {
+      if (map.data === country) return;
+      map.use(country);
+      startMap();
+      showGuidance();
+    });
+  }
+
   /* On the map, the mould is laid once the figure has kept still: while the first paragraph folds
      away, the figure grows. Laying it again starts the mould again, so a small change of the figure
-     (a caption one line longer) leaves the map where it is. The cities that had oats get them again. */
+     (a caption one line longer) leaves the map where it is. The oats stay where they were on the map. */
   function placeMap(dt) {
     const wanted = map.placeFor(figureBox('s6'));
     const same = (a, b) => a && b && Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1
@@ -157,24 +170,6 @@ export default function setup(skin, view) {
     });
   }
 
-  /* On the map, a small ring that beats on every city still without oats. */
-  function drawWaitingCities() {
-    const { marks } = skin;
-    const pulse = 0.5 + 0.5 * Math.sin(seconds * 4);
-    marks.save();
-    marks.strokeStyle = '#FEAC9E';
-    marks.lineWidth = 1.5;
-    marks.globalAlpha = 0.35 + 0.45 * pulse;
-    for (const city of map.cities) {
-      if (fed.includes(city)) continue;
-      const { x, y } = map.at(city);
-      marks.beginPath();
-      marks.arc(x, y, 6 + 2.5 * pulse, 0, TAU);
-      marks.stroke();
-    }
-    marks.restore();
-  }
-
   steps.goTo(0);
   return {
     enter() {
@@ -196,19 +191,16 @@ export default function setup(skin, view) {
       world.draw(dt);
       if (onMap()) {
         map.draw();
-        if (map.placed) {
-          drawWaitingCities();
-          if (fed.length === 0) {
-            const { x, y } = map.at(map.cities[0]);
-            skin.callOut(x, y, t('s6tapcity'), seconds);
-          }
+        map.drawNames(skin.marks);
+        if (map.placed && model.foods.length === 0) {
+          const { x, y } = map.at(map.cities[0]);
+          skin.callOut(x, y, t('s6tap'), seconds);
         }
       } else if (model.foods.length === 0) {
         const [left, top, width, height] = figureBox('s6');
         skin.callOut(left + width / 2, top + height / 2, t('s6tap'), seconds);
       }
       drawOats();
-      if (onMap()) map.drawNames(skin.marks);
       showGuidance();
     },
     translate: showGuidance,

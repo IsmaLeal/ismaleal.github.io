@@ -14,7 +14,7 @@
        waves.js            waves that curl into spirals
        flake.js            a snow crystal
        mould.js            a slime mould looking for food
-       spain-map.js        the map of Spain under it, in the last part of stage 6 (data: spain.js)
+       country-map.js      the map under it in the last part of stage 6 (data: spain.js, netherlands.js)
        view.js, looks.js   the canvas that shows them, and their colours
        open-world.js       a picture over the whole screen, and the finger on it
      deck.js             moving between stages, and the animation loop

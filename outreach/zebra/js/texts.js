@@ -22,9 +22,10 @@
      s5               Reiter, Chaos Solitons Fractals 23, 1111 (2005): the model
      s6               Jones, Artificial Life 16, 127 (2010): the model
      s6k              Tero et al., Science 327, 439 (2010)
-     s6c3             the map, its lines and its cities: Natural Earth, see js/worlds/spain.js
+     s6c3             the maps, their lines and their cities: Natural Earth, see js/worlds/spain.js
+                      and js/worlds/netherlands.js
      s7p2             the sources above, and Yang & Kim, Chaos Solitons Fractals 169, 113249 (2023)
-     s7p1             PhyloPic silhouettes, see js/shapes.js; Natural Earth, see js/worlds/spain.js */
+     s7p1             PhyloPic silhouettes, see js/shapes.js; Natural Earth, see js/worlds/spain.js and netherlands.js */
 export const TEXTS = {
 
   /* ---------- The whole page ---------- */
@@ -210,30 +211,28 @@ export const TEXTS = {
     en: 'It keeps the roads it uses; the others disappear. This is a model: each little dot only follows the trail of the others and the smell of the oats.',
   },
   s6c3: {
-    es: 'España, con sus líneas de tren principales en violeta. Pon avena en cada ciudad: toca sus puntos.',
-    en: 'Spain, with its main railway lines in violet. Put oats on every city: tap their dots.',
+    es: 'Las líneas violeta son las de tren principales. Pon avena donde quieras, toda la que quieras: en las ciudades, por ejemplo.',
+    en: 'The violet lines are the main railway lines. Put oats wherever you like, as many as you like: on the cities, for example.',
   },
-  s6c4: {
-    es: (left) => (left === 1 ? 'Falta una ciudad.' : `Faltan ${left} ciudades.`),
-    en: (left) => (left === 1 ? 'One city to go.' : `${left} cities to go.`),
-  },
+  s6c4: { es: 'Pon más avena, repartida por el mapa.', en: 'Put more oats, here and there on the map.' },
   s6c5: {
-    es: 'Todas tienen avena. Ahora espera: el moho se queda con los caminos que usa.',
-    en: 'Every city has oats. Now wait: the mould keeps the roads it uses.',
+    es: 'Ahora espera: el moho se queda con los caminos que usa. Puedes poner más cuando quieras.',
+    en: 'Now wait: the mould keeps the roads it uses. You can add more whenever you like.',
   },
   s6c6: {
-    es: 'Compara sus caminos con las líneas violeta, las del tren.',
-    en: 'Compare its roads with the violet lines, the railway.',
+    es: 'Compara sus caminos con las líneas violeta, las del tren. Para empezar de cero: «↻ otra vez».',
+    en: 'Compare its roads with the violet lines, the railway. To start from scratch: «↻ again».',
   },
   s6tap: { es: 'toca aquí', en: 'tap here' },
-  s6tapcity: { es: 'toca una ciudad', en: 'tap a city' },
   s6again: { es: '↻ otra vez', en: '↻ again' },
+  s6es: { es: 'España', en: 'Spain' },
+  s6nl: { es: 'Países Bajos', en: 'Netherlands' },
 
   /* ---------- Stage 7 · the end ---------- */
   s7h: { es: 'Gracias por mirar', en: 'Thanks for looking' },
   s7p1: {
-    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. El mapa de España, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público.',
-    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The map of Spain, its railway lines and its cities are from Natural Earth, in the public domain.',
+    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público.',
+    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain.',
   },
   s7p2: {
     es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero y otros (2010).',
