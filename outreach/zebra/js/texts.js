@@ -42,8 +42,21 @@
      s6k              Tero et al., Science 327, 439 (2010)
      s6c3             the maps, their lines and their cities: Natural Earth, see js/worlds/spain.js
                       and js/worlds/netherlands.js
+     s6c7…s6c10nl     the relief: ETOPO1 (Amante & Eakins, NOAA Technical Memorandum NESDIS NGDC-24,
+                      2009, doi:10.7289/V5C8276M), as the grid of one point every 10 minutes of arc
+                      (18.5 km north to south) of Uieda, Zenodo (2022), doi:10.5281/zenodo.5882203,
+                      made by ICGEM (Ince et al., Earth Syst. Sci. Data 11, 647, 2019) from a smoothed
+                      model of ETOPO1; see js/worlds/spain-relief.js. "60 times": TALLER in
+                      js/stages/s6-mould.js. The length of a slope: Pythagoras. s6c10: on the map of
+                      Spain, over five runs of the model with oats on its 16 cities, the mean slope
+                      under the mould's tubes was 16 % lower with the mountains than without them
+                      (a test made for this page). s6c10nl: in the grid of the Netherlands the
+                      steepest slope is 1.1 %, times 60 about 0.65, and nine points of ten have
+                      less than 0.3 %, times 60 under 0.18, which lengthens a step by less than 1.6 %
+                      (√(1 + 0.18²) = 1.016)
      s7p2             the sources above, and Yang & Kim, Chaos Solitons Fractals 169, 113249 (2023)
-     s7p1             PhyloPic silhouettes, see js/shapes.js; Natural Earth, see js/worlds/spain.js and netherlands.js
+     s7p1             PhyloPic silhouettes, see js/shapes.js; Natural Earth, see js/worlds/spain.js and netherlands.js;
+                      the relief, see js/worlds/spain-relief.js and netherlands-relief.js
      s2m…             the optional maths of stage 2. The two equations as they are written in
                       Pearson, Science 261, 189 (1993), "Complex patterns in a simple system", with
                       the numbers of recipe.js; what each piece adds at every step is the sum of the
@@ -494,15 +507,48 @@ export const TEXTS = {
   s6again: { es: '↻ otra vez', en: '↻ again' },
   s6es: { es: 'España', en: 'Spain' },
   s6nl: { es: 'Países Bajos', en: 'Netherlands' },
+  s6compare: { es: 'red sin montañas', en: 'network without mountains' },
+  s6c7: {
+    es: 'El mismo mapa, ahora con el relieve: cuanto más claro, más alto (los números de abajo son metros). Los datos tienen un punto cada 18 km y están suavizados, así que las cumbres salen más bajas de lo que son.',
+    en: 'The same map, now with its relief: the lighter, the higher (the numbers below are metres). The data have one point every 18 km and are smoothed, so the peaks come out lower than they are.',
+  },
+  s6c7g: {
+    es: 'El mismo mapa, ahora con el relieve: cuanto más claro, más alto (los números de abajo son metros). Los datos tienen un punto cada 18 km y están suavizados, así que las cumbres salen más bajas de lo que son. En verde, la red que hizo antes el moho.',
+    en: 'The same map, now with its relief: the lighter, the higher (the numbers below are metres). The data have one point every 18 km and are smoothed, so the peaks come out lower than they are. In green, the network the mould made before.',
+  },
+  s6c8: {
+    es: 'Subir alarga el camino. Si en el mapa avanzas 4 metros y a la vez subes 3, en realidad andas 5: la cuesta es la hipotenusa de un triángulo, √(4² + 3²) = 5. Por eso un camino que cruza una montaña es más largo de lo que parece en el mapa.',
+    en: 'Climbing makes the road longer. If on the map you move 4 metres and climb 3 at the same time, you really walk 5: the slope is the hypotenuse of a triangle, √(4² + 3²) = 5. That is why a road over a mountain is longer than it looks on the map.',
+  },
+  s6k3: {
+    es: 'Lo que alarga el camino es la cuesta, no la altura: por una meseta alta y llana se anda igual que junto al mar.',
+    en: 'What makes a road longer is the slope, not the height: on a high, flat plateau you walk just as on the coast.',
+  },
+  s6c9: {
+    es: 'El mismo moho, con la misma avena. Solo cambia una cosa: cada puntito anda lo mismo en cada paso, pero medido sobre el terreno, así que en una cuesta avanza menos en el mapa. Para que se note, aquí las montañas son 60 veces más altas.',
+    en: 'The same mould, with the same oats. Only one thing changes: each little dot walks the same at every step, but measured over the ground, so on a slope it moves less on the map. To make it show, here the mountains are 60 times taller.',
+  },
+  s6c9b: {
+    es: 'El mismo moho, ahora con montañas: cada puntito anda lo mismo en cada paso, pero medido sobre el terreno, así que en una cuesta avanza menos en el mapa. Para que se note, aquí las montañas son 60 veces más altas. Pon avena donde quieras.',
+    en: 'The same mould, now with mountains: each little dot walks the same at every step, but measured over the ground, so on a slope it moves less on the map. To make it show, here the mountains are 60 times taller. Put oats wherever you like.',
+  },
+  s6c10: {
+    es: 'En verde, la red de antes, sin montañas. Mira dónde no coinciden: con montañas, el moho tiende a pasar por menos cuestas. Prueba también con los Países Bajos, que son casi llanos.',
+    en: 'In green, the network from before, without mountains. Look where they differ: with mountains, the mould tends to go over fewer slopes. Try the Netherlands too, which are almost flat.',
+  },
+  s6c10nl: {
+    es: 'En verde, la red de antes, sin montañas. Los Países Bajos son casi llanos: aun 60 veces más altas, sus cuestas apenas alargan los caminos. Lo que cambia es azar: no hay dos mohos iguales.',
+    en: 'In green, the network from before, without mountains. The Netherlands are almost flat: even 60 times taller, their slopes hardly make the roads longer. What changes is chance: no two moulds are the same.',
+  },
 
   /* ---------- Stage 7 · the end ---------- */
   s7h: { es: 'Gracias por mirar', en: 'Thanks for looking' },
   s7p1: {
-    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; el de la chispa, el de Niemeyer, Pietronero y Wiesmann; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público.',
-    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; the spark, that of Niemeyer, Pietronero and Wiesmann; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain.',
+    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; el de la chispa, el de Niemeyer, Pietronero y Wiesmann; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público. El relieve es de ETOPO1 (NOAA), de dominio público, en la versión de Fatiando a Terra (L. Uieda), con licencia CC BY 4.0.',
+    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; the spark, that of Niemeyer, Pietronero and Wiesmann; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain. The relief is from ETOPO1 (NOAA), in the public domain, in the version of Fatiando a Terra (L. Uieda), licence CC BY 4.0.',
   },
   s7p2: {
-    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Davidenko y otros (1992) · Zipes y otros (1975) · Reiter (2005) · Niemeyer, Pietronero y Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero y otros (2010).',
-    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Davidenko et al. (1992) · Zipes et al. (1975) · Reiter (2005) · Niemeyer, Pietronero & Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero et al. (2010).',
+    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Davidenko y otros (1992) · Zipes y otros (1975) · Reiter (2005) · Niemeyer, Pietronero y Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero y otros (2010) · Amante y Eakins (2009).',
+    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Davidenko et al. (1992) · Zipes et al. (1975) · Reiter (2005) · Niemeyer, Pietronero & Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero et al. (2010) · Amante & Eakins (2009).',
   },
 };
