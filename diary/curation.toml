@@ -179,7 +179,7 @@ summary = '''Used more DO results to systematically explore the convergence to D
 # ---------- week 50 · 7 – 13 Dec 2026 ----------
 
 [weeks.2026-W50]
-summary = '''The statistical error of the estimated mean escape time $\hat\mu$: the derivation of $\mathrm{std}[\hat\mu]\sim s\left(\hat\mu/(N_pT)\right)^{1/2}$ and the 95% error bars. Then whether the modes are static throughout a run, and the mean transition field.'''
+summary = '''The 95% error bars of the estimated mean escape time $\hat\mu$. Then whether the modes are static throughout a run, and the mean transition field.'''
 
 [days.2026-12-08-fullderivation]
 title = 'Derivation of $\mathrm{std}[\hat\mu]$'
@@ -190,6 +190,19 @@ title = 'Error bars, rotating modes, mean transition'
 summary = '''95% error bars of the estimated mean escape time $\hat\mu$. In the clusters of covariance eigenvalues that sometimes cross, each mode turns inside its cluster; and the mean transition field does not seem to cross through the unstable symmetric state at $t_{\text{tr}}=0$.'''
 
 [days.2026-12-10.captions]
-1 = '''Estimated mean escape time $\hat\mu$ against the number of modes $S$, one colour per number of particles $N_p$ ($100$, $500$, $1000$, $2000$, $5000$). Capped bars: the time-block interval, with windows of length $L=800$; shaded bars: $\pm1.96\,(\hat\mu^3/(N_pT))^{1/2}$; horizontal line: DNS.'''
+1 = '''Estimated mean escape time $\hat\mu$ against the number of modes $S$, one colour per number of particles $N_p$ ($100$, $500$, $1000$, $2000$, $5000$). Capped bars: the time-block interval, with windows of length $L=800$; shaded bars: $\pm1.96\,\mathrm{std}[\hat\mu]$, analytic; horizontal line: DNS.'''
 6 = '''Mean of $A(t_{\text{tr}})$ over the $16404$ transitions against the local time $t_{\text{tr}}$ of the transition, from $-100$ to $100$: the check that $A(t_{\text{tr}}=0)=0$.'''
 7 = '''Antisymmetric norm $\left(\int_\Omega(a_u^2+a_v^2)\,\mathrm{d}\Omega\right)^{1/2}$, with $a_u=\frac{u(x,y)-u(x,-y)}{2}$ and $a_v=\frac{v(x,y)+v(x,-y)}{2}$, against the local time $t_{\text{tr}}$ of the transition. The norm is not $0$ at $t_{\text{tr}}=0$: not symmetric.'''
+
+# ---------- week 51 · 14 – 20 Dec 2026 ----------
+
+[weeks.2026-W51]
+summary = '''The error of the estimated mean escape time $\hat\mu$: the derivation of $\mathrm{std}[\hat\mu]$ with the correlation $\rho\approx\rho_0(S)+\rho_1(S)/N_p$, and how to obtain $s$, the standard deviation of the residence times, when they are not exponentially distributed.'''
+
+[days.2026-12-14]
+title = 'The spread $s$ of the residence times'
+summary = '''What is $s$, the standard deviation of the residence times $\tau$, if they are not exponentially distributed? A residence of length $\tau$ is measured only if it starts before $T-\tau$, so, for $T\gg\mu$, the measured PDF is $p_{\text{finite}}(\tau)\approx p(\tau)(T-\tau)/(T-\mu)$, with mean $\mu-s^2/(T-\mu)$. Equating that mean to the mean of the $N_{tr}-N_p$ measured residence times gives $s$, and with it $\mathrm{std}[\hat\mu]$.'''
+
+[days.2026-12-14-fullderivation]
+title = 'Derivation of $\mathrm{std}[\hat\mu]$'
+summary = '''Derivation in five steps of the error of the estimator $\hat\mu=N_pT/N_{tr}$ of the mean escape time: $\mathrm{std}[\hat\mu]\sim s\left(\frac{\left(N_p+(N_p-1)(N_p\rho_0(S)+\rho_1(S))\right)\hat\mu}{N_p^2T}\right)^{1/2}$, with $s^2$ the variance of the escape times. In step 4, the correlation between the numbers of transitions of two particles is expected to be $\rho\approx\rho_0(S)+\rho_1(S)/N_p$, with $\rho_0(S)\geq0$ the part that does not fall with $N_p$; which case holds at each $S$ is measured, not derived.'''

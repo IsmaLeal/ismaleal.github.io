@@ -1,12 +1,12 @@
 <h4>What I did</h4>
 <h6>95% error bars of <span class="math inline">\hat\mu</span></h6>
 <ul>
-<li><p>From <span class="math inline">\mathrm{std}[\hat\mu]\sim s\left(\dfrac{\hat\mu}{N_pT}\right)^{1/2}</span>: if residence times are exponentially distributed, <span class="math inline">s=\mu\approx\hat\mu</span>, so the interval is <span class="math inline">\hat\mu\pm1.96\left(\dfrac{\hat\mu^3}{N_pT}\right)^{1/2}</span>;</p></li>
+<li><p>From <span class="math inline">\mathrm{std}[\hat\mu]\sim s\left(\dfrac{\left(N_p+(N_p-1)\left(N_p\rho_0(S)+\rho_1(S)\right)\right)\hat\mu}{N_p^2T}\right)^{1/2}</span>: if residence times are exponentially distributed, <span class="math inline">s=\mu\approx\hat\mu</span>, so the interval is <span class="math inline">\hat\mu\pm1.96\left(\dfrac{\left(N_p+(N_p-1)\left(N_p\rho_0(S)+\rho_1(S)\right)\right)\hat\mu^3}{N_p^2T}\right)^{1/2}</span>;</p></li>
 <li><p>Time blocks: split <span class="math inline">T</span> into <span class="math inline">K=\lfloor T/L\rfloor</span> windows of length <span class="math inline">L=800</span>. With <span class="math inline">N_k</span> the transitions of all particles in the <span class="math inline">k</span>-th window, <span class="math inline">\hat\mu_k\coloneqq\dfrac{N_pL}{N_k}</span>, and the confidence interval is <span class="math inline">\hat\mu\pm t_{0.975,K-1}\dfrac{\mathrm{std}[\hat\mu_k]}{\sqrt{K}}</span>.</p></li>
 </ul>
 <p>Minimum <span class="math inline">K=3</span> and <span class="math inline">t_{0.975,2}=4.303</span>; maximum <span class="math inline">K=9</span> and <span class="math inline">t_{0.975,8}=2.306</span>. By definition, <span class="math inline">\lim_{k\to\infty}t_{0.975,k}=1.96</span>.</p>
 <figure>
-<a class="zoom" data-kind="image" href="data/fig/2026-12-10-1.png"><img alt="Estimated mean escape time \hat\mu against the number of modes S, one colour per number of particles N_p (100, 500, 1000, 2000, 5000). Capped bars: the time-block interval, with windows of length L=800; shaded bars: \pm1.96\,(\hat\mu^3/(N_pT))^{1/2}; horizontal line: DNS." height="1125" loading="lazy" src="data/fig/2026-12-10-1.png" width="2000"/></a>
+<a class="zoom" data-kind="image" href="data/fig/2026-12-10-1.png"><img alt="Estimated mean escape time \hat\mu against the number of modes S, one colour per number of particles N_p (100, 500, 1000, 2000, 5000). Capped bars: the time-block interval, with windows of length L=800; shaded bars: \pm1.96\,\mathrm{std}[\hat\mu], analytic; horizontal line: DNS." height="1125" loading="lazy" src="data/fig/2026-12-10-1.png" width="2000"/></a>
 </figure>
 <h6>Are modes static throughout the run?</h6>
 <p>The solver stores, at every checkpoint, <span class="math inline">O_{ij}(t_n)\coloneqq\langle \mathbf{u}_i(t_n),\mathbf{u}_j(t_{n-1})\rangle</span>.</p>
@@ -134,13 +134,13 @@
         \mathbf{U}(\mathbf{x},t_{\text{tr}})\coloneqq\dfrac{1}{N_{\text{tr}}}\sum_{i=1}^{N_p}\sum_{j=1}^{n_i}\left[\bar{\mathbf{u}}(\mathbf{x},t_j^{(i)}+t_{\text{tr}})+\sum_{k=1}^SY_k^{(i)}(t_j^{(i)}+t_{\text{tr}})\,\mathbf{u}_k(\mathbf{x},t_j^{(i)}+t_{\text{tr}})\right],
     
 \end{aligned}</span>with <span class="math inline">n_i</span> the number of transitions of particle <span class="math inline">i</span> and <span class="math inline">N_{\text{tr}}=\sum_in_i</span>. <span class="math inline">(1+S)</span> fields form the total transition field of each <span class="math inline">(i,j)</span>, so <span class="math inline">N_{\text{tr}}</span> fields are needed.</p>
-<p>However, at every output time <span class="math inline">t_o</span>, several transitions might also share <span class="math inline">t_j</span>, and hence the offset <span class="math inline">t_{\text{tr}}=t_o-t_j</span>. This will happen if more than one transition (across particles) crosses <span class="math inline">A=0</span> at the same real time. Those transitions share <span class="math inline">\bar{\mathbf{u}}</span> and <span class="math inline">\mathbf{u}_k</span>, so for each output and offset only their number and the sum of their <span class="math inline">Y_k</span> are needed.</p>
+<p>However, at every output time <span class="math inline">t_o</span>, several transitions might share <span class="math inline">t_j</span>, and hence the offset <span class="math inline">t_{\text{tr}}=t_o-t_j</span>. This will happen if more than one transition (across particles) crosses <span class="math inline">A=0</span> at the same real time. Those transitions share <span class="math inline">\bar{\mathbf{u}}</span> and <span class="math inline">\mathbf{u}_k</span>, so for each output and offset only their number and the sum of their <span class="math inline">Y_k</span> are needed.</p>
 <p>For each output <span class="math inline">t_o</span>, how many transitions are crossing <span class="math inline">A=0</span>? For <span class="math inline">S=18</span>, <span class="math inline">N_p=5000</span>, taking only transitions from <span class="math inline">A&lt;0</span> to <span class="math inline">A&gt;0</span> with <span class="math inline">t_{\text{tr}}\in[-100,100]</span> fully inside <span class="math inline">[250,3000]</span> (so <span class="math inline">t_j\in[350,2900]</span>).</p>
 <figure id="2026-12-10--fig:transitionsperoutput">
 <a class="zoom" data-kind="image" href="data/fig/2026-12-10-5.png"><img alt="Number of outputs vs number of transitions crossing A=0 at the same output." height="1125" loading="lazy" src="data/fig/2026-12-10-5.png" width="2000"/></a>
 <figcaption><span class="fignum">Figure 11: </span>Number of outputs vs number of transitions crossing <span class="math inline">A=0</span> at the same output.</figcaption>
 </figure>
-<p>Only 6 of the 2550 outputs have no transition, so for each <span class="math inline">t_{\text{tr}}</span> we form <span class="math inline">2550-6=2544</span> fields instead of <span class="math inline">N_{\text{tr}}=16404</span> (6.4 times fewer, the mean number of transitions per output). Over the 201 values of <span class="math inline">t_{\text{tr}}</span>: <span class="math inline">2544\times201=511\,344</span> fields instead of <span class="math inline">16404\times201=3\,297\,204</span>.</p>
+<p>Only 6 of the 2550 outputs have no transition, so for each <span class="math inline">t_{\text{tr}}</span> we form <span class="math inline">2550-6=2544</span> fields instead of <span class="math inline">N_{\text{tr}}=16404</span>. Over the 201 values of <span class="math inline">t_{\text{tr}}</span>: <span class="math inline">2544\times201=511\,344</span> fields instead of <span class="math inline">16404\times201=3\,297\,204</span>.</p>
 <h6>Mean transition field</h6>
 <p>What should I look for? Does it cross through the unstable symmetric state at <span class="math inline">t_{\text{tr}}=0</span>? Does not seem to!</p>
 <p><span class="math inline">u</span> and <span class="math inline">v</span> of <span class="math inline">\mathbf{U}(\mathbf{x},t_{\text{tr}})</span>, with a slider over <span class="math inline">t_{\text{tr}}\in[-100,100]</span>:</p>
@@ -156,7 +156,7 @@
 <figure>
 <a class="zoom" data-kind="image" href="data/fig/2026-12-10-7.png"><img alt="Antisymmetric norm \left(\int_\Omega(a_u^2+a_v^2)\,\mathrm{d}\Omega\right)^{1/2}, with a_u=\frac{u(x,y)-u(x,-y)}{2} and a_v=\frac{v(x,y)+v(x,-y)}{2}, against the local time t_{\text{tr}} of the transition. The norm is not 0 at t_{\text{tr}}=0: not symmetric." height="1125" loading="lazy" src="data/fig/2026-12-10-7.png" width="2000"/></a>
 </figure>
-<p>Indeed not symmetric!</p>
+<p>Indeed not symmetric! Even this asymmetry is asymmetric in <span class="math inline">t_{tr}</span>.</p>
 
 <h4>Next steps</h4>
 <ul>

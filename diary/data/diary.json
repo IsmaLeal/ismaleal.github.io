@@ -1,6 +1,6 @@
 {
  "format": 1,
- "built": "2026-12-10",
+ "built": "2026-12-18",
  "lead": "My PhD at EPFL, day by day: the notes I write as I work, with their figures. The work is on noise-induced transitions between the two asymmetric states of a sudden-expansion flow, simulated with dynamically orthogonal (DO) equations and compared with direct numerical simulation (DNS).",
  "glossary": [
   [
@@ -89,10 +89,36 @@
  },
  "weeks": [
   {
+   "id": "2026-W51",
+   "from": "2026-12-14",
+   "to": "2026-12-20",
+   "summary": "The error of the estimated mean escape time <span class=\"math inline\">\\hat\\mu</span>: the derivation of <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]</span> with the correlation <span class=\"math inline\">\\rho\\approx\\rho_0(S)+\\rho_1(S)/N_p</span>, and how to obtain <span class=\"math inline\">s</span>, the standard deviation of the residence times, when they are not exponentially distributed.",
+   "days": [
+    {
+     "id": "2026-12-14-fullderivation",
+     "date": "2026-12-14",
+     "title": "Derivation of <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]</span>",
+     "summary": "Derivation in five steps of the error of the estimator <span class=\"math inline\">\\hat\\mu=N_pT/N_{tr}</span> of the mean escape time: <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]\\sim s\\left(\\frac{\\left(N_p+(N_p-1)(N_p\\rho_0(S)+\\rho_1(S))\\right)\\hat\\mu}{N_p^2T}\\right)^{1/2}</span>, with <span class=\"math inline\">s^2</span> the variance of the escape times. In step 4, the correlation between the numbers of transitions of two particles is expected to be <span class=\"math inline\">\\rho\\approx\\rho_0(S)+\\rho_1(S)/N_p</span>, with <span class=\"math inline\">\\rho_0(S)\\geq0</span> the part that does not fall with <span class=\"math inline\">N_p</span>; which case holds at each <span class=\"math inline\">S</span> is measured, not derived.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-12-14-fullderivation.html"
+    },
+    {
+     "id": "2026-12-14",
+     "date": "2026-12-14",
+     "title": "The spread <span class=\"math inline\">s</span> of the residence times",
+     "summary": "What is <span class=\"math inline\">s</span>, the standard deviation of the residence times <span class=\"math inline\">\\tau</span>, if they are not exponentially distributed? A residence of length <span class=\"math inline\">\\tau</span> is measured only if it starts before <span class=\"math inline\">T-\\tau</span>, so, for <span class=\"math inline\">T\\gg\\mu</span>, the measured PDF is <span class=\"math inline\">p_{\\text{finite}}(\\tau)\\approx p(\\tau)(T-\\tau)/(T-\\mu)</span>, with mean <span class=\"math inline\">\\mu-s^2/(T-\\mu)</span>. Equating that mean to the mean of the <span class=\"math inline\">N_{tr}-N_p</span> measured residence times gives <span class=\"math inline\">s</span>, and with it <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]</span>.",
+     "figures": [],
+     "attachments": [],
+     "notes": "data/days/2026-12-14.html"
+    }
+   ]
+  },
+  {
    "id": "2026-W50",
    "from": "2026-12-07",
    "to": "2026-12-13",
-   "summary": "The statistical error of the estimated mean escape time <span class=\"math inline\">\\hat\\mu</span>: the derivation of <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]\\sim s\\left(\\hat\\mu/(N_pT)\\right)^{1/2}</span> and the 95% error bars. Then whether the modes are static throughout a run, and the mean transition field.",
+   "summary": "The 95% error bars of the estimated mean escape time <span class=\"math inline\">\\hat\\mu</span>. Then whether the modes are static throughout a run, and the mean transition field.",
    "days": [
     {
      "id": "2026-12-10",
@@ -106,7 +132,7 @@
        "height": 1125,
        "full": "data/fig/2026-12-10-1.png",
        "kind": "image",
-       "caption": "Estimated mean escape time <span class=\"math inline\">\\hat\\mu</span> against the number of modes <span class=\"math inline\">S</span>, one colour per number of particles <span class=\"math inline\">N_p</span> (<span class=\"math inline\">100</span>, <span class=\"math inline\">500</span>, <span class=\"math inline\">1000</span>, <span class=\"math inline\">2000</span>, <span class=\"math inline\">5000</span>). Capped bars: the time-block interval, with windows of length <span class=\"math inline\">L=800</span>; shaded bars: <span class=\"math inline\">\\pm1.96\\,(\\hat\\mu^3/(N_pT))^{1/2}</span>; horizontal line: DNS."
+       "caption": "Estimated mean escape time <span class=\"math inline\">\\hat\\mu</span> against the number of modes <span class=\"math inline\">S</span>, one colour per number of particles <span class=\"math inline\">N_p</span> (<span class=\"math inline\">100</span>, <span class=\"math inline\">500</span>, <span class=\"math inline\">1000</span>, <span class=\"math inline\">2000</span>, <span class=\"math inline\">5000</span>). Capped bars: the time-block interval, with windows of length <span class=\"math inline\">L=800</span>; shaded bars: <span class=\"math inline\">\\pm1.96\\,\\mathrm{std}[\\hat\\mu]</span>, analytic; horizontal line: DNS."
       },
       {
        "src": "data/fig/2026-12-10-2.png",
@@ -170,15 +196,6 @@
       }
      ],
      "notes": "data/days/2026-12-10.html"
-    },
-    {
-     "id": "2026-12-08-fullderivation",
-     "date": "2026-12-08",
-     "title": "Derivation of <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]</span>",
-     "summary": "Derivation in five steps of the error of the estimator <span class=\"math inline\">\\hat\\mu=N_pT/N_{tr}</span> of the mean escape time: <span class=\"math inline\">\\mathrm{std}[\\hat\\mu]\\sim s\\left(\\hat\\mu/(N_pT)\\right)^{1/2}</span>, with <span class=\"math inline\">s^2</span> the variance of the escape times. On the way: the correlation between the numbers of transitions of two particles scales as <span class=\"math inline\">\\rho\\sim1/N_p</span>.",
-     "figures": [],
-     "attachments": [],
-     "notes": "data/days/2026-12-08-fullderivation.html"
     }
    ]
   },

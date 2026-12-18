@@ -1,0 +1,31 @@
+<h4>What I did</h4>
+<h6>95% error bars of <span class="math inline">\hat\mu</span></h6>
+<ul>
+<li><p>OK but what is <span class="math inline">s</span> if <span class="math inline">\tau</span>s are not exponentially distributed?</p></li>
+<li><p>The PDF we measure is proportional to the real PDF <span class="math inline">p(\tau)</span>, but accounting only for those residences that start before the time <span class="math inline">T-\tau</span>. So for any given residence time<span class="math display">\begin{aligned}
+            p_{\text{finite}}(\tau)=\dfrac{p(\tau)\left(T-\tau\right)}{\int_0^Tp(\tau')\left(T-\tau'\right)\mathrm{d}\tau'},
+        
+\end{aligned}</span>where if <span class="math inline">T\gg\mu</span>, then <span class="math inline">\int_0^Tp(\tau)\mathrm{d}\tau\approx1</span>, and <span class="math inline">\int_0^T\tau p(\tau)\mathrm{d}\tau\approx\mu</span>, giving <span class="math inline">p_{\text{finite}}(\tau)\approx\dfrac{p(\tau)(T-\tau)}{T-\mu}</span>. Then, <span class="math inline">\tau</span>’s first moment is<span class="math display">\begin{aligned}
+            \int_0^T\tau p_{\text{finite}}(\tau)\mathrm{d}\tau&amp;=\dfrac{1}{T-\mu}\left(T\underbrace{\int_0^T\tau p(\tau)\mathrm{d}\tau}_{\approx\mu}-\underbrace{\int_0^T\tau^2p(\tau)\mathrm{d}\tau}_{\approx\mu^2+s^2}\right)\\
+            &amp;\approx\dfrac{T\mu-\mu^2-s^2}{T-\mu}=\mu-\dfrac{s^2}{T-\mu}\approx\hat\mu-\dfrac{s^2}{T-\hat\mu}.
+        
+\end{aligned}</span></p></li>
+<li><p>A particle with <span class="math inline">n_i</span> transitions has <span class="math inline">n_i-1</span> residence times. Hence, the <span class="math inline">N_p</span> particles will have <span class="math inline">\sum_{i=1}^{N_p}\left(n_i-1\right)=N_{tr}-N_p</span> residences. Therefore, a second way of measuring the first moment is by computing<span class="math display">\begin{aligned}
+            \mathbb{E}[\tau]&amp;=\dfrac{1}{N_{tr}-N_p}\sum_{i=1}^{N_p}\sum_{j=1}^{n_i-1}\tau_j^i=\dfrac{\hat\mu}{N_p\left(T-\hat\mu\right)}\sum_{i,j}\tau_j^i,\\
+            \Rightarrow s^2&amp;\approx\left[\hat\mu-\dfrac{\hat\mu}{N_p(T-\hat\mu)}\sum_{i,j}\tau_j^i\right]\left(T-\hat\mu\right),\\
+            \Rightarrow s&amp;\approx\left[\hat\mu\left(1-\dfrac{\sum_{i,j}\tau_j^i}{N_p(T-\hat\mu)}\right)\left(T-\hat\mu\right)\right]^{1/2}.
+        
+\end{aligned}</span></p>
+<p>This then implies that<span class="math display">\begin{aligned}
+            \mathrm{std}[\hat\mu]&amp;\sim\hat\mu^{1/2}\left(1-\dfrac{\sum_{i,j}\tau_j^i}{N_p(T-\hat\mu)}\right)^{1/2}\left(T-\hat\mu\right)^{1/2}\left(\dfrac{\left(N_p+(N_p-1)\left(N_p\rho_0(S)+\rho_1(S)\right)\right)\hat\mu}{N_p^2T}\right)^{1/2}\\
+            &amp;=\hat\mu\left(1-\dfrac{\sum_{i,j}\tau_j^i}{N_p(T-\hat\mu)}\right)^{1/2}\left(\dfrac{\left(N_p+(N_p-1)\left(N_p\rho_0(S)+\rho_1(S)\right)\right)(T-\hat\mu)}{N_p^2T}\right)^{1/2}.
+        
+\end{aligned}</span></p></li>
+</ul>
+
+<h4>Next steps</h4>
+<ul>
+<li><p>Correlations between <span class="math inline">Y_i</span> and <span class="math inline">Y_j</span> at each local transition time;</p></li>
+<li><p>Between <span class="math inline">Y_i</span> and <span class="math inline">\dfrac{\mathrm{d}Y_j}{\mathrm{d}t}</span>;</p></li>
+<li><p>Between <span class="math inline">\dfrac{\mathrm{d}Y_i}{\mathrm{d}t}</span> and <span class="math inline">\dfrac{\mathrm{d}Y_j}{\mathrm{d}t}</span>.</p></li>
+</ul>
