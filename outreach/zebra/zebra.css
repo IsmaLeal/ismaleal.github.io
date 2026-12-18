@@ -776,6 +776,24 @@ body.full .deck {
   opacity: 0.55;
 }
 
+/* ---------- a new caption of a stage told step by step ----------
+   It flashes once, so that the eyes go to it (steps.say in js/dom.js). */
+.caption.fresh {
+  animation: fresh-caption 1.6s ease-out;
+  border-radius: 0.3rem;
+}
+
+@keyframes fresh-caption {
+  0%, 25% { background: rgba(205, 200, 122, 0.28); box-shadow: 0 0 0 0.35rem rgba(205, 200, 122, 0.28); }
+  100% { background: transparent; box-shadow: 0 0 0 0.35rem transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption.fresh {
+    animation: none;
+  }
+}
+
 /* ---------- stage 7 ---------- */
 
 #s7 .credits {

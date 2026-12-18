@@ -1,21 +1,31 @@
-/* Stage 1 · two substances.
+/* Stage 1 · two substances. The reader decides when everything happens: the picture moves on only
+   when they paint or press "next", and a caption never changes by itself while they read it.
    Step 0: the finger is a wide brush, and the reader tries to fill a patch with the golden
-   substance. A slow-motion button starts pressed. After the last stroke the caption and a mark on
-   the picture send the eyes first to the middle of the patch, which goes out, then to its rim,
-   which holds; then the reader is asked to take the slow motion off, and stripes are left.
-   Step 1: the finger erases, and the picture grows back, never the same. */
+           substance. Once painted, the picture stops and waits.
+   Step 1: in slow motion, the middle of the patch goes out (a ring marks it); then it stops again.
+   Step 2: in slow motion, the rim holds (a white line goes round it); then it stops again.
+   Step 3: at the usual speed, the patch turns into stripes.
+   Step 4: the finger erases, and the picture grows back, never the same.
+   Going back to any step before the eraser means painting again. */
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showKeyIdea } from '../dom.js';
 import { t } from '../i18n.js';
 import { KILL } from '../recipe.js';
 import { LOOKS } from '../skin.js';
 
+const PAINT = 0;
+const MIDDLE = 1;
+const RIM = 2;
+const STRIPES = 3;
+const ERASE = 4;
+
 /* The pace of the model in slow motion, as a part of its usual pace: at the usual one the middle
    of a patch is gone in a twentieth of a second, before anyone can see that it was there. */
 const SLOW = 0.03;
-/* In slow motion, seconds after the last stroke: until MIDDLE_UNTIL the eyes go to the middle,
-   until RIM_UNTIL to the rim; then the reader is asked to take the slow motion off. */
-const MIDDLE_UNTIL = 3.5;
-const RIM_UNTIL = 7.5;
+/* How long the model runs in steps 1 and 2 before it stops and waits, in seconds of its own time
+   (seconds on screen in slow motion times SLOW): long enough for the middle to go out, and then
+   for the rim to be seen holding. */
+const MIDDLE_TIME = 3 * SLOW;
+const RIM_TIME = 4 * SLOW;
 const SEEN = 6.5;       // seconds at the usual pace after which the patch has turned into stripes
 const NEW_PATCH = 1;    // seconds without painting after which a stroke starts a new patch
 const RUBBED = 160;     // pixels of rubbing after which the reader has erased
@@ -31,71 +41,75 @@ export default function setup(skin) {
   let active = false;
   let seconds = 0;
   let slow = true;           // is the slow motion on?
-  let painted = false;       // has the reader painted since the page opened?
+  let painted = false;       // has the reader painted in step 0 since it last began?
   let sincePaint = 0;        // seconds
-  let fastFor = 0;           // seconds at the usual pace since the last stroke
+  let ran = 0;               // seconds of the model's own time since the step began
   let patch = [];            // the segments of the last patch painted: [from, to]
   let rubbed = 0;            // pixels
   let sinceRub = 0;          // seconds
 
-  const steps = createSteps('s1', 1, () => {
+  const steps = createSteps('s1', ERASE, (step, previous) => {
+    ran = 0;
+    // the picture cannot run backwards: back to a step before the eraser means painting again
+    if (step < previous && step !== PAINT && step < ERASE) {
+      queueMicrotask(() => steps.goTo(PAINT));
+      return;
+    }
+    if (step === PAINT) painted = false;
     showGuidance();
   });
 
-  /* Where the patch is in its story: before painting, the middle, the rim, waiting for the
-     slow motion to come off, at the usual pace, or turned into stripes. */
-  function phase() {
-    if (!painted) return 'none';
-    if (fastFor > SEEN) return 'seen';
-    if (!slow) return 'fast';
-    if (sincePaint < MIDDLE_UNTIL) return 'middle';
-    if (sincePaint < RIM_UNTIL) return 'rim';
-    return 'unslow';
+  /* Has the step shown what it is there to show? Then the picture waits for "next". */
+  function finished() {
+    const step = steps.step;
+    if (step === PAINT) return painted;
+    if (step === MIDDLE) return ran >= MIDDLE_TIME;
+    if (step === RIM) return ran >= RIM_TIME;
+    if (step === STRIPES) return ran >= SEEN;
+    return rubbed > RUBBED && sinceRub > HEALED;
   }
 
-  /* The caption, the key idea and the control that pulses, from what the reader has done. */
+  /* The caption depends only on the step, and on whether the reader has painted: it changes when
+     the reader does something, never while they read. */
   function showGuidance() {
-    let caption = slow ? 's1c0' : 's1c0off';
-    let key = '';
-    const now = phase();
-    if (steps.step === 0 && painted) {
-      caption = { middle: 's1c0a', rim: 's1c0r', unslow: 's1c0s', fast: 's1c0f', seen: 's1c0b' }[now];
-      if (now === 'seen') key = 's1k1';
-    }
-    if (steps.step === 1) {
-      caption = 's1c1';
-      if (rubbed > RUBBED) caption = sinceRub > HEALED ? 's1c1c' : 's1c1b';
-      if (rubbed > RUBBED && sinceRub > HEALED) key = 's1k2';
-    }
+    const step = steps.step;
+    const caption = step === PAINT ? (painted ? 's1c0done' : 's1c0') : `s1c${step}`;
     steps.say(t(caption));
+    let key = '';
+    if (step === STRIPES && finished()) key = 's1k1';
+    if (step === ERASE && finished()) key = 's1k2';
     showKeyIdea(keyIdea, key);
-    setVisible(slowButton, steps.step === 0);
+    setVisible(slowButton, step === MIDDLE || step === RIM);
     setPressed(slowButton, slow);
-    // the button pulses when it has something to say: it is on before the first stroke, and it is
-    // to be taken off once the rim has been seen
-    setHighlighted(slowButton, steps.step === 0 && ((slow && !painted) || now === 'unslow'));
-    setHighlighted(steps.nextButton, steps.step === 0 && now === 'seen');
+    setHighlighted(steps.nextButton, step < ERASE && finished());
   }
 
-  function setPace() {
-    skin.setSpeed(active && steps.step === 0 && slow ? SLOW : 1);
+  /* The pace of the model: still while a step waits, slow in the middle and rim steps. */
+  function pace() {
+    if (!active) return 1;
+    const step = steps.step;
+    if (step === PAINT) return painted ? 0 : 1;
+    if (step === MIDDLE || step === RIM) return finished() ? 0 : slow ? SLOW : 1;
+    return 1;
   }
 
   slowButton.addEventListener('click', () => {
     slow = !slow;
-    setPace();
     showGuidance();
   });
 
-  skin.listen(byId('s1').querySelector('.play'), () => (steps.step === 0 ? 'paint' : 'wipe'), (tool, distance, from, to) => {
-    if (tool === 'paint') {
+  const tool = () => {
+    if (steps.step === PAINT) return 'paint';
+    return steps.step === ERASE ? 'wipe' : null;
+  };
+  skin.listen(byId('s1').querySelector('.play'), tool, (used, distance, from, to) => {
+    if (used === 'paint') {
       if (sincePaint > NEW_PATCH || !painted) patch = [];
       patch.push([from, to]);
       painted = true;
       sincePaint = 0;
-      fastFor = 0;
     }
-    if (tool === 'wipe') {
+    if (used === 'wipe') {
       rubbed += distance;
       sinceRub = 0;
     }
@@ -148,41 +162,39 @@ export default function setup(skin) {
     marks.restore();
   }
 
-  steps.goTo(0);
+  steps.goTo(PAINT);
   return {
     enter() {
       active = true;
       skin.show({ kill: KILL, stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
       skin.sow(3);    // for the reader who arrives before anything has grown
-      setPace();
+      skin.setSpeed(pace());
       showGuidance();
     },
     leave() {
       active = false;
-      setPace();
+      skin.setSpeed(1);
     },
     draw(dt) {
       if (!active) return;
       seconds += dt;
       sincePaint += dt;
-      if (!slow && painted) fastFor += dt;
       sinceRub += dt;
-      setPace();
+      const speed = pace();
+      ran += speed * dt;
+      skin.setSpeed(speed);
       showGuidance();
+      const step = steps.step;
       const { x, y } = middle();
-      if (steps.step === 0 && !painted) skin.callOut(x, y, t('s1paint'), seconds);
-      if (steps.step === 0 && painted && patch.length > 0) {
-        const pulse = 0.5 + 0.5 * Math.sin(seconds * 4);
-        const now = phase();
-        if (now === 'middle') {
-          const at = patchMiddle();
-          skin.callOut(at.x, at.y, t('s1middle'), seconds);
-        }
-        if (now === 'rim') drawRim(pulse);
+      if (step === PAINT && !painted) skin.callOut(x, y, t('s1paint'), seconds);
+      if (patch.length > 0 && step === MIDDLE) {
+        const at = patchMiddle();
+        skin.callOut(at.x, at.y, t('s1middle'), seconds);
       }
-      if (steps.step === 1 && rubbed === 0) skin.callOut(x, y, t('s1rub'), seconds);
+      if (patch.length > 0 && step === RIM) drawRim(0.5 + 0.5 * Math.sin(seconds * 4));
+      if (step === ERASE && rubbed === 0) skin.callOut(x, y, t('s1rub'), seconds);
     },
     translate: showGuidance,
-    done: () => steps.step === 1 && rubbed > RUBBED && sinceRub > HEALED,
+    done: () => steps.step === ERASE && finished(),
   };
 }

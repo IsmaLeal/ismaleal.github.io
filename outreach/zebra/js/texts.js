@@ -74,41 +74,28 @@ export const TEXTS = {
     en: 'It happens for real: in dry parts of Africa, Australia and Mexico there are plants that grow in stripes, with bare ground between them. A model with only plants and water gives those stripes: the plants play the gold, and the water, the other substance.',
   },
   s1c0: {
-    es: 'Intenta rellenar un trozo de dorado: pinta con el dedo. La cámara lenta está puesta.',
-    en: 'Try to fill a patch with gold: paint with your finger. Slow motion is on.',
+    es: 'Intenta rellenar un trozo de dorado: pinta con el dedo.',
+    en: 'Try to fill a patch with gold: paint with your finger.',
   },
-  s1c0off: {
-    es: 'Intenta rellenar un trozo de dorado: pinta con el dedo. Sin cámara lenta, pasa muy deprisa.',
-    en: 'Try to fill a patch with gold: paint with your finger. Without slow motion, it happens very fast.',
+  s1c0done: {
+    es: 'Hecho: el dibujo se ha parado. Pinta más si quieres; cuando estés, pulsa «siguiente» y lo verás moverse a cámara lenta.',
+    en: 'Done: the picture has stopped. Paint more if you like; when you are ready, press «next» and you will see it move in slow motion.',
   },
-  s1c0a: {
-    es: 'Mira el centro de lo que has pintado: ahí la dorada gasta toda la otra sustancia y se apaga.',
-    en: 'Watch the middle of what you painted: there the gold uses up all of the other substance and goes out.',
+  s1c1: {
+    es: 'Mira el centro de lo que has pintado, donde está el anillo: ahí la dorada gasta toda la otra sustancia y se apaga.',
+    en: 'Watch the middle of what you painted, where the ring is: there the gold uses up all of the other substance and goes out.',
   },
-  s1c0r: {
+  s1c2: {
     es: 'Ahora mira el borde, por dentro de la línea blanca: ahí la dorada aguanta, porque de fuera le sigue llegando la otra.',
     en: 'Now watch the rim, just inside the white line: there the gold holds, because the other one keeps coming in from outside.',
   },
-  s1c0s: {
-    es: 'Quita la cámara lenta para ver cómo acaba.',
-    en: 'Turn the slow motion off to see how it ends.',
+  s1c3: {
+    es: 'Ahora a velocidad normal. Mira en qué acaba: la dorada vuelve al hueco, pero en rayas, con sitio vacío entre ellas.',
+    en: 'Now at the usual speed. Watch how it ends: the gold comes back into the gap, but in stripes, with empty room between them.',
   },
-  s1c0f: {
-    es: 'A velocidad normal. Mira en qué se convierte lo que has pintado.',
-    en: 'At the usual speed. Watch what your patch turns into.',
-  },
-  s1c0b: {
-    es: 'No se deja rellenar: la dorada vuelve al hueco, pero en rayas, con sitio vacío entre ellas. Pulsa siguiente.',
-    en: 'It will not be filled: the gold comes back into the gap, but in stripes, with empty room between them. Press next.',
-  },
-  s1c1: {
-    es: 'Ahora tu dedo borra. Frota sobre el dibujo.',
-    en: 'Now your finger erases. Rub the pattern.',
-  },
-  s1c1b: { es: 'Suelta y mira cómo vuelve.', en: 'Let go and watch it come back.' },
-  s1c1c: {
-    es: 'Se ha curado sola, y no ha quedado igual que antes. Borra más, o sigue con la flecha ↓.',
-    en: 'It has healed by itself, and not the way it was. Erase more, or go on with the arrow ↓.',
+  s1c4: {
+    es: 'Ahora tu dedo borra. Frota sobre el dibujo, suelta, y mira cómo se cura solo, distinto de como era.',
+    en: 'Now your finger erases. Rub the pattern, let go, and watch it heal by itself, different from how it was.',
   },
   s1paint: { es: 'pinta aquí', en: 'paint here' },
   s1middle: { es: 'mira aquí', en: 'watch here' },

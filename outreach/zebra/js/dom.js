@@ -76,8 +76,13 @@ export function createSteps(id, lastStep, onStep) {
     onStep(steps.step, previousStep);
   };
 
+  /* A new caption flashes once (class "fresh" in ../zebra.css), so that the eyes go to it. */
   steps.say = (text) => {
-    if (caption.textContent !== text) caption.textContent = text;
+    if (caption.textContent === text) return;
+    caption.textContent = text;
+    caption.classList.remove('fresh');
+    void caption.offsetWidth;       // the browser draws it once without the class: the flash starts again
+    caption.classList.add('fresh');
   };
 
   steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1));
