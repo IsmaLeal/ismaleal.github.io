@@ -47,7 +47,7 @@ const LAMP_WANDERS = 0.16;
 /* The volume of a silhouette is worked out on a grid this many cells wide or tall. */
 const VOLUME_CELLS = 200;
 /* What the picture flows around, in every stage. */
-const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .stage .more, .chrome, .next-stage, .counter, .dots button';
+const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .stage .more, .stage .mcard, .chrome, .next-stage, .counter, .dots button';
 const LINE_BY_LINE = new Set(['H1', 'H2', 'P']);
 
 const TEXT_FONT = '"Berenis ADF Pro", Georgia, serif';

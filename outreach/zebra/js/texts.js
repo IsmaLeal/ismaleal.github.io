@@ -25,7 +25,14 @@
      s6c3             the maps, their lines and their cities: Natural Earth, see js/worlds/spain.js
                       and js/worlds/netherlands.js
      s7p2             the sources above, and Yang & Kim, Chaos Solitons Fractals 169, 113249 (2023)
-     s7p1             PhyloPic silhouettes, see js/shapes.js; Natural Earth, see js/worlds/spain.js and netherlands.js */
+     s7p1             PhyloPic silhouettes, see js/shapes.js; Natural Earth, see js/worlds/spain.js and netherlands.js
+     s2m…             the optional maths of stage 2. The two equations as they are written in
+                      Pearson, Science 261, 189 (1993), "Complex patterns in a simple system", with
+                      the numbers of recipe.js; what each piece adds at every step is the sum of the
+                      engines (engine-cpu.js), on one row (js/row.js)
+     s2mnote4         Pearson (1993): "Both U and V are removed by the feed process"
+     s2mc5split       a drop that splits in two on a row: Reynolds, Pearson & Ponce-Dawson,
+                      Phys. Rev. Lett. 72, 2797 (1994); seen in the row of the page itself */
 export const TEXTS = {
 
   /* ---------- The whole page ---------- */
@@ -130,6 +137,128 @@ export const TEXTS = {
   },
   s2looks: { es: ['dorado', 'pez', 'cebra', 'dedo'], en: ['gold', 'fish', 'zebra', 'finger'] },
   s2reset: { es: '↺ como al principio', en: '↺ as at the start' },
+
+  /* ---------- Stage 2 · the optional maths (only on the whole screen) ----------
+     s2mtN is the title of the step N, s2mcN its caption while the row runs, s2mcNdone once its idea
+     has happened; in the last step the caption says what the row shows (s2mc5…). */
+  mOptional: { es: 'opcional', en: 'optional' },
+  mOpen: { es: '∑ las matemáticas de esto', en: '∑ the maths of this' },
+  mClose: { es: 'Cerrar las matemáticas', en: 'Close the maths' },
+  s2mhead: { es: 'Matemáticas, opcional', en: 'Maths, optional' },
+  s2mrow: {
+    es: 'Una fila de casillas del dibujo, vista de lado: cuánto queda de la otra y cuánta dorada hay en cada una',
+    en: 'One row of cells of the picture, seen from the side: how much of the other is left and how much gold there is in each',
+  },
+  s2mu: { es: 'u · la otra', en: 'u · the other' },
+  s2mv: { es: 'v · la dorada', en: 'v · the gold' },
+  s2mcomma: { es: ',', en: '.' },
+  s2magain: { es: '↺ empezar de nuevo', en: '↺ start again' },
+  s2mwdu: { es: 'lo que cambia la otra', en: 'how the other changes' },
+  s2mwdv: { es: 'lo que cambia la dorada', en: 'how the gold changes' },
+  s2mwspread: { es: 'se extiende', en: 'spreads' },
+  s2mwuse: { es: 'la gasta la dorada', en: 'the gold uses it up' },
+  s2mwmake: { es: 'crece gastando la otra', en: 'grows using up the other' },
+  s2mwfeed: { es: 'vuelve sola', en: 'comes back by itself' },
+  s2mwfade: { es: 'se apaga', en: 'fades' },
+  s2meach: { es: 'en cada paso:', en: 'at every step:' },
+  s2ml: { es: 'izq', en: 'left' },
+  s2mr: { es: 'der', en: 'right' },
+  s2mmean: { es: 'la media de sus dos vecinas', en: 'the mean of its two neighbours' },
+  s2mcell: { es: 'la casilla', en: 'the cell' },
+  s2mmissing: { es: 'lo que le falta a la otra para estar llena', en: 'what the other lacks to be full' },
+  s2malso: { es: 'el mismo de la otra', en: 'the same as the other’s' },
+  s2mstrip: { es: 'el número de la tira', en: 'the number of the strip' },
+  s2mhas: { es: 'lo que hay', en: 'what there is' },
+  s2mDv: { es: 'lo que se extiende la dorada', en: 'how far the gold spreads' },
+  s2mH: { es: 'lo alta que es la gota', en: 'how tall the drop is' },
+
+  s2mt0: { es: 'Las dos ecuaciones', en: 'The two equations' },
+  s2mc0: {
+    es: 'Una fila de casillas del dibujo, vista de lado. La línea azul es u, cuánto queda de la otra (1 es llena); la dorada es v, cuánta dorada hay. Debajo, la fila como se ve en el dibujo. En el medio hay una gota: toca la fila para poner más.',
+    en: 'One row of cells of the picture, seen from the side. The blue line is u, how much of the other is left (1 is full); the golden one is v, how much gold there is. Below, the row as the picture shows it. There is a drop in the middle: tap the row to put more.',
+  },
+  s2mnote0: {
+    es: '∂u/∂t es lo que sube u en cada casilla por unidad de tiempo; si es negativo, baja. La ∂ avisa de que u depende del sitio y del tiempo. Cada trozo de la derecha la sube o la baja a su manera: pulsa siguiente para verlos uno a uno.',
+    en: '∂u/∂t is how much u goes up in each cell per unit of time; if it is negative, u goes down. The ∂ warns that u depends on the place and on the time. Each piece on the right moves it up or down in its own way: press next to see them one by one.',
+  },
+  s2mnoteSlow: {
+    es: 'La fila va a cámara lenta y solo hace este trozo. Su mando solo la mueve a ella.',
+    en: 'The row runs in slow motion and does only this piece. Its slider moves only the row.',
+  },
+
+  s2mt1: { es: 'Extenderse: D ∇²', en: 'Spreading: D ∇²' },
+  s2mc1: {
+    es: 'Las flechas verdes llevan cada casilla hacia la media de sus dos vecinas: la dorada se aplana, y la otra rellena su hueco más deprisa, porque Dᵤ es mayor que Dᵥ.',
+    en: 'The green arrows take each cell towards the mean of its two neighbours: the gold flattens, and the other fills its hollow faster, because Dᵤ is larger than Dᵥ.',
+  },
+  s2mc1done: {
+    es: 'Cuanto más plana, más cortas las flechas, y más despacio cambia: sin diferencias con las vecinas, nada se mueve. Mueve Dᵥ y mira otra vez: cuanto mayor, más deprisa se aplana la dorada.',
+    en: 'The flatter it gets, the shorter the arrows, and the more slowly it changes: with no difference from the neighbours, nothing moves. Move Dᵥ and watch again: the larger it is, the faster the gold flattens.',
+  },
+
+  s2mt2: { es: 'La dorada hace más dorada: u v²', en: 'Gold makes more gold: u v²' },
+  s2mc2: {
+    es: 'Las flechas rosas suben la dorada y bajan la otra, siempre lo mismo: lo que gana una lo pierde la otra. Hace falta de las dos: donde v = 0 o u = 0, u v² = 0.',
+    en: 'The pink arrows raise the gold and lower the other, always by the same amount: what one gains the other loses. It takes both: where v = 0 or u = 0, u v² = 0.',
+  },
+  s2mc2done: {
+    es: 'Se para donde ya no queda otra (u = 0). Baja la gota con el mando: con poca dorada tarda mucho más, porque v² de un número pequeño es mucho más pequeño.',
+    en: 'It stops where none of the other is left (u = 0). Lower the drop with the slider: with little gold it takes much longer, because v² of a small number is much smaller.',
+  },
+
+  s2mt3: { es: 'La otra vuelve sola: F (1 − u)', en: 'The other comes back by itself: F (1 − u)' },
+  s2mc3: {
+    es: 'Las flechas azules rellenan el hueco de la otra sin mirar a las vecinas: más deprisa en el fondo, donde más le falta, y cada vez más despacio cerca de 1.',
+    en: 'The blue arrows fill the hollow of the other without looking at the neighbours: fastest at the bottom, where it lacks the most, and ever more slowly near 1.',
+  },
+  s2mc3done: {
+    es: 'Llena otra vez: con u = 1 ya no le falta nada, y este trozo vale 0. Mueve F y mira otra vez.',
+    en: 'Full again: at u = 1 it lacks nothing, and this piece is 0. Move F and watch again.',
+  },
+
+  s2mt4: { es: 'La dorada se apaga: (F + k) v', en: 'The gold fades: (F + k) v' },
+  s2mc4: {
+    es: 'Las flechas grises bajan la dorada en todas partes, más donde hay más: cada casilla pierde (F + k) veces lo que tiene. Por eso la gota baja sin cambiar de forma.',
+    en: 'The grey arrows lower the gold everywhere, more where there is more: each cell loses (F + k) times what it has. That is why the drop shrinks without changing its shape.',
+  },
+  s2mc4done: {
+    es: 'Casi apagada: cuanto menos queda, más despacio baja. Mueve k y mira otra vez.',
+    en: 'Nearly gone: the less is left, the more slowly it goes down. Move k and watch again.',
+  },
+  s2mnote4: {
+    es: 'F también está aquí: en el modelo, lo que hace volver a la otra se lleva a la vez un poco de las dos. La fila va a cámara lenta y solo hace este trozo; su mando solo la mueve a ella.',
+    en: 'F is here too: in the model, what brings the other back also carries a little of both away. The row runs in slow motion and does only this piece; its slider moves only the row.',
+  },
+
+  s2mt5: { es: 'Todo a la vez', en: 'All at once' },
+  s2mc5start: {
+    es: 'Todos los trozos a la vez, con los números del dibujo de detrás. Mira qué hace la gota.',
+    en: 'All the pieces at once, with the numbers of the picture behind. Watch what the drop does.',
+  },
+  s2mc5split: {
+    es: 'La gota se ha partido. Toca la fila para poner otra, o cambia un número: con unos se parte una y otra vez, con otros se apaga.',
+    en: 'The drop has split. Tap the row to put another, or change a number: with some it splits again and again, with others it dies out.',
+  },
+  s2mc5wide: {
+    es: 'La mancha dorada se ensancha sin partirse. Cambia un número, o empieza de nuevo.',
+    en: 'The golden patch widens without splitting. Change a number, or start again.',
+  },
+  s2mc5full: {
+    es: 'Dorado casi por todas partes. Cambia un número, o empieza de nuevo.',
+    en: 'Gold nearly everywhere. Change a number, or start again.',
+  },
+  s2mc5dead: {
+    es: 'Se ha apagado: con estos números, en esta fila la dorada pierde más de lo que gana. Cambia un número y empieza de nuevo.',
+    en: 'It has died out: with these numbers, on this row the gold loses more than it gains. Change a number and start again.',
+  },
+  s2mc5still: {
+    es: 'La gota aguanta sin partirse. Toca la fila para poner otra, o cambia un número.',
+    en: 'The drop holds on without splitting. Tap the row to put another, or change a number.',
+  },
+  s2mnote5: {
+    es: 'El dibujo de detrás hace estas mismas cuentas en un plano, con ocho vecinas por casilla: estos tres mandos también lo mueven.',
+    en: 'The picture behind does these same sums on a plane, with eight neighbours per cell: these three sliders move it too.',
+  },
 
   /* ---------- Stage 3 · animals ---------- */
   s3h: { es: '¿Y los animales?', en: 'And animals?' },

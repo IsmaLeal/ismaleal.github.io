@@ -86,6 +86,64 @@
         <div class="buttons">
           <button type="button" id="s2look"></button>
           <button type="button" id="s2reset" data-i18n="s2reset"></button>
+          <button type="button" class="maths" id="s2maths"><small data-i18n="mOptional"></small><span data-i18n="mOpen"></span></button>
+        </div>
+      </div>
+      <!-- only on the whole screen, opened from the panel: the optional maths, one piece of the two
+           equations at a time, on one row of cells (js/stages/s2-maths.js, js/row.js). Every step shows
+           the two equations, with its own pieces lit; data-mstep says in which steps an element shows. -->
+      <div class="mcard" id="s2math" role="group" hidden>
+        <p class="mhead" id="s2mhead"></p>
+        <canvas id="s2row" role="img" tabindex="0"></canvas>
+        <div class="mfx">
+          <p class="eq"><span class="t"><span class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span></span><span class="w" data-i18n="s2mwdu"></span></span>
+            <span class="op">=</span>
+            <span class="t spread" data-piece="spread"><span class="m"><i>D</i><sub>u</sub> ∇²<i>u</i></span><span class="w" data-i18n="s2mwspread"></span></span>
+            <span class="op react" data-piece="react">−</span>
+            <span class="t react" data-piece="react"><span class="m"><i>u v</i>²</span><span class="w" data-i18n="s2mwuse"></span></span>
+            <span class="op feed" data-piece="feed">+</span>
+            <span class="t feed" data-piece="feed"><span class="m"><i>F</i> (1 − <i>u</i>)</span><span class="w" data-i18n="s2mwfeed"></span></span></p>
+          <p class="eq"><span class="t"><span class="m"><span class="frac"><span>∂<i>v</i></span><span>∂<i>t</i></span></span></span><span class="w" data-i18n="s2mwdv"></span></span>
+            <span class="op">=</span>
+            <span class="t spread" data-piece="spread"><span class="m"><i>D</i><sub>v</sub> ∇²<i>v</i></span><span class="w" data-i18n="s2mwspread"></span></span>
+            <span class="op react" data-piece="react">+</span>
+            <span class="t react" data-piece="react"><span class="m"><i>u v</i>²</span><span class="w" data-i18n="s2mwmake"></span></span>
+            <span class="op fade" data-piece="fade">−</span>
+            <span class="t fade" data-piece="fade"><span class="m">(<i>F</i> + <i>k</i>) <i>v</i></span><span class="w" data-i18n="s2mwfade"></span></span></p>
+          <!-- what each piece is, in the step of that piece -->
+          <p class="mline spread" data-mstep="1" hidden><span class="w" data-i18n="s2meach"></span>
+            <span class="nb"><i>D</i><sub>v</sub> ∇²<i>v</i></span> <span class="op">=</span>
+            <span class="nb"><i>D</i><sub>v</sub> ·</span>
+            <span class="t"><span class="m">(<span class="frac"><span><i>v</i><sub data-i18n="s2ml"></sub> + <i>v</i><sub data-i18n="s2mr"></sub></span><span>2</span></span></span><span class="w" data-i18n="s2mmean"></span></span>
+            <span class="op">−</span>
+            <span class="t"><span class="m"><i>v</i>)</span><span class="w" data-i18n="s2mcell"></span></span></p>
+          <p class="mline react" data-mstep="2" hidden><span class="nb"><i>u v</i>² <span class="op">=</span> <i>u</i> · <i>v</i> · <i>v</i></span>
+            <span class="nb w-ex" id="s2mex2a"></span> <span class="nb w-ex" id="s2mex2b"></span></p>
+          <p class="mline feed" data-mstep="3" hidden><span class="t"><span class="m">1 − <i>u</i></span><span class="w" data-i18n="s2mmissing"></span></span>
+            <span class="nb w-ex" id="s2mex3a"></span> <span class="nb w-ex" id="s2mex3b"></span></p>
+          <p class="mline fade" data-mstep="4" hidden><span class="t"><span class="m">(<i>F</i></span><span class="w" data-i18n="s2malso"></span></span>
+            <span class="op">+</span>
+            <span class="t"><span class="m"><i>k</i>)</span><span class="w" data-i18n="s2mstrip"></span></span>
+            <span class="t"><span class="m">· <i>v</i></span><span class="w" data-i18n="s2mhas"></span></span></p>
+        </div>
+        <p class="mcap" id="s2mcap" aria-live="polite"></p>
+        <p class="mnote" id="s2mnote"></p>
+        <div class="ctl mctl">
+          <label data-mstep="1" hidden><span><i>D</i><sub>v</sub> · <span data-i18n="s2mDv"></span></span><input type="range" id="s2mDv" min="0.02" max="0.14" step="0.005" value="0.08"></label>
+          <label data-mstep="2" hidden><span><i>v</i> · <span data-i18n="s2mH"></span></span><input type="range" id="s2mH" min="0.02" max="0.4" step="0.01" value="0.25"></label>
+          <label data-mstep="3" hidden><span><i>F</i> · <span data-i18n="s2feed"></span></span><input type="range" id="s2mF" min="0.01" max="0.08" step="0.0005" value="0.035"></label>
+          <label data-mstep="4" hidden><span><i>k</i> · <span data-i18n="s2knob"></span></span><input type="range" id="s2mK" min="0" max="0.15" step="0.0005" value="0.06"></label>
+          <!-- the last step: the panel's own sliders, with their ranges (s2feed, s2kill, s2ratio) -->
+          <label data-mstep="5" hidden><span><i>F</i> · <span data-i18n="s2feed"></span></span><input type="range" id="s2mFeed" min="0.022" max="0.05" step="0.0005" value="0.035"></label>
+          <label data-mstep="5" hidden><span><i>k</i> · <span data-i18n="s2knob"></span></span><input type="range" id="s2mKill" min="0.0570" max="0.0635" step="0.0001" value="0.0600"></label>
+          <label data-mstep="5" hidden><span><i>D</i><sub>u</sub> / <i>D</i><sub>v</sub> · <span data-i18n="s2ratio"></span></span><input type="range" id="s2mRatio" min="1.25" max="3" step="0.025" value="1.875"></label>
+          <button type="button" id="s2magain" data-mstep="1 2 3 4 5" data-i18n="s2magain" hidden></button>
+        </div>
+        <div class="ctl mnav">
+          <button type="button" id="s2mprev" data-i18n="prev"></button>
+          <span class="val" id="s2mcount"></span>
+          <button type="button" class="close" id="s2mclose">✕</button>
+          <button type="button" id="s2mnext" data-i18n="next"></button>
         </div>
       </div>
     </div>

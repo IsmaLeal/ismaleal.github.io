@@ -5,11 +5,13 @@
    number chosen makes of it.
    On the whole screen (createFullView in ../dom.js) a panel gives the rest to play with: the other
    numbers of the model (FEED and SPREAD_V), the size of the pattern, the speed, a rain of drops
-   and the look. Leaving the whole screen puts them all back as they were. */
+   and the look. Leaving the whole screen puts them all back as they were. A dashed button of the
+   panel opens the optional maths (s2-maths.js), which take its place until they are closed. */
 import { byId, createFullView, figureBox, showKeyIdea, setHighlighted } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { FEED, SPREAD_U, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
+import setupMaths from './s2-maths.js';
 
 /* The pattern that each value of the slider gives, seen in the model: [up to this value, caption]. */
 const PATTERNS = [[0.0578, 's2holes'], [0.0597, 's2maze'], [0.0618, 's2stripes'], [Infinity, 's2dots']];
@@ -46,9 +48,17 @@ export default function setup(skin) {
   let rainOwed = 0;         // drops
 
   const fullView = createFullView('s2', fullButton, (full) => {
-    if (!full) putBack();
+    if (!full) {
+      maths.close();
+      putBack();
+    }
     showGuidance();
   });
+  // the maths take the place of the strip and the panel (class "reading" on the stage, see ../zebra.css)
+  const maths = setupMaths({ feed: knobs.feed, kill: slider, ratio: knobs.ratio }, (open) => {
+    byId('s2').classList.toggle('reading', open);
+  });
+  byId('s2maths').addEventListener('click', () => maths.open());
 
   const kill = () => Number(slider.value);
   const isFull = () => fullView.full;
@@ -147,6 +157,7 @@ export default function setup(skin) {
     },
     draw(dt) {
       if (!active) return;
+      maths.draw(dt);
       // the rain: drops at random places clear of the controls
       rainOwed += Number(knobs.rain.value) * dt;
       for (let tries = 0; rainOwed >= 1 && tries < 20; tries++) {
@@ -163,7 +174,10 @@ export default function setup(skin) {
       const [left, top, width, height] = figureBox('s2');
       skin.callOut(left + width / 2, top + height / 2, t('s2tap'), seconds);
     },
-    translate: showGuidance,
+    translate() {
+      showGuidance();
+      maths.translate();
+    },
     done: () => moved,
   };
 }

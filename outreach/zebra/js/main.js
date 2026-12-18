@@ -7,6 +7,7 @@
      stages/sN-….js      what the reader does in stage N
      skin.js             the living picture behind the whole page, the finger on it, the marks over it
      recipe.js           the numbers of the model
+     row.js              one row of the model, seen from the side: the optional maths of stage 2
      engine-gpu.js       the model on the graphics card
      engine-cpu.js       the same model on the processor, where the first cannot work
      shapes.js           the silhouettes the pattern can grow on
