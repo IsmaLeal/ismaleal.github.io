@@ -16,6 +16,9 @@
      s3p1, s3k        Turing, Phil. Trans. R. Soc. B 237, 37 (1952)
      s3k              Lengyel & Epstein, Science 251, 650 (1991): experiments in a chemical gel
      s4               Barkley, Physica D 49, 61 (1991): the model
+     s4p1             Farkas, Helbing & Vicsek, Nature 419, 131 (2002): the wave of a stadium as a
+                      medium of this kind. In the picture the front is coral, and the cells that have
+                      just fired and cannot fire yet are the violet band behind it (worlds/looks.js)
      s5               Reiter, Chaos Solitons Fractals 23, 1111 (2005): the model
      s6               Jones, Artificial Life 16, 127 (2010): the model
      s6k              Tero et al., Science 327, 439 (2010)
@@ -150,8 +153,8 @@ export const TEXTS = {
   /* ---------- Stage 4 · waves ---------- */
   s4h: { es: 'Ondas que se enroscan', en: 'Waves that curl up' },
   s4p1: {
-    es: 'Otras reglas, como las de un fuego en la hierba seca. Un punto que arde prende a sus vecinos y se apaga. Y no vuelve a arder hasta que le crece la hierba.',
-    en: 'Other rules, like those of a fire in dry grass. A point that burns sets its neighbours alight and goes out. And it does not burn again until its grass has grown back.',
+    es: 'Otras reglas: las de la ola de un estadio. Cada punto se levanta cuando se levanta el de al lado, y se sienta. El que se acaba de sentar no se levanta enseguida: es la franja violeta que va detrás de la onda.',
+    en: 'Other rules: those of the wave in a stadium. Each point stands up when the one beside it stands up, and sits down. One that has just sat down does not stand up at once: that is the violet band behind the wave.',
   },
   s4k: {
     es: 'Hay una mezcla de líquidos que hace ondas como estas: los químicos la llaman reacción de Belousov y Zhabotinski.',
