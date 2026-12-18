@@ -64,15 +64,20 @@ export function createMould() {
       closed = bytes;
     },
 
-    /* All the walkers, anywhere, each looking its own way. */
+    /* All the walkers, anywhere open, each looking its own way. */
     scatter() {
       count = x.length;
       taken.fill(0);
       for (let n = 0; n < count; n++) {
+        let tries = 0;
         do {
           x[n] = 1 + Math.random() * (columns - 2);
           y[n] = 1 + Math.random() * (rows - 2);
-        } while (!isOpen(x[n], y[n]));
+        } while (!isOpen(x[n], y[n]) && ++tries < 1000);
+        if (!isOpen(x[n], y[n])) {      // hardly any room left open: fewer walkers
+          count = n;
+          break;
+        }
         heading[n] = Math.random() * 2 * Math.PI;
         taken[cellOf(x[n], y[n])] = 1;
       }

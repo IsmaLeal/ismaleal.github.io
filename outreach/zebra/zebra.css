@@ -4,9 +4,11 @@
    are copies of those of ../eigenfaces/eigenfaces.css. */
 
 /* ---------- the living picture ----------
-   One canvas fixed to the screen, behind the stages, which scroll over it (js/skin.js);
-   and a second one above everything, for the marks that say what to touch. */
+   One canvas fixed to the screen, behind the stages, which scroll over it (js/skin.js), and two
+   more for the stages with pictures of their own (#map, #world);
+   and one above everything, for the marks that say what to touch. */
 #skin,
+#map,
 #world,
 #marks {
   position: fixed;
@@ -18,13 +20,16 @@
 }
 
 #skin,
+#map,
 #world {
   z-index: 0;
   transition: opacity 0.7s ease;
 }
 
-/* a stage has a picture of its own: the skin rests, and #world takes its place (js/worlds/) */
+/* a stage has a picture of its own: the skin rests, and #world takes its place (js/worlds/);
+   in stage 6, #map lies under it */
 #skin.resting,
+#map:not(.shown),
 #world:not(.shown) {
   opacity: 0;
 }
@@ -269,7 +274,8 @@
 @media (orientation: portrait) {
   /* the key idea comes after the first touch: its room is kept, or it would fall on the silhouette */
   #s3 .key,
-  #s5 .key {
+  #s5 .key,
+  #s6 .key {
     display: block;
     min-height: 5.6em;
   }
@@ -279,7 +285,8 @@
   }
 
   #s3 .key:empty,
-  #s5 .key:empty {
+  #s5 .key:empty,
+  #s6 .key:empty {
     transform: none;
     visibility: hidden;
   }
@@ -319,6 +326,18 @@
 /* the crystal does not move when a caption takes a second line */
 #s5 .caption {
   min-height: 2.8em;
+}
+
+/* ---------- stage 6 ----------
+   The map is laid on the figure once and stays: the caption keeps the height of its longest text. */
+#s6 .caption {
+  min-height: 2.8em;
+}
+
+@media (max-width: 860px) {
+  #s6 .caption {
+    min-height: 4.3em;
+  }
 }
 
 /* ---------- stage 7 ---------- */

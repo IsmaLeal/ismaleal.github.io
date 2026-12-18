@@ -9,8 +9,10 @@ const TAP = 9;
 /* skin, view: those of the page. model, look: see view.js.
    cell: CSS pixels per cell, on a screen this wide.
    stepsPerSecond: of the model, if the machine can.
+   extra(columns, rows): passed on to model.resize (the mould: how many walkers).
+   closed(columns, rows, side), if given: 255 in the cells to close besides those under the words.
    onStart(): the grid has just been laid, empty. */
-export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond, extra, onStart }) {
+export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond, extra, closed, onStart }) {
   let side = 0;            // pixels per cell
   let version = -1;        // of the words, when the holes were last made
   let owed = 0;
@@ -37,7 +39,10 @@ export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond,
     keepWordsFree() {
       if (version === skin.wordsVersion) return;
       version = skin.wordsVersion;
-      model.setHoles(skin.wordHoles(model.columns, model.rows, side));
+      const holes = skin.wordHoles(model.columns, model.rows, side);
+      const more = closed?.(model.columns, model.rows, side);
+      if (more) for (let i = 0; i < holes.length; i++) holes[i] |= more[i];
+      model.setHoles(holes);
     },
 
     enter() {
