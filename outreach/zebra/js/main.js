@@ -4,16 +4,14 @@
      ../index.html       the structure of the page: one <section class="stage" id="sN"> per stage
      ../zebra.css        the styles of this page only (../../outreach.css has the shared ones)
      texts.js            every word on the page, in Spanish and English, and where each fact comes from
-     stages/sN-….js      what the reader does in stage N (s3b-shell.js: a stage put in after stage 3; s5b: a stage put between 5 and 6;
-                         the number the reader sees is the place in the page, in index.html: s3b is 4, s4 is 5 … s6 is 8)
+     stages/sN-….js      what the reader does in stage N (s5b: a stage put between 5 and 6)
      skin.js             the living picture behind the whole page, the finger on it, the marks over it
      recipe.js           the numbers of the model
      row.js              one row of the model, seen from the side: the optional maths of stage 2
      engine-gpu.js       the model on the graphics card
      engine-cpu.js       the same model on the processor, where the first cannot work
      shapes.js           the silhouettes the pattern can grow on
-     worlds/             the pictures of stages 3b to 6 (and 5b), which have other rules:
-       shell.js            the pattern on a sea shell
+     worlds/             the pictures of stages 4 to 6 (and 5b), which have other rules:
        waves.js            waves that curl into spirals
        flake.js            a snow crystal
        lightning.js        an electric spark that branches
@@ -36,7 +34,6 @@ import setupTitle from './stages/s0-title.js';
 import setupSubstances from './stages/s1-substances.js';
 import setupNumber from './stages/s2-number.js';
 import setupAnimals from './stages/s3-animals.js';
-import setupShell from './stages/s3b-shell.js';
 import setupWaves from './stages/s4-waves.js';
 import setupFlake from './stages/s5-flake.js';
 import setupLightning from './stages/s5b-lightning.js';
@@ -53,7 +50,6 @@ startDeck({
   s1: setupSubstances(skin),
   s2: setupNumber(skin),
   s3: setupAnimals(skin),
-  s3b: setupShell(skin, view),
   s4: setupWaves(skin, view),
   s5: setupFlake(skin, view),
   s5b: setupLightning(skin, view),

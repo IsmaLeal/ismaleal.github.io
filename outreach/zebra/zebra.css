@@ -308,40 +308,6 @@
   }
 }
 
-/* ---------- stage 3b ----------
-   The shell fills the room that the caption leaves; the caption keeps the height of most of its
-   texts, so that the shell does not jump at every step. "grow" is held down: a long press on it
-   must not select its text or open a menu. */
-#s3b .caption {
-  min-height: 4.3em;
-}
-
-@media (max-width: 860px) {
-  #s3b .caption {
-    min-height: 5.8em;
-  }
-}
-
-@media (orientation: portrait) {
-  /* the key idea comes after the reader has grown the shell: its room is kept */
-  #s3b .key {
-    display: block;
-    min-height: 4.3em;
-  }
-
-  #s3b .key:empty {
-    transform: none;
-    visibility: hidden;
-  }
-}
-
-#s3bgrow {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
 /* ---------- stage 5 ---------- */
 
 #s5 .air {
