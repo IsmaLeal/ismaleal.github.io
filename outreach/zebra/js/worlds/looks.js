@@ -67,3 +67,23 @@ vec4 colour(vec2 value, float edge, vec3 normal, vec3 toLamp, float glint) {
     return [0.93, 0.79, 0.3, there];
   },
 };
+
+/* An electric spark: white where it is, with a lilac glow around it; the cells beside it that have
+   the most tickets to join it glow coral. */
+export const LIGHTNING = {
+  relief: 0.6,
+  sharpness: 1.25,
+  shader: `
+vec4 colour(vec2 value, float edge, vec3 normal, vec3 toLamp, float glint) {
+  float core = smoothstep(0.36, 0.58, value.r);
+  float glow = smoothstep(0.03, 0.36, value.r);
+  float lot = smoothstep(0.02, 0.3, value.g) * (1.0 - core);
+  vec3 skin = mix(vec3(0.88, 0.69, 0.93), vec3(1.0, 0.98, 1.0), core);
+  skin = mix(skin, vec3(0.996, 0.6, 0.52), lot);
+  float alpha = max(max(core, 0.6 * glow), 0.95 * lot);
+  return vec4(skin * alpha, alpha);
+}`,
+  plain(spark, tickets) {
+    return spark > 0 ? [1, 0.97, 1, 1] : [0.996, 0.6, 0.52, Math.min(1, tickets)];
+  },
+};

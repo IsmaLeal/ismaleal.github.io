@@ -328,6 +328,49 @@
   min-height: 2.8em;
 }
 
+/* ---------- stage 5b ----------
+   The circle stays where it is while the captions change: the caption keeps the height of its
+   longest text, and the key idea, which comes at the second step, keeps its room. */
+#s5b .air {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+#s5b .air input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#s5b .eta {
+  min-width: 4.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+#s5b .caption {
+  min-height: 4.3em;
+}
+
+@media (max-width: 860px) {
+  #s5b .caption {
+    min-height: 5.8em;
+  }
+}
+
+@media (orientation: portrait) {
+  #s5b .key {
+    display: block;
+    min-height: 4.3em;
+  }
+
+  #s5b .key:empty {
+    transform: none;
+    visibility: hidden;
+  }
+}
+
 /* ---------- stage 6 ----------
    The map is laid on the figure once and stays: the caption keeps the height of its longest text. */
 #s6 .caption {

@@ -20,6 +20,15 @@
                       medium of this kind. In the picture the front is coral, and the cells that have
                       just fired and cannot fire yet are the violet band behind it (worlds/looks.js)
      s5               Reiter, Chaos Solitons Fractals 23, 1111 (2005): the model
+     s5b              Niemeyer, Pietronero & Wiesmann, Phys. Rev. Lett. 52, 1033 (1984), "Fractal
+                      dimension of dielectric breakdown": the model (the spark at 0, the rim at 1,
+                      every other cell the mean of its four neighbours; a cell beside the spark joins
+                      it with probability φ^η / Σ φ^η), and s5bc5, the comparison with real discharges
+                      on a plate (its abstract). s5bc1: the same sum spreads the vapour in Reiter's
+                      model of stage 5 (worlds/flake.js)
+     s5bc4            η = 0 fills the plane (dimension 2, a round blot), η = 1 gives about 1.7, and the
+                      dimension falls towards 1 (lines) as η grows: Hastings, Phys. Rev. Lett. 87,
+                      175502 (2001)
      s6               Jones, Artificial Life 16, 127 (2010): the model
      s6k              Tero et al., Science 327, 439 (2010)
      s6c3             the maps, their lines and their cities: Natural Earth, see js/worlds/spain.js
@@ -353,6 +362,55 @@ export const TEXTS = {
   s5knob: { es: 'humedad del aire', en: 'dampness of the air' },
   s5again: { es: '↻ otro copo', en: '↻ another one' },
 
+  /* ---------- Stage 5b · from the snowflake to the lightning ---------- */
+  s5bh: { es: 'Del copo al rayo', en: 'From snowflake to lightning' },
+  s5bp1: {
+    es: 'El copo crecía por donde antes le llegaba el vapor: por las puntas. Una chispa eléctrica crece igual, solo que lo que le llega no es vapor, sino el tirón de la electricidad.',
+    en: 'The snowflake grew where the vapour reached it first: at the tips. An electric spark grows the same way, except that what reaches it is not vapour but the pull of electricity.',
+  },
+  s5bc0: {
+    es: 'Toca dentro del círculo: ahí salta una chispa, que crece hasta llegar al borde.',
+    en: 'Tap inside the circle: a spark starts there and grows until it reaches the rim.',
+  },
+  s5bc1: {
+    es: 'Así lo calcula el ordenador. La chispa vale 0 y el borde vale 1. Cada casilla de en medio vale la media de sus cuatro vecinas. Es la misma cuenta que repartía el vapor en el copo.',
+    en: 'This is how the computer works it out. The spark is worth 0 and the rim is worth 1. Every cell in between is worth the average of its four neighbours. It is the same sum that spread the vapour in the snowflake.',
+  },
+  s5bc2: {
+    es: 'El número de una casilla dice cuánto tira de ella la electricidad. Junto a una punta, que asoma hacia el borde, el número es más alto. Las casillas que brillan en coral son las que más tiran.',
+    en: 'The number of a cell says how hard the electricity pulls on it. Next to a tip, which sticks out towards the rim, the number is higher. The cells that glow coral are the ones pulled hardest.',
+  },
+  s5bc3: {
+    es: 'Lo que cambia: el copo crecía por todo su borde a la vez, y sus seis brazos salían iguales. La chispa crece casilla a casilla, por sorteo: cada casilla de al lado tiene tantas papeletas como su número. Toca otra vez: cada chispa sale distinta.',
+    en: 'What changes: the snowflake grew along its whole edge at once, and its six arms came out alike. The spark grows one cell at a time, by lottery: each cell beside it has as many tickets as its number. Tap again: every spark comes out different.',
+  },
+  s5bc4: {
+    es: 'Este mando cambia cuánto cuenta el número en el sorteo. Muévelo y toca otra vez. Con η = 0 no cuenta nada, y sale una mancha redonda; con η = 1, ramas como las de antes; con η más alto, ramas finas, casi líneas.',
+    en: 'This slider changes how much the number counts in the lottery. Move it and tap again. With η = 0 it does not count at all, and you get a round blot; with η = 1, branches like before; with a higher η, thin branches, almost lines.',
+  },
+  s5bc5: {
+    es: 'Esta regla la propusieron Niemeyer, Pietronero y Wiesmann en 1984 para las descargas eléctricas, y la compararon con descargas de verdad sobre una placa. Las ramas que salen recuerdan a las de un rayo.',
+    en: 'Niemeyer, Pietronero and Wiesmann proposed this rule in 1984 for electric discharges, and compared it with real discharges on a plate. The branches it makes recall those of lightning.',
+  },
+  s5bk1: { es: 'casilla = (arriba + abajo + izquierda + derecha) ÷ 4', en: 'cell = (up + down + left + right) ÷ 4' },
+  s5bk2: {
+    es: 'Como el vapor en el copo: lo que la hace crecer llega antes a las puntas.',
+    en: 'Like the vapour in the snowflake: what makes it grow reaches the tips first.',
+  },
+  s5bk3: {
+    es: 'Una casilla con el doble de número tiene el doble de papeletas, pero no gana siempre. Por eso salen ramas.',
+    en: 'A cell with twice the number has twice the tickets, but it does not always win. That is why branches appear.',
+  },
+  s5bk4: { es: 'papeletas = número elevado a η', en: 'tickets = number to the power η' },
+  s5bk: {
+    es: 'Un copo y una chispa no se parecen en nada, pero crecen con la misma regla: por donde antes les llega lo que las alimenta.',
+    en: 'A snowflake and a spark have nothing in common, yet they grow by the same rule: where what feeds them arrives first.',
+  },
+  s5btap: { es: 'toca aquí', en: 'tap here' },
+  s5bblot: { es: 'mancha', en: 'blot' },
+  s5blines: { es: 'líneas', en: 'lines' },
+  s5bknob: { es: 'cuánto cuenta el número en el sorteo (η)', en: 'how much the number counts in the lottery (η)' },
+
   /* ---------- Stage 6 · a slime mould ---------- */
   s6h: { es: 'Un moho que hace caminos', en: 'A mould that builds roads' },
   s6p1: {
@@ -394,11 +452,11 @@ export const TEXTS = {
   /* ---------- Stage 7 · the end ---------- */
   s7h: { es: 'Gracias por mirar', en: 'Thanks for looking' },
   s7p1: {
-    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público.',
-    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain.',
+    es: 'El modelo de las etapas 0 a 3 es el de Gray y Scott; el de las ondas, el de Barkley; el del copo, el de Reiter; el de la chispa, el de Niemeyer, Pietronero y Wiesmann; y el del moho parte del de Jones. Las siluetas son de PhyloPic, con licencia CC0 1.0: la del pez ángel, subida por perevolotsky; la de la cebra, subida por Lisa Nicvert. La yema del dedo está dibujada para esta página. Los mapas de España y de los Países Bajos, sus líneas de tren y sus ciudades son de Natural Earth, de dominio público.',
+    en: 'The model of stages 0 to 3 is the one by Gray and Scott; the waves, Barkley’s; the snow crystal, Reiter’s; the spark, that of Niemeyer, Pietronero and Wiesmann; and the slime mould starts from Jones’s. The silhouettes are from PhyloPic, licence CC0 1.0: the angelfish, uploaded by perevolotsky; the zebra, uploaded by Lisa Nicvert. The fingertip is drawn for this page. The maps of Spain and of the Netherlands, their railway lines and their cities are from Natural Earth, in the public domain.',
   },
   s7p2: {
-    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero y otros (2010).',
-    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Reiter (2005) · Jones (2010) · Tero et al. (2010).',
+    es: 'Para saber más: Turing (1952) · Lengyel y Epstein (1991) · Klausmeier (1999) · Perales-Graván y Lahoz-Beltra (2004) · Yang y Kim (2023) · Barkley (1991) · Reiter (2005) · Niemeyer, Pietronero y Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero y otros (2010).',
+    en: 'To know more: Turing (1952) · Lengyel & Epstein (1991) · Klausmeier (1999) · Perales-Graván & Lahoz-Beltra (2004) · Yang & Kim (2023) · Barkley (1991) · Reiter (2005) · Niemeyer, Pietronero & Wiesmann (1984) · Hastings (2001) · Jones (2010) · Tero et al. (2010).',
   },
 };

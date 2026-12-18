@@ -1,0 +1,138 @@
+/* Stage 5b · from the snowflake to the lightning. A tap inside the circle starts a spark, which grows
+   until it reaches the rim (worlds/lightning.js). The steps tell what is the same as in the snowflake
+   (the same sum: every cell is the mean of its neighbours, so the tips are fed first) and what
+   changes (the spark grows one cell at a time, by lot); in step 4 the slider changes eta.
+   Every tap starts a new spark; the steps change only when the reader asks. */
+import { byId, createSteps, figureBox, setHighlighted, setVisible, showKeyIdea } from '../dom.js';
+import { t } from '../i18n.js';
+import { TAU } from '../math.js';
+import { LIGHTNING } from '../worlds/looks.js';
+import { createLightning } from '../worlds/lightning.js';
+
+const CELL = 3;                    // CSS pixels per cell, at least
+const FEWEST = 30;                 // cells from the middle to the rim
+const MOST = 65;
+const ROOM = 0.94;                 // of the half of the figure that the circle takes
+/* Cells per second: a few at first, then more as the spark grows, so that a thin spark and a round
+   blot take about as long. */
+const FEW = 20;
+const FASTER = 1.3;                // per second: the rate grows this many times the cells there are
+const MOST_IN_A_FRAME = 20;
+const KNOB_STEP = 4;               // the step from which the slider counts
+const LAST_STEP = 5;
+const KEYS = ['', 's5bk1', 's5bk2', 's5bk3', 's5bk4', 's5bk'];
+
+export default function setup(skin, view) {
+  const stage = byId('s5b');
+  const slider = byId('s5beta');
+  const sliderBox = slider.closest('label');
+  const etaShown = byId('s5betaval');
+  const keyIdea = byId('s5bkey');
+  const model = createLightning();
+  const owner = {};                // the name under which this stage takes the view
+  let active = false;
+  let seconds = 0;
+  let owed = 0;                    // cells to add, not yet added
+  let sparks = 0;                  // taps that started a spark
+  let moved = false;               // the reader has moved the slider
+  let place = null;                // { x, y, side, radius }: the middle of the circle, pixels per cell, cells
+
+  const steps = createSteps('s5b', LAST_STEP, showGuidance);
+
+  function lay() {
+    const [left, top, width, height] = figureBox('s5b');
+    const half = ROOM * Math.min(width, height) / 2;
+    const radius = Math.round(Math.min(MOST, Math.max(FEWEST, half / CELL)));
+    place = { x: left + width / 2, y: top + height / 2, side: half / radius, radius };
+    model.start(radius);
+    owed = 0;
+  }
+
+  const eta = () => (steps.step >= KNOB_STEP ? Number(slider.value) : 1);
+
+  function showGuidance() {
+    steps.say(t(`s5bc${steps.step}`));
+    showKeyIdea(keyIdea, KEYS[steps.step]);
+    setVisible(sliderBox, steps.step >= KNOB_STEP);
+    setVisible(etaShown, steps.step >= KNOB_STEP);
+    etaShown.textContent = `η = ${eta().toFixed(1)}`;
+    slider.setAttribute('aria-label', t('s5bknob'));
+    setHighlighted(slider, steps.step === KNOB_STEP && !moved);
+    setHighlighted(steps.nextButton, steps.step < LAST_STEP && model.isFull
+      && (steps.step !== KNOB_STEP || moved));
+  }
+
+  stage.querySelector('.play').addEventListener('click', (event) => {
+    if (!active || !place) return;
+    const q = (event.clientX - place.x) / place.side;
+    const r = (event.clientY - place.y) / place.side;
+    if (Math.hypot(q, r) > place.radius - 3) return;
+    model.eta = eta();
+    if (!model.spark(q, r)) return;
+    sparks += 1;
+    owed = 0;
+    showGuidance();
+  });
+
+  slider.addEventListener('input', () => {
+    moved = true;
+    showGuidance();
+  });
+
+  /* The rim of the circle, faint, and where to tap until the first spark. */
+  function drawMarks() {
+    const { marks } = skin;
+    marks.save();
+    marks.strokeStyle = 'rgba(244, 239, 230, 0.35)';
+    marks.lineWidth = 1.5;
+    marks.setLineDash([4, 6]);
+    marks.beginPath();
+    marks.arc(place.x, place.y, place.radius * place.side, 0, TAU);
+    marks.stroke();
+    marks.restore();
+    if (sparks === 0) skin.callOut(place.x, place.y, t('s5btap'), seconds);
+  }
+
+  steps.goTo(0);
+  return {
+    enter() {
+      active = true;
+      skin.rest(true);
+      view.take(owner);
+      if (!place) lay();
+      showGuidance();
+    },
+    leave() {
+      active = false;
+      view.leave(owner);
+      skin.rest(false);
+    },
+    draw(dt) {
+      if (!active) return;
+      seconds += dt;
+      const [left, top, width, height] = figureBox('s5b');
+      const half = ROOM * Math.min(width, height) / 2;
+      if (Math.abs(half / place.radius - place.side) > 0.02 * place.side && model.cells === 0) lay();
+      place.x = left + width / 2;          // a caption took or gave a line
+      place.y = top + height / 2;
+      place.side = half / place.radius;
+      if (model.cells > 0 && !model.isFull) {
+        owed += (FEW + FASTER * model.cells) * dt;
+        const now = Math.min(MOST_IN_A_FRAME, Math.floor(owed));
+        model.grow(now);
+        owed = Math.min(owed - now, MOST_IN_A_FRAME);
+      }
+      // the middle of cell (q, r) is at q + 0.5, r + 0.5 cells from the corner of the grid
+      const corner = model.middle + 1.5;
+      view.draw(model, LIGHTNING, {
+        origin: [place.x - corner * place.side, place.y - corner * place.side],
+        cellSize: place.side,
+        lamp: skin.lamp,
+      });
+      drawMarks();
+      showGuidance();
+    },
+    translate: showGuidance,
+    done: () => steps.step === LAST_STEP,
+  };
+}

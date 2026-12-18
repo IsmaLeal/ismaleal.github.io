@@ -4,16 +4,17 @@
      ../index.html       the structure of the page: one <section class="stage" id="sN"> per stage
      ../zebra.css        the styles of this page only (../../outreach.css has the shared ones)
      texts.js            every word on the page, in Spanish and English, and where each fact comes from
-     stages/sN-….js      what the reader does in stage N
+     stages/sN-….js      what the reader does in stage N (s5b: a stage put between 5 and 6)
      skin.js             the living picture behind the whole page, the finger on it, the marks over it
      recipe.js           the numbers of the model
      row.js              one row of the model, seen from the side: the optional maths of stage 2
      engine-gpu.js       the model on the graphics card
      engine-cpu.js       the same model on the processor, where the first cannot work
      shapes.js           the silhouettes the pattern can grow on
-     worlds/             the pictures of stages 4 to 6, which have other rules:
+     worlds/             the pictures of stages 4 to 6 (and 5b), which have other rules:
        waves.js            waves that curl into spirals
        flake.js            a snow crystal
+       lightning.js        an electric spark that branches
        mould.js            a slime mould looking for food
        country-map.js      the map under it in the last part of stage 6 (data: spain.js, netherlands.js)
        view.js, looks.js   the canvas that shows them, and their colours
@@ -35,6 +36,7 @@ import setupNumber from './stages/s2-number.js';
 import setupAnimals from './stages/s3-animals.js';
 import setupWaves from './stages/s4-waves.js';
 import setupFlake from './stages/s5-flake.js';
+import setupLightning from './stages/s5b-lightning.js';
 import setupMould from './stages/s6-mould.js';
 import setupEnd from './stages/s7-end.js';
 import { createWorldView } from './worlds/view.js';
@@ -50,6 +52,7 @@ startDeck({
   s3: setupAnimals(skin),
   s4: setupWaves(skin, view),
   s5: setupFlake(skin, view),
+  s5b: setupLightning(skin, view),
   s6: setupMould(skin, view),
   s7: setupEnd(skin),
 }, skin.frame);
