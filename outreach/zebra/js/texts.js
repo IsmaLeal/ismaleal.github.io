@@ -23,8 +23,10 @@
                       The numbers of s3c2 and s3c3 are measured on the silhouette (stages/s3-animals.js)
      s3c0, s3c1, s3c6, s3c7, s3dogiraffe   what the model does with the numbers of ANIMALS in
                       stages/s3-animals.js, seen on the page (Pearson 1993, cited for s2m…, maps
-                      which numbers give spots, stripes and holes). Drawing the gold cream and its
-                      holes brown is a choice of the drawing, said so in s3c6
+                      which numbers give spots, stripes and holes). The giraffe's numbers were found
+                      by trying for this page (no source): see ANIMALS.giraffe. Drawing the gold brown
+                      and the ground cream is a choice of the drawing; s3c6 says that the page does
+                      not show how a real giraffe's patches form
      s3p1, s3k        Turing, Phil. Trans. R. Soc. B 237, 37 (1952)
      s3k              Lengyel & Epstein, Science 251, 650 (1991): experiments in a chemical gel
      s4               Barkley, Physica D 49, 61 (1991): the model
@@ -391,13 +393,15 @@ export const TEXTS = {
     en: 'And from this he made a prediction: a spotted animal can have a striped tail, but a striped one cannot have a spotted tail. Narrowness turns spots into stripes, never the other way round, and the tail is never wider than the body.',
   },
   s3dogiraffe: {
-    es: 'Ahora, una jirafa. La misma ecuación, con otros números: con ellos la dorada se apaga un poco más despacio que en el guepardo. Tócala.',
-    en: 'Now, a giraffe. The same equation, with other numbers: with them the gold fades a little more slowly than on the cheetah. Tap it.',
+    es: 'Ahora, una jirafa. La misma ecuación, con otros números: con ellos la dorada se extiende un poco más deprisa que antes. Tócala, y caerán gotitas por todo el cuerpo.',
+    en: 'Now, a giraffe. The same equation, with other numbers: with them the gold spreads a little faster than before. Tap it, and small drops will fall all over the body.',
   },
+
   s3c6: {
-    es: 'La dorada lo llena casi todo y deja agujeros. Pintamos la dorada de crema y los agujeros de marrón, y parecen las manchas de una jirafa. Es solo cómo lo pintamos: no dice cómo se forman las de una jirafa de verdad.',
-    en: 'The gold fills almost everything and leaves holes. We paint the gold cream and the holes brown, and they look like a giraffe’s patches. That is only how we paint it: it does not say how a real giraffe’s patches form.',
+    es: 'Cada gotita se extiende como una mancha de aceite. Cuando dos manchas se encuentran, no se juntan: se paran y dejan entre ellas una raya fina. Sale una red, con una mancha por gotita. La pintamos como una jirafa, pero esto no dice cómo se forman las manchas de una jirafa de verdad.',
+    en: 'Each small drop spreads out like an oil stain. When two stains meet, they do not join: they stop and leave a thin line between them. A net comes out, with one patch per drop. We paint it like a giraffe, but this does not say how a real giraffe’s patches form.',
   },
+
   s3c7: {
     es: 'Ahora juega: el mando lleva los números del guepardo a los de la jirafa. Muévelo y suéltalo, y el dibujo vuelve a crecer con esos números. Las reglas no cambian nunca.',
     en: 'Now play: the slider takes the numbers of the cheetah to those of the giraffe. Move it and let go, and the pattern grows again with those numbers. The rules never change.',

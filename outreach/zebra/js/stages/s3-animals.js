@@ -21,7 +21,7 @@
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showKeyIdea } from '../dom.js';
 import { t } from '../i18n.js';
 import { clamp, mix } from '../math.js';
-import { FEED } from '../recipe.js';
+import { FEED, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
 import { CHEETAH_TAIL, SHAPES, TAIL_WIDTH } from '../shapes.js';
 
@@ -31,6 +31,9 @@ import { CHEETAH_TAIL, SHAPES, TAIL_WIDTH } from '../shapes.js';
    stroke: the stroke to try, as points in the units of the shape; one point is a tap
    word: the word beside it
    feed: the other number of the model (FEED of ../recipe.js if left out)
+   spreadV: how fast the gold spreads (SPREAD_V of ../recipe.js if left out)
+   apart: on the animals sown with small drops, how many stripe distances apart the drops are
+     (SEED_APART if left out)
    sealed: nothing flows across the edge of the silhouette (see skin.show); the stripes across the
            narrow tail need it: an edge that takes the gold away leaves no room for them
    seeds: the first touch drops small drops all over the silhouette, a stripe distance apart
@@ -52,11 +55,16 @@ const ANIMALS = {
     kill: 0.065, feed: 0.05, sealed: true, seeds: true, stripes: 28, word: 's3tap', say: 's3docheetah', fact: 's3c0',
     stroke: [[640, 352]],
   },
-  /* kill and feed: the gold fills the body and leaves holes, a net; found by trying, on a sealed
-     patch, as the cheetah's: at kill 0.0595 the holes are small, at 0.0605 they join into a maze.
-     The gold fades a little more slowly than on the cheetah (feed + kill: 0.1048 against 0.115) */
+  /* kill, feed and spreadV: from each small drop the gold spreads out like a stain and fills the body;
+     where two stains meet they stop, and a thin line without gold stays between them: a net, one
+     patch per drop. Found by trying for this page (no source), on a sealed patch: with the gold
+     spreading 1.3 times as fast as elsewhere (spreadV 0.104 against 0.08), at kill 0.0593 the lines
+     break and the stains join, at 0.0597 thick pieces of line stay; with spreadV 0.096 the stains
+     join, with 0.112 the drops do not spread. apart: the drops are this many stripe distances
+     apart, so the patches are as large */
   giraffe: {
-    kill: 0.0598, feed: 0.045, sealed: true, seeds: true, stripes: 14, word: 's3tap', say: 's3dogiraffe', fact: 's3c6',
+    kill: 0.0595, feed: 0.045, spreadV: 0.104, sealed: true, seeds: true, apart: 2.5, stripes: 14,
+    word: 's3tap', say: 's3dogiraffe', fact: 's3c6',
     stroke: [[560, 712]],
   },
   finger: {
@@ -92,6 +100,7 @@ const TAIL_AT = CHEETAH_TAIL[3];
 /* The ends of the slider of step 7: kill at the cheetah's end and at the giraffe's. */
 const SLIDER_KILL = [ANIMALS.cheetah.kill, ANIMALS.giraffe.kill];
 const SLIDER_FEED = [ANIMALS.cheetah.feed, ANIMALS.giraffe.feed];
+const SLIDER_SPREAD = [ANIMALS.cheetah.spreadV ?? SPREAD_V, ANIMALS.giraffe.spreadV];
 /* The small drops of the cheetah: tries at random places, kept at least this many stripe distances apart. */
 const SEED_TRIES = 6000;
 const SEED_APART = 0.9;
@@ -215,6 +224,7 @@ export default function setup(skin) {
     skin.show({
       kill: ANIMALS[name].kill,
       feed: ANIMALS[name].feed ?? FEED,
+      spreadV: ANIMALS[name].spreadV ?? SPREAD_V,
       sealed: Boolean(ANIMALS[name].sealed),
       stripe: shownWidth / ANIMALS[name].stripes,
       look: LOOKS[name],
@@ -230,7 +240,7 @@ export default function setup(skin) {
   const pen = document.createElement('canvas').getContext('2d');
   function sow() {
     const shape = SHAPES[name];
-    const apart = SEED_APART * shape.width / ANIMALS[name].stripes;
+    const apart = (ANIMALS[name].apart ?? SEED_APART) * shape.width / ANIMALS[name].stripes;
     const kept = [];
     for (let i = 0; i < SEED_TRIES; i++) {
       const x = Math.random() * shape.width;
@@ -255,7 +265,12 @@ export default function setup(skin) {
     const look = Object.fromEntries(Object.entries(LOOKS.giraffe).map(([key, value]) => [key,
       typeof value === 'number' ? mix(LOOKS.cheetah[key], value, along)
         : value.map((channel, i) => mix(LOOKS.cheetah[key][i], channel, along))]));
-    skin.show({ kill: mix(SLIDER_KILL[0], SLIDER_KILL[1], along), feed: mix(SLIDER_FEED[0], SLIDER_FEED[1], along), look });
+    skin.show({
+      kill: mix(SLIDER_KILL[0], SLIDER_KILL[1], along),
+      feed: mix(SLIDER_FEED[0], SLIDER_FEED[1], along),
+      spreadV: mix(SLIDER_SPREAD[0], SLIDER_SPREAD[1], along),
+      look,
+    });
   }
 
   for (const [animal, button] of Object.entries(buttons)) {
@@ -357,7 +372,7 @@ export default function setup(skin) {
     },
     leave() {
       active = false;
-      skin.show({ feed: FEED, sealed: false });
+      skin.show({ feed: FEED, spreadV: SPREAD_V, sealed: false });
     },
     draw(dt) {
       if (!active) return;

@@ -71,8 +71,8 @@ export const LOOKS = {
   zebra: { ...BODY, ink: rgb('#14243D'), deep: rgb('#1B2B45'), relief: 0.12, light: rgb('#5B6E90'), fresh: rgb('#9A6F68'), body: rgb('#F4EFE6') },
   finger: { ...BODY, ink: rgb('#FFD0C5'), deep: rgb('#EDA595'), relief: 0.7, light: rgb('#FFF6F2'), fresh: rgb('#F4EFE6'), body: rgb('#C7695B') },
   cheetah: { ...BODY, ink: rgb('#2A1E16'), deep: rgb('#3B2A1E'), relief: 0.15, light: rgb('#8A7058'), fresh: rgb('#7A5A40'), body: rgb('#E2B66E') },
-  /* the gold drawn cream and the ground brown: the gold makes the net, its holes the patches */
-  giraffe: { ...BODY, ink: rgb('#F3E6C8'), deep: rgb('#E6D2A8'), relief: 0.2, light: rgb('#FFF9EC'), fresh: rgb('#FEAC9E'), body: rgb('#9A5A2C') },
+  /* the gold drawn chestnut, the patches; the ground cream, the thin lines between them */
+  giraffe: { ...BODY, ink: rgb('#8E4E22'), deep: rgb('#7A3F18'), relief: 0.2, light: rgb('#B27240'), fresh: rgb('#C08050'), body: rgb('#F1E3C2') },
 };
 
 export function createSkin() {
