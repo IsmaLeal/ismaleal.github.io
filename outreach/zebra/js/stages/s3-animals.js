@@ -32,6 +32,7 @@ import { CHEETAH_TAIL, SHAPES, TAIL_WIDTH } from '../shapes.js';
    word: the word beside it
    feed: the other number of the model (FEED of ../recipe.js if left out)
    spreadV: how fast the gold spreads (SPREAD_V of ../recipe.js if left out)
+   stripePx: [least, most]: the pixels from one stripe to the next are kept between these
    apart: on the animals sown with small drops, how many stripe distances apart the drops are
      (SEED_APART if left out)
    sealed: nothing flows across the edge of the silhouette (see skin.show); the stripes across the
@@ -56,14 +57,20 @@ const ANIMALS = {
     stroke: [[640, 352]],
   },
   /* kill, feed and spreadV: from each small drop the gold spreads out like a stain and fills the body;
-     where two stains meet they stop, and a thin line without gold stays between them: a net, one
-     patch per drop. Found by trying for this page (no source), on a sealed patch: with the gold
-     spreading 1.3 times as fast as elsewhere (spreadV 0.104 against 0.08), at kill 0.0593 the lines
-     break and the stains join, at 0.0597 thick pieces of line stay; with spreadV 0.096 the stains
-     join, with 0.112 the drops do not spread. apart: the drops are this many stripe distances
-     apart, so the patches are as large */
+     where two stains meet they stop a little apart, and a thin line without gold stays between
+     them: a net, one patch per drop. Found by trying for this page (no source). On a line, with
+     the gold spreading 1.4 to 1.6 times as fast as elsewhere (spreadV 0.112 to 0.128) and kill
+     0.0582 to 0.0586, two stains that meet stop 6 to 10 cells apart, from far or near. On a patch,
+     at scale 2.04 (see stripePx) and with spreadV 0.12: at kill 0.0584 and 0.0585 a net that
+     stays (over 100 000 steps a few neighbouring patches still join); with spreadV 0.112 at kill
+     0.0586, or 0.128 at 0.0582, most stains join; 0.128 at 0.0583, the drops die. At scale 1 or
+     1.5 the stains join: so the grid is kept at scale 2.04 on every screen.
+     stripePx: pixels from one stripe to the next, between these two, a share of the silhouette
+     as wide as fits (14 px at most, so that a stripe is 9 cells of at most 1.6 px; 9 at least, so
+     that a cell is at least 1 px): a stripe of 9 cells is scale (9 / 6.3)² = 2.04 in skin.js;
+     apart: the drops are this many stripe distances apart, on every screen */
   giraffe: {
-    kill: 0.0595, feed: 0.045, spreadV: 0.104, sealed: true, seeds: true, apart: 2.5, stripes: 14,
+    kill: 0.0584, feed: 0.045, spreadV: 0.12, sealed: true, seeds: true, stripes: 50, stripePx: [9, 14], apart: 4,
     word: 's3tap', say: 's3dogiraffe', fact: 's3c6',
     stroke: [[560, 712]],
   },
@@ -111,6 +118,12 @@ function pointAlong(points, along) {
   const place = clamp(along, 0, 1) * (points.length - 1);
   const from = Math.min(points.length - 2, Math.floor(place));
   return [0, 1].map((axis) => mix(points[from][axis], points[from + 1][axis], place - from));
+}
+
+/* Pixels from one stripe to the next on `name` shown `shownWidth` pixels wide. */
+function stripeOf(name, shownWidth) {
+  const wanted = shownWidth / ANIMALS[name].stripes;
+  return ANIMALS[name].stripePx ? clamp(wanted, ...ANIMALS[name].stripePx) : wanted;
 }
 
 /* A number as the reader's language writes it, with one decimal. */
@@ -217,16 +230,22 @@ export default function setup(skin) {
   }
 
   /* The silhouette at its size, in the middle of the figure; the stripes as far apart as at its full size. */
+  /* The width of the silhouette at its full size in the figure, in pixels. */
+  function fullWidth() {
+    const [, , width, height] = figureBox('s3');
+    const shape = SHAPES[name];
+    return shape.width * Math.min(width / shape.width, height / shape.height);
+  }
+
   function show() {
     const [left, top, width, height] = figureBox('s3');
-    const shape = SHAPES[name];
-    const shownWidth = shape.width * Math.min(width / shape.width, height / shape.height);
+    const shownWidth = fullWidth();
     skin.show({
       kill: ANIMALS[name].kill,
       feed: ANIMALS[name].feed ?? FEED,
       spreadV: ANIMALS[name].spreadV ?? SPREAD_V,
       sealed: Boolean(ANIMALS[name].sealed),
-      stripe: shownWidth / ANIMALS[name].stripes,
+      stripe: stripeOf(name, shownWidth),
       look: LOOKS[name],
       shape: {
         name,
@@ -240,7 +259,9 @@ export default function setup(skin) {
   const pen = document.createElement('canvas').getContext('2d');
   function sow() {
     const shape = SHAPES[name];
-    const apart = (ANIMALS[name].apart ?? SEED_APART) * shape.width / ANIMALS[name].stripes;
+    // the stripe distance, in the units of the silhouette
+    const stripe = stripeOf(name, fullWidth()) * shape.width / fullWidth();
+    const apart = (ANIMALS[name].apart ?? SEED_APART) * stripe;
     const kept = [];
     for (let i = 0; i < SEED_TRIES; i++) {
       const x = Math.random() * shape.width;
