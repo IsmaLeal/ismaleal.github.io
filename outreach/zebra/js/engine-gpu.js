@@ -35,6 +35,7 @@ uniform float spreadV;       // SPREAD_V of recipe.js, unless stage 2 changes it
 uniform float scale;         // of the drawing: the spread of both substances times this
 uniform bool openEdges;      // true: beyond the grid there is nothing at all, as in the script
 uniform bool sealed;         // true: nothing flows into or out of the cells where nothing may grow
+uniform bool extend;         // with sealed: a cell where nothing may grow, beside some where it may, takes their mean
 out vec4 next;
 
 ivec2 size;
@@ -60,6 +61,21 @@ void main() {
   next.r = eaten + scale * ${float(SPREAD_U)} * spread.r + bite - feed * eaten;
   next.g = v + scale * spreadV * spread.g + bite - (feed + kill) * v;
   next.rg = mix(next.rg, vec2(${float(HOLE_EATEN)}, 0.0), 0.15 * texelFetch(holes, cell, 0).r);
+  // extend: the picture blends a few cells around each pixel, so that at the edge of a silhouette
+  // it would mix in the empty cells outside it; these copy the cells inside instead. Nothing flows
+  // from them into the silhouette when it is sealed, so this changes only the picture.
+  if (extend && sealed && texelFetch(holes, cell, 0).r > 0.5) {
+    vec2 sum = vec2(0.0);
+    float count = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      ivec2 other = clamp(cell + ivec2(i, j), ivec2(0), size - 1);
+      if (texelFetch(holes, other, 0).r < 0.5) {
+        sum += texelFetch(grid, other, 0).rg;
+        count += 1.0;
+      }
+    }
+    if (count > 0.0) next.rg = sum / count;
+  }
   // new where V is absent; from the moment V arrives, it ages
   next.b = next.g > 0.1 ? here.b * 0.9995 : mix(here.b, 1.0, 0.02);
   next.a = 1.0;
@@ -356,7 +372,7 @@ export function createGpuEngine(canvas) {
       swap();
     },
 
-    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false, sealed = false }) {
+    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false, sealed = false, extend = false }) {
       const places = use(programs.step, [['grid', now.texture], ['holes', holes]]);
       gl.uniform1f(places.kill, kill);
       gl.uniform1f(places.feed, feed);
@@ -364,6 +380,7 @@ export function createGpuEngine(canvas) {
       gl.uniform1f(places.scale, scale);
       gl.uniform1i(places.openEdges, openEdges ? 1 : 0);
       gl.uniform1i(places.sealed, sealed ? 1 : 0);
+      gl.uniform1i(places.extend, extend ? 1 : 0);
       for (let i = 0; i < count; i++) {
         gl.bindTexture(gl.TEXTURE_2D, now.texture);
         drawInto(next);

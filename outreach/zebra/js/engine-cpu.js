@@ -77,7 +77,7 @@ export function createCpuEngine(canvas) {
   }
 
   /* What happens slowly or only in some cells is done once per call, not at every step. */
-  function finish(count) {
+  function finish(count, extend) {
     const faded = 0.9995 ** count;
     const held = 1 - 0.85 ** count;
     for (let y = 0; y < rows; y++) {
@@ -86,6 +86,26 @@ export function createCpuEngine(canvas) {
         if (holes[i]) {
           eaten[i] = mix(eaten[i], HOLE_EATEN, held);
           v[i] = mix(v[i], 0, held);
+          // extend: copies the cells inside the silhouette beside it (see STEP in engine-gpu.js)
+          if (extend) {
+            let count = 0;
+            let sumEaten = 0;
+            let sumV = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (x + dx < 0 || y + dy < 0 || x + dx >= columns || y + dy >= rows) continue;
+                const j = indexOf(x + dx, y + dy);
+                if (holes[j]) continue;
+                count += 1;
+                sumEaten += eaten[j];
+                sumV += v[j];
+              }
+            }
+            if (count > 0) {
+              eaten[i] = sumEaten / count;
+              v[i] = sumV / count;
+            }
+          }
         }
         newness[i] = v[i] > 0.1 ? newness[i] * faded : mix(1, newness[i], 0.98 ** count);
       }
@@ -190,9 +210,9 @@ export function createCpuEngine(canvas) {
       }
     },
 
-    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false, sealed = false }) {
+    step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false, sealed = false, extend = false }) {
       for (let i = 0; i < count; i++) oneStep(kill, scale, feed, spreadV, openEdges, sealed);
-      if (count > 0) finish(count);
+      if (count > 0) finish(count, extend && sealed);
     },
 
     draw(look) {

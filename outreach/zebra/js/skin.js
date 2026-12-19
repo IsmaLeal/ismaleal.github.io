@@ -114,6 +114,7 @@ export function createSkin() {
   let feed = FEED;
   let spreadV = SPREAD_V;
   let sealed = false;       // nothing flows across the edges of the silhouette and of the words
+  let extend = false;       // with sealed: the cells just outside the silhouette copy those inside (see engine-gpu.js)
   let edge = null;          // how far the model runs beyond the drawn edge of the silhouette, in stripe distances (null: EDGE_CELLS)
   let stripe = 30;          // CSS pixels from one stripe to the next
   let look = { ...LOOKS.gold };
@@ -324,6 +325,8 @@ export function createSkin() {
                   for the cheetah and the giraffe
          sealed   true: nothing flows across the edge of the silhouette, as across the skin of an
                   animal; false (as at first): the edge takes the golden substance away
+         extend   true, with sealed: the cells just outside the silhouette copy those inside it, so
+                  that the drawing reaches its edge; it changes nothing else; false (as at first)
          edge     how far beyond the drawn edge of the silhouette the model runs, in stripe
                   distances; null (as at first) for EDGE_CELLS
          stripe   pixels from one stripe to the next
@@ -335,6 +338,7 @@ export function createSkin() {
       if (scene.feed !== undefined) feed = scene.feed;
       if (scene.spreadV !== undefined) spreadV = scene.spreadV;
       if (scene.sealed !== undefined) sealed = scene.sealed;
+      if (scene.extend !== undefined) extend = scene.extend;
       if (scene.edge !== undefined && scene.edge !== edge) {
         edge = scene.edge;
         measureFor = MEASURE_SECONDS;
@@ -617,7 +621,7 @@ export function createSkin() {
       stepsOwed += STEPS_PER_SECOND * speed * dt * effort / engine.coarse;
       const steps = Math.min(MOST_STEPS_IN_A_FRAME, Math.floor(stepsOwed));
       stepsOwed -= Math.floor(stepsOwed);
-      engine.step(steps, { kill, feed, spreadV, sealed, scale: scale() });
+      engine.step(steps, { kill, feed, spreadV, sealed, extend, scale: scale() });
 
       // the colours glide from one look to the next
       const glide = 1 - Math.exp(-dt * 6);

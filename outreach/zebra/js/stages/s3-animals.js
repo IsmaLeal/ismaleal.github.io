@@ -37,6 +37,8 @@ import { CHEETAH_TAIL, SHAPES, tailWidthAt } from '../shapes.js';
      (SEED_APART if left out)
    sealed: nothing flows across the edge of the silhouette (see skin.show); if left out, the edge
            takes the gold away
+   extend: with sealed, the cells just outside the silhouette copy those inside it, so that the
+           drawing reaches its edge (see skin.show); it changes nothing else
    edge: how far beyond the drawn edge of the silhouette the model runs, in stripe distances
          (see skin.show; 1.5 cells if left out)
    seeds: the first touch drops small drops all over the silhouette, a stripe distance apart
@@ -53,17 +55,23 @@ const ANIMALS = {
   /* kill and feed: round spots that stay where they start, about 0.7 stripe distances wide. Found
      by trying, on a wide patch: at kill 0.064 the spots stretch into short stripes; with the feed of
      the other animals, no kill gives round spots that stay.
-     edge: the edge takes the gold away a fifth of a stripe distance beyond the drawn one, so that no
-     spot can sit on it as half a spot. On the tail, narrower than one spot (TAIL_WIDTH in
-     ../shapes.js), a spot then settles in the middle and reaches both edges: a ring. Measured on a
-     copy of the engine, 20 random sowings on the grid of a phone (390 px wide) and 20 on that of a
-     desktop (1280 px): with a sealed edge and a tail 40 wide, some mark on the tail did not reach
-     across it (mostly half spots clinging to one side) in 13 of the 20 on the phone and in all 20 on
-     the desktop; with these numbers, every mark on the tail was a ring in all 20 on the phone and
-     in 19 or 20 of the 20 on the desktop. With the edge at 0.15 the tip often loses its rings;
-     at 0.25 a third of the sowings leave a mark that does not reach across (both with a tail 32 wide) */
+     sealed, edge 0: nothing flows across the drawn edge. A spot can sit on such an edge as half a
+     spot, about 0.37 stripe distances deep; the tail (TAIL_WIDTH in ../shapes.js, 0.29 stripe
+     distances) is narrower than that, so no spot fits on it beside one edge: each spot touches both
+     and stretches across, a band from one drawn edge to the other. extend: the picture then reaches
+     the drawn edge, with no skin left at either end of a band.
+     stripes: 22, so that such a tail is still 5 px wide on a phone (with 28 it would be 4 px, and
+     its rings 4 px squares).
+     Measured on a copy of the engine and of its picture (the gold above the drawing threshold,
+     across the drawn tail), 20 random sowings on the grid of a phone (390 px wide) and 20 on that of
+     a desktop (1280 px); a mark counts as a band if it covers the whole drawn width for at least 3/4
+     of its length. Every mark on the tail was a band in all 20 on the phone and all 20 on the
+     desktop; with the open edge a fifth of a stripe distance outside, 28 stripes and a tail 30
+     wide, in none of them. With 28 stripes, a tail 18 wide that thins to 14 gave 19 and 15 of 20:
+     where it is widest, half spots come back. Bands end up about 2.4 stripe distances apart, fewer
+     than the drops that fall on the tail: 1 to 6 bands, most often 4 or 5 */
   cheetah: {
-    kill: 0.065, feed: 0.05, edge: 0.2, seeds: true, stripes: 28, word: 's3tap', say: 's3docheetah', fact: 's3c0',
+    kill: 0.065, feed: 0.05, sealed: true, extend: true, edge: 0, seeds: true, stripes: 22, word: 's3tap', say: 's3docheetah', fact: 's3c0',
     stroke: [[640, 352]],
   },
   /* kill, feed and spreadV: from each small drop the gold spreads out like a stain and fills the body;
@@ -256,6 +264,7 @@ export default function setup(skin) {
       feed: ANIMALS[name].feed ?? FEED,
       spreadV: ANIMALS[name].spreadV ?? SPREAD_V,
       sealed: Boolean(ANIMALS[name].sealed),
+      extend: Boolean(ANIMALS[name].extend),
       edge: ANIMALS[name].edge ?? null,
       stripe: stripeOf(name, shownWidth),
       look: LOOKS[name],
@@ -405,7 +414,7 @@ export default function setup(skin) {
     },
     leave() {
       active = false;
-      skin.show({ feed: FEED, spreadV: SPREAD_V, sealed: false, edge: null });
+      skin.show({ feed: FEED, spreadV: SPREAD_V, sealed: false, extend: false, edge: null });
     },
     draw(dt) {
       if (!active) return;
