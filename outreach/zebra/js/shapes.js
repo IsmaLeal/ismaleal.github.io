@@ -79,10 +79,12 @@ function joined(tubes, ovals) {
 }
 
 /* Facing left, as the others. The tail is TAIL_WIDTH wide where it leaves the body and tapers to
-   two thirds of that at its tip: thinner than one spot of the pattern grown on it (see ANIMALS in
-   stages/s3-animals.js). */
+   two thirds of that at its tip: thinner than one spot of the pattern grown on it, which is about
+   0.7 stripe distances wide, 37 units (see ANIMALS in stages/s3-animals.js). */
 export const CHEETAH_TAIL = [[1060, 330], [1140, 380], [1195, 470], [1225, 570], [1250, 650], [1295, 715], [1360, 738], [1415, 712], [1440, 660]];
-export const TAIL_WIDTH = 40;
+export const TAIL_WIDTH = 30;
+/* The width of the tail at its point number i of CHEETAH_TAIL. */
+export const tailWidthAt = (i) => TAIL_WIDTH * (1 - i / (3 * (CHEETAH_TAIL.length - 1)));
 const CHEETAH = () => joined([
   [[290, 365, 235], [450, 372, 250], [640, 352, 180], [840, 338, 182], [1010, 332, 196]],    // the body
   [[320, 335, 160], [205, 268, 112]],                                                       // the neck
@@ -90,7 +92,7 @@ const CHEETAH = () => joined([
   [[470, 410, 100], [474, 580, 56], [484, 700, 42], [494, 768, 38]],
   [[925, 350, 176], [958, 480, 112], [922, 605, 56], [958, 722, 42], [966, 768, 38]],
   [[1005, 352, 150], [1040, 500, 92], [1062, 625, 52], [1082, 768, 38]],
-  CHEETAH_TAIL.map(([x, y], i) => [x, y, TAIL_WIDTH * (1 - i / (3 * (CHEETAH_TAIL.length - 1)))]),
+  CHEETAH_TAIL.map(([x, y], i) => [x, y, tailWidthAt(i)]),
 ], [
   [140, 250, 160, 124],      // the head
   [82, 272, 96, 72],         // the muzzle

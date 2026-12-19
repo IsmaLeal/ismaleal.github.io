@@ -38,6 +38,9 @@ const SETTLED_SECONDS = 0.3;
 /* On a silhouette the stripes can be thin: the cells shrink until a stripe has this many,
    down to one pixel each; with fewer, its curves turn into steps. */
 const FINE_CELLS = 9;
+/* The model runs this many cells beyond the drawn edge of a silhouette, unless the stage asks
+   for another width (see `edge` in show). */
+const EDGE_CELLS = 1.5;
 /* The lamp: where it rests, as fractions of the screen; its height, in lengths of the longer side;
    how far it goes towards the pointer (0 to 1); and how far it wanders by itself. */
 const LAMP_REST = [0.16, -0.12];
@@ -111,6 +114,7 @@ export function createSkin() {
   let feed = FEED;
   let spreadV = SPREAD_V;
   let sealed = false;       // nothing flows across the edges of the silhouette and of the words
+  let edge = null;          // how far the model runs beyond the drawn edge of the silhouette, in stripe distances (null: EDGE_CELLS)
   let stripe = 30;          // CSS pixels from one stripe to the next
   let look = { ...LOOKS.gold };
   let wantedLook = LOOKS.gold;
@@ -263,14 +267,14 @@ export function createSkin() {
      Returns whether they have changed since the last time. */
   function findHoles() {
     boxes = wordBoxes();
-    const signature = JSON.stringify([boxes, shape && [shape.left, shape.top, shape.zoom]]);
+    const signature = JSON.stringify([boxes, shape && [shape.left, shape.top, shape.zoom, edge, stripe]]);
     if (signature === measured) return false;
     measured = signature;
     wordsVersion += 1;
 
     holes.fill(0);
     if (shape) {
-      const inside = drawShape(columns, rows, 1 / cell, 1.5)
+      const inside = drawShape(columns, rows, 1 / cell, edge === null ? EDGE_CELLS : edge * stripe / cell)
         .getContext('2d').getImageData(0, 0, columns, rows).data;
       for (let i = 0; i < holes.length; i++) holes[i] = inside[4 * i + 3] < 128 ? 255 : 0;
       if (shape.eye) {
@@ -320,6 +324,8 @@ export function createSkin() {
                   for the cheetah and the giraffe
          sealed   true: nothing flows across the edge of the silhouette, as across the skin of an
                   animal; false (as at first): the edge takes the golden substance away
+         edge     how far beyond the drawn edge of the silhouette the model runs, in stripe
+                  distances; null (as at first) for EDGE_CELLS
          stripe   pixels from one stripe to the next
          look     one of LOOKS
          shape    { name, box: [left, top, width, height] }: a silhouette of shapes.js, as large
@@ -329,6 +335,10 @@ export function createSkin() {
       if (scene.feed !== undefined) feed = scene.feed;
       if (scene.spreadV !== undefined) spreadV = scene.spreadV;
       if (scene.sealed !== undefined) sealed = scene.sealed;
+      if (scene.edge !== undefined && scene.edge !== edge) {
+        edge = scene.edge;
+        measureFor = MEASURE_SECONDS;
+      }
       if (scene.stripe !== undefined) {
         stripe = scene.stripe;
         if (!shape && scene.shape === undefined) {

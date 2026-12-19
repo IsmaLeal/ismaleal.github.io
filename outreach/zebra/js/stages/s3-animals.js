@@ -23,7 +23,7 @@ import { t } from '../i18n.js';
 import { clamp, mix } from '../math.js';
 import { FEED, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
-import { CHEETAH_TAIL, SHAPES, TAIL_WIDTH } from '../shapes.js';
+import { CHEETAH_TAIL, SHAPES, tailWidthAt } from '../shapes.js';
 
 /* kill: how fast the dark (or light) substance fades on this animal, chosen by eye
    stripes: how many fit across the silhouette, at its full size
@@ -35,8 +35,10 @@ import { CHEETAH_TAIL, SHAPES, TAIL_WIDTH } from '../shapes.js';
    stripePx: [least, most]: the pixels from one stripe to the next are kept between these
    apart: on the animals sown with small drops, how many stripe distances apart the drops are
      (SEED_APART if left out)
-   sealed: nothing flows across the edge of the silhouette (see skin.show); the stripes across the
-           narrow tail need it: an edge that takes the gold away leaves no room for them
+   sealed: nothing flows across the edge of the silhouette (see skin.show); if left out, the edge
+           takes the gold away
+   edge: how far beyond the drawn edge of the silhouette the model runs, in stripe distances
+         (see skin.show; 1.5 cells if left out)
    seeds: the first touch drops small drops all over the silhouette, a stripe distance apart
    say / fact: the captions before and after the reader's first touch */
 const ANIMALS = {
@@ -48,12 +50,20 @@ const ANIMALS = {
     kill: 0.0595, stripes: 28, word: 's3stroke', say: 's3dozebra', fact: 's3czebra',
     stroke: [[470, 115], [690, 195], [845, 210], [1000, 185], [1150, 160], [1300, 170], [1385, 205]],
   },
-  /* kill and feed: round spots that stay where they start, and, on a sealed strip as narrow as
-     the tail, bands across it. Found by trying, on a wide patch and on such a strip: with this
-     feed, at kill 0.066 the strip gets dots and not bands, and at 0.064 the spots of the patch
-     stretch into short stripes; with the feed of the other animals, no kill gives both */
+  /* kill and feed: round spots that stay where they start, about 0.7 stripe distances wide. Found
+     by trying, on a wide patch: at kill 0.064 the spots stretch into short stripes; with the feed of
+     the other animals, no kill gives round spots that stay.
+     edge: the edge takes the gold away a fifth of a stripe distance beyond the drawn one, so that no
+     spot can sit on it as half a spot. On the tail, narrower than one spot (TAIL_WIDTH in
+     ../shapes.js), a spot then settles in the middle and reaches both edges: a ring. Measured on a
+     copy of the engine, 20 random sowings on the grid of a phone (390 px wide) and 20 on that of a
+     desktop (1280 px): with a sealed edge and a tail 40 wide, some mark on the tail did not reach
+     across it (mostly half spots clinging to one side) in 13 of the 20 on the phone and in all 20 on
+     the desktop; with these numbers, every mark on the tail was a ring in all 20 on the phone and
+     in 19 or 20 of the 20 on the desktop. With the edge at 0.15 the tip often loses its rings;
+     at 0.25 a third of the sowings leave a mark that does not reach across (both with a tail 32 wide) */
   cheetah: {
-    kill: 0.065, feed: 0.05, sealed: true, seeds: true, stripes: 28, word: 's3tap', say: 's3docheetah', fact: 's3c0',
+    kill: 0.065, feed: 0.05, edge: 0.2, seeds: true, stripes: 28, word: 's3tap', say: 's3docheetah', fact: 's3c0',
     stroke: [[640, 352]],
   },
   /* kill, feed and spreadV: from each small drop the gold spreads out like a stain and fills the body;
@@ -103,7 +113,8 @@ const GROWN_SECONDS = { fish: 12, cheetah: 4, giraffe: 8 };
    and a point of its tail (one of CHEETAH_TAIL in ../shapes.js); and how deep the chest is there. */
 const CHEST_AT = [450, 372];
 const CHEST_DEPTH = 250;
-const TAIL_AT = CHEETAH_TAIL[3];
+const TAIL_POINT = 3;
+const TAIL_AT = CHEETAH_TAIL[TAIL_POINT];
 /* The ends of the slider of step 7: kill at the cheetah's end and at the giraffe's. */
 const SLIDER_KILL = [ANIMALS.cheetah.kill, ANIMALS.giraffe.kill];
 const SLIDER_FEED = [ANIMALS.cheetah.feed, ANIMALS.giraffe.feed];
@@ -182,7 +193,7 @@ export default function setup(skin) {
   /* Has the picture grown, so that the step can be read against it, or the angelfish grow? */
   const ready = () => drawn && sinceDrawn > GROWN_SECONDS[name];
 
-  /* How many of the circles of steps 2 and 3 fit across the chest, and the tail where it leaves the body. */
+  /* How many of the circles of steps 2 and 3 fit across the chest, and across the tail where its circle is. */
   const spotsAcross = (units) => units * ANIMALS.cheetah.stripes / SHAPES.cheetah.width;
 
   function showGuidance() {
@@ -195,7 +206,7 @@ export default function setup(skin) {
     } else if (step === CHEST) {
       say('s3c2', Math.floor(spotsAcross(CHEST_DEPTH)));
     } else if (step === NARROW) {
-      say('s3c3', decimal(spotsAcross(TAIL_WIDTH)));
+      say('s3c3', decimal(spotsAcross(tailWidthAt(TAIL_POINT))));
     } else {
       say(`s3c${step}`);
     }
@@ -245,6 +256,7 @@ export default function setup(skin) {
       feed: ANIMALS[name].feed ?? FEED,
       spreadV: ANIMALS[name].spreadV ?? SPREAD_V,
       sealed: Boolean(ANIMALS[name].sealed),
+      edge: ANIMALS[name].edge ?? null,
       stripe: stripeOf(name, shownWidth),
       look: LOOKS[name],
       shape: {
@@ -393,7 +405,7 @@ export default function setup(skin) {
     },
     leave() {
       active = false;
-      skin.show({ feed: FEED, spreadV: SPREAD_V, sealed: false });
+      skin.show({ feed: FEED, spreadV: SPREAD_V, sealed: false, edge: null });
     },
     draw(dt) {
       if (!active) return;
