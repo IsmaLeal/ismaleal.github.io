@@ -15,6 +15,9 @@ try {
   // the browser forbids storage (private mode, blocked cookies): the page starts in Spanish
 }
 
+/* The language shown now: 'es' or 'en'. */
+export const currentLanguage = () => language;
+
 /* The text with this key in the current language.
    Most are strings; a text with a number or a name in it is a function that builds the sentence. */
 export function t(key) {

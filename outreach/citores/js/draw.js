@@ -32,6 +32,7 @@ export function openCanvas(id) {
   const element = byId(id);
   const ctx = element.getContext('2d');
   const view = { element, ctx, width: 0, height: 0, stale: true };
+  element.addEventListener('contextmenu', (event) => event.preventDefault());    // what a long touch opens
 
   const fit = () => {
     const box = element.getBoundingClientRect();
@@ -133,6 +134,21 @@ export function dot(ctx, x, y, radius, color, alpha = 1) {
 
 /* ---------- text ---------- */
 
+/* Everything written on a canvas is this many times as large as the sizes that the stages give: it
+   grows with the letters of the page (the font size of <html> in citores.css), and on a phone a little
+   more. big(px) turns one of those sizes, or a distance
+   that depends on it, into that of this screen. */
+const TEXT_SCALE = { phone: 1.2, computer: 1.08 };
+const PHONE_SIDE = 600;      // px: a screen whose shorter side is less than this is a phone
+let textScale = 1;
+const measureScreen = () => {
+  const letters = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+  textScale = letters * TEXT_SCALE[Math.min(window.innerWidth, window.innerHeight) < PHONE_SIDE ? 'phone' : 'computer'];
+};
+window.addEventListener('resize', measureScreen);
+measureScreen();
+export const big = (px) => px * textScale;
+
 /* A line of text at (x, y). align: 'left' | 'center' | 'right'; base: the canvas textBaseline;
    halo: the colour of the page around the letters, to read them over a line. */
 export function label(ctx, text, x, y, options = {}) {
@@ -142,7 +158,7 @@ export function label(ctx, text, x, y, options = {}) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
-  ctx.font = `${italic ? 'italic ' : ''}${size}px ${TEXT_FONT}`;
+  ctx.font = `${italic ? 'italic ' : ''}${big(size)}px ${TEXT_FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = base;
   if (halo) {
@@ -158,7 +174,7 @@ export function label(ctx, text, x, y, options = {}) {
 /* How wide, in pixels, label() draws this text at this size (upright, not italic). */
 export function labelWidth(ctx, text, size = 14) {
   ctx.save();
-  ctx.font = `${size}px ${TEXT_FONT}`;
+  ctx.font = `${big(size)}px ${TEXT_FONT}`;
   const { width } = ctx.measureText(text);
   ctx.restore();
   return width;

@@ -1,6 +1,6 @@
 /* A hundred dots, lilac and golden, that say out of every 100 pairs of stars in how many you are
    closer to one of them (lilac) and in how many they are closer to each other (golden); and you
-   with two stars that open like scissors, the angle of those pairs. Stage 3 uses both.
+   with two stars that open like scissors, the angle of those pairs. Stage 4 uses both.
 
    createHundred(view) gives an object with
      skip()                they are all counted at once
@@ -10,9 +10,9 @@
                            and then they sort themselves
      counted()             have they all come out?
    drawScissors(view, area, degree) draws you and the two stars. */
-import { CALM, clamp, mix, smoothStep, TAU } from './math.js';
+import { CALM, mix, smoothStep, TAU } from './math.js';
 import {
-  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, dot as drawDot, label, lyingPerson, pencilLine, stroke,
+  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, big, dot as drawDot, label, labelWidth, lyingPerson, pencilLine, stroke,
 } from './draw.js';
 import { t } from './i18n.js';
 
@@ -51,13 +51,13 @@ export function createHundred(view) {
     draw(dt, area, yours, counting) {
       if (counting) out = Math.min(COUNT, out + COUNT * dt / COUNT_SECONDS);
       if (out >= COUNT) sinceLast += dt;
-      const room = area.height - WORDS;
+      const room = area.height - big(WORDS);
       // in the rows that let the dots be largest: 10 by 10 or 20 by 5
       const columns = Math.min(area.width / 20, room / 5) > Math.min(area.width / 10, room / 10) ? 20 : 10;
       const rows = COUNT / columns;
       const step = Math.min(area.width / columns, room / rows, LARGEST_STEP);
       const left = area.x + (area.width - columns * step) / 2;
-      const top = area.y + WORDS + (room - rows * step) / 2;
+      const top = area.y + big(WORDS) + (room - rows * step) / 2;
       const spot = (i) => [left + step * (i % columns + 0.5), top + step * (Math.floor(i / columns) + 0.5)];
 
       const isSorted = sinceLast >= SORT_AFTER;
@@ -84,15 +84,16 @@ export function createHundred(view) {
       });
       if (out === 0) return;
       // the words need more room than small dots take
-      const spread = Math.min(area.width, Math.max(columns * step, WORDS_WIDTH));
+      const spread = Math.min(area.width, Math.max(columns * step, big(WORDS_WIDTH)));
       const start = area.x + (area.width - spread) / 2;
       const right = start + spread;
-      const size = spread < WORDS_WIDTH ? 13 : 15;
-      const base = top - 30;
+      const size = spread < big(WORDS_WIDTH) ? 13 : 15;
+      const base = top - big(30);
+      const isTight = labelWidth(ctx, t('s4you'), size) + labelWidth(ctx, t('s4them'), size) + 12 > spread;
       label(ctx, `${outYou}`, start, base, { size: 32, color: YOU, alpha: 1 });
-      label(ctx, t('s3you'), start, base + 19, { size, color: YOU });
+      label(ctx, t(isTight ? 's4youShort' : 's4you'), start, base + big(19), { size, color: YOU });
       label(ctx, `${outThem}`, right, base, { size: 32, color: THEM, align: 'right', alpha: 1 });
-      label(ctx, t('s3them'), right, base + 19, { size, color: THEM, align: 'right' });
+      label(ctx, t(isTight ? 's4themShort' : 's4them'), right, base + big(19), { size, color: THEM, align: 'right' });
     },
   };
 }
@@ -102,8 +103,8 @@ export function createHundred(view) {
 export function drawScissors(view, area, degree) {
   const { ctx } = view;
   const x = area.x + area.width / 2;
-  const reach = Math.max(30, Math.min(area.height - 34, 0.62 * area.width));
-  const ground = area.y + (area.height + reach + 18) / 2;
+  const reach = Math.max(30, Math.min(area.height - 34 - big(20), 0.62 * area.width));
+  const ground = area.y + (area.height + reach + 18 - big(20)) / 2;
   const head = [x, ground - HEAD_FROM_MIDDLE[1] * PERSON];
   const isWide = degree >= 60;
   const color = isWide ? YOU : COLOR.ink;
@@ -134,5 +135,5 @@ export function drawScissors(view, area, degree) {
   });
   // the body to the left of the head, as if the stars were straight above the face
   lyingPerson(ctx, x - HEAD_FROM_MIDDLE[0] * PERSON, ground, PERSON, YOU);
-  label(ctx, t('s3range')(degree), clamp(x - 26, area.x + 90, area.x + area.width), ground - 9, { size: 17, color, align: 'right', alpha: 1 });
+  label(ctx, t('s4range')(degree), x, ground + big(20), { size: 17, color, align: 'center', alpha: 1 });
 }

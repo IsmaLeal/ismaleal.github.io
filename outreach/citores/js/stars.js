@@ -8,9 +8,11 @@
      magnitude              how bright it looks: 6 is the faintest, below 1 the brightest
      tint                   its colour, an index of TINTS
      name(i)                its name, as the language of the page writes it; '' if it has none
+     catalogueName(i)       the same as the catalogue writes it
      find(name)             the index of the star with that name in the catalogue
      angle(i, j)            how far apart two stars look from here, in degrees
      between(i, j)          how far apart they are, in light years
+     neighbour(i)           the star nearest to that one, among these
      youAreCloser(i, j)     are you closer to one of them than they are to each other?
      pairCount(degree)      how many pairs look between `degree` and `degree` + 1 degrees apart
      shareYou(degree)       of all the pairs that look between `degree` and `degree` + 1 degrees
@@ -44,10 +46,18 @@ function prepare(data) {
     magnitude: data.mag,
     tint: data.color.map(tintOf),
     name: (i) => t('starNames')[data.name[i]] ?? data.name[i],
+    catalogueName: (i) => data.name[i],
     find: (name) => indexByName.get(name),
     angle(i, j) {
       const cosine = (x[i] * x[j] + y[i] * y[j] + z[i] * z[j]) / (distance[i] * distance[j]);
       return Math.acos(clamp(cosine, -1, 1)) / DEGREE;
+    },
+    neighbour(i) {
+      let nearest = -1;
+      for (let j = 0; j < count; j++) {
+        if (j !== i && (nearest < 0 || between(i, j) < between(i, nearest))) nearest = j;
+      }
+      return nearest;
     },
     youAreCloser: (i, j) => Math.min(distance[i], distance[j]) < between(i, j),
     pairCount: (degree) => data.pairs[degree],

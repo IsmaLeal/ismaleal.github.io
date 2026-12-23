@@ -1,4 +1,4 @@
-/* The sky alone (stage 4): the stage takes the whole screen and everything else is put away but
+/* The sky alone (stage 5): the stage takes the whole screen and everything else is put away but
    the search and the buttons that are needed at each moment (".fullsky" in citores.css).
 
    The browser is asked for its own full screen too. Where there is none, as on an iPhone, or
@@ -21,7 +21,7 @@ export function createFullSky(stage, button, onChange) {
   const stay = () => stage.scrollIntoView({ behavior: 'instant', block: 'start' });
 
   function translate() {
-    const text = t(full ? 's4leaveFull' : 's4full');
+    const text = t(full ? 's5leaveFull' : 's5full');
     button.title = text;
     button.setAttribute('aria-label', text);
   }

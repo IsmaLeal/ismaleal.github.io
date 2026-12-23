@@ -1,5 +1,5 @@
 /* Two stars that look almost glued together, drawn twice: in a round window, as they are seen from
-   the ground, and from the side, with you at the left and each star at its distance. Stage 3 uses it.
+   the ground, and from the side, with you at the left and each star at its distance. Stage 4 uses it.
 
    The side view is to scale, the angle included: for a pair 1.5 degrees apart the triangle is so
    thin that it is nearly a line, and all that counts is how far along it each star is.
@@ -15,7 +15,7 @@
      yours       are you closer to the near one than they are to each other? */
 import { clamp, mix, smoothStep, TAU } from './math.js';
 import {
-  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, dot as drawDot, label, labelWidth, lyingPerson, pencilLine,
+  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, big, dot as drawDot, label, labelWidth, lyingPerson, pencilLine,
   penStroke, stroke,
 } from './draw.js';
 import { t } from './i18n.js';
@@ -53,19 +53,20 @@ export function createPairView(view, stars) {
 
   function place(hasDots) {
     const { width, height } = view;
-    const below = SIDE_BELOW + (hasDots ? DOTS_HEIGHT - 14 : 0);
+    const above = big(SIDE_ABOVE);
+    const below = big(SIDE_BELOW) + (hasDots ? DOTS_HEIGHT - 14 : 0);
     if (width > WIDE * height) {
       const radius = Math.min(height / 2 - 4, 0.21 * width, WINDOW_LARGEST);
       const gap = Math.min(40, 0.04 * width);
       const sideWidth = Math.min(width - 2 * radius - gap, 620);
       const left = (width - 2 * radius - gap - sideWidth) / 2;
-      const y = clamp(height / 2 + (SIDE_ABOVE - below) / 2, SIDE_ABOVE, height - below);
+      const y = clamp(height / 2 + (above - below) / 2, above, height - below);
       const side = { left: left + 2 * radius + gap, width: sideWidth, y };
       return { window: { x: left + radius, y: height / 2, radius }, side, dots: { ...side, y: y + below - 18 } };
     }
     const sideWidth = Math.min(width, 560);
-    const radius = Math.max(40, Math.min(width / 2 - 6, (height - SIDE_ABOVE - below) / 2 - 4, WINDOW_LARGEST));
-    const spare = Math.max(0, height - SIDE_ABOVE - below - 2 * radius - 6);
+    const radius = Math.max(40, Math.min(width / 2 - 6, (height - above - below) / 2 - 4, WINDOW_LARGEST));
+    const spare = Math.max(0, height - above - below - 2 * radius - 6);
     const y = height - below - spare / 2;
     const side = { left: (width - sideWidth) / 2, width: sideWidth, y };
     return { window: { x: width / 2, y: 3 + radius + spare / 3, radius }, side, dots: { ...side, y: y + below - 18 } };
@@ -95,19 +96,20 @@ export function createPairView(view, stars) {
     stroke(ctx, { color, width: 1.8, alpha: 0.95 * light }, () => {
       ctx.ellipse((x0 + x1) / 2, (y0 + y1) / 2, apart / 2 + 14, 15, Math.atan2(y1 - y0, x1 - x0), 0, TAU);
     });
+    ctx.restore();
+    stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.55 }, () => ctx.arc(x, y, radius, 0, TAU));
     if (names) {
       // one above the pair and one below, whichever star is higher
       const upper = y0 <= y1 ? 0 : 1;
       const reach = 24 + Math.abs(y1 - y0) / 2;
       [upper, 1 - upper].forEach((order, isLower) => {
-        label(ctx, stars.name(pair.stars[order]), (x0 + x1) / 2, (y0 + y1) / 2 + (isLower ? reach + 12 : -reach), {
+        label(ctx, stars.name(pair.stars[order]), Math.max((x0 + x1) / 2, labelWidth(ctx, stars.name(pair.stars[order]), 16) / 2 + 3), (y0 + y1) / 2 + (isLower ? reach + big(12) : -reach), {
           size: 16, align: 'center', alpha: light, halo: true,
         });
       });
     }
-    ctx.restore();
-    stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.55 }, () => ctx.arc(x, y, radius, 0, TAU));
-    label(ctx, t('s3seen'), x, y - radius + 24, { size: 14, italic: true, align: 'center', alpha: 0.75 });
+    // in a small window the names of the stars need that place
+    if (!names || radius > big(110)) label(ctx, t('s4seen'), x, y - radius + big(20) + 4, { size: 14, italic: true, align: 'center', alpha: 0.75 });
   }
 
   /* ---------- from the side ---------- */
@@ -135,7 +137,7 @@ export function createPairView(view, stars) {
     const near = onSide(side, pair, span, 0);
     const far = onSide(side, pair, span, 1);
     const length = lengthOf(side);
-    label(ctx, t('s3side'), side.left, side.y - 46, { size: 14, italic: true, alpha: 0.75 });
+    label(ctx, t('s4side'), side.left, side.y - big(46), { size: 14, italic: true, alpha: 0.75 });
 
     // nobody knows yet how far the stars are: two lines that leave, and a question
     if (reveal < 1) {
@@ -165,7 +167,7 @@ export function createPairView(view, stars) {
     if (double > 0) {
       const x = you[0] + 2 * pair.near / span * length;
       pencilLine(ctx, x, side.y - 20, x, side.y + 20, COLOR.a1, 0.9 * double);
-      write(side, t('s3double'), x, side.y - 27, { size: 15, color: COLOR.a1, alpha: double });
+      write(side, t('s4double'), x, side.y - 27, { size: 15, color: COLOR.a1, alpha: double });
     }
     for (const [star, distance] of [[near, pair.near], [far, pair.far]]) {
       const since = tip * span / distance - 1;      // the ray has just gone by it: it lights up
@@ -184,12 +186,12 @@ export function createPairView(view, stars) {
       // stars far apart on the page, with room for the words: both under them; if not, the near one
       // under and the far one over
       const isApart = far[0] - near[0] > 0.45 * side.width && words + 12 < side.width;
-      const farY = isApart ? side.y + 28 : side.y - 32;
-      write(side, stars.name(i), near[0], side.y + 28, { size: 15, alpha: verdict });
-      write(side, t('fromYou')(pair.near), near[0], side.y + 45, styleOf(pair.yours));
+      const farY = side.y + (isApart ? big(28) : big(-32));
+      write(side, stars.name(i), near[0], side.y + big(28), { size: 15, alpha: verdict });
+      write(side, t('fromYou')(pair.near), near[0], side.y + big(45), styleOf(pair.yours));
       write(side, stars.name(j), far[0], farY, { size: 15, alpha: verdict });
-      write(side, t('fromYou')(pair.far), far[0], farY + 17, styleOf(false));
-      write(side, t('betweenThem')(stars.between(i, j)), (near[0] + far[0]) / 2, side.y + (isApart ? -14 : 62), styleOf(!pair.yours));
+      write(side, t('fromYou')(pair.far), far[0], farY + big(17), styleOf(false));
+      write(side, t('betweenThem')(stars.between(i, j)), (near[0] + far[0]) / 2, side.y + (isApart ? -14 : big(62)), styleOf(!pair.yours));
     }
   }
 

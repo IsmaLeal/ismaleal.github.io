@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>El teorema de Citores | Isma Leal</title>
   <meta name="description" content="Dos estrellas que se ven juntas, ¿están juntas? Una página interactiva.">
+  <meta property="og:title" content="El teorema de Citores">
+  <meta property="og:description" content="Dos estrellas que se ven juntas, ¿están juntas? Una página interactiva.">
+  <meta property="og:image" content="https://ismaelleal.github.io/outreach/citores/thumb.png">
   <link rel="icon" href="data:,">   <!-- no icon: the browser does not ask the site for one -->
   <link rel="stylesheet" href="../outreach.css">
   <link rel="stylesheet" href="./citores.css">
@@ -46,6 +49,7 @@
       <p class="key" id="s1key" aria-live="polite"></p>
     </div>
     <div class="fig">
+      <p class="seeing" id="s1see" data-i18n="s1see"></p>
       <div class="cv" id="s1box"></div>
       <p class="caption" id="s1cap" aria-live="polite"></p>
       <div class="ctl">
@@ -65,6 +69,7 @@
       <p class="key" id="s2key" aria-live="polite"></p>
     </div>
     <div class="fig">
+      <p class="seeing" id="s2see" data-i18n="s2see"></p>
       <div class="cv"><canvas id="c2"></canvas></div>
       <p class="caption" id="s2cap" aria-live="polite"></p>
       <div class="ctl">
@@ -73,7 +78,7 @@
     </div>
   </section>
 
-  <!-- 3 · two stars that almost touch: the toss of a coin -->
+  <!-- 3 · why 60: the three corners of a triangle -->
   <section class="stage" id="s3" aria-labelledby="s3h">
     <div class="txt">
       <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
@@ -81,61 +86,122 @@
       <p class="key" id="s3key" aria-live="polite"></p>
     </div>
     <div class="fig">
+      <p class="seeing" id="s3see"></p>
       <div class="cv"><canvas id="c3"></canvas></div>
       <p class="caption" id="s3cap" aria-live="polite"></p>
       <div class="ctl">
         <button type="button" id="s3prev" data-i18n="prev"></button>
-        <button type="button" id="s3them" class="them" data-i18n="them"></button>
-        <button type="button" id="s3me" class="me" data-i18n="me"></button>
-        <button type="button" id="s3toss"></button>
-        <button type="button" id="s3count" data-i18n="s3count"></button>
-        <label id="s3anglel"><span data-i18n="s3close"></span><input type="range" id="s3angle" min="0" max="89" step="1" value="1"><span data-i18n="s3apart"></span></label>
+        <label id="s3anglel"><span data-i18n="s3yours"></span><input type="range" id="s3angle" min="30" max="120" step="1" value="75"><span class="val" id="s3value"></span></label>
         <button type="button" id="s3next" data-i18n="next"></button>
       </div>
     </div>
   </section>
 
-  <!-- 4 · any two stars -->
-  <section class="stage sky" id="s4" aria-labelledby="s4h">
-    <canvas id="c4"></canvas>
+  <!-- 4 · two stars that almost touch: the toss of a coin -->
+  <section class="stage" id="s4" aria-labelledby="s4h">
     <div class="txt">
       <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
       <p data-i18n="s4p1"></p>
+      <p class="key" id="s4key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <p class="seeing" id="s4see" data-i18n="s4seePair"></p>
+      <div class="cv"><canvas id="c4"></canvas></div>
+      <p class="caption" id="s4cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s4prev" data-i18n="prev"></button>
+        <button type="button" id="s4them" class="them" data-i18n="them"></button>
+        <button type="button" id="s4me" class="me" data-i18n="me"></button>
+        <button type="button" id="s4toss"></button>
+        <button type="button" id="s4count" data-i18n="s4count"></button>
+        <label id="s4anglel"><span data-i18n="s4close"></span><input type="range" id="s4angle" min="0" max="89" step="1" value="1"><span data-i18n="s4apart"></span></label>
+        <button type="button" id="s4next" data-i18n="next"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · any two stars -->
+  <section class="stage sky" id="s5" aria-labelledby="s5h">
+    <canvas id="c5"></canvas>
+    <div class="txt">
+      <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h"></span></h2>
+      <p data-i18n="s5p1"></p>
       <div class="skybar">
-        <div class="search" id="s4search">
-          <input type="text" id="s4find" role="combobox" aria-expanded="false" aria-controls="s4found" aria-autocomplete="list"
+        <div class="search" id="s5search">
+          <input type="text" id="s5find" role="combobox" aria-expanded="false" aria-controls="s5found" aria-autocomplete="list"
             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-          <ul id="s4found" role="listbox" hidden></ul>
+          <ul id="s5found" role="listbox" hidden></ul>
         </div>
-        <button type="button" class="full" id="s4full">
+        <button type="button" class="full" id="s5full">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path class="into" d="M2 7V2h5 M13 2h5v5 M18 13v5h-5 M7 18H2v-5"/>
             <path class="out" d="M7 2v5H2 M18 7h-5V2 M13 18v-5h5 M2 13h5v5"/>
           </svg>
         </button>
       </div>
-      <p class="note" data-i18n="s4note"></p>
+      <p class="note" data-i18n="s5note"></p>
     </div>
     <div class="fig">
-      <div class="cv" id="s4box"></div>
-      <p class="caption" id="s4cap" aria-live="polite"></p>
+      <p class="seeing" id="s5see" data-i18n="s5see"></p>
+      <div class="cv" id="s5box"></div>
+      <p class="caption" id="s5cap" aria-live="polite"></p>
       <div class="ctl">
-        <button type="button" id="s4them" class="them" data-i18n="them"></button>
-        <button type="button" id="s4me" class="me" data-i18n="me"></button>
-        <button type="button" id="s4home" data-i18n="s4home"></button>
-        <button type="button" id="s4other" data-i18n="s4other"></button>
-        <button type="button" id="s4aim" aria-pressed="false"></button>
+        <button type="button" id="s5them" class="them" data-i18n="them"></button>
+        <button type="button" id="s5me" class="me" data-i18n="me"></button>
+        <button type="button" id="s5home" data-i18n="s5home"></button>
+        <button type="button" id="s5other" data-i18n="s5other"></button>
+        <button type="button" id="s5drop"></button>
+        <button type="button" id="s5aim" aria-pressed="false"></button>
       </div>
-      <div class="status" id="s4st" aria-live="polite"></div>
+      <div class="status" id="s5st" aria-live="polite"></div>
     </div>
   </section>
 
-  <!-- 5 · the end -->
-  <section class="stage end" id="s5" aria-labelledby="s5h">
-    <h2 id="s5h" data-i18n="s5h"></h2>
-    <p class="tonight" data-i18n="s5p1"></p>
-    <p class="credits" data-i18n="s5credits"></p>
-    <p><a href="../index.html" data-i18n="back"></a></p>
+  <!-- 6 · how many stars fit around you, 60 degrees from one another -->
+  <section class="stage" id="s6" aria-labelledby="s6h">
+    <div class="txt">
+      <h2 id="s6h"><span class="num">6</span><span data-i18n="s6h"></span></h2>
+      <p data-i18n="s6p1"></p>
+      <p class="key" id="s6key" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <p class="seeing" id="s6see"></p>
+      <div class="cv"><canvas id="c6"></canvas></div>
+      <p class="caption" id="s6cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button type="button" id="s6prev" data-i18n="prev"></button>
+        <button type="button" id="s6g8"></button>
+        <button type="button" id="s6g12"></button>
+        <button type="button" id="s6g13"></button>
+        <button type="button" id="s6g20"></button>
+        <button type="button" id="s6add" data-i18n="s6add"></button>
+        <button type="button" id="s6join" data-i18n="s6join"></button>
+        <button type="button" id="s6again" data-i18n="s6again"></button>
+        <button type="button" id="s6next" data-i18n="next"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · tonight's sky, measured with the fist -->
+  <section class="stage" id="s7" aria-labelledby="s7h">
+    <div class="txt">
+      <h2 id="s7h"><span class="num">7</span><span data-i18n="s7h"></span></h2>
+      <p data-i18n="s7p1"></p>
+      <details class="note">
+        <summary data-i18n="s7creditsTitle"></summary>
+        <p class="credits" data-i18n="s7credits"></p>
+      </details>
+      <p class="note"><a href="../index.html" data-i18n="back"></a></p>
+    </div>
+    <div class="fig">
+      <p class="seeing" data-i18n="s7see"></p>
+      <div class="cv"><canvas id="c7"></canvas></div>
+      <p class="caption" id="s7cap" aria-live="polite"></p>
+      <div class="ctl">
+        <label id="s7hourl"><span data-i18n="s7hour"></span><input type="range" id="s7hour" min="0" max="60" step="1" value="0"><span class="val" id="s7time"></span></label>
+        <button type="button" id="s7here" data-i18n="s7here"></button>
+      </div>
+    </div>
   </section>
 
 </main>

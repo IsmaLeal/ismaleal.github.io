@@ -4,6 +4,108 @@
    copies of those of ../fourier/fourier.css; "the first paragraph of a stage" is a copy of that of
    ../eigenfaces/eigenfaces.css. */
 
+/* ---------- fingers ----------
+   A phone marks what is touched: Samsung's browser and Chrome flash the whole canvas, which here is
+   the whole screen, and a finger that rests selects the words around it. Neither happens here,
+   but for the field of the search. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+canvas {
+  outline: none;
+}
+
+.search input,
+.credits {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- letters that can be read ----------
+   Every size of the page is in rem, so it follows this one, and so do the letters that the figures
+   draw (big in js/draw.js). On a computer they grow with the screen; on a phone they are larger than
+   the 16 px of ../outreach.css, whose sizes for phones are too small for this typeface. */
+html {
+  font-size: clamp(17px, 0.55vw + 10px, 24px);
+}
+
+body {
+  font-size: 1.12rem;
+}
+
+.chrome {
+  font-size: 1rem;
+}
+
+.stage {
+  grid-template-columns: minmax(17rem, 25rem) minmax(0, 1fr);
+}
+
+.stage .fig {
+  gap: 0.6rem;
+}
+
+.ctl {
+  font-size: 1.08rem;
+}
+
+.status,
+.stage .note {
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+/* what the figure shows, over it */
+.stage .seeing {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-style: italic;
+  opacity: 0.85;
+}
+
+/* what to do now, or what has happened. When it is the reader's turn it says so and stands out */
+.caption {
+  font-size: 1.22rem;
+  line-height: 1.35;
+  color: var(--ink);
+  min-height: 0;
+  padding: 0.45rem 0.8rem;
+  border-left: 3px solid rgba(244, 239, 230, 0.35);
+}
+
+.caption.ask {
+  text-shadow: none !important;
+  border: 1.5px solid var(--a1);
+  border-radius: 0.4rem;
+  background: rgba(35, 47, 82, 0.92);
+}
+
+.caption.ask::before {
+  content: attr(data-turn) ": ";
+  color: var(--a1);
+  font-weight: 700;
+}
+
+/* the line of the credits, folded */
+summary {
+  cursor: pointer;
+}
+
+.credits {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+}
+
 /* ---------- one lead ----------
    At every moment one thing leads: the thing the reader should do next. If it is a control,
    it pulses with a soft glow, and a button is also filled (class "primary" in ../outreach.css);
@@ -158,27 +260,29 @@
   border-color: var(--a3);
 }
 
-/* ---------- stage 2: the star is dragged in every direction ----------
-   So a finger moving up or down on this figure moves the star and does not scroll the page.
-   The same on stage 4, where it moves the sky. */
+/* ---------- figures dragged in every direction ----------
+   A finger moving up or down on them moves a star (stages 2 and 3), the sky (stage 5) or the globe
+   (stage 6), and does not scroll the page. */
 #c2,
-#c4 {
+#c3,
+#c5,
+#c6 {
   touch-action: none;
 }
 
-/* on stage 4 the canvas is the whole screen: a finger on the words scrolls the page as usual */
-#s4 .txt,
-#s4 .caption,
-#s4 .status {
+/* on stage 5 the canvas is the whole screen: a finger on the words scrolls the page as usual */
+#s5 .txt,
+#s5 .caption,
+#s5 .status {
   pointer-events: auto;
 }
 
 /* the search: a field, and under it, over everything else, the names that fit */
-#s4 .txt {
+#s5 .txt {
   z-index: 2;
 }
 
-.stage#s4:not(.title) .txt {
+.stage#s5:not(.title) .txt {
   overflow: visible;
 }
 
@@ -258,6 +362,11 @@
   opacity: 0.65;
 }
 
+.search li .kind {
+  margin-left: auto;
+  font-style: italic;
+}
+
 .search li[aria-selected="true"],
 .search li[role="option"]:hover {
   background: rgba(155, 214, 156, 0.18);
@@ -313,10 +422,11 @@
 .fullsky .dots,
 .fullsky .counter,
 .fullsky .next-stage,
-.fullsky #s4 h2,
-.fullsky #s4 .txt > p,
-.fullsky #s4 .status,
-.fullsky #s4 #s4other {
+.fullsky #s5 h2,
+.fullsky #s5 .txt > p,
+.fullsky #s5 .status,
+.fullsky #s5 .seeing,
+.fullsky #s5 #s5other {
   display: none !important;
 }
 
@@ -324,8 +434,8 @@
   overflow: hidden;
 }
 
-/* still read aloud, but not seen */
-.fullsky #s4 .caption {
+/* with nothing touched yet the sky is alone: the caption is still read aloud, but not seen */
+.fullsky #s5.quiet .caption {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -334,12 +444,23 @@
   clip-path: inset(50%);
 }
 
-.fullsky .stage#s4:not(.title) {
+.fullsky #s5:not(.quiet) .caption {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max-content;
+  max-width: min(100%, 40rem);
+  transform: translateX(-50%);
+  background-color: rgb(0 30 66 / 0.85);
+  pointer-events: none;
+}
+
+.fullsky .stage#s5:not(.title) {
   display: block;
   padding: 0;
 }
 
-.fullsky .stage#s4:not(.title) .txt {
+.fullsky .stage#s5:not(.title) .txt {
   position: absolute;
   top: 0.8rem;
   left: 0.8rem;
@@ -358,12 +479,12 @@
   pointer-events: auto;
 }
 
-.fullsky #s4 .fig {
+.fullsky #s5 .fig {
   position: absolute;
   inset: 4.2rem 0.8rem 4.2rem;
 }
 
-.fullsky #s4 .ctl {
+.fullsky #s5 .ctl {
   position: absolute;
   top: calc(100% + 0.6rem);
   left: 0;
@@ -372,54 +493,38 @@
   pointer-events: none;
 }
 
-.fullsky #s4 .ctl button {
+.fullsky #s5 .ctl button {
   pointer-events: auto;
 }
 
-/* ---------- stage 3 ---------- */
-#s3anglel {
+/* ---------- stage 4 ---------- */
+#s4anglel {
   flex: 1;
   max-width: 34rem;
 }
 
-#s3 .ctl #s3angle {
+#s4 .ctl #s4angle {
   flex: 1;
   min-width: 6rem;
   height: 2.5rem;   /* a finger finds it */
 }
 
-/* ---------- stage 5 ---------- */
-#s5 .tonight {
-  max-width: 36rem;
-  margin: 1.2rem auto 2rem;
-  font-size: 1.3rem;
+/* ---------- the sliders of stages 3 and 7 ---------- */
+#s3anglel,
+#s7hourl {
+  flex: 1;
+  max-width: 34rem;
 }
 
-#s5 .credits {
-  max-width: 36rem;
-  margin: 0 auto 1.6rem;
-  font-size: 0.9rem;
-  opacity: 0.75;
+#s3 .ctl #s3angle,
+#s7 .ctl #s7hour {
+  flex: 1;
+  min-width: 5rem;
+  height: 2.5rem;
 }
 
-/* a phone held sideways: all of it fits the height */
-@media (orientation: landscape) and (max-height: 520px) {
-  #s5 h2 {
-    font-size: 1.3rem;
-    margin-bottom: 0;
-  }
-
-  #s5 .tonight {
-    max-width: 40rem;
-    margin: 0.6rem auto 0.8rem;
-    font-size: 1.05rem;
-  }
-
-  #s5 .credits {
-    max-width: 40rem;
-    margin-bottom: 0.7rem;
-    font-size: 0.8rem;
-  }
+.ctl .val {
+  min-width: 3.2rem;
 }
 
 /* ---------- buttons a finger can hit ----------
@@ -677,5 +782,247 @@
 
   .ctl button {
     min-height: 2.1rem;
+  }
+}
+
+/* ---------- letters on a phone ----------
+   Last, to win over the sizes above. */
+@media (max-width: 860px), (max-height: 520px) {
+  html {
+    font-size: 18px;
+  }
+
+  body {
+    font-size: 1.08rem;
+    line-height: 1.38;
+  }
+
+  .stage p {
+    font-size: 1.08rem;
+  }
+
+  .stage h2 {
+    font-size: 1.6rem;
+  }
+
+  .stage .seeing,
+  .stage .note,
+  .status {
+    font-size: 0.98rem;
+    line-height: 1.3;
+  }
+
+  .stage .caption {
+    margin: 0;
+    font-size: 1.12rem;
+    line-height: 1.3;
+    padding: 0.35rem 0.6rem;
+  }
+
+  .key {
+    font-size: 1.22rem;
+    line-height: 1.25;
+  }
+
+  .stage .credits {
+    font-size: 0.9rem;
+  }
+
+  .ctl {
+    font-size: 1.05rem;
+  }
+
+  .ctl button {
+    padding: 0.25rem 0.65rem;
+  }
+
+  .stage.title .q {
+    font-size: 1.25rem;
+  }
+
+  .stage.title .hint {
+    font-size: 1.05rem;
+    opacity: 0.85;
+  }
+
+  /* one thing at a time: first the paragraph, and once it folds away, what the figure shows */
+  .stage:not(.told):not(#s1) .seeing {
+    display: none;
+  }
+}
+
+/* on a phone held upright the text above the figure takes what it needs, up to a limit */
+@media (orientation: portrait) and (max-width: 860px) {
+  .stage:not(.title) .txt {
+    max-height: 46dvh;
+  }
+
+  /* the lines in small letters leave their room to the figure: that of stage 5 always, those of
+     stage 7 until its paragraph has been read */
+  #s5 .note,
+  #s7:not(.told) .note {
+    display: none;
+  }
+
+  #s7 .ctl {
+    flex-wrap: nowrap;
+  }
+
+  #s7 .ctl button {
+    white-space: nowrap;
+  }
+
+  #s7hourl > span:first-child {
+    display: none;
+  }
+}
+
+/* on a phone held sideways every line counts */
+@media (orientation: landscape) and (max-height: 520px) {
+  html {
+    font-size: 16.5px;
+  }
+
+  .lang {
+    top: 0.4rem;
+  }
+
+  .lang button {
+    padding: 0.1rem 0.55rem;
+  }
+
+  .home {
+    top: 0.5rem;
+  }
+
+
+  .stage .seeing {
+    font-size: 0.92rem;
+  }
+
+  .stage .caption {
+    font-size: 1.05rem;
+    padding: 0.2rem 0.6rem;
+  }
+
+  .stage:not(.title) h2 {
+    font-size: 1.4rem;
+  }
+}
+
+/* On a phone held sideways the figure has the right half of the screen from top to bottom. All the
+   words and the controls go to the left half, one under another, with the arrow below them. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body:not(.fullsky) .stage:not(.title) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto;
+    gap: 0.3rem 1rem;
+    padding: 2.2rem 1.6rem 2.6rem 1rem;
+  }
+
+  body:not(.fullsky) .stage:not(.title) .fig {
+    display: contents;
+  }
+
+  body:not(.fullsky) .stage:not(.title) .fig > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  body:not(.fullsky) .stage:not(.title) .fig > .cv {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-bottom: -2.2rem;     /* the arrow is not on this side */
+  }
+
+  body:not(.fullsky) .stage:not(.title) .txt {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: stretch;
+    max-height: none;
+    margin-bottom: 0;
+    overflow-y: auto;
+  }
+
+  body:not(.fullsky) .stage:not(.title) .fig > .status {
+    display: none;
+  }
+
+  .stage .seeing {
+    display: none;
+  }
+
+  .stage .txt > p {
+    font-size: 1.02rem;
+    line-height: 1.3;
+  }
+
+  .stage .key {
+    margin-top: 0;
+    font-size: 1.12rem;
+  }
+
+  body:not([data-stage="0"]) .next-stage {
+    left: 25vw;
+    bottom: 0.15rem;
+  }
+
+  body[data-stage="0"] .next-stage {
+    left: 50%;
+  }
+
+  #s5 .note {
+    display: none;
+  }
+
+  .skybar {
+    margin-bottom: 0.2rem;
+  }
+
+  .search input,
+  .full {
+    height: 2.3rem;
+  }
+
+  .full {
+    width: 2.3rem;
+    padding: 0.5rem;
+  }
+}
+
+/* A narrow phone: the way home does not reach the languages, and two answers fit side by side. */
+@media (max-width: 385px) and (orientation: portrait) {
+  .home {
+    font-size: 0.86rem;
+  }
+
+  .stage .ctl button {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+}
+
+/* A short phone: the figure needs the lines more than the paragraph does. */
+@media (max-height: 660px) and (max-width: 520px) and (orientation: portrait) {
+  .stage .txt > p {
+    font-size: 1rem;
+    line-height: 1.28;
+  }
+
+  .stage .seeing {
+    display: none;
+  }
+
+  .stage .caption {
+    font-size: 1.02rem;
+    line-height: 1.28;
+  }
+}
+
+/* A small phone held sideways: the two answers fit side by side. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .stage .ctl button {
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
   }
 }

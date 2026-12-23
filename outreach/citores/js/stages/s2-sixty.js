@@ -9,9 +9,9 @@
    The golden zone: closer to the fixed star than you are (above the line y = 1/2) and within a
    distance 1 of it. */
 import { clamp } from '../math.js';
-import { byId, createLead, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
+import { byId, say, createFold, createLead, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
 import {
-  COLOR, THEM, YOU, openCanvas, clear, dot, label, lyingPerson, penStroke, pencilLine, stroke,
+  COLOR, THEM, YOU, big, openCanvas, clear, dot, label, lyingPerson, penStroke, pencilLine, stroke,
   touchMark,
 } from '../draw.js';
 import { t } from '../i18n.js';
@@ -37,6 +37,7 @@ export default function setup() {
   const key = byId('s2key');
   const showButton = byId('s2show');
   const lead = createLead('s2');
+  const told = createFold('s2');
 
   let star = [...START];
   let trail = [[...START]];    // every place the star has painted
@@ -60,7 +61,7 @@ export default function setup() {
 
   function layout() {
     const { width, height } = view;
-    const ground = height - 34;
+    const ground = height - big(28) - 6;
     const unit = Math.min((ground - 26) / 2, (width / 2 - 24) / 1.02);
     return { x: width / 2, ground, unit };
   }
@@ -140,8 +141,7 @@ export default function setup() {
 
   const captionElement = byId('s2cap');
   function update() {
-    const text = caption();
-    if (captionElement.textContent !== text) captionElement.textContent = text;
+    say(captionElement, caption(), !done);
     const helping = !done && trying > GIVE_UP_SECONDS;
     setVisible(showButton, helping);
     lead();
@@ -174,6 +174,7 @@ export default function setup() {
   });
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
+      if (grabbed) told(true);      // not before: the figure must not change size under the finger
       grabbed = null;
     });
   }
@@ -257,13 +258,14 @@ export default function setup() {
       ctx.arc(you[0], you[1], arcRadius, up, up + side * angle * DEGREE, side < 0);
     });
     const half = side * Math.max(angle, 34) * DEGREE / 2;
-    const tagRadius = arcRadius + 24;
-    label(ctx, `${Math.round(angle)}°`, you[0] + tagRadius * Math.sin(half), you[1] - tagRadius * Math.cos(half), {
+    const tagRadius = arcRadius + big(24);
+    // until the star is touched its own words are in that place
+    if (touched) label(ctx, `${Math.round(angle)}°`, you[0] + tagRadius * Math.sin(half), you[1] - tagRadius * Math.cos(half), {
       size: 22, color, align: 'center', base: 'middle', alpha: 1,
     });
 
     lyingPerson(ctx, you[0], place.ground, 52, YOU);
-    label(ctx, t('you'), you[0], place.ground + 21, { size: 16, color: YOU, align: 'center' });
+    label(ctx, t('you'), you[0], place.ground + big(21), { size: 16, color: YOU, align: 'center' });
     drawStar(fixed, THEM);
     drawStar(moving, color);
     if (record > 0) {

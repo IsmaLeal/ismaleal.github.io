@@ -1,5 +1,5 @@
 /* A voyage: the sky from the ground, two stars touched, and the way out of the Earth until the
-   triangle you - star - star is seen from its side, at its true proportions. Stages 1 and 4 share it.
+   triangle you - star - star is seen from its side, at its true proportions. Stages 1 and 5 share it.
 
    On the ground the camera is where you are, at (0, 0, 0). Each star is where it really is, at its
    distance, but nobody can tell: from that point only its direction shows. The way out only moves
@@ -14,7 +14,7 @@
        canLook        may the reader look around? A drag on the ground turns the view, which glides
                       on a little when let go; two fingers or the wheel zoom, here and out there;
                       and with two stars touched, a third one starts another pair
-       onPick()       called when a star has been touched, or the view dragged away
+       onPick()       called when a star has been touched or let go, or the view dragged away
        onArrive()     called at the end of the way out
        onReturn()     called at the end of the way back
        alone          the sky is all there is on the screen: no hints, and the wheel only zooms
@@ -23,14 +23,16 @@
        wandered       has the reader dragged the view away since the last lookAt?
        place          'ground', 'leaving', 'space' or 'returning'
      what the stage calls:
-       lookAt(group, cut)   turns the view to that group of stars; cut: at once
+       lookAt(group, cut, least)   turns the view to that group of stars; cut: at once; least: radians
+                            of sky, at the least, from the middle to the edge
        lookTowards(directions, cut)   the same with directions, of length 1
        aim(forward, up)     follows a direction given from outside (the phone, see phone-sky.js):
-                            the view turns towards it, smoothly, until two stars are touched;
-                            dragging does nothing meanwhile
+                            the view turns towards it, smoothly, until two stars are touched.
+                            A drag then turns the compass: onAimDrag(degrees), clockwise
        stopAiming()
        zoom(amount)         zooms smoothly: below 0 comes closer, above 0 goes away
        pickUp()             forgets the stars touched
+       pick(star)           touches that star; with two touched, it is the first of another pair
        leave(), goBack()
        draw(dt)
    box: the element of the page whose place on the canvas is free for the figure; the sky itself
@@ -39,7 +41,7 @@ import { CALM, TAU, clamp, mix, smoothStep } from './math.js';
 import { pointerPosition } from './dom.js';
 import { t } from './i18n.js';
 import {
-  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, clear, dot as drawDot, label, labelWidth, lyingPerson,
+  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, big, clear, dot as drawDot, label, labelWidth, lyingPerson,
   penStroke, pencilLine, pulseAt, stroke, touchMark,
 } from './draw.js';
 import {
@@ -80,7 +82,7 @@ const WHOLE_SKY = 6000;                     // light years: from here nearly eve
 const ZOOM_PACE = 13;                       // per second: how quickly the view follows the wheel
 const WHEEL_RESTS = 300;                    // ms without a turn of the wheel: the next one is another gesture
 const PINCH_WANDERS = 60;                   // px two fingers may slide together without leaving the place
-const ON_PICK = 14;                         // px from a star already touched: a tap there is on that star
+const ON_PICK = 26;                         // px from a star already touched: a tap there lets go of it
 const PERSON = 38;                          // px
 
 const rectsOverlap = (a, b) => (
@@ -95,7 +97,7 @@ export function createVoyage(view, box, stars) {
 
   const voyage = {
     wanted: [], suggested: null, constellations: null, named: [], canLook: false, alone: false,
-    onPick() {}, onArrive() {}, onReturn() {},
+    onPick() {}, onArrive() {}, onReturn() {}, onAimDrag() {},
     picks: [], place: 'ground', wandered: false,
   };
 
@@ -171,8 +173,8 @@ export function createVoyage(view, box, stars) {
 
   /* How far from the triangle the camera ends up: where it fills the frame but for its labels. */
   function endDistance() {
-    const roomX = Math.max(0.5 * frame.width, frame.width - 190);
-    const roomY = Math.max(0.5 * frame.height, frame.height - 120);
+    const roomX = Math.max(0.5 * frame.width, frame.width - big(190));
+    const roomY = Math.max(0.5 * frame.height, frame.height - big(120));
     const [spanX, spanY] = triangle.wide
       ? [triangle.length, triangle.breadth] : [triangle.breadth, triangle.length];
     const pxPerLightYear = Math.min(roomX / Math.max(spanX, 1e-9), roomY / Math.max(spanY, 1e-9));
@@ -202,16 +204,16 @@ export function createVoyage(view, box, stars) {
 
   /* ---------- what the stage asks for ---------- */
 
-  voyage.lookAt = (group, cut = false) => voyage.lookTowards(group.map(directionOf), cut);
+  voyage.lookAt = (group, cut, least) => voyage.lookTowards(group.map(directionOf), cut, least);
 
-  voyage.lookTowards = (directions, cut = false) => {
+  voyage.lookTowards = (directions, cut = false, least = SMALLEST_RADIUS) => {
     voyage.wandered = false;
     zoomed = false;
     zoomLeft = null;
     glide = null;
     const middle = normalize(directions.reduce(add));
     const reach = Math.max(...directions.map((one) => Math.acos(clamp(dot(middle, one), -1, 1))));
-    const radius = clamp(reach * VIEW_MARGIN, SMALLEST_RADIUS, LARGEST_RADIUS);
+    const radius = clamp(reach * VIEW_MARGIN, least, LARGEST_RADIUS);
     const turn = turnLooking(middle, NORTH);
     if (cut || CALM) {
       turning = null;
@@ -231,6 +233,13 @@ export function createVoyage(view, box, stars) {
 
   voyage.stopAiming = () => {
     aimed = null;
+  };
+
+  voyage.pick = (star) => {
+    if (voyage.picks.includes(star)) return;
+    if (voyage.picks.length === 2) voyage.picks = [star];
+    else voyage.picks.push(star);
+    voyage.onPick();
   };
 
   voyage.pickUp = () => {
@@ -257,7 +266,10 @@ export function createVoyage(view, box, stars) {
 
   /* Turns the view as if the sky had been dragged that many px. */
   function dragSky(dx, dy) {
-    if (aimed) return;       // the phone decides where the view looks
+    if (aimed && voyage.picks.length < 2) {      // the phone decides where the view looks
+      voyage.onAimDrag(-dx / focal() * 180 / Math.PI);
+      return;
+    }
     groundTurn = combine(groundTurn, combine(turnAbout(UPWARDS, dx / focal()), turnAbout(ACROSS, dy / focal())));
   }
 
@@ -334,26 +346,30 @@ export function createVoyage(view, box, stars) {
     return best;
   }
 
-  /* Is the tap on a star already touched, and not nearer to this other one? */
-  function isOnPick(x, y, star) {
+  /* The star already touched on which the tap falls, unless this other one is nearer; or -1. */
+  function pickAt(x, y, star) {
     const camera = currentCamera();
     const gapTo = (i) => {
       const seen = project(camera, at(i));
       return seen ? Math.hypot(seen[0] - x, seen[1] - y) : Infinity;
     };
-    const nearest = Math.min(...voyage.picks.map(gapTo));
-    return nearest < ON_PICK && nearest <= gapTo(star);
+    const gaps = voyage.picks.map(gapTo);
+    const nearest = Math.min(...gaps);
+    const isOther = star >= 0 && gapTo(star) < nearest;
+    return nearest < ON_PICK && !isOther ? voyage.picks[gaps.indexOf(nearest)] : -1;
   }
 
   function tap(x, y) {
-    const isFull = voyage.picks.length === 2;
-    if (voyage.place !== 'ground' || (isFull && !voyage.canLook)) return;
+    if (voyage.place !== 'ground') return;
     const star = starAt(x, y);
-    if (star < 0 || (voyage.canLook && isOnPick(x, y, star))) return;
+    const picked = pickAt(x, y, star);
+    if (picked >= 0) {
+      voyage.picks = voyage.picks.filter((i) => i !== picked);
+      voyage.onPick();
+      return;
+    }
     // a third star lets go of the two before it, and is the first of another pair
-    if (isFull) voyage.picks = [star];
-    else voyage.picks.push(star);
-    voyage.onPick();
+    if (star >= 0 && (voyage.picks.length < 2 || voyage.canLook)) voyage.pick(star);
   }
 
   function wander() {
@@ -534,15 +550,19 @@ export function createVoyage(view, box, stars) {
     const edges = [frame.x - 6, frame.y - 10, frame.x + frame.width + 6, frame.y + frame.height + 6];
     for (const item of items) {
       const width = Math.max(...item.lines.map(({ text, size }) => labelWidth(ctx, text, size))) + 6;
-      const height = item.lines.reduce((sum, { size }) => sum + 1.2 * size, 0);
+      const height = item.lines.reduce((sum, { size }) => sum + big(1.2 * size), 0);
       let best = null;
       SIDES.forEach(([toX, toY], index) => {
-        const middleX = item.x + toX * (item.gap + width / 2);
+        let middleX = item.x + toX * (item.gap + width / 2);
+        // a long label over a point near the edge moves in, and is read whole
+        if (toY !== 0 && item.x > edges[0] && item.x < edges[2]) {
+          middleX = Math.max(edges[0] + width / 2, Math.min(edges[2] - width / 2, middleX));
+        }
         const middleY = item.y + toY * (item.gap + height / 2);
         const rect = [middleX - width / 2, middleY - height / 2, middleX + width / 2, middleY + height / 2];
         let cost = 0.03 * index * width * height;
         for (const other of taken) cost += 6 * rectsOverlap(rect, other);
-        cost += 6 * (width * height - rectsOverlap(rect, edges));
+        cost += 40 * (width * height - rectsOverlap(rect, edges));
         if (spots.get(item.id) === index) cost -= 0.4 * width * height;
         if (!best || cost < best.cost) best = { cost, rect, index };
       });
@@ -555,8 +575,8 @@ export function createVoyage(view, box, stars) {
       ctx.restore();
       let y = best.rect[1];
       for (const { text, size, color } of item.lines) {
-        y += 1.2 * size;
-        label(ctx, text, (best.rect[0] + best.rect[2]) / 2, y - 0.3 * size, { size, color, align: 'center', alpha });
+        y += big(1.2 * size);
+        label(ctx, text, (best.rect[0] + best.rect[2]) / 2, y - big(0.3 * size), { size, color, align: 'center', alpha });
       }
     }
   }
@@ -575,17 +595,33 @@ export function createVoyage(view, box, stars) {
 
   function drawStarNames(camera, picked, alpha) {
     // the names of the stars of the figure, but for those that would fall on another name
-    const taken = picked.filter(Boolean).map(([x, y]) => [x - 30, y - 36, x + 30, y + 36]);
+    const taken = picked.filter(Boolean).map(([x, y]) => [x - 30, y - big(36), x + 30, y + big(36)]);
+    const asked = voyage.wanted.find((i) => !voyage.picks.includes(i));
     for (const i of voyage.named) {
       if (voyage.picks.includes(i)) continue;
       const seen = project(camera, at(i));
       if (!seen) continue;
       const name = stars.name(i);
-      const rect = [seen[0] + 7, seen[1] + 4, seen[0] + 11 + labelWidth(ctx, name, 14), seen[1] + 20];
+      const rect = [seen[0] + 7, seen[1] + 4, seen[0] + 11 + labelWidth(ctx, name, 14), seen[1] + big(20)];
       if (taken.some((other) => rectsOverlap(rect, other) > 0)) continue;
       taken.push(rect);
-      label(ctx, name, seen[0] + 9, seen[1] + 16, { size: 14, alpha: 0.7 * alpha, italic: true });
+      const aside = i === asked ? 14 : 0;       // off the ring that asks for a touch
+      label(ctx, name, seen[0] + 9 + aside, seen[1] + big(16) + aside / 2, { size: 14, alpha: 0.7 * alpha, italic: true });
     }
+  }
+
+  const isInFrame = ([x, y]) => x > frame.x && x < frame.x + frame.width && y > frame.y && y < frame.y + frame.height;
+
+  /* Where the angle between the two touched stars is written: its text, its middle and its rectangle. */
+  function angleSpot([x0, y0], [x1, y1]) {
+    const text = t('degrees')(stars.angle(...voyage.picks));
+    const length = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
+    let aside = [(y1 - y0) / length, (x0 - x1) / length];
+    if (aside[1] > 0) aside = [-aside[0], -aside[1]];
+    const half = 0.5 * labelWidth(ctx, text, 20);
+    const gap = big(15) + half * Math.abs(aside[0]);
+    const [x, y] = [(x0 + x1) / 2 + gap * aside[0], (y0 + y1) / 2 + gap * aside[1]];
+    return { text, x, y, rect: [x - half, y - big(12), x + half, y + big(12)] };
   }
 
   /* The names of the sky, where there is room for them: that of the leading constellation, those of
@@ -594,11 +630,12 @@ export function createVoyage(view, box, stars) {
   function drawSkyNames(scene, picked, alpha) {
     const taken = picked.filter(Boolean).map(([x, y], order) => {
       const half = Math.max(30, labelWidth(ctx, stars.name(voyage.picks[order]) || t('nameless'), 17) / 2 + 4);
-      return [x - half, y - 36, x + half, y + 36];
+      return [x - half, y - big(36), x + half, y + big(36)];
     });
+    if (taken.length === 2) taken.push(angleSpot(...picked).rect);
     if (voyage.suggested !== null && voyage.picks.length === 0) {
       const seen = project(scene.camera, at(voyage.suggested));
-      if (seen) taken.push([seen[0] - 34, seen[1] - 46, seen[0] + 34, seen[1] + 22]);
+      if (seen) taken.push([seen[0] - big(34), seen[1] - 26 - big(18), seen[0] + big(34), seen[1] + 22]);
     }
     placer.start(scene.dt, [frame.x, frame.y, frame.x + frame.width, frame.y + frame.height], taken);
     voyage.constellations.drawNames(ctx, scene, placer, true);
@@ -606,9 +643,9 @@ export function createVoyage(view, box, stars) {
       const seen = project(scene.camera, at(i));
       if (!seen) continue;
       const name = stars.name(i);
-      const rect = [seen[0] + 7, seen[1] + 4, seen[0] + 11 + labelWidth(ctx, name, 14), seen[1] + 20];
+      const rect = [seen[0] + 7, seen[1] + 4, seen[0] + 11 + labelWidth(ctx, name, 14), seen[1] + big(20)];
       const light = placer.place(name, rect, !voyage.picks.includes(i));
-      if (light > 0) label(ctx, name, seen[0] + 9, seen[1] + 16, { size: 14, alpha: 0.7 * alpha * light, italic: true });
+      if (light > 0) label(ctx, name, seen[0] + 9, seen[1] + big(16), { size: 14, alpha: 0.7 * alpha * light, italic: true });
     }
     voyage.constellations.drawNames(ctx, scene, placer, false);
   }
@@ -625,19 +662,14 @@ export function createVoyage(view, box, stars) {
       const other = picked[1 - order];
       const below = other ? seen[1] > other[1] : false;
       stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.9 * alpha }, () => ctx.arc(seen[0], seen[1], 11, 0, TAU));
-      label(ctx, stars.name(i) || t('nameless'), seen[0], seen[1] + (below ? 32 : -19), {
+      label(ctx, stars.name(i) || t('nameless'), seen[0], seen[1] + (below ? 15 + big(17) : -19), {
         size: 17, align: 'center', alpha,
       });
     });
     if (picked.length === 2 && picked[0] && picked[1]) {
       // the angle, beside the middle of the line, on its upper side
-      const [[x0, y0], [x1, y1]] = picked;
-      const text = t('degrees')(stars.angle(...voyage.picks));
-      const length = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
-      let aside = [(y1 - y0) / length, (x0 - x1) / length];
-      if (aside[1] > 0) aside = [-aside[0], -aside[1]];
-      const gap = 15 + 0.5 * labelWidth(ctx, text, 20) * Math.abs(aside[0]);
-      label(ctx, text, (x0 + x1) / 2 + gap * aside[0], (y0 + y1) / 2 + gap * aside[1], {
+      const { text, x, y } = angleSpot(...picked);
+      label(ctx, text, x, y, {
         size: 20, align: 'center', base: 'middle', alpha,
       });
     }
@@ -681,7 +713,7 @@ export function createVoyage(view, box, stars) {
     if (voyage.canLook && !voyage.alone && !orbited) {
       // room for drawTurnHint
       const [x, y] = [frame.x + frame.width / 2, frame.y + frame.height];
-      taken.push([x - 85, y - 22, x + 85, y]);
+      taken.push([x - big(85), y - big(22), x + big(85), y]);
     }
     const nearFirst = [a, b].sort((i, j) => stars.distance[i] - stars.distance[j]);
     const items = nearFirst.map((i) => {
@@ -730,7 +762,7 @@ export function createVoyage(view, box, stars) {
       if (voyage.suggested !== null && voyage.picks.length === 0) missing.push(voyage.suggested);
       missing.slice(0, 1).forEach((i) => {
         const seen = project(camera, at(i));
-        if (seen) touchMark(ctx, seen[0], seen[1], t('touchMe'), time);
+        if (seen && isInFrame(seen)) touchMark(ctx, seen[0], seen[1], t('touchMe'), time);
       });
     }
     drawTurnHint();

@@ -25,7 +25,7 @@
                                    writes the name of the leading one or, with leading false, those of
                                    the others; placer: see createLabelPlacer. Call drawLines first */
 import { CALM, clamp, mix, smoothStep } from './math.js';
-import { COLOR, label, labelWidth, stroke } from './draw.js';
+import { COLOR, big, label, labelWidth, stroke } from './draw.js';
 import { t } from './i18n.js';
 import { add, dot, normalize, project, projectSegment, scale } from './space.js';
 
@@ -206,7 +206,7 @@ export function createConstellations(figures) {
       const text = t('constellationNames')[one.figure.id];
       const size = mix(DISCREET.size, LEADING.size, one.lead);
       const halfWidth = labelWidth(ctx, text, size) / 2 + 3;
-      const halfHeight = 0.6 * size;
+      const halfHeight = big(0.6 * size);
       const middleOf = (spot) => {
         const seen = project(camera, scale(one.figure.namesAt[spot], SOMEWHERE));
         if (!seen) return null;

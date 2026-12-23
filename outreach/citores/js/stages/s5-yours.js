@@ -1,11 +1,11 @@
-/* Stage 4 · any two stars. The reader picks them in a sky everybody knows, or drags to any other
+/* Stage 5 · any two stars. The reader picks them in a sky everybody knows, or drags to any other
    part of the sky, says who is closer, and leaves the Earth to see it. The lines and the names of
-   the constellations come and go as the sky moves, and a field finds one by its name; those of the stars picked leave the Earth too,
+   the constellations come and go as the sky moves, and a field finds one, or a star, by its name; those of the stars picked leave the Earth too,
    and come apart. The sky can be zoomed, and can take the whole screen. On a phone, a button makes
    the view follow where the phone points (phone-sky.js). */
-import { byId, createLead, setVisible } from '../dom.js';
+import { byId, say, createFold, createLead, setVisible } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
-import { t } from '../i18n.js';
+import { setText, t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createConstellations, loadConstellations } from '../constellations.js';
 import { createSearch } from '../search.js';
@@ -29,24 +29,27 @@ const SKIES = [
   },
   { name: 'skyCross', leader: 'Cru', stars: ['Acrux', 'Gacrux', 'Mimosa', 'Imai', 'Rigil Kentaurus', 'Hadar'] },
 ];
+const AROUND_STAR = 0.38;  // radians: how much sky is seen around a star found by its name
 const TIE = 0.06;    // two distances nearer than this fraction of each other are called a tie
 const KEY_ZOOM = 0.35;     // of the keys + and −: see zoom in voyage.js
 const ENOUGH = 1;    // pairs after which the arrow to the next stage leads
 
 export default function setup() {
-  const view = openCanvas('c4');
-  const themButton = byId('s4them');
-  const meButton = byId('s4me');
-  const homeButton = byId('s4home');
-  const otherButton = byId('s4other');
-  const aimButton = byId('s4aim');
-  const captionElement = byId('s4cap');
-  const statusElement = byId('s4st');
-  const lead = createLead('s4');
-  const searchBox = byId('s4search');
-  const search = createSearch(byId('s4find'), byId('s4found'), showFound);
+  const view = openCanvas('c5');
+  const themButton = byId('s5them');
+  const meButton = byId('s5me');
+  const homeButton = byId('s5home');
+  const otherButton = byId('s5other');
+  const dropButton = byId('s5drop');
+  const aimButton = byId('s5aim');
+  const captionElement = byId('s5cap');
+  const statusElement = byId('s5st');
+  const lead = createLead('s5');
+  const fold = createFold('s5');
+  const searchBox = byId('s5search');
+  const search = createSearch(byId('s5find'), byId('s5found'), showFound);
 
-  const fullSky = createFullSky(byId('s4'), byId('s4full'), (isFull) => {
+  const fullSky = createFullSky(byId('s5'), byId('s5full'), (isFull) => {
     if (voyage) voyage.alone = isFull;
     view.stale = true;
   });
@@ -61,10 +64,12 @@ export default function setup() {
   let right = 0;
   let played = 0;
   let aiming = 'off';          // see onState in phone-sky.js
+  const isFollowing = () => ['on', 'flat', 'noNorth'].includes(aiming);
+  const isAiming = () => isFollowing() || aiming === 'asking' || aiming === 'noSensor';
   const phone = createPhoneSky((forward, up) => voyage?.aim(forward, up), (state) => {
     aiming = state;
-    if (state !== 'on') voyage?.stopAiming();
-    if (state === 'on') {
+    if (!isFollowing()) voyage?.stopAiming();
+    else if (voyage?.picks.length === 0) {
       // no sky of the list any more: the names follow the view, as after a drag
       voyage?.constellations?.follow();
       search.clear();
@@ -73,12 +78,28 @@ export default function setup() {
     update();
   });
   const stopAiming = () => {
-    if (aiming === 'on' || aiming === 'asking') phone.stop();
+    if (isAiming()) phone.stop();
   };
 
+  /* A star found by its name is touched at once, and the view goes to it, or to the pair. */
+  function showStar(star) {
+    stopAiming();
+    if (voyage.picks.length === 2) voyage.pickUp();
+    voyage.suggested = null;
+    voyage.pick(star);
+    voyage.constellations?.follow();
+    voyage.lookAt(voyage.picks, false, AROUND_STAR);
+    update();
+  }
+
   function showFound(id) {
+    if (typeof id === 'number') {
+      showStar(id);
+      return;
+    }
     stopAiming();
     const pieces = figures.filter((figure) => figure.id === id);
+    if (pieces.length === 0) return;     // the lines have not arrived
     found = id;
     voyage.pickUp();
     voyage.suggested = null;
@@ -101,10 +122,10 @@ export default function setup() {
     const [a, b] = voyage.picks;
     const yours = stars.youAreCloser(a, b);
     const near = stars.distance[a] < stars.distance[b] ? a : b;
-    const parts = [t((guess === 'me') === yours ? 's4right' : 's4wrong')];
-    parts.push(yours ? t('s4cYou')(stars.name(near) || t('nameless')) : t('s4cThem'));
-    if (stars.angle(a, b) > 60) parts.push(t('s4cSure'));
-    else if (Math.abs(stars.between(a, b) / stars.distance[near] - 1) < TIE) parts.push(t('s4cTie'));
+    const parts = [t((guess === 'me') === yours ? 's5right' : 's5wrong')];
+    parts.push(yours ? t('s5cYou')(stars.name(near) || t('nameless')) : t('s5cThem'));
+    if (stars.angle(a, b) > 60) parts.push(t('s5cSure'));
+    else if (Math.abs(stars.between(a, b) / stars.distance[near] - 1) < TIE) parts.push(t('s5cTie'));
     return parts.join(' ');
   }
 
@@ -115,10 +136,12 @@ export default function setup() {
     if (voyage.place === 'returning') return t('returning');
     if (voyage.place === 'space') return verdict();
     if (voyage.picks.length === 2) return t('who')(stars.angle(...voyage.picks));
-    if (voyage.picks.length === 1) return t('s4c1')(stars.name(voyage.picks[0]) || t('nameless'));
-    if (aiming === 'on') return t('s4cAim');
-    if (aiming !== 'off') return t(`s4aim_${aiming}`);
-    return voyage.wandered ? t('s4cAny') : t('s4c0')(found ? t('constellationNames')[found] : t(SKIES[sky].name));
+    if (voyage.picks.length === 1) return t('s5c1')(stars.name(voyage.picks[0]) || t('nameless'));
+    if (aiming !== 'off') {
+      const guessed = isFollowing() && !phone.knowsPlace() ? ` ${t('s5aimGuessed')}` : '';
+      return t(`s5aim_${aiming}`) + guessed;
+    }
+    return voyage.wandered ? t('s5cAny') : t('s5c0')(found ? t('constellationNames')[found] : t(SKIES[sky].name));
   }
 
   function update() {
@@ -128,17 +151,22 @@ export default function setup() {
     setVisible(themButton, asking);
     setVisible(meButton, asking);
     setVisible(homeButton, told);
-    setVisible(otherButton, onGround && !asking);
+    setVisible(otherButton, onGround && voyage.picks.length === 0);
+    setVisible(dropButton, onGround && voyage.picks.length > 0);
+    dropButton.textContent = t(asking ? 's5dropBoth' : 's5drop');
     setVisible(aimButton, phone.canTry && onGround && !asking);
-    aimButton.textContent = t(aiming === 'on' || aiming === 'asking' ? 's4aimOff' : 's4aimOn');
-    aimButton.setAttribute('aria-pressed', String(aiming === 'on'));
-    searchBox.classList.toggle('on', onGround && figures.length > 0);
+    aimButton.textContent = t(isAiming() ? 's5aimOff' : 's5aimOn');
+    aimButton.setAttribute('aria-pressed', String(isFollowing()));
+    searchBox.classList.toggle('on', onGround);
     if (asking) lead(themButton, meButton);
     else if (told) lead(homeButton);
     else lead();
-    const text = caption();
-    if (captionElement.textContent !== text) captionElement.textContent = text;
-    statusElement.textContent = played > 0 ? t('s4score')(right, played) : '';
+    setText(byId('s5see'), voyage && !onGround ? 'seeSpace' : 's5see');
+    say(captionElement, caption(), onGround);
+    // with the sky alone on the screen the caption shows only once there is something going on
+    byId('s5').classList.toggle('quiet', !voyage || (aiming === 'off' && voyage.place === 'ground' && voyage.picks.length === 0));
+    fold(Boolean(voyage) && (played > 0 || voyage.wandered || voyage.picks.length > 0 || aiming !== 'off'));
+    statusElement.textContent = played > 0 ? t('s5score')(right, played) : '';
   }
 
   function answer(choice) {
@@ -153,8 +181,12 @@ export default function setup() {
     update();
   });
   aimButton.addEventListener('click', () => {
-    if (aiming === 'on' || aiming === 'asking') phone.stop();
+    if (isAiming()) phone.stop();
     else if (voyage) phone.start();
+  });
+  dropButton.addEventListener('click', () => {
+    voyage.pickUp();
+    voyage.onPick();
   });
   otherButton.addEventListener('click', () => {
     stopAiming();
@@ -165,7 +197,7 @@ export default function setup() {
   });
 
   document.addEventListener('keydown', (event) => {
-    if (!voyage || !isActive('s4') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!voyage || !isActive('s5') || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === '+') voyage.zoom(-KEY_ZOOM);
     else if (event.key === '-') voyage.zoom(KEY_ZOOM);
   });
@@ -173,8 +205,9 @@ export default function setup() {
   update();
   loadStars().then((loaded) => {
     stars = loaded;
-    voyage = createVoyage(view, byId('s4box'), stars);
+    voyage = createVoyage(view, byId('s5box'), stars);
     voyage.canLook = true;
+    voyage.onAimDrag = phone.turnNorth;
     voyage.alone = fullSky.isFull();
     voyage.onPick = () => {
       if (voyage.picks.length > 0 || voyage.wandered) voyage.suggested = null;
@@ -193,6 +226,7 @@ export default function setup() {
       voyage.pickUp();
       update();
     };
+    search.addStars(stars);
     showSky(true);
     update();
     loadConstellations(stars).then((loadedFigures) => {

@@ -1,4 +1,4 @@
-/* Stage 3 · two stars that almost touch: close to each other, or is one far behind? One new thing
+/* Stage 4 · two stars that almost touch: close to each other, or is one far behind? One new thing
    at a time:
      step 0   a pair that looks glued together, and one of the two is far behind
      step 1   another that looks just the same, and the two are true neighbours: looking does not tell
@@ -11,7 +11,7 @@
 import { CALM, clamp, mix, smoothStep } from '../math.js';
 import { byId, createSteps, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
 import { COLOR, THEM, YOU, openCanvas, clear, dot as drawDot, stroke, touchMark } from '../draw.js';
-import { t } from '../i18n.js';
+import { setText, t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createPairView } from '../pairview.js';
 import { createHundred, drawScissors } from '../hundred.js';
@@ -30,15 +30,15 @@ const TOSS_SPAN = 2.15;         // the side view reaches at least this many dist
 const GRAB_REACH = 64;          // px
 
 export default function setup() {
-  const view = openCanvas('c3');
+  const view = openCanvas('c4');
   const { ctx, element } = view;
-  const key = byId('s3key');
-  const slider = byId('s3angle');
-  const sliderLine = byId('s3anglel');
-  const themButton = byId('s3them');
-  const meButton = byId('s3me');
-  const tossButton = byId('s3toss');
-  const countButton = byId('s3count');
+  const key = byId('s4key');
+  const slider = byId('s4angle');
+  const sliderLine = byId('s4anglel');
+  const themButton = byId('s4them');
+  const meButton = byId('s4me');
+  const tossButton = byId('s4toss');
+  const countButton = byId('s4count');
 
   let stars = null;
   let failed = false;
@@ -59,7 +59,7 @@ export default function setup() {
 
   const degree = () => Number(slider.value);
 
-  const steps = createSteps('s3', SLIDE, (step) => {
+  const steps = createSteps('s4', SLIDE, (step) => {
     grabbed = null;
     if (step === SLIDE && hundred) {
       counting = true;
@@ -103,11 +103,11 @@ export default function setup() {
   }
 
   function tossCaption() {
-    if (tosses.length === 0) return t('s3c3');
-    if (isTossing()) return t('s3cTossing');
+    if (tosses.length === 0) return t('s4c3');
+    if (isTossing()) return t('s4cTossing');
     const yours = tosses.filter((pair) => pair.yours).length;
-    if (tosses.length >= ENOUGH_TOSSES) return t('s3cTosses')(yours, tosses.length - yours);
-    return t(tosses.at(-1).yours ? 's3cTossYou' : 's3cTossThem');
+    if (tosses.length >= ENOUGH_TOSSES) return t('s4cTosses')(yours, tosses.length - yours);
+    return t(tosses.at(-1).yours ? 's4cTossYou' : 's4cTossThem');
   }
 
   function caption() {
@@ -116,29 +116,29 @@ export default function setup() {
     const { step } = steps;
     if (step === FIRST || step === SECOND) {
       const { guess, pair } = shown[step];
-      if (!guess) return t(`s3c${step}`);
-      if (!isTold(step)) return t('s3cFar');
-      return t(`s3c${step}told`)((guess === 'me') === pair.yours);
+      if (!guess) return t(`s4c${step}`);
+      if (!isTold(step)) return t('s4cFar');
+      return t(`s4c${step}told`)((guess === 'me') === pair.yours);
     }
     if (step === PULL) {
-      if (!crossed) return t('s3c2');
-      return t(pulled.yours ? 's3c2you' : 's3c2them');
+      if (!crossed) return t('s4c2');
+      return t(pulled.yours ? 's4c2you' : 's4c2them');
     }
     if (step === TOSS) return tossCaption();
     if (step === COUNT) {
-      if (!counting) return t('s3c4')(stars.pairCount(GLUED));
-      return hundred.counted() ? t('s3c4told')(Math.round(stars.pairCount(GLUED) / 100)) : t('s3cCounting');
+      if (!counting) return t('s4c4')(stars.pairCount(GLUED));
+      return hundred.counted() ? t('s4c4told')(Math.round(stars.pairCount(GLUED) / 100)) : t('s4cCounting');
     }
-    if (!moved) return t('s3c5');
-    if (degree() >= 60) return t('s3cAll');
-    return t(degree() === 0 ? 's3cTouching' : 's3cMore');
+    if (!moved) return t('s4c5');
+    if (degree() >= 60) return t('s4cAll');
+    return t(degree() === 0 ? 's4cTouching' : 's4cMore');
   }
 
   function keyIdea() {
     if (!stars) return '';
-    if (steps.step === SLIDE) return degree() >= 60 ? 's3k5' : '';
+    if (steps.step === SLIDE) return degree() >= 60 ? 's4k5' : '';
     if (!isDone(steps.step) || steps.step === FIRST) return '';
-    return `s3k${steps.step}`;
+    return `s4k${steps.step}`;
   }
 
   function update() {
@@ -150,7 +150,7 @@ export default function setup() {
     setVisible(themButton, asking);
     setVisible(meButton, asking);
     setVisible(tossButton, canToss);
-    tossButton.textContent = t(tosses.length === 0 ? 's3toss' : 's3tossAgain');
+    tossButton.textContent = t(tosses.length === 0 ? 's4toss' : 's4tossAgain');
     setVisible(countButton, canCount);
     setVisible(sliderLine, Boolean(stars) && step === SLIDE);
     setVisible(steps.nextButton, step < SLIDE && !asking);
@@ -162,7 +162,9 @@ export default function setup() {
     else if (stars && step === SLIDE && !moved) steps.lead(sliderLine);
     else steps.lead();
     showKeyIdea(key, keyIdea());
-    steps.say(caption());
+    setText(byId('s4see'), step >= COUNT ? 's4seeDots' : 's4seePair');
+    const isWatching = (step <= SECOND && !asking) || (step === TOSS && isTossing()) || (step === COUNT && counting);
+    steps.say(caption(), Boolean(stars) && !done && !isWatching);
   }
 
   /* ---------- the controls ---------- */

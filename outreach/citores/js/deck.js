@@ -68,6 +68,7 @@ function updateNavigation() {
   });
   dotList.setAttribute('aria-label', t('stages'));
   counter.textContent = `${activeIndex} / ${lastIndex}`;
+  document.body.dataset.stage = activeIndex;      // the styles put the arrow of the title elsewhere
   nextButton.hidden = activeIndex === lastIndex;
   nextButton.setAttribute('aria-label', t('nextStage'));
 }
@@ -123,11 +124,11 @@ function markAllStale() {
 function startAnimation() {
   let lastTime = performance.now();
   function frame(now) {
+    requestAnimationFrame(frame);      // first, so that an error in one stage does not stop the others
     const dt = Math.min(LONGEST_FRAME, (now - lastTime) / 1000);
     lastTime = now;
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
     nextButton.classList.toggle('hint', Boolean(stageAt(activeIndex)?.done?.()));
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
