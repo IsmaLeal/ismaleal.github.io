@@ -105,8 +105,9 @@ function setActive(index) {
 function showWhere() {
   const stage = byId(STAGES[active].id);
   const title = stage.querySelector(".txt h1, .txt h2");
-  const number = title.querySelector(".num");
   const where = byId("where");
+  if (!title) { where.hidden = true; return; }        // the stage of the seed: its words stay
+  const number = title.querySelector(".num");
   where.hidden = !stage.classList.contains("told");
   where.textContent = `${[number && number.textContent, title.dataset.count || tr("words")].filter(Boolean).join(" · ")} ▾`;
   where.setAttribute("aria-expanded", stage.classList.contains("reread") ? "true" : "false");

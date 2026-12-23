@@ -30,6 +30,10 @@ body { font-size: 1rem; }
 .stage .intro { display: none; }
 .stage.asking .intro { display: block; grid-column: 1 / -1; align-self: center; justify-self: center; max-width: 36rem; margin: auto; }
 .stage.asking .txt, .stage.asking .fig { display: none; }
+/* then the brain, with the dare beside it; until the first seed, a line under the brain says what to do */
+.stage#s1 .dare { font-size: 1.3rem; line-height: 1.35; }
+.stage .fig .notyet { align-self: flex-start; min-height: 0; margin: 0; }
+.stage .fig .notyet .do { margin: 0; }
 .stage .intro p { font-size: 1.2rem; margin-bottom: 1rem; }
 .stage .intro .big { color: var(--curve); font-size: 1.4rem; line-height: 1.35; }
 .go {
@@ -553,28 +557,29 @@ body { font-size: 1rem; }
    A phone, upright or sideways: a text is there once. When the reader touches the figure, or goes on, the
    title and the first words of the stage go (.told); a note or a key idea that an earlier step has shown does
    not come back (.seen); and the figure takes their place. What comes at the end of a run waits for it (.later,
-   until .ended; .hold). The button .where, in the top line, brings the words back (.reread). */
+   until .ended). The button .where, in the top line, brings the words back (.reread). */
 @media (max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
   .where:not([hidden]) {
     display: block; top: 0.75rem; left: 7.2rem; font: inherit; font-size: 1rem; line-height: 1.3; color: var(--curve);
     background: none; border: 0; padding: 0.2rem 0.4rem; white-space: nowrap; cursor: pointer;
   }
   .stage.told:not(.reread) .txt .first, .stage.told:not(.reread) .txt h2,
-  .stage.told:not(.reread) .txt .seen, .stage .txt .hold,
+  .stage.told:not(.reread) .txt .seen,
   .stage.told:not(.steps):not(.reread) .caption[data-i18n] .see,
-  .stage:not(.reread) .caption.brief .see,
   .stage#s4.told.ended:not(.reread) .caption,        /* its conclusion takes the place of what to do */
   .stage:not(.ended) .txt .later { display: none; }
-  .stage.told:not(.reread) .caption .do:first-child, .stage.told:not(.steps):not(.reread) .caption .do, .caption.brief .do { margin-top: 0; }
+  .stage.told:not(.reread) .caption .do:first-child, .stage.told:not(.steps):not(.reread) .caption .do { margin-top: 0; }
 }
 @media (max-width: 860px) and (orientation: portrait) {
-  .stage.told.ended .txt .key.later, .stage#s1 .txt .key { order: 1; }
+  .stage.told.ended .txt .key.later, .stage#s1 .dare { order: 1; }
+  .stage#s1 .dare { font-size: 0.92rem; line-height: 1.35; margin-right: -2rem; }        /* three lines */
   /* the end: the brain and its controls fill the screen, and what the model is not stays under them */
   .stage#s5.told .fig .cv { flex-basis: calc(100vh - 21rem); }
   .stage#s5.told.ended .fig .cv { flex: 0 0 max(12rem, calc(100vh - 29rem)); min-height: 0; }   /* its conclusion needs room too */
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .where:not([hidden]) { left: 8.4rem; }
+  .stage#s1 .dare { font-size: 1rem; }
   .stage.steps.told { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
   .stage.told:not(.steps):not(.reread) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 }

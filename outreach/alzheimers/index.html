@@ -66,22 +66,17 @@
     </div>
   </section>
 
-  <!-- s1: first, in words, what is going to happen (.intro); its button brings the brain: a seed, and the
-       spread along the connections -->
+  <!-- s1: first, in words, what is going to happen (.intro); its button brings the brain, with the dare
+       again and, until the first seed, a line under it (.notyet): a seed, and the spread along the connections -->
   <section class="stage asking" id="s1" aria-labelledby="s1h">
     <div class="intro">
-      <h2 data-i18n="s1h"></h2>
-      <p data-i18n="s1intro1"></p>
-      <p class="big" data-i18n="s1intro2"></p>
-      <p data-i18n="s1intro3"></p>
+      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
+      <p class="big" data-i18n="s1intro"></p>
+      <p data-i18n="s1dare"></p>
       <button type="button" class="go hint" id="s1go" data-i18n="s1go"></button>
     </div>
     <div class="txt">
-      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
-      <p class="first" data-i18n="s1p"></p>
-      <p class="caption" id="s1cap" aria-live="polite"></p>
-      <p class="key on" id="s1key" data-i18n="s1key"></p>
-      <p class="region" id="s1name"></p>
+      <p class="dare" data-i18n="s1dare"></p>
     </div>
     <div class="fig">
       <div class="cv">
@@ -93,6 +88,7 @@
         </div>
         <p class="scale" aria-hidden="true"><span data-i18n="protein"></span><i>0</i><b></b><i>1</i></p>
       </div>
+      <p class="caption notyet" id="s1cap"><span class="do" data-i18n="s1cap0"></span></p>
       <p class="readout" id="s1read"></p>
       <div class="ctl time">
         <button type="button" id="s1play" data-i18n="play"></button>
