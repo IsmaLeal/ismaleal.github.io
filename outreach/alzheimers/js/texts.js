@@ -9,7 +9,7 @@
    model.js, and says so when it is a result of the model. */
 export const T = {
   es: {
-    title: "Cómo podría viajar el Alzheimer por el cerebro",
+    title: "Un cerebro matemático",
     nextLabel: "siguiente",
     play: "▶ reproducir",
     pause: "❚❚ pausa",
@@ -27,7 +27,6 @@ export const T = {
     aria4: "Cerebro con la proteína sembrada en las dos regiones transentorrinales",
     aria4chart: "Concentración media de cada estadio de Braak en el tiempo del modelo",
     aria5: "Cerebro con las dos regiones transentorrinales sembradas: el color muestra la concentración en el tiempo del modelo",
-    s0h: "Un cerebro matemático",
     s0p: "¿Quieres saber cómo simulo un cerebro como matemático? De una base de datos pública sé las posiciones de 83 regiones del cerebro y cuántas fibras nerviosas las conectan. Penalizando largas distancias entre regiones, o conexiones con pocas fibras, obtengo este mapa tan chulo.",
     s0hint: "Se mueve: arrástralo y gira. | Toca un punto y se encienden sus fibras.",
     s0links: "Unida a otras {n} regiones.",
@@ -389,7 +388,7 @@ export const T = {
     source: "Trabajo de máster de Ismael Leal, Universidad de Oxford (2024). Conectoma de braingraph.org (Kerepesi et al., 2017).",
   },
   en: {
-    title: "How Alzheimer's might travel through the brain",
+    title: "A mathematical brain",
     nextLabel: "next",
     play: "▶ play",
     pause: "❚❚ pause",
@@ -407,7 +406,6 @@ export const T = {
     aria4: "Brain with the protein seeded in the two transentorhinal regions",
     aria4chart: "Mean concentration of each Braak stage over model time",
     aria5: "Brain with the two transentorhinal regions seeded: the colour shows the concentration over model time",
-    s0h: "A mathematical brain",
     s0p: "Want to know how I simulate a brain as a mathematician? From a public database I know the positions of 83 regions of the brain and how many nerve fibres connect them. By penalising long distances between regions, or connections with few fibres, I get this very cool map.",
     s0hint: "It moves: drag it and it turns. | Tap a point and its fibres light up.",
     s0links: "Joined to {n} other regions.",
