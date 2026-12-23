@@ -37,16 +37,23 @@
     <div class="txt">
       <h1 class="ttl first" id="s0h" data-i18n="title"></h1>
       <p class="first" data-i18n="s0p"></p>
-      <p class="caption" data-i18n="s0hint"></p>
+      <p class="caption" id="s0cap" data-i18n="s0hint"></p>
       <p class="note" id="s0note"></p>
     </div>
     <div class="fig">
-      <div class="cv">
-        <canvas id="c0" role="img" data-i18n-label="aria0" aria-label="Cerebro en tres dimensiones, con sus 83 regiones y sus conexiones"></canvas>
-        <div class="zoom" role="group">
-          <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
-          <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
-          <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
+      <!-- as mathematicians see it (.graph): the regions in a ring, over the brain, and the matrix beside them -->
+      <div class="pair solo" id="s0pair">
+        <div class="cv">
+          <canvas id="c0" role="img" data-i18n-label="aria0" aria-label="Cerebro en tres dimensiones, con sus 83 regiones y sus conexiones"></canvas>
+          <canvas id="c0ring" aria-hidden="true"></canvas>
+          <div class="zoom" role="group">
+            <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
+            <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
+            <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
+          </div>
+        </div>
+        <div class="cv chart" id="s0matrix" hidden>
+          <canvas id="c0mat" role="img" data-i18n-label="ariammat" aria-label="La matriz de las conexiones, como una imagen" tabindex="0"></canvas>
         </div>
       </div>
     </div>

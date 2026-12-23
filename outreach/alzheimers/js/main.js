@@ -148,9 +148,12 @@ function redrawAll() {
   }
 }
 
-/* Over every brain, a switch between all the connections and the main ones (edges.js). */
+/* Over every brain, a switch between all the connections and the main ones (edges.js). In a stage with a
+   graph (stages/s0-brain.js) the switch has a third side: as mathematicians see it. */
 function addEdgeSwitches() {
-  for (const { brain } of stages) {
+  const groups = [];               // [the switch, its stage]
+  for (const stage of stages) {
+    const { brain } = stage;
     if (!brain) continue;
     const group = document.createElement("div");
     group.className = "edges";
@@ -161,13 +164,34 @@ function addEdgeSwitches() {
       b.type = "button";
       b.dataset.edges = mode;
       b.dataset.i18n = mode === "all" ? "edgesAll" : "edgesSimple";
-      b.addEventListener("click", () => setEdges(mode));
+      b.addEventListener("click", () => {
+        if (stage.setGraph) stage.setGraph(false);
+        setEdges(mode);
+        mark();
+      });
       group.appendChild(b);
     }
+    if (stage.setGraph) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.edges = "graph";
+      for (const size of ["long", "short"]) {
+        const words = document.createElement("span");
+        words.className = size;
+        words.dataset.i18n = size === "long" ? "edgesGraph" : "edgesGraphShort";
+        b.appendChild(words);
+      }
+      b.addEventListener("click", () => { stage.setGraph(true); mark(); });
+      group.appendChild(b);
+    }
+    groups.push([group, stage]);
     brain.canvas.parentElement.appendChild(group);
   }
   const mark = () => {
-    for (const b of document.querySelectorAll(".edges button")) setPressed(b, b.dataset.edges === edges.mode);
+    for (const [group, stage] of groups) {
+      const mode = stage.graph ? "graph" : edges.mode;
+      for (const b of group.querySelectorAll("button")) setPressed(b, b.dataset.edges === mode);
+    }
   };
   mark();
   onEdges(() => {
