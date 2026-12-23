@@ -2,7 +2,7 @@
    each mode drawn on the left.
    After the last step, for the reader who asks for them, the maths: a mode as a zigzag ray (zigzag.js); and the
    modes counted with a Fourier transform (spectrum.js), beside the results of the report (section 4.3). */
-import { byId, createSteps, numberText, say, sayMaths, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
+import { byId, createSteps, numberText, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
 import { A1, A2, A3, label } from "../draw.js";
 import { coreHeight, guidedModes, N_CORE } from "../fdtd.js";
 import { LAMBDA, lamp, MICRON, modeShape, straight, W } from "../scenes.js";
@@ -157,7 +157,7 @@ export default function setup() {
     const microns = (m) => tr("s3thick", { n: Math.round(coreHeight(LAMBDA, m) / MICRON) });
     for (const b of thick) say(b, microns(Number(b.dataset.modes)));
     for (const b of lamps) say(b, microns(Number(b.dataset.lamp)));
-    say(byId("s3note"), step > LAST ? "" : tr("s3note"));
+    sayNote("s3", step > LAST ? "" : "s3note", step);
     if (step > LAST) {
       const m = step - LAST;
       steps.ask(tr(`m3d${m}`), false);

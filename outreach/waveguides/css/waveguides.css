@@ -16,6 +16,7 @@ body { font-size: 1.1rem; }
 .stage { grid-template-columns: minmax(20rem, 29rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 2.4rem; padding: 3.4rem 3.4rem 2.8rem 3rem; }
 .stage .txt { max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(205, 200, 122, 0.5) transparent; padding-right: 0.8rem; }
 .stage .fig { gap: 0.7rem; }
+.go { display: none; }                               /* only on a phone, under the first paragraph */
 
 /* ---------- the text ---------- */
 .stage .txt .ttl { font-weight: 400; font-size: clamp(2.2rem, 3.6vw, 3.3rem); line-height: 1.08; margin-bottom: 0.4em; }
@@ -124,6 +125,20 @@ body { font-size: 1.1rem; }
   .stage .txt .key { transition: none; }
 }
 
+/* ---------- a phone, upright or sideways: nothing that has been read stays ----------
+   A stage starts "fresh": its heading, its first paragraph and a button, with the figure running beside them.
+   Then they go away for good (js/main.js) and each step has only its own words. */
+@media (max-width: 860px), (max-height: 500px) {
+  .go {
+    display: block; font: inherit; font-size: 1.15rem; color: var(--bg); background: var(--curve); border: 0; border-radius: 0.35rem;
+    padding: 0.35rem 1.4rem; min-height: 44px; align-self: flex-start; cursor: pointer;
+  }
+  .stage.fresh :is(.do, .see, .key, .note, .ctl, .wire) { display: none; }
+  .stage.fresh .cv { pointer-events: none; }
+  .stage:not(.fresh):not(#s7) :is(.ttl, .sub, h2, .first, .go) { display: none; }
+  .stage .note.read, .see:has(> span:empty) { display: none; }
+}
+
 /* touch screens: every control at least 44 px */
 @media (pointer: coarse) {
   .lang button, .stage .ctl button { min-height: 44px; min-width: 44px; }
@@ -157,14 +172,12 @@ body { font-size: 1.1rem; }
   .stage .txt .ttl { order: 1; font-size: 2rem; margin: 0; }
   .stage .txt .sub { order: 2; margin: 0; }
   .stage h2 { order: 3; font-size: 1.5rem; margin: 0; }
-  .stage#s0 h2 { font-size: 1.4rem; order: 7; }        /* the title, and at once the light */
-  .stage#s0 .first { order: 8; }
-  .stage#s0 .sub { order: 12; }
-  .stage.extra h2 { display: none; }                  /* in the maths, their own title is enough */
-  .stage .first { order: 4; }
+  .stage#s0 h2 { font-size: 1.4rem; }
+  .stage .first { order: 4; font-size: 1.15rem; }
+  .go { order: 4; }
   .stage .mhead { order: 4; font-size: 1.25rem; }
   .stage .do { order: 5; font-size: 1.08rem; padding: 0.35rem 0.8rem 0.45rem; }
-  .stage .fig .cv { order: 6; flex: none; height: clamp(12rem, 39dvh, 32rem); position: sticky; top: 0; z-index: 5; background: var(--bg); border-radius: 0; margin: 0 -0.4rem; }
+  .stage .fig .cv { order: 6; flex: none; height: clamp(12rem, 47dvh, 36rem); position: sticky; top: 0; z-index: 5; background: var(--bg); border-radius: 0; margin: 0 -0.4rem; }
   .do b { display: inline; margin-right: 0.5rem; }
   .stage .wire { order: 7; }
   .stage .ctl.run { order: 8; gap: 0.45rem; }
@@ -172,14 +185,17 @@ body { font-size: 1.1rem; }
   .stage .fx, .stage .results { order: 9; }
   .stage .txt .key { order: 10; font-size: 1.22rem; margin: 0.2rem 0; }
   .stage .see { order: 11; }
-  .stage.told .first { order: 12; }                   /* read already: it goes under the rest */
   .stage .txt .note { order: 13; font-size: 0.92rem; padding-bottom: 0.8rem; }
   .stage .ctl.nav { order: 14; position: sticky; bottom: 0; z-index: 6; background: var(--bg); padding: 0.4rem 0; margin-top: auto; justify-content: space-between; flex-wrap: nowrap; gap: 0.5rem; }
-  .stage .ctl.nav button { min-width: 0; padding: 0.35rem 0.8rem; white-space: nowrap; }
+  .stage .ctl.nav button { min-width: 0; padding: 0.35rem 0.65rem; white-space: nowrap; }
   /* the word is typed over the figure, and what arrives is seen under it */
   .stage#s5 .ctl.run { order: 5; }
-  .stage#s5 .cv { height: clamp(10rem, 27dvh, 24rem); }
-  .stage#s4 .cv { height: clamp(11rem, 33dvh, 32rem); }
+  .stage#s5 .cv { height: clamp(10rem, 33dvh, 24rem); }
+  .stage#s3 .cv { height: clamp(11rem, 36dvh, 26rem); }          /* a straight thread: wide, not tall */
+  .stage#s6 .cv { height: clamp(11rem, 42dvh, 34rem); }
+  .stage.extra .cv { height: clamp(11rem, 38dvh, 32rem); }
+  .stage:has(.chart:not([hidden])) .see { order: 9; }   /* a chart is explained before its conclusion */
+  .stage .ctl.nav .val { white-space: nowrap; }
   .stage#s7 h2 { order: 0; }
   .stage#s7 p { order: 3; }
   .stage#s7 .do { order: 1; }
@@ -212,14 +228,14 @@ body { font-size: 1.1rem; }
 /* a tablet held upright: there is room for bigger letters and a bigger figure */
 @media (min-width: 600px) and (max-width: 860px) and (min-height: 800px) {
   html { font-size: 23px; }
-  .stage .fig .cv { height: 42dvh; }
+  .stage .fig .cv { height: 50dvh; }
 }
 
 /* ---------- a phone held sideways ---------- */
 @media (max-height: 500px) {
   html { font-size: 16px; }
   body { font-size: 1.06rem; }
-  .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: minmax(0, 1fr); gap: 1.1rem; padding: 2.85rem 3rem 0.5rem max(1rem, env(safe-area-inset-left)); }
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); grid-template-rows: minmax(0, 1fr); gap: 1.1rem; padding: 2.85rem 3rem 0.5rem max(1rem, env(safe-area-inset-left)); }
   .stage .txt { align-self: stretch; padding: 0 0.5rem 1rem 0; max-height: none; }
   .stage .txt .ttl { font-size: 1.8rem; }
   .stage .txt .sub { margin-bottom: 0.7rem; }
@@ -228,7 +244,8 @@ body { font-size: 1.1rem; }
   .stage p { font-size: 1.06rem; line-height: 1.38; margin-bottom: 0.55rem; }
   .stage .txt .key { font-size: 1.18rem; margin: 0.5rem 0; }
   .stage .txt .note { font-size: 1rem; }
-  .stage.told .first { display: none; }
+  .stage.extra { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .stage .txt .do { margin-bottom: 0.6rem; }
   .stage .fig { gap: 0.4rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(7.5rem, 1fr); align-items: center; align-content: start; overflow-y: auto; scrollbar-width: none; }
   .stage .fig > * { grid-column: 1 / -1; }
   .stage .fig .cv { grid-row: 2; align-self: stretch; min-height: 0; }
@@ -240,7 +257,14 @@ body { font-size: 1.1rem; }
   .stage .ctl { font-size: 1rem; gap: 0.4rem; }
   .stage .ctl button { padding: 0.25rem 0.4rem; white-space: nowrap; }
   .stage#s4 .ctl { gap: 0.25rem; }
-  .stage#s5 .fig { grid-template-rows: auto minmax(5.2rem, 1fr); }
+  .stage:not(#s7) .fig { grid-template-rows: minmax(7.5rem, 1fr); }      /* what to do is with the text */
+  .stage:not(#s7) .fig .cv { grid-row: 1; }
+  .stage#s5 .fig { grid-template-rows: minmax(5.2rem, 1fr); }
+  .stage#s0.fresh { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .stage#s0.fresh .txt { padding-bottom: 0; }
+  .stage#s0.fresh .sub { margin-bottom: 0.4rem; }
+  .stage#s0.fresh .ttl { margin-bottom: 0.2em; }
+  .go { position: sticky; bottom: 0; }
   .stage .ctl.nav { flex-wrap: nowrap; justify-content: flex-end; }
   .stage .ctl.nav button { min-width: 44px; }
   .ctl button { flex: none; }
@@ -254,7 +278,10 @@ body { font-size: 1.1rem; }
   .maths small { display: none; }
   .fx { margin-bottom: 0.6rem; }
   .stage .fx p { font-size: 1rem; }
-  .results { display: none; }
+  .fx p:has(.w) { flex-wrap: wrap; }
+  .results { margin-bottom: 0.6rem; }
+  .results th:nth-child(2), .results td:nth-child(2) { display: none; }
+  .results th, .results td { padding-right: 0.5rem; }
   .wire { font-size: 1rem; gap: 0.15rem 0.6rem; }
   .letters { min-height: 2.1rem; }
   .letter { font-size: 1.05rem; line-height: 1.1; }

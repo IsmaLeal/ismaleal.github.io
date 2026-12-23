@@ -119,7 +119,11 @@ export class Rays {
     }
     ctx.globalAlpha = 1;
     handle(ctx, sx, sy, CURVE, !this.touched);
-    if (!this.touched) label(ctx, words.pull, sx - 24, sy, { size: 15, align: "right" });
+    if (!this.touched) {
+      // beside the handle; on a narrow figure, where it does not fit, under it
+      if (sx < 130) label(ctx, words.pull, 8, sy + 28, { size: 15 });
+      else label(ctx, words.pull, sx - 24, sy, { size: 15, align: "right" });
+    }
     // the angles: between the ray and the perpendicular, or on its other side when there is no room
     ctx.lineWidth = 1.4;
     ctx.strokeStyle = INK;

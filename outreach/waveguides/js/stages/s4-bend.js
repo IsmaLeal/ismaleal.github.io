@@ -4,7 +4,9 @@
    After the last step, for the reader who asks for it, the maths: how the energy that passes is measured. */
 import { Bender } from "../bender.js";
 import { drawChart } from "../chart.js";
-import { byId, createSteps, numberText, percent, say, sayMaths, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
+import {
+  byId, createSteps, numberText, percent, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, small, tr,
+} from "../dom.js";
 import { A1, A2, A3, gauge, label, pencil } from "../draw.js";
 import { bend, follow, MICRON, PULSE } from "../scenes.js";
 import { Sim } from "../sim.js";
@@ -166,7 +168,7 @@ export default function setup() {
     const { step } = steps;
     const see = byId("s4see");
     for (const b of choices) setPressed(b, Number(b.dataset.radius) === radius);
-    say(byId("s4note"), tr(step === 2 ? "s4note2" : "s4note"));
+    sayNote("s4", step === 2 ? "s4note2" : "s4note", step);
     if (step > LAST) {
       steps.ask(tr("m4d1"), false);
       say(byId("s4mhead"), tr("m4head1"));
@@ -183,7 +185,9 @@ export default function setup() {
     } else if (step === 1) {
       const { scene } = bender.sim;
       const r = scene ? Math.round(scene.bent.r / MICRON) : "…";
-      say(see, `${tr("s4c1", { r })}${lastPart === null ? "" : ` ${tr("s4c1last", { p: percent(lastPart).replace(" %", "") })}`}`);
+      const last = lastPart === null ? "" : tr("s4c1last", { p: percent(lastPart).replace(" %", "") });
+      // on a phone the result takes the place of the explanation (the radius is on the figure)
+      say(see, small.matches && last ? last : `${tr("s4c1", { r })} ${last}`.trim());
     } else {
       say(see, `${tr("s4c2")}${yours.size ? ` ${tr("s4c2yours")}` : ""}`);
     }

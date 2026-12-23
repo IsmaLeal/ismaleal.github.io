@@ -1,6 +1,6 @@
 /* Stage 0 · the title: light along a thread that bends. A pulse goes in by itself when the thread is empty;
    a tap sends another one, behind the ones that are there. */
-import { byId, tr } from "../dom.js";
+import { askFor, byId, setHighlighted, tr } from "../dom.js";
 import { label } from "../draw.js";
 import { winding } from "../scenes.js";
 import { Sim } from "../sim.js";
@@ -9,6 +9,7 @@ const APART = 70;                         // the shortest time between two pulse
 
 export default function setup() {
   let last = -Infinity;
+  let touched = false;
   const send = (scene) => {
     if (scene.grid.time - last < APART) return;
     last = scene.grid.time;
@@ -24,11 +25,18 @@ export default function setup() {
       label(ctx, `${tr("lightOut")} →`, view.w - 10, view.y(end[1]) - 26, { size: 15, align: "right" });
     },
   });
-  byId("c0").addEventListener("click", () => { if (sim.scene) send(sim.scene); });
+  byId("c0").addEventListener("click", () => {
+    if (!sim.scene) return;
+    send(sim.scene);
+    if (!touched) { touched = true; setHighlighted(byId("next"), true); }
+    write();
+  });
+  function write() { askFor("s0", tr(touched ? "doneStage" : "s0d"), touched); }
+
   return {
     enter() { sim.play(); },
     leave() { sim.pause(); },
-    translate() { sim.draw(); },
+    translate() { write(); sim.draw(); },
     redraw() { sim.draw(); },
   };
 }

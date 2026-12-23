@@ -17,7 +17,8 @@
 <!-- Text: js/texts.js, by data-i18n key. The stages are the shared "stage" of ../outreach.css:
      one screen each, the reader moves with the dots, the arrow, or by scrolling.
      Every stage says two things at every moment: what to do now (.do, over the figure) and what is on the
-     screen (.see, with the text). A stage told step by step (class "steps") shows each element only on the
+     screen (.see, with the text). On a phone the heading and the first paragraph come alone, over the figure,
+     and go away for good with the button under them (class "fresh", js/main.js). A stage told step by step (class "steps") shows each element only on the
      steps in its data-step; the steps after the last one are the optional maths (createSteps in js/dom.js). -->
 <a class="chrome home" href="../index.html" data-i18n="home"></a>
 <div class="chrome lang" role="group" data-i18n-label="langLabel" aria-label="Idioma / Language">
@@ -40,7 +41,7 @@
       <p class="note" data-i18n="s0note"></p>
     </div>
     <div class="fig">
-      <p class="do"><b data-i18n="doLabel"></b><span data-i18n="s0d"></span></p>
+      <p class="do"><b data-i18n="doLabel"></b><span id="s0do" aria-live="polite"></span></p>
       <div class="cv"><canvas id="c0" class="tap" role="img" data-i18n-label="aria0" aria-label=""></canvas></div>
     </div>
   </section>
@@ -60,7 +61,7 @@
       <p class="do"><b data-i18n="doLabel"></b><span id="s1do" aria-live="polite"></span></p>
       <div class="cv" data-step="0 3 4"><canvas id="c1rays" class="drag" role="img" data-i18n-label="aria1rays" aria-label="" tabindex="0"></canvas></div>
       <div class="cv" data-step="1"><canvas id="c1sim" class="drag" role="img" data-i18n-label="aria1sim" aria-label="" tabindex="0"></canvas></div>
-      <div class="cv" data-step="2"><canvas id="c1chart" role="img" data-i18n-label="aria1chart" aria-label=""></canvas></div>
+      <div class="cv chart" data-step="2"><canvas id="c1chart" role="img" data-i18n-label="aria1chart" aria-label=""></canvas></div>
       <div class="fx" data-step="3 4" hidden>
         <p data-step="3" hidden><span class="tex" id="s1f3"></span></p>
         <p data-step="4" hidden><span class="tex" id="s1f4"></span></p>
@@ -189,7 +190,7 @@
       <p class="do"><b data-i18n="doLabel"></b><span id="s4do" aria-live="polite"></span></p>
       <div class="cv" data-step="0 3"><canvas id="c4sim" role="img" data-i18n-label="aria4sim" aria-label=""></canvas></div>
       <div class="cv" data-step="1"><canvas id="c4rig" class="drag" role="img" data-i18n-label="aria4rig" aria-label="" tabindex="0"></canvas></div>
-      <div class="cv" data-step="2"><canvas id="c4chart" role="img" data-i18n-label="aria4chart" aria-label=""></canvas></div>
+      <div class="cv chart" data-step="2"><canvas id="c4chart" role="img" data-i18n-label="aria4chart" aria-label=""></canvas></div>
       <div class="fx" data-step="3" hidden>
         <p><span class="tex" id="s4f1"></span></p>
         <p><span class="tex" id="s4f2"></span></p>

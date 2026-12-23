@@ -3,7 +3,7 @@
    what the reader has just measured.
    After the last step, for the reader who asks for them, the maths: Snell's law and the critical angle. */
 import { drawChart } from "../chart.js";
-import { byId, createSteps, numberText, percent, say, sayMaths, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
+import { byId, createSteps, numberText, percent, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
 import { A1, A2, A3, CURVE, handle, label, pencil } from "../draw.js";
 import { N_CLAD, N_CORE } from "../fdtd.js";
 import { CRITICAL, crossing, Rays } from "../rays.js";
@@ -149,7 +149,7 @@ export default function setup() {
   function write() {
     const { step } = steps;
     const see = byId("s1see");
-    say(byId("s1note"), step === 2 ? tr("s1note2") : tr("s1note"));
+    sayNote("s1", step === 2 ? "s1note2" : "s1note", step);
     if (step > LAST) {
       const n = step - LAST;
       steps.ask(tr(`m1d${n}`), false);

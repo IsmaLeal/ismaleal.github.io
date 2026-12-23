@@ -10,7 +10,7 @@
    steps, formulas), texts.js (the words, and where every number comes from).
    A stage script exports a function that returns { enter, leave, translate, redraw }: enter and leave when
    it comes on screen and goes; translate writes its texts again; redraw draws its canvases again. */
-import { byId, lessMotion, setHighlighted, setLanguage, setPressed, tr } from "./dom.js";
+import { byId, lessMotion, small, setHighlighted, setLanguage, setPressed, tr } from "./dom.js";
 import s0 from "./stages/s0-title.js";
 import s1 from "./stages/s1-border.js";
 import s2 from "./stages/s2-grid.js";
@@ -85,16 +85,40 @@ function bindPage() {
     b.addEventListener("click", () => applyLanguage(b.dataset.lang));
   }
 
-  // on a phone held sideways the figure needs its whole column: the formulas go with the text
+  // On a phone every stage but the last starts with its heading and first paragraph alone, over the figure
+  // (class "fresh"); the button under them, or a touch anywhere, takes them away and they do not come back.
+  for (const stage of document.querySelectorAll(".stage:not(#s7)")) {
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "go";
+    go.dataset.i18n = "go";
+    stage.querySelector(".first").after(go);
+    stage.classList.add("fresh");
+    stage.addEventListener("click", () => {
+      if (!small.matches || !stage.classList.contains("fresh")) return;
+      stage.classList.remove("fresh");
+      stage.scrollTop = 0;
+      stage.querySelector(".txt").scrollTop = 0;
+    });
+  }
+  small.addEventListener("change", () => { for (const stage of stages) stage.translate(); });
+
+  // on a phone held sideways the figure needs its whole column: what to do, the formulas and the table go
+  // with the text
   const low = window.matchMedia("(max-height: 500px)");
-  const placeFormulas = () => {
-    for (const fx of document.querySelectorAll(".fx")) {
-      const stage = fx.closest(".stage");
-      if (low.matches) stage.querySelector(".mhead").after(fx); else stage.querySelector(".fig .ctl").before(fx);
+  const placeWords = () => {
+    for (const box of document.querySelectorAll(".stage:not(#s7) .do")) {
+      const stage = box.closest(".stage");
+      stage.querySelector(low.matches ? ".txt" : ".fig").prepend(box);
+    }
+    for (const extra of document.querySelectorAll(".results, .fx")) {
+      const stage = extra.closest(".stage");
+      if (low.matches) stage.querySelector(".mhead").after(extra);
+      else stage.querySelector(extra.matches(".fx") && stage.querySelector(".fig .results") ? ".fig .results" : ".fig .ctl").before(extra);
     }
   };
-  low.addEventListener("change", placeFormulas);
-  if (low.matches) placeFormulas();
+  low.addEventListener("change", placeWords);
+  if (low.matches) placeWords();
 
   // a figure changes its size when the window does, or when a text beside it folds away
   const sizes = new ResizeObserver(redrawAll);

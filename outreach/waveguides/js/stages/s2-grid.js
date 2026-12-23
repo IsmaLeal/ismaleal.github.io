@@ -3,7 +3,7 @@
    After the last step, for the reader who asks for them, the maths: a slope as a subtraction (deriv.js), the
    update equations of the report (2.11), and the limit of the time step, on a world where it can be broken. */
 import { Difference } from "../deriv.js";
-import { byId, createSteps, numberText, say, sayMaths, setMaths, showKeyIdea, tr } from "../dom.js";
+import { byId, createSteps, numberText, say, sayMaths, sayNote, setMaths, showKeyIdea, tr } from "../dom.js";
 import { pond } from "../scenes.js";
 import { Sim } from "../sim.js";
 import { YeeCells } from "../yee.js";
@@ -101,7 +101,7 @@ export default function setup() {
   function write() {
     const { step } = steps;
     const see = byId("s2see");
-    say(byId("s2note"), step === 4 ? tr("m2note3") : step <= LAST ? tr("s2note") : "");
+    sayNote("s2", step === 4 ? "m2note3" : step <= LAST ? "s2note" : "", step);
     const n = Number(slider.value);
     say(byId("s2dtval"), numberText(n));
     if (step > LAST) {

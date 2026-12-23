@@ -59,9 +59,9 @@ export function drawChart(canvas, spec) {
     for (const [x, y, words, lift = 1] of s.points) {
       // on a low chart there is no room for the words that go well over their point
       if (!words || (lift > 2 && h < 240)) continue;
-      // near the right edge, the words go to the left of their point
+      // near the right edge, the words end at the edge, clear of the line that comes down on their left
       const left = X(x) > w - pad.right - 70 * big;
-      label(ctx, words, X(x) + (left ? -4 : 8), Y(y) - 14 * lift * big, { size: 15, colour: s.colour, align: left ? "right" : "left" });
+      label(ctx, words, left ? w - 2 : X(x) + 8, Y(y) - 14 * lift * big, { size: 15, colour: s.colour, align: left ? "right" : "left" });
     }
   }
   // the legend, over the chart: in one line, or in two columns on a narrow screen

@@ -11,6 +11,10 @@ export function lessMotion() {
   return quiet.matches;
 }
 
+// a phone or a small tablet, upright or sideways (the same limits as in waveguides.css): what has been read
+// there goes away, so that the screen is for the figure
+export const small = window.matchMedia("(max-width: 860px), (max-height: 500px)");
+
 export function byId(id) {
   return document.getElementById(id);
 }
@@ -61,6 +65,16 @@ export function showKeyIdea(element, text) {
   if (text) requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add("on")));
 }
 
+/* The small print of a step (id + "note"), by its key. On a phone it is shown only on the first step that has
+   it: on the others it has the class "read". */
+const printed = {};
+export function sayNote(id, key, step = 0) {
+  const note = byId(`${id}note`);
+  say(note, key ? tr(key) : "");
+  const first = (printed[`${id} ${key}`] ??= step);
+  note.classList.toggle("read", first !== step);
+}
+
 /* What the reader has to do now, in the box over the figure (id + "do"). done: it has been done, so the box
    says how to go on. */
 export function askFor(id, words, done = false) {
@@ -71,8 +85,7 @@ export function askFor(id, words, done = false) {
 
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
-   From the second step on the stage has the class "told": on a phone its first paragraph, read already,
-   makes room. onStep(step) is called after every change.
+   onStep(step) is called after every change.
    extraSteps: how many optional steps follow the last one (the maths of the stage). They are reached only
    by the button id + "maths", which takes the place of "next" on the last step; inside them the stage has
    the class "extra", the counter counts them apart (∑ 1/6), and "back" on the first one, or the button
@@ -95,7 +108,7 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
       ? `∑ ${steps.step - lastStep}/${extraSteps}`
       : `${steps.step + 1}/${lastStep + 1}`;
     setHighlighted(next, false);
-    stage.classList.toggle("told", steps.step > 0);
+    if (steps.step > 0) stage.classList.remove("fresh");
     stage.classList.toggle("extra", steps.extra);
     for (const el of stage.querySelectorAll("[data-step]")) {
       el.hidden = !el.dataset.step.split(" ").includes(String(steps.step));

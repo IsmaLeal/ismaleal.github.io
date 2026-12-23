@@ -3,7 +3,7 @@
    can bend (bender.js), a detector adds up the energy that crosses it while each digit should arrive, and
    takes it for a 1 if it is at least BAR of the energy of a pulse. */
 import { Bender } from "../bender.js";
-import { askFor, byId, say, setHighlighted, showKeyIdea, tr } from "../dom.js";
+import { askFor, byId, say, setHighlighted, showKeyIdea, small, tr } from "../dom.js";
 import { A3 } from "../draw.js";
 import { PULSE } from "../scenes.js";
 
@@ -24,6 +24,7 @@ export default function setup() {
   let one = 1;                            // the energy of a pulse
   let sentUp = 0;                         // digits already on their way
   let rest = null;
+  let result = null;                      // what happened to the last word: told instead of the explanation
 
   const bender = new Bender(byId("c5"), [[0.5, 0.36]], {
     speed: 12,
@@ -120,8 +121,11 @@ export default function setup() {
     if (digits.length && read >= digits.length) {
       const arrived = [...word].map((_, w) => letterOf(got.slice(8 * w, 8 * w + 8))).join("");
       if (arrived !== word && !broken) { broken = true; if (active) setHighlighted(byId("next"), true); }
-      words = `${arrived === word ? tr("s5ok", { w: word }) : tr("s5bad", { a: word, b: arrived })} ${words}`;
+      result = arrived === word ? ["s5ok", { w: word }] : ["s5bad", { a: word, b: arrived }];
+      words = `${tr(...result)} ${words}`;
     }
+    // on a phone the explanation is not said again after the first word
+    if (small.matches && result) words = tr(...result);
     say(byId("s5see"), words);
     say(byId("s5note"), tr("s5note"));
     askFor("s5", tr(broken ? "doneStage" : "s5d"), broken);
