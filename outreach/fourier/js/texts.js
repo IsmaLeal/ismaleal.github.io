@@ -44,7 +44,7 @@ export const TEXTS = {
     en: '\nHit next.',
   },
   godown: {
-    es: '\nPara seguir, dale a la flecha ↓ de abajo.',
+    es: '\nSigue con la flecha ↓ de abajo.',
     en: '\nTo go on, hit the arrow ↓ below.',
   },
 
@@ -156,6 +156,11 @@ export const TEXTS = {
       + (missing === 1 ? 'Te falta 1.' : `Te faltan ${missing}.`),
     en: (missing) => 'Now you place them all. Each point has its own circle.\nDrag the columns until every point is in its own. '
       + `${missing} to go.`,
+  },
+  // once the first one is in place, the instructions have been read
+  s1c5more: {
+    es: (missing) => `¡Bien!\nSigue, que te ${missing === 1 ? 'falta 1' : `faltan ${missing}`}.`,
+    en: (missing) => `Good!\nKeep going, ${missing} to go.`,
   },
   s1c5up: {
     es: 'Al revés: para que ese punto suba,\nmueve la columna a la derecha.',
@@ -449,7 +454,7 @@ export const TEXTS = {
     en: 'Let’s throw more frequencies into the note.\nDrag the empty bars upwards.',
   },
   s5c2: {
-    es: 'La nota es la misma, pero suena distinta y su onda tiene otra forma. Sigue jugando con las barras lo que quieras.\nPara seguir, dale a la flecha ↓ de abajo.',
+    es: 'La nota es la misma, pero suena distinta y su onda tiene otra forma. Sigue jugando con las barras lo que quieras.\nSigue con la flecha ↓ de abajo.',
     en: 'The note is the same, but it sounds different and its wave has another shape. Play with the bars as long as you like.\nTo go on, hit the arrow ↓ below.',
   },
   pure: { es: 'nota pura', en: 'pure note' },
@@ -555,7 +560,7 @@ export const TEXTS = {
   highnotes: { es: 'agudas', en: 'high' },
   likeoriginal: { es: '↻ como el original', en: '↻ like the original' },
   s6c5end: {
-    es: 'Cuanto más bajas las agudas, más apagada suena la voz, como al otro lado de una puerta. Juega con las barras lo que quieras.\nPara seguir, dale a la flecha ↓ de abajo.',
+    es: 'Cuanto más bajas las agudas, más apagada suena la voz, como al otro lado de una puerta. Juega con las barras lo que quieras.\nSigue con la flecha ↓ de abajo.',
     en: 'The lower the high ones go, the duller the voice sounds, as if behind a door. Play with the bars as long as you like.\nTo go on, hit the arrow ↓ below.',
   },
   s6crec: {
@@ -861,7 +866,7 @@ export const TEXTS = {
   s8speed: { es: 'velocidad del papel', en: 'speed of the paper' },
   s8centre: { es: 'el centro de la tinta', en: 'the centre of the ink' },
   s8sound: { es: 'el sonido', en: 'the sound' },
-  s8off: { es: 'cuánto se va el punto a un lado', en: 'how far the dot goes to one side' },
+  s8off: { es: 'cuánto se va el punto', en: 'how far the dot goes' },
   s8bars: { es: 'cuánto se va el punto de cada papel', en: 'how far the dot of each paper goes' },
   turns: {
     es: (count) => `${count} vueltas/s`,
@@ -952,7 +957,7 @@ export const TEXTS = {
     en: 'The molecules of the perfume get to your phone and…',
   },
   s10c2: {
-    es: 'Y nada. Tu móvil no mide olores, y el de tu colega no tiene un altavoz que los haga. Para olerlo, las moléculas tienen que llegar a su nariz.\nPara seguir, dale a la flecha ↓ de abajo.',
+    es: 'Y nada. Tu móvil no mide olores, y el de tu colega no tiene un altavoz que los haga. Para olerlo, las moléculas tienen que llegar a su nariz.\nSigue con la flecha ↓ de abajo.',
     en: 'And nothing. Your phone doesn’t measure smells, and your friend’s has no speaker that makes them. To smell it, the molecules have to reach their nose.\nTo go on, hit the arrow ↓ below.',
   },
   s10yours: { es: 'tu móvil', en: 'your phone' },

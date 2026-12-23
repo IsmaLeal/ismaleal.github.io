@@ -14,6 +14,7 @@ import { byId } from './dom.js';
 import { clamp } from './math.js';
 import { t, onLanguageChange, startLanguage } from './i18n.js';
 import { stopAllSounds } from './audio.js';
+import { foldRead, keepRead, toggleReread } from './reading.js';
 
 const deck = byId('deck');
 const sections = [...document.querySelectorAll('.stage')];
@@ -133,6 +134,7 @@ function startAnimation() {
     const dt = Math.min(LONGEST_FRAME, (now - lastTime) / 1000);
     lastTime = now;
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
+    foldRead(sections[activeIndex]);
     nextButton.classList.toggle('hint', Boolean(stageAt(activeIndex)?.done?.()));
     requestAnimationFrame(frame);
   }
@@ -147,7 +149,7 @@ export function startDeck(stageById) {
   document.body.dataset.stage = sections[activeIndex].id;
   // a tap on the title of a stage brings back its first paragraph, folded away once read
   for (const section of sections) {
-    section.querySelector('h2')?.addEventListener('click', () => section.classList.toggle('reread'));
+    section.querySelector('h2')?.addEventListener('click', () => toggleReread(section));
   }
   nextButton.addEventListener('click', () => scrollToSection(activeIndex + 1));
   watchSections();
@@ -155,6 +157,7 @@ export function startDeck(stageById) {
 
   onLanguageChange(() => {
     for (const stage of Object.values(stages)) stage.translate?.();
+    keepRead();
     markAllStale();
     updateNavigation();
   });

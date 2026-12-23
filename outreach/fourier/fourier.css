@@ -502,21 +502,27 @@
 }
 
 /* ---------- the first paragraph of a stage, once read ----------
-   From the second step on it steps back. On a phone, or on any screen held upright, it folds
-   away with the formulas of the stage, the figure grows into the room, and a tap on the title (▾)
-   brings it back. createSteps in js/dom.js puts on the classes "told" and "reread". */
+   It steps back. On a phone, or on any screen held upright, everything already read leaves the
+   screen (the first paragraph, the key idea, the line under the controls), the title shrinks to
+   one line, and the figure grows into the room. A tap on the title (▾) brings the first
+   paragraph back. js/reading.js puts on the classes "read", "told" and "reread". */
 .stage.told:not(.reread) .txt > p:not(.key):not(.note):not(.caption) {
   opacity: 0.55;
 }
 
 @media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
   .stage.told:not(.reread) .txt > p:not(.key):not(.note):not(.caption),
-  .stage.told:not(.reread) .txt > .eq {
+  .stage .txt > .key.read,
+  .stage .status.read,
+  .stage .status:empty {
     display: none;
   }
 
   .stage.told h2 {
     cursor: pointer;
+    font-size: 1.15rem;
+    line-height: 1.2;
+    margin-bottom: 0.2rem;
   }
 
   .stage.told:not(.reread) h2::after {
@@ -543,20 +549,14 @@
     max-height: 56dvh;
   }
 
-  /* room for the longest captions of most steps, so that the figure does not change size
-     under the finger when the caption changes */
+  /* a caption takes the room of its own text: the rest is for the figure. While a finger is
+     down it keeps its height (js/reading.js) */
   .stage .caption {
-    margin-top: 0.6rem;
-    min-height: 6.6em;
+    margin-top: 0.5rem;
   }
 
-  .stage .key.on ~ .caption {
-    min-height: 5.3em;
-  }
-
-  /* stage 2 ends with the key idea: under it there is only one line left to say */
-  #s2 .key.on ~ .caption {
-    min-height: 0;
+  .stage.told .caption {
+    margin-top: 0.2rem;
   }
 
   /* what the figures of stage 7 need for their three rows; the note says nothing they need */
@@ -564,7 +564,7 @@
     display: none;
   }
 
-  #s7h {
+  .stage:not(.told) #s7h {
     font-size: 1.42rem;
   }
 }
@@ -653,6 +653,11 @@
     margin-bottom: 0;
   }
 
+  /* with less to read, more width for the figure */
+  .stage.told:not(.title):not(.end):not(.reread):not(:has(.key.on:not(.read))) {
+    grid-template-columns: minmax(14rem, 0.65fr) minmax(0, 1.35fr);
+  }
+
   .stage h2 {
     font-size: 1.4rem;
   }
@@ -696,7 +701,7 @@
     left: calc(1rem + (100vw - 3.6rem) * 0.2);
   }
 
-  #s7h {
+  .stage:not(.told) #s7h {
     font-size: 1.22rem;
   }
 
@@ -714,6 +719,20 @@
 
   .ctl > label:not([id^="s7"]) input[type="range"] {
     width: 6.5rem;
+  }
+}
+
+/* the lowest phones held sideways: the longest texts still fit without scrolling */
+@media (orientation: landscape) and (max-height: 380px) {
+  .stage .txt > p:not(.key):not(.note):not(.caption),
+  .stage .caption,
+  .stage .txt .key {
+    font-size: 1rem;
+    line-height: 1.22;
+  }
+
+  .stage .txt > p:not(.caption) {
+    margin-bottom: 0.3rem;
   }
 }
 

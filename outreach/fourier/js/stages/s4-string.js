@@ -745,7 +745,7 @@ export default function setup() {
     const { n, x, y, width, height } = panel;
     const mathSize = small ? 12 : 14;
     const note = noteName(n * STRING_FREQUENCY);
-    const noteX = x + (small ? 40 : 50) * textSize(1) / 1.2;
+    const noteX = x + (small ? 46 : 54) * textSize(1) / 1.2;
     const noteEnd = noteX + labelWidth(ctx, note, 13);
     const roomy = noteEnd < x + width - 4;   // in a very narrow panel, only the number
     const title = roomy ? [['n', 'italic'], [` = ${n}`, 'roman']] : [[`${n}`, 'roman']];

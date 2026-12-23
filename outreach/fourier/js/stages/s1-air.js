@@ -59,6 +59,7 @@ export default function setup() {
   let touched = false;          // has the reader grabbed a column in this step?
   let seenRight = false;        // step 4: the reader has dragged the column to the right
   let seenLeft = false;
+  let leftAtStart = 0;          // step 5: how many columns had to be placed
   let solvedAt = -1;            // step 5: seconds into the step when every point was placed
   let grabbed = -1;             // the column being dragged, or -1
   let grabOffset = 0;           // px: pointer x minus the displacement of the grabbed column
@@ -109,7 +110,8 @@ export default function setup() {
     const goal = grabbed >= 0 ? target(grabbed) : 0;
     if (goal > 0.12 && shifts[grabbed] < -0.08) return t('s1c5up');
     if (goal < -0.12 && shifts[grabbed] > 0.08) return t('s1c5down');
-    return t('s1c5')(columnsLeft());
+    leftAtStart = Math.max(leftAtStart, columnsLeft());
+    return t(columnsLeft() < leftAtStart ? 's1c5more' : 's1c5')(columnsLeft());
   }
 
   function updateText() {
@@ -149,6 +151,7 @@ export default function setup() {
     seenRight = false;
     seenLeft = false;
     solvedAt = -1;
+    leftAtStart = 0;
 
     if (step === STEP.VIBRATING || step === STEP.GRAPH || step === STEP.ONE_MOVES) shifts.fill(0);
     if (step === STEP.DRAG_ONE) {

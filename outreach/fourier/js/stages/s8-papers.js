@@ -433,8 +433,8 @@ export default function setup() {
      the right of the paper; in a tall one, below. */
   function computeLayout() {
     const { width, height } = view;
-    const wide = width > 440 && width > 1.4 * height;
-    const graphHeight = wide ? 0 : clamp(height * 0.34, 74, 170);
+    const wide = width > 360 && width > 1.4 * height;
+    const graphHeight = wide ? 0 : clamp(height * 0.34, Math.min(116, height * 0.48), 170);
     const paperSpace = wide ? width * 0.58 : width;
     // the membrane goes PENCIL_REACH radii further left than the paper, and swings as much
     const radius = Math.min((height - graphHeight) / 2 - 16, (paperSpace - 34) / (2 + 2 * PENCIL_REACH));
