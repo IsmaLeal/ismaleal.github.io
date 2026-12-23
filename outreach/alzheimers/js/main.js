@@ -15,7 +15,8 @@
    graph of five regions and its matrix) and matrix.js (the 83 x 83 matrix as a picture).
    A stage script exports a function of the world (below) that returns { brain, enter, leave, translate,
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
-   if there is one, draws what is not its brain. */
+   if there is one, draws what is not its brain. brain is null in a stage without one (stages/sp-protein.js,
+   with the film of misfold.js). */
 import { Brain } from "./brain.js";
 import { hideCard, moveCard } from "./card.js";
 import { Cortex } from "./cortex.js";
@@ -30,11 +31,13 @@ import s3 from "./stages/s3-grow.js";
 import s4 from "./stages/s4-braak.js";
 import s5 from "./stages/s5-clearance.js";
 import sm from "./stages/sm-matrix.js";
+import sp from "./stages/sp-protein.js";
 
 // the stages in the order of the page: the id of the section of each one, and its script.
 // optional: its dot looks different, to say that it may be skipped
 const STAGES = [
   { id: "s0", setup: s0 },
+  { id: "sp", setup: sp },
   { id: "s1", setup: s1 },
   { id: "s2", setup: s2 },
   { id: "s3", setup: s3 },
@@ -101,7 +104,7 @@ function setActive(index) {
    reader is, "2 · 5/6 ▾", and it is the button that brings those words back. */
 function showWhere() {
   const stage = byId(STAGES[active].id);
-  const title = stage.querySelector(".txt h2");
+  const title = stage.querySelector(".txt h1, .txt h2");
   const number = title.querySelector(".num");
   const where = byId("where");
   where.hidden = !stage.classList.contains("told");
@@ -113,7 +116,7 @@ function showWhere() {
 function followFold(event) {
   showWhere();
   const { brain } = stages[STAGES.findIndex((stage) => stage.id === event.target.id)];
-  if (brain.selected === null) return;
+  if (!brain || brain.selected === null) return;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (brain.selected === null) return;
     brain.draw();
@@ -139,7 +142,7 @@ function applyLanguage(lang) {
 
 function redrawAll() {
   for (const stage of stages) {
-    stage.brain.draw();
+    if (stage.brain) stage.brain.draw();
     if (stage.redraw) stage.redraw();
   }
 }
@@ -147,6 +150,7 @@ function redrawAll() {
 /* Over every brain, a switch between all the connections and the main ones (edges.js). */
 function addEdgeSwitches() {
   for (const { brain } of stages) {
+    if (!brain) continue;
     const group = document.createElement("div");
     group.className = "edges";
     group.setAttribute("role", "group");
@@ -247,6 +251,7 @@ async function start() {
   // the surface of the brain comes last: the page works without it
   const cortex = new Cortex(await load("../data/cortex.bin", "arrayBuffer"), regions, world.fibres);
   for (const { brain } of stages) {
+    if (!brain) continue;
     brain.cortex = cortex;
     brain.draw();
   }

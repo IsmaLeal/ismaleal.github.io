@@ -44,8 +44,7 @@ body { font-size: 1rem; }
   background: radial-gradient(closest-side, rgba(96, 140, 200, 0.24), rgba(80, 124, 184, 0.12) 45%, rgba(60, 100, 160, 0.03) 80%, transparent);
 }
 
-.stage .txt .ttl { font-weight: 400; font-size: clamp(1.9rem, 3.4vw, 2.7rem); line-height: 1.08; color: var(--ink); margin-bottom: 0.4em; }
-.stage .txt .sub { opacity: 0.85; margin-bottom: 1.6em; }
+.stage .txt .ttl { font-weight: 400; font-size: clamp(1.9rem, 3.4vw, 2.7rem); line-height: 1.08; color: var(--ink); margin-bottom: 0.7em; }
 .stage .txt .key {
   color: var(--curve); font-size: 1.3rem; line-height: 1.3;
   border-left: 3px solid var(--curve); padding: 0.1rem 0 0.1rem 0.9rem; margin: 1.1rem 0;
@@ -99,6 +98,7 @@ body { font-size: 1rem; }
    the text, the dots or the arrow */
 .stage .cv canvas { touch-action: none; cursor: grab; }
 .stage .cv canvas.grab { cursor: grabbing; }
+.stage .cv #cpfilm { touch-action: pan-y; cursor: pointer; }     /* a film: a finger on it scrolls the page */
 .stage #c2toy, .stage #c3toy { cursor: ns-resize; outline: none; }
 .stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c3spreads, .stage #c3grows, .stage #c3dish { cursor: pointer; outline: none; }
 .stage #c3front { cursor: ew-resize; outline: none; }
@@ -315,13 +315,13 @@ body { font-size: 1rem; }
   .stage .txt, .stage .fig { display: contents; }
   .stage .txt > *, .stage .fig > * { flex: none; margin: 0; }
   .stage .txt > * { order: 3; }
-  .stage .txt .ttl, .stage .txt h2, .stage .txt .sub { order: 0; margin: 0; }
-  .stage .txt h2 ~ p { order: 1; }
+  .stage .txt .ttl, .stage .txt h2 { order: 0; margin: 0; }
+  .stage .txt :is(h1, h2) ~ p { order: 1; }
   .stage .txt .caption, .stage .txt .mhead { order: 1; }
   .stage .fig > * { order: 2; }
   .stage .txt .key { order: 3; }
   .stage .fig .ctl.nav { order: 6; }
-  .stage .txt h2 ~ .note, .stage .txt h2 ~ .end, .stage .txt .region, .stage#s5 .txt .worn { order: 5; }
+  .stage .txt :is(h1, h2) ~ .note, .stage .txt :is(h1, h2) ~ .end, .stage .txt .region, .stage#s5 .txt .worn { order: 5; }
   .stage .txt .ttl { font-size: 1.65rem; }
   .stage .txt h2 { font-size: 1.25rem; }
   .stage .txt p { font-size: 1rem; line-height: 1.38; }
@@ -429,7 +429,6 @@ body { font-size: 1rem; }
   .stage .pair .cv { height: 100%; }
   .stage .txt { align-self: stretch; margin-top: 0; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(205, 200, 122, 0.5) transparent; padding: 0 0.5rem 1.2rem 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
   .stage .txt .ttl { font-size: 1.3rem; }
-  .stage .txt .sub { display: none; }
   .stage .txt h2 { font-size: 1.15rem; margin-bottom: 0.25rem; }
   .stage .txt p { font-size: 1rem; line-height: 1.32; margin-bottom: 0.35rem; }
   .stage .txt .key { font-size: 1.1rem; margin: 0.4rem 0; padding-left: 0.7rem; }

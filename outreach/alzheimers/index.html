@@ -35,9 +35,7 @@
   <!-- s0: one brain, turned by hand, zoomed by wheel, pinch or the buttons; a tap lights the fibres of a region -->
   <section class="stage" id="s0" aria-labelledby="s0h">
     <div class="txt">
-      <h1 class="ttl first" data-i18n="title"></h1>
-      <p class="sub first" data-i18n="subtitle"></p>
-      <h2 id="s0h" data-i18n="s0h"></h2>
+      <h1 class="ttl first" id="s0h" data-i18n="title"></h1>
       <p class="first" data-i18n="s0p"></p>
       <p class="caption" data-i18n="s0hint"></p>
       <p class="note" id="s0note"></p>
@@ -50,6 +48,20 @@
           <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
           <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- sp: what the model takes for granted: a protein folds the wrong way and the others copy it (a film) -->
+  <section class="stage" id="sp" aria-labelledby="sph">
+    <div class="txt">
+      <h2 id="sph" data-i18n="sph"></h2>
+      <p class="first" data-i18n="spp"></p>
+      <p class="note" data-i18n="spnote"></p>
+    </div>
+    <div class="fig">
+      <div class="cv">
+        <canvas id="cpfilm" role="img" data-i18n-label="ariap" aria-label="Una proteína se pliega mal, toca a otras y las otras también se pliegan mal"></canvas>
       </div>
     </div>
   </section>
