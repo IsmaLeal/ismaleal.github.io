@@ -1,55 +1,59 @@
-/* Stage 3 · the two rules on a surface: three round dishes that get the same drop at the same moment. In the
-   first one it only spreads, in the second it only multiplies, in the third it does both:
+/* Stage 3 · the two rules on a surface: round dishes that get a drop. In one it only spreads, in another it
+   only multiplies, in another it does both. First each rule has a dish of its own; then a large dish has both,
+   beside the other two in small, and the same drop falls in the three at the same moment:
    du/dt = D (d²u/dx² + d²u/dy²) + alpha u (1 - u), by Euler steps on a grid; nothing crosses the edge of a dish.
-   Under them, how far the protein has got in each one: the radius of a circle as large as the part of the
+   With the three, how far the protein has got in each one: the radius of a circle as large as the part of the
    dish that is above SEEN, the level that the page counts as reached (stages/shared.js). */
 import { concColour, css, GROWTH, INK, SPREAD } from "./colour.js";
 import { tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { PARAMS } from "./model.js";
-import { atMost, prepare, text } from "./vessel.js";
+import { atMost, FONT, prepare, text, wordSize } from "./vessel.js";
 
 const CELLS = 114;                 // across a dish
+const FINE = 342;                  // across one where nothing spreads: its drop keeps a sharp edge
 const WIDTH = 38;                  // of a dish, in its own units (those of wave.js)
-const DX = WIDTH / CELLS;
 const SEEN = 0.1;
 const DROP = { level: 0.5, reach: 2.5 };
 const UNITS_PER_SECOND = 1.2;      // of the model's time
 const DT = 0.04;                   // the longest step of the sum
 const SAFE = 0.2;                  // and the largest D x dt / dx² of one step
-const SPAN = 8;                    // of the model's time, in the drawing under the dishes
-const COVERED = 0.99;              // of the radius: the third dish is full
+const SPAN = 8;                    // of the model's time, in the drawing beside the dishes
+const COVERED = 0.99;              // of the radius: the dish with both rules is full
+const FADED = 0.03;                // the drop that only spreads has thinned out: no place is above this
+const SETTLED = 0.02;              // the drop that only multiplies is full: it grows by less than this part of itself
 const LONGEST_RUN = 24;            // of the model's time: with the slowest rules, it ends here
 
-const DISHES = [
-  { name: "spread", spread: true, grow: false, colour: SPREAD },
-  { name: "grow", spread: false, grow: true, colour: GROWTH },
-  { name: "both", spread: true, grow: true, colour: INK },
-];
+const KINDS = {
+  spread: { name: "spread", spread: true, grow: false, colour: SPREAD },
+  grow: { name: "grow", spread: false, grow: true, colour: GROWTH },
+  both: { name: "both", spread: true, grow: true, colour: INK },
+};
 
-/* The cells inside the round dish, and for each of them its four neighbours; a neighbour beyond the edge is
-   the cell itself, so that nothing crosses. */
-const inside = [];
-const beside = new Int32Array(CELLS * CELLS * 4);
-{
-  const middle = (CELLS - 1) / 2;
-  const within = (i, j) => Math.hypot(i - middle, j - middle) <= CELLS / 2 - 0.5;
-  for (let j = 0; j < CELLS; j += 1) {
-    for (let i = 0; i < CELLS; i += 1) {
+/* A round dish of so many cells across: the cells inside it, and for each of them its four neighbours; a
+   neighbour beyond the edge is the cell itself, so that nothing crosses. */
+function makeGrid(cells) {
+  const inside = [];
+  const beside = new Int32Array(cells * cells * 4);
+  const middle = (cells - 1) / 2;
+  const within = (i, j) => Math.hypot(i - middle, j - middle) <= cells / 2 - 0.5;
+  for (let j = 0; j < cells; j += 1) {
+    for (let i = 0; i < cells; i += 1) {
       if (!within(i, j)) continue;
-      const k = j * CELLS + i;
+      const k = j * cells + i;
       inside.push(k);
       [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]].forEach(([a, b], way) => {
-        beside[4 * k + way] = within(a, b) ? b * CELLS + a : k;
+        beside[4 * k + way] = within(a, b) ? b * cells + a : k;
       });
     }
   }
+  return { cells, dx: WIDTH / cells, inside, beside };
 }
 
 /* One Euler step of length dt of a dish. */
-export function dishStep(u, D, alpha, dt) {
+function dishStep({ dx, inside, beside }, u, D, alpha, dt) {
   const next = new Float32Array(u.length);
-  const rate = D / (DX * DX);
+  const rate = D / (dx * dx);
   for (const k of inside) {
     const n = 4 * k;
     const around = u[beside[n]] + u[beside[n + 1]] + u[beside[n + 2]] + u[beside[n + 3]] - 4 * u[k];
@@ -59,22 +63,37 @@ export function dishStep(u, D, alpha, dt) {
 }
 
 /* How far the protein has got: 1 when all of the dish is above SEEN. */
-export function reachOf(u) {
+function reachOf({ inside }, u) {
   return Math.sqrt(inside.filter((k) => u[k] >= SEEN).length / inside.length);
 }
 
+/* Whether the drop of a dish has shown what its rules do. */
+function finished({ name }, grid, u) {
+  const { inside } = grid;
+  if (name === "both") return reachOf(grid, u) > COVERED;
+  if (name === "spread") return inside.every((k) => u[k] < FADED);
+  let all = 0;
+  let growing = 0;
+  for (const k of inside) { all += u[k]; growing += u[k] * (1 - u[k]); }
+  return growing < SETTLED * all;
+}
+
 export class Dishes {
-  /* onChange(state): "idle", "run" or "rest" (the third dish is full). */
-  constructor(canvas, onChange) {
+  /* names: the dishes (KINDS); the first one is the large one, and the one that says when the run ends.
+     onChange(state): "idle", "run" or "rest" (it has ended). */
+  constructor(canvas, names, onChange) {
     this.canvas = canvas;
+    this.dishes = names.map((name) => KINDS[name]);
+    this.spreads = this.dishes.some((dish) => dish.spread);
+    this.grid = makeGrid(this.spreads ? CELLS : FINE);
     this.onChange = onChange;
     this.D = 1;
     this.alpha = PARAMS.alpha;
-    this.places = DISHES.map(() => ({ x: 0, y: 0, r: 1 }));
-    this.pictures = DISHES.map(() => {
+    this.places = this.dishes.map(() => ({ x: 0, y: 0, r: 1 }));
+    this.pictures = this.dishes.map(() => {
       const picture = document.createElement("canvas");
-      picture.width = CELLS;
-      picture.height = CELLS;
+      picture.width = this.grid.cells;
+      picture.height = this.grid.cells;
       return picture;
     });
     this.loop = createLoop((seconds) => this.move(seconds));
@@ -83,8 +102,8 @@ export class Dishes {
   }
 
   clear() {
-    this.levels = DISHES.map(() => new Float32Array(CELLS * CELLS));
-    this.past = DISHES.map(() => []);
+    this.levels = this.dishes.map(() => new Float32Array(this.grid.cells ** 2));
+    this.past = this.dishes.map(() => []);
     this.time = 0;
     this.state = "idle";
   }
@@ -99,8 +118,8 @@ export class Dishes {
     };
     c.addEventListener("pointerdown", (event) => {
       if (held) return;
-      const x = event.clientX - c.getBoundingClientRect().left;
-      const far = this.places.map((place) => Math.abs(place.x - x));
+      const frame = c.getBoundingClientRect();
+      const far = this.places.map(({ x, y, r }) => Math.hypot(event.clientX - frame.left - x, event.clientY - frame.top - y) - r);
       held = { id: event.pointerId, dish: far.indexOf(Math.min(...far)) };
       c.setPointerCapture(event.pointerId);
       this.clear();
@@ -118,13 +137,14 @@ export class Dishes {
     });
   }
 
-  /* The same drop in the three dishes, at (x, y) from their centres, in radii. */
+  /* The same drop in every dish, at (x, y) from their centres, in radii. */
   drop(x, y) {
     const far = Math.max(1, Math.hypot(x, y) / 0.9);         // a finger outside: the nearest place inside
     const [px, py] = [(x / far) * (WIDTH / 2), (y / far) * (WIDTH / 2)];
+    const { cells, dx, inside } = this.grid;
     for (const k of inside) {
-      const cx = ((k % CELLS) + 0.5) * DX - WIDTH / 2;
-      const cy = (Math.floor(k / CELLS) + 0.5) * DX - WIDTH / 2;
+      const cx = ((k % cells) + 0.5) * dx - WIDTH / 2;
+      const cy = (Math.floor(k / cells) + 0.5) * dx - WIDTH / 2;
       const s = Math.hypot(cx - px, cy - py) / DROP.reach;
       if (s >= 1) continue;
       const level = DROP.level * Math.cos((Math.PI / 2) * s) ** 2;
@@ -138,22 +158,22 @@ export class Dishes {
   }
 
   note() {
-    this.levels.forEach((u, d) => this.past[d].push([this.time, reachOf(u)]));
+    this.levels.forEach((u, d) => this.past[d].push([this.time, reachOf(this.grid, u)]));
   }
 
   move(seconds) {
     if (this.state !== "run") return false;
     const units = seconds * UNITS_PER_SECOND;
-    const pieces = Math.max(1, Math.ceil(units / Math.min(DT, (SAFE * DX * DX) / this.D)));
+    const longest = this.spreads ? Math.min(DT, (SAFE * this.grid.dx ** 2) / this.D) : DT;
+    const pieces = Math.max(1, Math.ceil(units / longest));
     for (let p = 0; p < pieces; p += 1) {
       this.levels = this.levels.map((u, d) => dishStep(
-        u, DISHES[d].spread ? this.D : 0, DISHES[d].grow ? this.alpha : 0, units / pieces,
+        this.grid, u, this.dishes[d].spread ? this.D : 0, this.dishes[d].grow ? this.alpha : 0, units / pieces,
       ));
     }
     this.time += units;
     this.note();
-    const both = this.past[2];
-    if (both[both.length - 1][1] > COVERED || this.time > LONGEST_RUN) this.state = "rest";
+    if (finished(this.dishes[0], this.grid, this.levels[0]) || this.time > LONGEST_RUN) this.state = "rest";
     this.draw();
     this.onChange(this.state);
     return this.state === "run";
@@ -172,16 +192,9 @@ export class Dishes {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const gap = Math.max(8, w * 0.03);
-    const across = Math.min(w, atMost(860));
-    const words = 26;
-    const foot = Math.max(84, h * 0.28);
-    const r = Math.max(20, Math.min((across - 2 * gap) / 6, (h - words - foot - 40) / 2));
-    const left = w / 2 - 2 * r - gap;
-    const y = words + r + Math.max(0, (h - words - foot - 40 - 2 * r) / 2);
-    this.places = DISHES.map((dish, d) => ({ x: left + d * (2 * r + gap), y, r }));
-    DISHES.forEach((dish, d) => {
-      const { x } = this.places[d];
+    const graph = this.dishes.length > 1 ? this.placeThree(ctx, w, h) : this.placeOne(w, h);
+    this.dishes.forEach((dish, d) => {
+      const { x, y, r } = this.places[d];
       this.paint(d);
       ctx.save();
       ctx.beginPath();
@@ -200,24 +213,68 @@ export class Dishes {
       if (this.state === "idle") {
         ctx.fillStyle = css([254, 172, 158], 0.35);
         ctx.beginPath();
-        ctx.arc(x, y, r * 0.2, 0, Math.PI * 2);
+        ctx.arc(x, y, (r * DROP.reach) / (WIDTH / 2), 0, Math.PI * 2);
         ctx.fill();
       }
-      text(ctx, tr(`dish_${dish.name}`), x, y - r - 15, { size: Math.max(16, Math.min(19, r / 3.1)), colour: dish.colour });
+      text(ctx, tr(`dish_${dish.name}`), x, y - r - wordSize(16) * 0.9, { size: 16, colour: dish.colour });
     });
-    const x = Math.max(8, left - r);
-    this.drawReach(ctx, { x, y: y + r + 36, w: w - 2 * x, h: h - (y + r + 36) - 24 });
+    if (graph) this.drawReach(ctx, graph);
+  }
+
+  placeOne(w, h) {
+    const words = wordSize(16) * 1.6;
+    const r = Math.max(20, Math.min(w - 8, h - words - 8, atMost(620)) / 2);
+    this.places = [{ x: w / 2, y: words + (h - words) / 2, r }];
+    return null;
+  }
+
+  /* The large dish, the two small ones in a column at its right, and the place of the drawing of how far each
+     one has got: under them, or at their right when its words fit there and the dishes come out larger. */
+  placeThree(ctx, w, h) {
+    const words = wordSize(16) * 1.6;
+    const gap = Math.max(10, w * 0.02);
+    ctx.font = `${wordSize(16)}px ${FONT}`;
+    const widest = Math.max(...this.dishes.slice(1).map(({ name }) => ctx.measureText(tr(`dish_${name}`)).width));
+    // the radius of the large dish, so that the small ones (and their words) are as high as it, in this room
+    const fit = (wide, high) => Math.max(20, Math.min(
+      (high - words) / 2, (wide - gap + (words + gap) / 2) / 3, (wide - gap - widest) / 2,
+    ));
+    const foot = Math.max(84, h * 0.24) + 3.6 * wordSize(16);
+    const under = fit(Math.min(w, atMost(860)) - 4, h - foot - 4);
+    const beside = fit(w * 0.6, h - 6);
+    const aside = beside > under && w * 0.4 - 2 * gap - 8 > ctx.measureText(tr("dishReach")).width;
+    const R = aside ? beside : under;
+    const r = Math.max(10, (2 * R - words - gap) / 4);
+    const column = Math.max(2 * r, widest);
+    const wide = 2 * R + gap + column;
+    const left = aside ? 2 : (w - wide) / 2;
+    const top = Math.max(0, (h - (aside ? 6 : foot + 4) - words - 2 * R) / 2) + words;
+    const x = left + 2 * R + gap + column / 2;
+    this.places = [
+      { x: left + R, y: top + R, r: R },
+      { x, y: top + r, r },
+      { x, y: top + 2 * R - r, r },
+    ];
+    const line = wordSize(16);
+    if (aside) {
+      const from = left + wide + 2 * gap;
+      return { x: from, y: top + line, w: w - from - 6, h: 2 * R - 2.4 * line };
+    }
+    const y = top + 2 * R + 2 * line;
+    return { x: left, y, w: wide, h: h - y - 1.6 * line };
   }
 
   /* The levels of a dish as a small picture, lit from the upper left as if they were a relief. */
   paint(d) {
     const u = this.levels[d];
+    const { cells, inside, beside } = this.grid;
+    const steep = (1.5 * cells) / CELLS;       // the same relief with finer cells
     const ctx = this.pictures[d].getContext("2d");
-    const image = ctx.createImageData(CELLS, CELLS);
+    const image = ctx.createImageData(cells, cells);
     for (const k of inside) {
       const n = 4 * k;
       const slope = u[beside[n + 1]] - u[beside[n]] + u[beside[n + 3]] - u[beside[n + 2]];
-      const light = 1 + Math.max(-0.45, Math.min(0.45, 1.5 * slope));
+      const light = 1 + Math.max(-0.45, Math.min(0.45, steep * slope));
       const colour = concColour(u[k]);
       for (let v = 0; v < 3; v += 1) image.data[n + v] = Math.min(255, colour[v] * light);
       image.data[n + 3] = 255 * Math.min(1, 0.25 + 6 * u[k]);
@@ -238,7 +295,7 @@ export class Dishes {
     ctx.stroke();
     text(ctx, tr("dishReach"), x, y - 15, { size: 16, alpha: 0.9, align: "left" });
     text(ctx, tr("growthTimeAxis"), x + w, y + h + 14, { size: 16, alpha: 0.75, align: "right" });
-    DISHES.forEach((dish, d) => {
+    this.dishes.forEach((dish, d) => {
       const past = this.past[d];
       if (!past.length) return;
       ctx.beginPath();

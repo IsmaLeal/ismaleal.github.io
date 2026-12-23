@@ -162,13 +162,14 @@
     </div>
   </section>
 
-  <!-- s3: what multiplying means: proteins that meet, one glass, three dishes, then two switches on the brain,
+  <!-- s3: what multiplying means: proteins that meet, one glass, a dish for each rule and the two rules together,
+       then two switches on the brain,
        then the equation -->
   <section class="stage steps" id="s3" aria-labelledby="s3h">
     <div class="txt">
       <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
       <p class="first" data-i18n="s3p"></p>
-      <p class="mhead" id="s3mhead" data-step="5 6 7 8 9 10 11" hidden></p>
+      <p class="mhead" id="s3mhead" data-step="7 8 9 10 11 12 13" hidden></p>
       <p class="caption" id="s3cap" aria-live="polite"></p>
       <p class="key" id="s3key" aria-live="polite"></p>
       <p class="note" id="s3note"></p>
@@ -178,22 +179,28 @@
         <canvas id="c3meet" role="img" data-i18n-label="aria3meet" aria-label="Una caja de proteínas que se mueven y se chocan" tabindex="0"></canvas>
       </div>
       <div class="cv" data-step="2" hidden>
+        <canvas id="c3spreads" role="img" data-i18n-label="aria3spreads" aria-label="Un plato: la gota solo se reparte" tabindex="0"></canvas>
+      </div>
+      <div class="cv" data-step="3" hidden>
+        <canvas id="c3grows" role="img" data-i18n-label="aria3grows" aria-label="Un plato: la gota solo se multiplica" tabindex="0"></canvas>
+      </div>
+      <div class="cv" data-step="4" hidden>
         <canvas id="c3dish" role="img" data-i18n-label="aria3dish" aria-label="Tres platos: la gota solo se reparte, solo se multiplica, o las dos cosas" tabindex="0"></canvas>
       </div>
       <div class="cv" data-step="1" hidden>
         <canvas id="c3toy" role="img" data-i18n-label="aria3" aria-label="Un vaso que se llena solo: cuánto crece a cada altura, y el nivel en el tiempo" tabindex="0"></canvas>
       </div>
-      <div class="cv" data-step="3 4" hidden>
+      <div class="cv" data-step="5 6" hidden>
         <canvas id="c3" role="img" data-i18n-label="aria3brain" aria-label="Cerebro sembrado en dos regiones: lo que hace cada parte del modelo"></canvas>
         <div class="zoom" role="group">
           <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
           <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
           <button type="button" data-zoom="reset" data-i18n-label="zreset" aria-label="Restablecer la vista">↺</button>
         </div>
-        <p class="scale" aria-hidden="true" data-step="3" hidden><span data-i18n="protein"></span><i>0</i><b></b><i>1</i></p>
+        <p class="scale" aria-hidden="true" data-step="5" hidden><span data-i18n="protein"></span><i>0</i><b></b><i>1</i></p>
       </div>
       <!-- the equation: every piece is a button that lights, on the brain, what that piece does -->
-      <div class="eqn" id="s3eq" data-step="4" hidden>
+      <div class="eqn" id="s3eq" data-step="6" hidden>
         <button type="button" class="change" data-piece="change"><span class="m"><i>dc</i>/<i>dt</i></span><span class="w" data-i18n="s3tchange"></span></button>
         <span class="op">=</span>
         <button type="button" class="spread" data-piece="spread"><span class="m"><span class="frac"><i>ρ</i><i>V</i></span> ∑ <i>w</i> (<i>c′</i> − <i>c</i>)</span><span class="w" data-i18n="s3tspread"></span></button>
@@ -202,51 +209,51 @@
         <button type="button" class="room" data-piece="room"><span class="m">(1 − <i>c</i>)</span><span class="w" data-i18n="s3troom"></span></button></span>
       </div>
       <!-- the optional maths (js/stages/s3-maths.js): one level and its growth, then a wave on a line -->
-      <div class="cv" data-step="5 6 7 8" hidden>
+      <div class="cv" data-step="7 8 9 10" hidden>
         <canvas id="c3math" role="img" data-i18n-label="aria3math" aria-label="El nivel de una región y lo rápido que crece" tabindex="0"></canvas>
       </div>
-      <div class="cv" data-step="9 11" hidden>
+      <div class="cv" data-step="11 13" hidden>
         <canvas id="c3wave" role="img" data-i18n-label="aria3wave" aria-label="Una línea de regiones: el nivel en cada sitio" tabindex="0"></canvas>
       </div>
-      <div class="cv" data-step="10" hidden>
+      <div class="cv" data-step="12" hidden>
         <canvas id="c3front" role="img" data-i18n-label="aria3front" aria-label="La ola, y lo que cada trozo de la ecuación le ha dado al sitio de la marca" tabindex="0"></canvas>
       </div>
-      <div class="fx" data-step="5 6 7 8 10 11" hidden>
-        <p data-step="10" hidden><span class="t"><b id="s3mlevel"></b><span class="w" data-i18n="frontLevel"></span></span> <span class="op">=</span>
+      <div class="fx" data-step="7 8 9 10 12 13" hidden>
+        <p data-step="12" hidden><span class="t"><b id="s3mlevel"></b><span class="w" data-i18n="frontLevel"></span></span> <span class="op">=</span>
           <span class="t spread"><b id="s3mcame"></b><span class="w" data-i18n="frontCame"></span></span>
           <span class="t grow"><b id="s3mgrown"></b><span class="w" data-i18n="frontGrown"></span></span></p>
-        <p data-step="5" hidden><span class="t change"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span></span> <span class="op">=</span> <span class="t"><b class="change" id="s3mslope"></b><span class="w" data-i18n="m3wslope"></span></span></p>
-        <p data-step="5" hidden><span class="nb"><span class="grow"><i>α c</i></span> <span class="room">(1 − <i>c</i>)</span> <span class="op">=</span> <b class="change" id="s3mrate"></b></span></p>
-        <p data-step="6" hidden><span class="nb grow"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i></span> <span class="w" data-i18n="m3wfree"></span></p>
-        <p data-step="6" hidden><span class="nb room"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i> (1 − <i>c</i>)</span> <span class="w" data-i18n="m3wroom"></span></p>
-        <p data-step="7" hidden><i>α</i> · <span class="t grow"><i>c</i><span class="w" data-i18n="m3wpush"></span></span> · <span class="t room"><span class="nb">(1 − <i>c</i>)</span><span class="w" data-i18n="m3wbrake"></span></span></p>
-        <p data-step="8" hidden><span class="nb"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i> (1 − <i>c</i>) <span class="op">=</span> <b class="change" id="s3mpush"></b></span> <span class="w" data-i18n="m3wzero"></span></p>
-        <p data-step="11" hidden><span class="nb"><i>v</i> <span class="op">=</span> 2 √<span class="root"><i>D α</i></span> <span class="op">=</span> <b class="change" id="s3mformula"></b></span></p>
-        <p data-step="11" hidden><span class="w" data-i18n="m3wmeasured"></span> <b class="change" id="s3mspeed"></b></p>
+        <p data-step="7" hidden><span class="t change"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span></span> <span class="op">=</span> <span class="t"><b class="change" id="s3mslope"></b><span class="w" data-i18n="m3wslope"></span></span></p>
+        <p data-step="7" hidden><span class="nb"><span class="grow"><i>α c</i></span> <span class="room">(1 − <i>c</i>)</span> <span class="op">=</span> <b class="change" id="s3mrate"></b></span></p>
+        <p data-step="8" hidden><span class="nb grow"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i></span> <span class="w" data-i18n="m3wfree"></span></p>
+        <p data-step="8" hidden><span class="nb room"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i> (1 − <i>c</i>)</span> <span class="w" data-i18n="m3wroom"></span></p>
+        <p data-step="9" hidden><i>α</i> · <span class="t grow"><i>c</i><span class="w" data-i18n="m3wpush"></span></span> · <span class="t room"><span class="nb">(1 − <i>c</i>)</span><span class="w" data-i18n="m3wbrake"></span></span></p>
+        <p data-step="10" hidden><span class="nb"><span class="frac"><span><i>dc</i></span><span><i>dt</i></span></span> <span class="op">=</span> <i>α c</i> (1 − <i>c</i>) <span class="op">=</span> <b class="change" id="s3mpush"></b></span> <span class="w" data-i18n="m3wzero"></span></p>
+        <p data-step="13" hidden><span class="nb"><i>v</i> <span class="op">=</span> 2 √<span class="root"><i>D α</i></span> <span class="op">=</span> <b class="change" id="s3mformula"></b></span></p>
+        <p data-step="13" hidden><span class="w" data-i18n="m3wmeasured"></span> <b class="change" id="s3mspeed"></b></p>
       </div>
       <!-- the Fisher-KPP equation on a line: its two terms are switches -->
-      <div class="eqn" id="s3meq" data-step="9" hidden>
+      <div class="eqn" id="s3meq" data-step="11" hidden>
         <span class="lhs"><span class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span></span></span>
         <span class="op">=</span>
         <button type="button" class="spread" data-piece="spread" aria-pressed="true"><span class="m"><i>D</i> <span class="frac"><span>∂²<i>u</i></span><span>∂<i>x</i>²</span></span></span><span class="w" data-i18n="s3tspread"></span></button>
         <span class="op">+</span>
         <button type="button" class="grow" data-piece="grow" aria-pressed="true"><span class="m"><i>α u</i> (1 − <i>u</i>)</span><span class="w" data-i18n="s3tgrow"></span></button>
       </div>
-      <div class="ctl run two" data-step="2" hidden>
+      <div class="ctl run two" data-step="4" hidden>
         <label class="spread"><span data-i18n="dish_spread"></span> <input type="range" id="s3dD" min="0.5" max="4" step="0.5" value="1"> <span class="val" id="s3dDval"></span></label>
         <label class="grow"><span data-i18n="dish_grow"></span> <input type="range" id="s3dA" min="0.5" max="4" step="0.1" value="2.1"> <span class="val" id="s3dAval"></span></label>
       </div>
-      <div class="ctl run" data-step="9 10 11" hidden>
-        <button type="button" id="s3mplay" data-step="10" hidden></button>
-        <button type="button" id="s3mclear" data-i18n="m3clear" data-step="9" hidden></button>
-        <label data-step="11" hidden><i>D</i> <input type="range" id="s3mD" min="0.5" max="4" step="0.5" value="1" aria-label="D"> <span class="val" id="s3mDval"></span></label>
+      <div class="ctl run" data-step="11 12 13" hidden>
+        <button type="button" id="s3mplay" data-step="12" hidden></button>
+        <button type="button" id="s3mclear" data-i18n="m3clear" data-step="11" hidden></button>
+        <label data-step="13" hidden><i>D</i> <input type="range" id="s3mD" min="0.5" max="4" step="0.5" value="1" aria-label="D"> <span class="val" id="s3mDval"></span></label>
       </div>
-      <div class="ctl rules" data-step="3" hidden>
+      <div class="ctl rules" data-step="5" hidden>
         <button type="button" class="switch grow" id="s3grow" aria-pressed="false"><b></b><span data-i18n="s3grow"></span></button>
         <button type="button" class="switch spread" id="s3spread" aria-pressed="false"><b></b><span data-i18n="s3spread"></span></button>
         <span class="readout" id="s3read"></span>
       </div>
-      <div class="ctl time" data-step="4" hidden>
+      <div class="ctl time" data-step="6" hidden>
         <button type="button" id="s3play" data-i18n="play"></button>
         <label><span data-i18n="time"></span> <input type="range" id="s3slide" min="0" max="999" step="1" value="0" data-i18n-label="time" aria-label="Tiempo del modelo"></label>
         <span class="val" id="s3time"></span>

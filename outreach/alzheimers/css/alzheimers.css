@@ -100,9 +100,9 @@ body { font-size: 1rem; }
 .stage .cv canvas { touch-action: none; cursor: grab; }
 .stage .cv canvas.grab { cursor: grabbing; }
 .stage #c2toy, .stage #c3toy { cursor: ns-resize; outline: none; }
-.stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c3dish { cursor: pointer; outline: none; }
+.stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c3spreads, .stage #c3grows, .stage #c3dish { cursor: pointer; outline: none; }
 .stage #c3front { cursor: ew-resize; outline: none; }
-.stage #c2toy:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c3dish:focus-visible, .stage #c3front:focus-visible { outline: 1px dashed var(--curve); }
+.stage #c2toy:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c3spreads:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible, .stage #c3front:focus-visible { outline: 1px dashed var(--curve); }
 .stage #c4chart { touch-action: pan-y; cursor: default; }
 
 /* the region card: beside the pointer or the finger (placed by card.js) */
@@ -331,7 +331,7 @@ body { font-size: 1rem; }
   .stage .txt .key { font-size: 1.15rem; padding-left: 0.7rem; }
   .stage .txt .note, .stage .txt .end { font-size: 0.92rem; }
   .stage .fig .cv { flex: 1 0 14rem; min-height: 14rem; height: auto; }
-  .stage .fig .cv:has(#c3meet), .stage .fig .cv:has(#c2cloud), .stage .fig .cv:has(#c3front) { flex-basis: 18rem; min-height: 18rem; }
+  .stage .fig .cv:has(#c3meet), .stage .fig .cv:has(#c3dish), .stage .fig .cv:has(#c2cloud), .stage .fig .cv:has(#c3front) { flex-basis: 18rem; min-height: 18rem; }
   .stage .fig .cv:has(#c2math), .stage .fig .cv:has(#c3math) { flex-basis: 12.5rem; min-height: 12.5rem; }
   /* the switch and the zoom are a row under the brain, not buttons over it */
   .stage .fig .cv:has(.zoom) { flex-basis: 17rem; min-height: 17rem; }

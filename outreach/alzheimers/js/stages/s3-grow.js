@@ -1,5 +1,5 @@
 /* Stage 3 · what "to multiply" means, and what the two rules do together, step by step: proteins
-   that spoil others when they meet; one region that grows; three dishes, with each rule alone and with both;
+   that spoil others when they meet; one region that grows; a dish where a drop only spreads; one where it only multiplies; one with both rules;
    the brain with a switch for each rule; and the equation, whose pieces light what they do.
    On the brain, everything is the model without clearance (Fisher-KPP, eq. 7 of the report), at its own pace.
    After the last step, for the reader who asks for them, the maths of it: s3-maths.js. */
@@ -14,7 +14,7 @@ import { createTimeline } from "../timeline.js";
 import setupGrowthMaths from "./s3-maths.js";
 import { reached, reachedText, SEED_BRAAK_I } from "./shared.js";
 
-const [MEET, ONE, DISH, SWITCHES, EQUATION] = [0, 1, 2, 3, 4];
+const [MEET, ONE, SPREADS, GROWS, DISH, SWITCHES, EQUATION] = [0, 1, 2, 3, 4, 5, 6];
 const MATHS_STEPS = 7;             // the optional steps after the equation
 const UNITS = 30;                  // of the model's time: by then the 83 regions are full
 const SECONDS = 7.5;
@@ -55,13 +55,16 @@ export default function setup(world) {
     if (state === "full" && !meetDone) { meetDone = true; steps.ready(); }
     write();
   });
-  let dishDone = false;
-  const dishes = new Dishes(byId("c3dish"), (state) => {
-    if (steps.step !== DISH) return;
-    if (state === "rest" && !dishDone) { dishDone = true; steps.ready(); }
+  const dishesDone = new Set();    // the steps with dishes whose drop has shown what it had to show
+  const makeDishes = (step, id, names) => new Dishes(byId(id), names, (state) => {
+    if (steps.step !== step) return;
+    if (state === "rest" && !dishesDone.has(step)) { dishesDone.add(step); steps.ready(); }
     write();
   });
-  const toys = [meetings, growth, dishes];        // what each of the first steps plays with
+  const spreads = makeDishes(SPREADS, "c3spreads", ["spread"]);
+  const grows = makeDishes(GROWS, "c3grows", ["grow"]);
+  const dishes = makeDishes(DISH, "c3dish", ["both", "spread", "grow"]);
+  const toys = [meetings, growth, spreads, grows, dishes];        // what each of the first steps plays with
 
   const brain = world.brain("c3", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
@@ -185,10 +188,14 @@ export default function setup(world) {
       tell(caption, tr(`s3c0${meetState}`));
       showKeyIdea(key, meetDone ? tr("s3k0") : "");
       sayNote(byId("s3note"), tr("s3note0"));
+    } else if (step === SPREADS || step === GROWS) {
+      tell(caption, step === SPREADS ? tr(`s3dspread${spreads.state}`) : tr(`s3dgrow${grows.state}`));
+      showKeyIdea(key, "");
+      sayNote(byId("s3note"), "");
     } else if (step === DISH) {
       tell(caption, tr(`s3c2${dishes.state}`));
-      showKeyIdea(key, dishDone ? tr("s3k2") : "");
-      sayNote(byId("s3note"), tr("s3note2"));
+      showKeyIdea(key, dishesDone.has(DISH) ? tr("s3k2") : "");
+      sayNote(byId("s3note"), dishesDone.has(DISH) ? tr("s3note2") : "");
       say(byId("s3dDval"), numberText(dishes.D, 1));
       say(byId("s3dAval"), numberText(dishes.alpha, 1));
     } else if (step === ONE) {
