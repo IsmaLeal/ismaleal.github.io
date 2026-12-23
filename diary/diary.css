@@ -326,3 +326,9 @@ figcaption { margin-top: 0.45rem; font-size: 0.88rem; line-height: 1.4; color: v
 @media (prefers-reduced-motion: reduce) {
   .strip { scroll-behavior: auto; }
 }
+
+/* Touch screens: two fingers do not enlarge the page, nor does a double tap; a finger scrolls it as always.
+   Only the drawings with a zoom of their own answer to two fingers. :where() leaves every other touch-action
+   of the site above this one. On every element, not only on the page: in Safari what scrolls by itself starts
+   again from the default. A slider keeps the browser's own. */
+:where(html, html *:not(input)) { touch-action: pan-x pan-y; }

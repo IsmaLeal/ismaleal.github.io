@@ -179,3 +179,9 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
   .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .counter { display: none; }
 }
+
+/* Touch screens: two fingers do not enlarge the page, nor does a double tap; a finger scrolls it as always.
+   Only the drawings with a zoom of their own answer to two fingers. :where() leaves every other touch-action
+   of the site above this one. On every element, not only on the page: in Safari what scrolls by itself starts
+   again from the default. A slider keeps the browser's own. */
+:where(html, html *:not(input)) { touch-action: pan-x pan-y; }
