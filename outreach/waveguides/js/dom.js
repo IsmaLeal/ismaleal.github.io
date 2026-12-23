@@ -1,5 +1,5 @@
 /* The page's elements and its language: finding elements, writing texts and numbers, and the
-   back / next controls of a stage that is told step by step (a copy of ../alzheimers/js/dom.js). */
+   back / next controls of a stage that is told step by step (grown from ../alzheimers/js/dom.js). */
 import { T } from "./texts.js";
 
 const state = { lang: "es" };
@@ -25,7 +25,8 @@ export function setLanguage(lang) {
 
 /* The text with this key in the language of the page; {name} in it is replaced by values.name. */
 export function tr(key, values = {}) {
-  const text = T[state.lang][key] || "";
+  // a number and its unit stay on one line
+  const text = (T[state.lang][key] || "").replace(/ (?=µm|%)/g, "\u00a0");
   return text.replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
 }
 
@@ -34,22 +35,6 @@ export function numberText(x, digits = 2) {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-}
-
-/* A number with its sign always written: +0,30 or −0,30 (a true minus sign). */
-export function signedText(x, digits = 2) {
-  const words = numberText(Math.abs(x), digits);
-  if (Number(words.replace(",", ".")) === 0) return words;
-  return `${x < 0 ? "−" : "+"}${words}`;
-}
-
-/* A number that may be very small, with two figures: 0,31 or 4,2 × 10⁻⁷. */
-export function smallText(x) {
-  if (x === 0) return "0";
-  const power = Math.floor(Math.log10(Math.abs(x)));
-  if (power >= -2) return numberText(x, power >= 0 ? 2 : 3).replace("-", "−");
-  const raised = String(power).replace("-", "⁻").replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
-  return `${numberText(x / 10 ** power, 1).replace("-", "−")} × 10${raised}`;
 }
 
 /* Writes only when the text changes: captions are read aloud by screen readers when they change. */
@@ -62,7 +47,7 @@ export function setPressed(button, pressed) {
   button.setAttribute("aria-pressed", pressed ? "true" : "false");
 }
 
-/* Makes a control pulse, to say "touch this next" (class .hint in alzheimers.css). */
+/* Makes a control pulse, to say "touch this next" (class .hint in waveguides.css). */
 export function setHighlighted(element, highlighted) {
   element.classList.toggle("hint", Boolean(highlighted));
 }
@@ -76,10 +61,18 @@ export function showKeyIdea(element, text) {
   if (text) requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add("on")));
 }
 
+/* What the reader has to do now, in the box over the figure (id + "do"). done: it has been done, so the box
+   says how to go on. */
+export function askFor(id, words, done = false) {
+  const span = byId(`${id}do`);
+  say(span, words);
+  span.parentElement.classList.toggle("done", done);
+}
+
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
    From the second step on the stage has the class "told": on a phone its first paragraph, read already,
-   folds away, and a tap on the title brings it back. onStep(step) is called after every change.
+   makes room. onStep(step) is called after every change.
    extraSteps: how many optional steps follow the last one (the maths of the stage). They are reached only
    by the button id + "maths", which takes the place of "next" on the last step; inside them the stage has
    the class "extra", the counter counts them apart (∑ 1/6), and "back" on the first one, or the button
@@ -104,29 +97,41 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     setHighlighted(next, false);
     stage.classList.toggle("told", steps.step > 0);
     stage.classList.toggle("extra", steps.extra);
-    stage.classList.remove("reread");
     for (const el of stage.querySelectorAll("[data-step]")) {
       el.hidden = !el.dataset.step.split(" ").includes(String(steps.step));
     }
     if (maths) {
       maths.hidden = steps.step !== lastStep;
-      next.hidden = steps.step === lastStep;
+      next.hidden = steps.step === lastStep || steps.step === end;
       close.hidden = !steps.extra;
     }
+    stage.scrollTop = 0;                       // on a phone the stage scrolls, on a computer its text
+    stage.querySelector(".txt").scrollTop = 0;
     onStep(steps.step);
   };
   // the reader has done what this step asks for: the next button pulses, or the arrow to the next stage
   steps.ready = () => setHighlighted(steps.step === lastStep || steps.step === end ? byId("next") : next, true);
+  // the words for the box over the figure: the task of this step, or how to go on once it is done
+  steps.ask = (task, done) => {
+    const last = steps.step === lastStep;
+    if (done && !steps.extra) askFor(id, tr(last ? "doneStage" : "doneStep"), true);
+    else askFor(id, task || tr(last ? "readStage" : "readStep"));
+  };
 
   back.addEventListener("click", () => steps.goTo(steps.step - 1));
   next.addEventListener("click", () => steps.goTo(steps.step + 1));
   if (maths) {
     // the button that was pressed goes away: the keyboard goes on from the one that takes its place
-    maths.addEventListener("click", () => { steps.goTo(lastStep + 1); next.focus(); });
+    maths.addEventListener("click", () => { steps.goTo(lastStep + 1); (next.hidden ? back : next).focus(); });
     close.addEventListener("click", () => { steps.goTo(lastStep); maths.focus(); });
   }
-  stage.querySelector("h2").addEventListener("click", () => stage.classList.toggle("reread"));
   return steps;
+}
+
+/* A percentage for a reader: whole, but never "0 %" for something that is there. */
+export function percent(x) {
+  const p = 100 * x;
+  return `${p > 0.1 && p < 1 ? numberText(p, 1) : Math.round(p)} %`;
 }
 
 /* Writes a formula with KaTeX (../vendor/katex) into an element, once KaTeX is there. */

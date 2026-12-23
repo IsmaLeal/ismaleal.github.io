@@ -4,7 +4,7 @@
    formula for this polarisation, the electric field in the plane of the picture (Born and Wolf, 2013,
    Principles of Optics, section 1.5), as in the report's simulation. */
 import { N_CLAD, N_CORE } from "./fdtd.js";
-import { A3, arrow, CURVE, fit, INK, pencil, text } from "./draw.js";
+import { A3, arrow, bigger, CURVE, fit, handle, INK, label, pencil, text } from "./draw.js";
 
 export const CRITICAL = (Math.asin(N_CLAD / N_CORE) * 180) / Math.PI;   // 60.0°
 
@@ -20,15 +20,17 @@ export function crossing(angle) {
 }
 
 export class Rays {
-  /* labels(): { top, bottom, passes, bounces } words of the language shown; onChange(angle) after a drag. */
+  /* labels(): { top, bottom, passes, bounces, pull } words of the language shown; onChange(angle) after a drag. */
   constructor(canvas, { labels, onChange }) {
     this.canvas = canvas;
     this.labels = labels;
     this.onChange = onChange;
-    this.angle = 35;
+    this.angle = 25;
+    this.touched = false;
     this.maths = false;           // the optional maths: the angles are written with their symbols
     let dragging = false;
     const move = (event) => {
+      this.touched = true;
       const box = canvas.getBoundingClientRect();
       const { hx, hy } = this.hit();
       const dx = hx - (event.clientX - box.left);
@@ -45,6 +47,7 @@ export class Rays {
       const by = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[event.key];
       if (by === undefined) return;
       event.preventDefault();
+      this.touched = true;
       this.setAngle(Math.min(88, Math.max(0, Math.round(this.angle) + by)));
     });
   }
@@ -66,9 +69,10 @@ export class Rays {
     if (w === 0) return;
     const { hx, hy } = this.hit();
     const words = this.labels();
-    const L = Math.min(w * 0.42, h * 0.46);
+    const big = bigger();
+    const L = Math.min(w * 0.44, h * 0.46);
     // the two materials
-    ctx.fillStyle = "rgba(14, 52, 98, 0.85)";
+    ctx.fillStyle = "rgba(17, 60, 112, 0.95)";
     ctx.fillRect(0, 0, w, hy);
     ctx.strokeStyle = "rgba(244, 239, 230, 0.7)";
     ctx.lineWidth = 1.2;
@@ -76,8 +80,8 @@ export class Rays {
     ctx.moveTo(0, hy);
     ctx.lineTo(w, hy);
     ctx.stroke();
-    text(ctx, words.top, 14, 20, { size: 15, colour: INK });
-    text(ctx, words.bottom, 14, h - 20, { size: 15, colour: INK });
+    text(ctx, words.top, 12, hy - 14 * big, { size: 15 });
+    text(ctx, words.bottom, 12, hy + 14 * big, { size: 15 });
     // the perpendicular to the border, and the critical angle
     ctx.save();
     pencil(ctx);
@@ -87,57 +91,58 @@ export class Rays {
     ctx.lineTo(hx, hy + L);
     ctx.stroke();
     const c = (CRITICAL * Math.PI) / 180;
-    ctx.strokeStyle = "rgba(225, 175, 237, 0.55)";
+    ctx.strokeStyle = "rgba(225, 175, 237, 0.7)";
     ctx.beginPath();
     ctx.moveTo(hx, hy);
     ctx.lineTo(hx - L * 0.8 * Math.sin(c), hy - L * 0.8 * Math.cos(c));
     ctx.stroke();
     ctx.restore();
-    text(ctx, `${Math.round(CRITICAL)}°`, hx - L * 0.86 * Math.sin(c), hy - L * 0.86 * Math.cos(c), { size: 13, colour: A3, align: "center" });
+    text(ctx, `${Math.round(CRITICAL)}°`, hx - L * 0.9 * Math.sin(c), hy - L * 0.9 * Math.cos(c), { size: 15, colour: A3, align: "center" });
 
     const a = (this.angle * Math.PI) / 180;
     const { out, passes } = crossing(this.angle);
     const sx = hx - L * Math.sin(a);
     const sy = hy - L * Math.cos(a);
-    ctx.lineWidth = 3;
-    // the light that comes
+    ctx.lineWidth = 3.5;
     ctx.strokeStyle = CURVE;
     ctx.fillStyle = CURVE;
-    arrow(ctx, sx, sy, hx - 0.06 * (hx - sx), hy - 0.06 * (hy - sy), 11);
-    ctx.beginPath();
-    ctx.arc(sx, sy, 7, 0, 2 * Math.PI);
-    ctx.fill();
-    // the light that bounces back
-    ctx.globalAlpha = 0.15 + 0.85 * (1 - passes);
-    arrow(ctx, hx, hy, hx + L * Math.sin(a), hy - L * Math.cos(a), 11);
+    // the light that comes
+    arrow(ctx, sx, sy, hx - 0.04 * (hx - sx), hy - 0.04 * (hy - sy), 12);
+    // the light that bounces back, as strong as the part of the light that it takes
+    ctx.globalAlpha = 0.12 + 0.88 * (1 - passes);
+    arrow(ctx, hx, hy, hx + L * Math.sin(a), hy - L * Math.cos(a), 12);
     // the light that passes
+    const b = out === null ? 0 : (out * Math.PI) / 180;
     if (out !== null) {
-      const b = (out * Math.PI) / 180;
-      ctx.globalAlpha = 0.15 + 0.85 * passes;
-      arrow(ctx, hx, hy, hx + L * Math.sin(b), hy + L * Math.cos(b), 11);
+      ctx.globalAlpha = 0.12 + 0.88 * passes;
+      arrow(ctx, hx, hy, hx + L * Math.sin(b), hy + L * Math.cos(b), 12);
     }
     ctx.globalAlpha = 1;
-    // the angles
-    ctx.lineWidth = 1.2;
+    handle(ctx, sx, sy, CURVE, !this.touched);
+    if (!this.touched) label(ctx, words.pull, sx - 24, sy, { size: 15, align: "right" });
+    // the angles: between the ray and the perpendicular, or on its other side when there is no room
+    ctx.lineWidth = 1.4;
     ctx.strokeStyle = INK;
     ctx.beginPath();
-    ctx.arc(hx, hy, 34, -Math.PI / 2 - a, -Math.PI / 2);
+    ctx.arc(hx, hy, 40, -Math.PI / 2 - a, -Math.PI / 2);
     ctx.stroke();
     const first = this.maths ? `θ₁ = ${Math.round(this.angle)}°` : `${Math.round(this.angle)}°`;
-    text(ctx, first, hx - 44 * Math.sin(a / 2) - 4, hy - 50 * Math.cos(a / 2), { size: 15, align: "right" });
+    if (this.angle > 40 && !this.maths) label(ctx, first, hx - 62 * Math.sin(a / 2), hy - 62 * Math.cos(a / 2), { size: 16, align: "center" });
+    else label(ctx, first, hx + 10, hy - 52, { size: 16 });
     if (out !== null && this.maths) {
-      const b = (out * Math.PI) / 180;
       ctx.beginPath();
-      ctx.arc(hx, hy, 34, Math.PI / 2 - b, Math.PI / 2);
+      ctx.arc(hx, hy, 40, Math.PI / 2 - b, Math.PI / 2);
       ctx.stroke();
-      text(ctx, `θ₂ = ${Math.round(out)}°`, hx + 44 * Math.sin(b / 2) + 4, hy + 50 * Math.cos(b / 2), { size: 15 });
+      label(ctx, `θ₂ = ${Math.round(out)}°`, hx - 10, hy + 52, { size: 16, align: "right" });
     }
-    // how much goes each way
-    const pct = (x) => `${Math.round(100 * x)} %`;
-    text(ctx, `${words.bounces} ${pct(1 - passes)}`, hx + L * Math.sin(a) * 0.62 + 10, hy - L * Math.cos(a) * 0.62 - 4, { size: 14, colour: CURVE });
-    if (out !== null) {
-      const b = (out * Math.PI) / 180;
-      text(ctx, `${words.passes} ${pct(passes)}`, hx + L * Math.sin(b) * 0.62 + 10, hy + L * Math.cos(b) * 0.62, { size: 14, colour: CURVE });
-    }
+    // how much goes each way, beside the tip of each arrow and inside the figure
+    const tag = (word, part, x, y) => {
+      const said = `${word} ${Math.round(100 * part)} %`;
+      text(ctx, "", x, y, { size: 16 });
+      const wide = ctx.measureText(said).width;
+      label(ctx, said, Math.min(w - wide - 6, x), Math.max(14, Math.min(h - 14, y)), { size: 16, colour: CURVE });
+    };
+    tag(words.bounces, 1 - passes, Math.max(hx + L * 0.8 * Math.sin(a) + 14, hx + (this.maths ? 100 : 56) * big), hy - L * 0.8 * Math.cos(a) + (this.angle > 60 ? -26 : 0));
+    if (out !== null) tag(words.passes, passes, hx + L * 0.8 * Math.sin(b) + 14, hy + L * 0.8 * Math.cos(b) + (out > 60 ? 26 : 0));
   }
 }

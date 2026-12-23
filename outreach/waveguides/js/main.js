@@ -1,9 +1,12 @@
 /* The page: it sets up the stages (sections of index.html, scripts in stages/) and moves between them with
    the dots, the arrow and the scroll. Plain ES modules, no build step.
-   The other files: fdtd.js (the simulation: Maxwell's equations on a grid), scenes.js (the fibres, the
-   interface and the pond that the simulation runs on), view.js (the field drawn on a canvas), sim.js (a
-   simulation that runs while its stage is on screen), rays.js (rays at a border, stage 1), yee.js (the
-   cells of the grid, stage 2), chart.js (the charts of the report's results), dom.js (elements, language,
+   The other files: fdtd.js (the simulation: Maxwell's equations on a grid, and the modes of a core) with kernel.js (its sums, made
+   fast), paths.js
+   (the line that a thread follows), scenes.js (the threads, the border and the pond that the simulation runs
+   on), painter.js and view.js (the field drawn, on the graphics card or without it), sim.js (a simulation
+   that runs while its stage is on screen), bender.js (a thread that the reader bends, stages 4 and 5), rays.js
+   (rays at a border, stage 1), yee.js (the cells of the grid, stage 2), spectrum.js (the modes counted, stage
+   3), chart.js (the charts of the results), draw.js (arrows, words, handles), dom.js (elements, language,
    steps, formulas), texts.js (the words, and where every number comes from).
    A stage script exports a function that returns { enter, leave, translate, redraw }: enter and leave when
    it comes on screen and goes; translate writes its texts again; redraw draws its canvases again. */
@@ -13,9 +16,11 @@ import s1 from "./stages/s1-border.js";
 import s2 from "./stages/s2-grid.js";
 import s3 from "./stages/s3-fibre.js";
 import s4 from "./stages/s4-bend.js";
-import s5 from "./stages/s5-end.js";
+import s5 from "./stages/s5-message.js";
+import s6 from "./stages/s6-lab.js";
+import s7 from "./stages/s7-end.js";
 
-const STAGES = [s0, s1, s2, s3, s4, s5];      // the section of each one is "s" + its number
+const STAGES = [s0, s1, s2, s3, s4, s5, s6, s7];      // the section of each one is "s" + its number
 let stages = [];
 let active = 0;
 
@@ -63,13 +68,33 @@ function bindPage() {
     for (const entry of entries) {
       const index = Number(entry.target.id.slice(1));
       if (entry.isIntersecting && entry.intersectionRatio > 0.6 && index !== active) setActive(index);
+      else if (entry.isIntersecting) stages[index].redraw();     // it is coming into sight: its figure is ready
     }
-  }, { root: byId("deck"), threshold: [0.6] });
+  }, { root: byId("deck"), threshold: [0.02, 0.6] });
   STAGES.forEach((stage, i) => observer.observe(byId(`s${i}`)));
+
+  // the keys that turn a page turn the stages
+  document.addEventListener("keydown", (event) => {
+    const by = { PageDown: 1, PageUp: -1 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    goTo(Math.max(0, Math.min(STAGES.length - 1, active + by)));
+  });
 
   for (const b of document.querySelectorAll(".lang button")) {
     b.addEventListener("click", () => applyLanguage(b.dataset.lang));
   }
+
+  // on a phone held sideways the figure needs its whole column: the formulas go with the text
+  const low = window.matchMedia("(max-height: 500px)");
+  const placeFormulas = () => {
+    for (const fx of document.querySelectorAll(".fx")) {
+      const stage = fx.closest(".stage");
+      if (low.matches) stage.querySelector(".mhead").after(fx); else stage.querySelector(".fig .ctl").before(fx);
+    }
+  };
+  low.addEventListener("change", placeFormulas);
+  if (low.matches) placeFormulas();
 
   // a figure changes its size when the window does, or when a text beside it folds away
   const sizes = new ResizeObserver(redrawAll);
@@ -82,7 +107,7 @@ function start() {
   applyLanguage("es");
   setActive(0);
   // the canvases that write words: again, once the font of the page is there
-  document.fonts.load("16px \"Berenis ADF Pro\"").then(redrawAll);
+  document.fonts.load("16px \"Berenis ADF Pro\"").then(redrawAll, () => {});
   // the formulas: again, once KaTeX is there (it loads with defer, after this module may have run)
   if (!window.katex) window.addEventListener("load", () => { for (const stage of stages) stage.translate(); });
 }

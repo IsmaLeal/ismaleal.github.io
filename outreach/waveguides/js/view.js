@@ -1,102 +1,117 @@
-/* The magnetic field Hz of a grid (fdtd.js), drawn on a canvas: one pixel per cell on a small canvas, then
-   stretched smoothly over the figure, whole and centred. Positive field is yellow, negative lilac, zero the
-   background; the core of a fibre is a little lighter. Over it, overlay(ctx, view) draws lines and labels in
-   the coordinates of the grid (view.x, view.y turn them into pixels of the figure). */
+/* The magnetic field Hz of a grid (fdtd.js), drawn on a canvas, whole and centred. Positive field is yellow,
+   negative lilac, zero the background; the core of a thread is a little lighter. painter.js paints it on the
+   graphics card; without one, here: one pixel per cell on a small canvas, stretched over the figure.
+   Over it, overlay(ctx, view) draws lines and labels in the coordinates of the grid (view.x, view.y turn them
+   into pixels of the figure). */
+import { painter } from "./painter.js";
+
 const BG = [0, 33, 71];
-const CORE = [14, 52, 98];          // the background where the light is guided (εr above 2)
-const UP = [205, 200, 122];         // --curve
-const DOWN = [225, 175, 237];       // --a3
+const CORE = [17, 60, 112];
+const UP = [222, 214, 120];
+const DOWN = [226, 164, 240];
+const FEATHER = 16;                 // the picture fades into the page over so many pixels
 
 export class FieldView {
-  constructor(canvas, grid, { overlay = null, crop = null } = {}) {
+  /* part: the part of the canvas that the field takes, from its top (1 = all of it). */
+  constructor(canvas, { overlay = null, part = 1 } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.overlay = overlay;
-    this.small = document.createElement("canvas");
-    this.smallCtx = this.small.getContext("2d");
-    this.level = 1e-3;              // the field that is drawn at full colour; it follows the largest one
-    this.setGrid(grid, crop);
+    this.part = part;
+    this.level = 1e-3;
   }
 
-  /* crop: { i0, j0, i1, j1 }, the part of the grid shown (the absorbing band at the edges is left out). */
-  setGrid(grid, crop = null) {
-    this.grid = grid;
-    this.crop = crop || { i0: 0, j0: 0, i1: grid.nx, j1: grid.ny };
-    const { i0, j0, i1, j1 } = this.crop;
-    this.small.width = i1 - i0;
-    this.small.height = j1 - j0;
-    this.image = this.smallCtx.createImageData(i1 - i0, j1 - j0);
+  setScene(scene) {
+    this.scene = scene;
+    this.grid = scene.grid;
+    this.crop = scene.crop;
     this.level = 1e-3;
   }
 
   /* Where the grid goes in the figure: the scale (pixels per cell) and the corner. */
   layout() {
     const w = this.canvas.clientWidth;
-    const h = this.canvas.clientHeight;
+    const h = this.canvas.clientHeight * this.part;
     const { i0, j0, i1, j1 } = this.crop;
     const scale = Math.min(w / (i1 - i0), h / (j1 - j0));
-    return { w, h, scale, left: (w - scale * (i1 - i0)) / 2 - scale * i0, top: (h - scale * (j1 - j0)) / 2 - scale * j0 };
+    const left = (w - scale * (i1 - i0)) / 2 - scale * i0;
+    const top = (h - scale * (j1 - j0)) / 2 - scale * j0;
+    return { w, h, scale, left, top, x: (x) => left + scale * x, y: (y) => top + scale * y };
   }
 
-  /* The cell under a point of the figure (CSS pixels), or null outside the grid. */
-  cellAt(px, py) {
+  /* The place of the grid under a pointer, held inside the picture. */
+  place(event) {
+    const box = this.canvas.getBoundingClientRect();
     const { scale, left, top } = this.layout();
-    const x = (px - left) / scale;
-    const y = (py - top) / scale;
     const { i0, j0, i1, j1 } = this.crop;
-    return x >= i0 && x < i1 && y >= j0 && y < j1 ? { x, y } : null;
+    return {
+      x: Math.max(i0 + 1, Math.min(i1 - 1, (event.clientX - box.left - left) / scale)),
+      y: Math.max(j0 + 1, Math.min(j1 - 1, (event.clientY - box.top - top) / scale)),
+    };
   }
 
   draw() {
-    const { canvas, ctx, grid } = this;
-    const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (w === 0) return;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+    const { canvas, ctx, grid, crop, scene } = this;
+    if (!scene || canvas.clientWidth === 0 || canvas.clientHeight === 0) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(canvas.clientWidth * dpr);
+    const h = Math.round(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (scene.fixedLevel) {
+      this.level = scene.fixedLevel;
+    } else {
+      // the colours follow the field: at once up, slower down, so that a wave that fades is seen fading
+      let largest = 0;
+      const { box, Hz, nx } = grid;
+      if (box) for (let j = box.j0; j < box.j1; j += 1) for (let k = j * nx + box.i0; k < j * nx + box.i1; k += 1) largest = Math.max(largest, Math.abs(Hz[k]));
+      this.level = Math.max(0.8 * largest, this.level * 0.97, 0.035);
+    }
+    const view = this.layout();
+    const place = { left: view.left * dpr, top: view.top * dpr, scale: view.scale * dpr };
+    const card = painter();
+    if (card && card.ok()) {
+      const high = Math.round(h * this.part);
+      ctx.drawImage(card.paint(grid, w, high, place, crop, { level: this.level, plain: Boolean(scene.plain), feather: FEATHER * dpr }), 0, 0);
+    } else {
+      this.drawCells(ctx, place);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    const { i0, j0, i1, j1 } = this.crop;
-    const { Hz, eps, nx } = grid;
-    let largest = 0;
-    for (let j = j0; j < j1; j += 1) {
-      for (let i = i0; i < i1; i += 1) largest = Math.max(largest, Math.abs(Hz[j * nx + i]));
-    }
-    // the colours follow the field: at once up, a little slower down, so that a fading pulse is seen fading
-    this.level = Math.max(largest, this.level * 0.94, 1e-4);
-    const data = this.image.data;
-    let p = 0;
-    for (let j = j0; j < j1; j += 1) {
-      for (let i = i0; i < i1; i += 1, p += 4) {
-        const k = j * nx + i;
-        const base = eps[k] > 2 ? CORE : BG;
-        let t = Hz[k] / (0.7 * this.level);
-        const tint = t > 0 ? UP : DOWN;
-        t = Math.min(1, Math.abs(t)) ** 0.75;
-        data[p] = base[0] + t * (tint[0] - base[0]);
-        data[p + 1] = base[1] + t * (tint[1] - base[1]);
-        data[p + 2] = base[2] + t * (tint[2] - base[2]);
-        data[p + 3] = 255;
-      }
-    }
-    this.smallCtx.putImageData(this.image, 0, 0);
-    const view = this.layout();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(this.small, view.left + view.scale * i0, view.top + view.scale * j0, view.scale * (i1 - i0), view.scale * (j1 - j0));
     if (this.overlay) {
-      view.x = (x) => view.left + view.scale * x;
-      view.y = (y) => view.top + view.scale * y;
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(view.x(i0), view.y(j0), view.scale * (i1 - i0), view.scale * (j1 - j0));
-      ctx.clip();
       this.overlay(ctx, view);
       ctx.restore();
     }
+  }
+
+  drawCells(ctx, { left, top, scale }) {
+    const { grid, crop: { i0, j0, i1, j1 } } = this;
+    if (!this.small || this.image.width !== i1 - i0 || this.image.height !== j1 - j0) {
+      this.small = document.createElement("canvas");
+      this.small.width = i1 - i0;
+      this.small.height = j1 - j0;
+      this.image = this.small.getContext("2d").createImageData(i1 - i0, j1 - j0);
+    }
+    const { data } = this.image;
+    let p = 0;
+    for (let j = j0; j < j1; j += 1) {
+      for (let i = i0; i < i1; i += 1, p += 4) {
+        const k = j * grid.nx + i;
+        const core = Math.max(0, Math.min(1, (grid.eps[k] - 1.8) / 0.6));
+        const t = grid.Hz[k] / this.level;
+        const tint = t > 0 ? UP : DOWN;
+        const s = 1 - Math.exp(-1.9 * Math.abs(t) ** 0.85);
+        for (let c = 0; c < 3; c += 1) {
+          const base = BG[c] + core * (CORE[c] - BG[c]);
+          data[p + c] = base + s * (tint[c] - base);
+        }
+        data[p + 3] = 255;
+      }
+    }
+    this.small.getContext("2d").putImageData(this.image, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(this.small, left + scale * i0, top + scale * j0, scale * (i1 - i0), scale * (j1 - j0));
   }
 }

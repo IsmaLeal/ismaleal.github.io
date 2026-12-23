@@ -3,39 +3,60 @@
 import { lessMotion } from "./dom.js";
 import { FieldView } from "./view.js";
 
-const BUDGET = 9;                 // milliseconds of computing per frame
+const BUDGET = 10;                // milliseconds of computing per frame
 
 export class Sim {
-  /* scene: from scenes.js. speed: the steps per frame that the reader sees on a fast computer.
-     onFrame(sim), after every frame; onDone(sim), once, when scene.done() becomes true. */
-  constructor(canvas, scene, { speed = 6, onFrame = null, onDone = null, overlay = null } = {}) {
+  /* make(aspect): builds the world (scenes.js) for a canvas of that shape; it is built when the canvas is
+     first on screen, and again if its shape changes (a phone that is turned).
+     speed: steps per sixtieth of a second, on a machine that can. onStart(sim), when the world is new or back
+     at its start; onFrame(sim), after every frame; onDone(sim), once, when scene.done() becomes true;
+     overlay(ctx, view, sim) draws over the field. part: see view.js. */
+  constructor(canvas, make, { speed = 6, onStart = null, onFrame = null, onDone = null, overlay = null, part = 1 } = {}) {
+    this.canvas = canvas;
+    this.make = make;
+    this.part = part;
     this.speed = speed;
+    this.onStart = onStart;
     this.onFrame = onFrame;
     this.onDone = onDone;
-    this.extra = overlay;
     this.running = false;
     this.finished = false;
-    this.view = new FieldView(canvas, scene.grid, { crop: scene.crop, overlay: (ctx, view) => this.drawOver(ctx, view) });
-    this.use(scene);
+    this.scene = null;
+    this.view = new FieldView(canvas, { part, overlay: overlay && ((ctx, view) => overlay(ctx, view, this)) });
   }
 
-  use(scene) {
-    this.scene = scene;
-    this.view.setGrid(scene.grid, scene.crop);
-    this.restart();
+  /* The world, built if it has to be. False while the canvas has no size. */
+  ready() {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight * this.part;
+    if (!w || h < 20) return false;
+    const aspect = Math.max(0.5, Math.min(6, w / h));
+    if (!this.scene || Math.abs(Math.log(aspect / this.aspect)) > 0.15) {
+      this.aspect = aspect;
+      this.scene = this.make(aspect);
+      this.view.setScene(this.scene);
+      this.begin();
+    }
+    return true;
   }
 
-  drawOver(ctx, view) {
-    this.scene.outline(ctx, view);
-    if (this.extra) this.extra(ctx, view, this);
-  }
-
-  /* Back to the start: the fields at zero, and the source ready to shine again. */
-  restart() {
-    this.scene.grid.clear();
-    if (this.scene.start) this.scene.start();
+  begin() {
     this.finished = false;
-    this.view.draw();
+    this.scene.grid.clear();
+    if (this.onStart) this.onStart(this);
+  }
+
+  /* Another world: make is the new recipe. */
+  use(make) {
+    this.make = make;
+    this.scene = null;
+    this.draw();
+  }
+
+  restart() {
+    if (!this.scene) return;
+    this.begin();
+    this.draw();
   }
 
   advance(steps) {
@@ -50,23 +71,34 @@ export class Sim {
   play() {
     if (this.running) return;
     this.running = true;
-    let steps = this.speed;
-    const tick = () => {
-      if (!this.running) return;
+    let most = this.speed;         // steps per sixtieth of a second that this machine can do
+    let last = performance.now();
+    let owed = 0;
+    const turn = (this.turn = (this.turn || 0) + 1);
+    const tick = (now) => {
+      if (!this.running || turn !== this.turn) return;
+      requestAnimationFrame(tick);
+      if (!this.ready()) return;
+      // by the clock, not by the frame: a screen of 120 frames a second shows the light at the same speed
+      const sixtieths = Math.min(2, Math.max(0, (now - last) / 16.7));
+      last = now;
+      owed = Math.min(owed + most * sixtieths, 2 * this.speed);
+      const steps = Math.floor(owed);
+      if (steps < 1) return;
+      owed -= steps;
       const begun = performance.now();
-      // a reader who asks for less motion sees the run in bigger jumps, a few times a second
-      this.advance(lessMotion() ? steps * 4 : steps);
-      const spent = performance.now() - begun;
-      // too slow for this machine: fewer steps per frame (the run looks slower, but it stays smooth)
-      if (spent > BUDGET && steps > 1) steps -= 1;
-      else if (spent < BUDGET / 2 && steps < this.speed) steps += 1;
-      this.view.draw();
+      this.advance(steps);
+      const each = (performance.now() - begun) / steps;
+      if (each > 0) most += 0.2 * (Math.max(1, Math.min(this.speed, BUDGET / each)) - most);
+      // a reader who asks for less motion sees the run in still pictures, a few a second
+      if (lessMotion() && now - (this.shown || 0) < 500 && !this.finished) return;
+      this.shown = now;
       if (this.onFrame) this.onFrame(this);
+      this.view.draw();
       if (!this.finished && this.scene.done && this.scene.done()) {
         this.finished = true;
         if (this.onDone) this.onDone(this);
       }
-      if (this.running) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
@@ -76,6 +108,11 @@ export class Sim {
   }
 
   draw() {
-    this.view.draw();
+    // a figure far from the screen is not built yet
+    if (!this.scene) {
+      const box = this.canvas.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) return;
+    }
+    if (this.ready()) this.view.draw();
   }
 }

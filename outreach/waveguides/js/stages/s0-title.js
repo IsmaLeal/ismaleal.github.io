@@ -1,23 +1,34 @@
-/* Stage 0 · the title: a single-mode fibre that turns 90° with a radius of 50 µm, and a pulse of light that
-   goes round it, again and again. A touch on the figure sends another one at once. */
-import { bend, MICRON } from "../scenes.js";
+/* Stage 0 · the title: light along a thread that bends. A pulse goes in by itself when the thread is empty;
+   a tap sends another one, behind the ones that are there. */
+import { byId, tr } from "../dom.js";
+import { label } from "../draw.js";
+import { winding } from "../scenes.js";
 import { Sim } from "../sim.js";
-import { byId } from "../dom.js";
+
+const APART = 70;                         // the shortest time between two pulses, so that they do not mix
 
 export default function setup() {
-  let wait = null;
-  const sim = new Sim(byId("c0"), bend(50 * MICRON), {
-    speed: 6,
-    onDone: () => { wait = setTimeout(() => sim.restart(), 900); },
+  let last = -Infinity;
+  const send = (scene) => {
+    if (scene.grid.time - last < APART) return;
+    last = scene.grid.time;
+    scene.launch();
+  };
+  const sim = new Sim(byId("c0"), winding, {
+    speed: 7,
+    onStart: ({ scene }) => { last = -Infinity; send(scene); },
+    onFrame: ({ scene }) => { if (scene.grid.time - last > 620) send(scene); },
+    overlay(ctx, view, { scene }) {
+      const [first, end] = [scene.paths[0][0], scene.paths[0].at(-1)];
+      label(ctx, `${tr("lightIn")} →`, 10, view.y(first[1]) - 26, { size: 15 });
+      label(ctx, `${tr("lightOut")} →`, view.w - 10, view.y(end[1]) - 26, { size: 15, align: "right" });
+    },
   });
-  byId("c0").addEventListener("click", () => {
-    clearTimeout(wait);
-    sim.restart();
-  });
+  byId("c0").addEventListener("click", () => { if (sim.scene) send(sim.scene); });
   return {
     enter() { sim.play(); },
-    leave() { clearTimeout(wait); sim.pause(); },
-    translate() {},
+    leave() { sim.pause(); },
+    translate() { sim.draw(); },
     redraw() { sim.draw(); },
   };
 }

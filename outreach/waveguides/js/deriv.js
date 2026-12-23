@@ -1,7 +1,7 @@
 /* Stage 2, optional maths: how a slope becomes a subtraction. A curve f, a point x, and the two points at
    x − Δx and x + Δx; the line through them (the central difference, equation 2.1 of the report) and the
    true slope at x. The reader drags the outer points to change Δx. */
-import { A3, CURVE, fit, INK, pencil, text } from "./draw.js";
+import { A3, CURVE, fit, handle, INK, pencil, text } from "./draw.js";
 
 const f = (x) => Math.sin(x) + 0.35 * Math.sin(2.1 * x + 0.6);
 const slope = (x) => Math.cos(x) + 0.735 * Math.cos(2.1 * x + 0.6);
@@ -12,9 +12,11 @@ export class Difference {
   constructor(canvas, onChange) {
     this.canvas = canvas;
     this.onChange = onChange;
-    this.dx = 0.6;
+    this.dx = 1.3;
+    this.touched = false;
     let dragging = false;
     const move = (event) => {
+      this.touched = true;
       const box = canvas.getBoundingClientRect();
       const x = this.toX(event.clientX - box.left);
       this.setDx(Math.min(1.8, Math.max(0.05, Math.abs(x - X0))));
@@ -79,15 +81,16 @@ export class Difference {
     ctx.stroke();
     ctx.restore();
     // the points
-    for (const [x, colour] of [[X0 - dx, A3], [X0 + dx, A3], [X0, CURVE]]) {
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      ctx.arc(X(x), Y(f(x)), 6, 0, 2 * Math.PI);
-      ctx.fill();
-    }
+    for (const x of [X0 - dx, X0 + dx]) handle(ctx, X(x), Y(f(x)), A3, false);
+    ctx.fillStyle = CURVE;
+    ctx.beginPath();
+    ctx.arc(X(X0), Y(f(X0)), 6, 0, 2 * Math.PI);
+    ctx.fill();
     const base = h - 18;
-    text(ctx, "x − Δx", X(X0 - dx), base, { size: 14, colour: A3, align: "center", italic: true });
-    text(ctx, "x", X(X0), base - 20, { size: 14, colour: CURVE, align: "center", italic: true });
-    text(ctx, "x + Δx", X(X0 + dx), base, { size: 14, colour: A3, align: "center", italic: true });
+    // when the two are close, their names step aside
+    const aside = Math.max(0, 34 - (X(X0 + dx) - X(X0)));
+    text(ctx, "x − Δx", X(X0 - dx) - aside, base, { size: 14, colour: A3, align: "center", italic: true });
+    text(ctx, "x", X(X0), base - 24, { size: 14, colour: CURVE, align: "center", italic: true });
+    text(ctx, "x + Δx", X(X0 + dx) + aside, base, { size: 14, colour: A3, align: "center", italic: true });
   }
 }

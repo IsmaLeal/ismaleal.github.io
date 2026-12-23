@@ -1,9 +1,9 @@
 /* Stage 2 · how the computer works light out, step by step: drops of light in an empty world (the grid at
-   work); Yee's cells (yee.js).
+   work); a few of its cells from close (yee.js).
    After the last step, for the reader who asks for them, the maths: a slope as a subtraction (deriv.js), the
    update equations of the report (2.11), and the limit of the time step, on a world where it can be broken. */
 import { Difference } from "../deriv.js";
-import { byId, createSteps, sayMaths, numberText, say, setMaths, showKeyIdea, tr } from "../dom.js";
+import { byId, createSteps, numberText, say, sayMaths, setMaths, showKeyIdea, tr } from "../dom.js";
 import { pond } from "../scenes.js";
 import { Sim } from "../sim.js";
 import { YeeCells } from "../yee.js";
@@ -13,89 +13,79 @@ const MATHS = 3;
 const LIMIT = 1 / Math.SQRT2;     // c Δt / Δs, for square cells in two dimensions
 
 export default function setup() {
-  const caption = byId("s2cap");
   const key = byId("s2key");
+  const slider = byId("s2dt");
   const done = new Set();
   let active = false;
   let drops = 0;
+  let last = 0;
 
-  const water = pond();
-  let lastDrop = 0;
-  // when nobody touches it for a while, a drop falls by itself somewhere in the middle
-  const sim = new Sim(byId("c2pond"), water, {
-    speed: 3,
-    onFrame() {
+  const water = new Sim(byId("c2pond"), (aspect) => pond(aspect), {
+    speed: 2,
+    onStart: () => { last = performance.now() - 2600; },
+    // when nobody touches it for a while, a drop falls by itself somewhere in the middle
+    onFrame({ scene }) {
       const now = performance.now();
-      if (now - lastDrop < 3500) return;
-      lastDrop = now;
-      const { nx, ny } = water.grid;
-      water.drop(nx * (0.3 + 0.4 * Math.random()), ny * (0.3 + 0.4 * Math.random()));
+      if (now - last < 3600) return;
+      last = now;
+      const { nx, ny } = scene.grid;
+      scene.drop(nx * (0.3 + 0.4 * Math.random()), ny * (0.3 + 0.4 * Math.random()));
     },
   });
-  const yee = new YeeCells(byId("c2yee"), () => ({ magnetic: tr("s2magnetic"), electric: tr("s2electric") }));
+  byId("c2pond").addEventListener("click", (event) => {
+    if (!water.scene) return;
+    const { x, y } = water.view.place(event);
+    water.scene.drop(x, y);
+    last = performance.now();
+    drops += 1;
+    if (drops >= 2) { done.add(0); if (steps.step === 0) steps.ready(); }
+    write();
+  });
+
+  const cells = new YeeCells(byId("c2yee"), () => ({ magnetic: tr("s2magnetic"), electric: tr("s2electric") }));
+  byId("c2yee").addEventListener("click", (event) => {
+    if (!cells.tap(event)) return;
+    done.add(1);
+    if (steps.step === 1) steps.ready();
+    write();
+  });
   const slope = new Difference(byId("c2diff"), () => write());
 
   // the world where the time step can be too long: it stops once its numbers are out of reach
-  let wild = pond(160, 110, 0.33);
   let blown = false;
-  const loose = new Sim(byId("c2blow"), wild, {
+  const loose = new Sim(byId("c2blow"), (aspect) => pond(aspect, { cells: 15000, dt: Number(slider.value), n: 1 }), {
     speed: 3,
-    onFrame(s) {
+    onStart: ({ scene }) => { blown = false; scene.drop(scene.grid.nx / 2, scene.grid.ny / 2); },
+    onFrame({ scene }) {
       let largest = 0;
-      for (const v of wild.grid.Hz) largest = Math.max(largest, Math.abs(v));
-      if (!(largest < 1e6)) { blown = true; s.pause(); write(); }
+      for (const v of scene.grid.Hz) largest = Math.max(largest, Math.abs(v));
+      if (!(largest < 1e9)) { blown = true; loose.pause(); }
     },
   });
-
-  function dropAt(view, scene, event, canvas) {
-    const box = canvas.getBoundingClientRect();
-    const cell = view.cellAt(event.clientX - box.left, event.clientY - box.top);
-    if (!cell) return false;
-    const { nx, ny } = scene.grid;
-    scene.drop(Math.min(nx - 3, Math.max(2, cell.x)), Math.min(ny - 3, Math.max(2, cell.y)));
-    return true;
-  }
-  byId("c2pond").addEventListener("click", (event) => {
-    if (!dropAt(sim.view, water, event, byId("c2pond"))) return;
-    lastDrop = performance.now();
-    drops += 1;
-    if (drops >= 2) { done.add(0); steps.ready(); }
+  const wild = () => {
+    loose.use(loose.make);                      // a new world, with the step of the slider
+    if (active) loose.play();
     write();
-  });
-  const dropMiddle = () => {
-    const { nx, ny } = wild.grid;
-    wild.drop(nx / 2, ny / 2);
   };
   byId("c2blow").addEventListener("click", (event) => {
-    if (blown) restartWild();
-    dropAt(loose.view, wild, event, byId("c2blow"));
+    if (blown || !loose.scene) { wild(); return; }
+    const { x, y } = loose.view.place(event);
+    loose.scene.drop(x, y);
     if (active) loose.play();
   });
-  byId("s2drop").addEventListener("click", () => {
-    restartWild();
-    dropMiddle();
-    if (active) loose.play();
-  });
-  byId("s2dt").addEventListener("input", () => {
-    restartWild();
-    dropMiddle();
-    if (active) loose.play();
-  });
+  byId("s2drop").addEventListener("click", wild);
+  slider.addEventListener("input", wild);
 
-  function restartWild() {
-    wild = pond(160, 110, Number(byId("s2dt").value));
-    blown = false;
-    loose.use(wild);
-    write();
+  function run(step) {
+    if (step === 0 && active) water.play(); else water.pause();
+    if ((step === 1 || step === 3) && active) cells.play(); else cells.pause();
+    if (step === 4 && active) loose.play(); else loose.pause();
   }
 
   const steps = createSteps("s2", LAST, (step) => {
-    if (step === 0 && active) sim.play(); else sim.pause();
-    if ((step === 1 || step === 3) && active) yee.play(); else yee.pause();
-    if (step === 1) { done.add(1); }
+    run(step);
     if (step === 2) slope.draw();
-    if (step === 4) { restartWild(); dropMiddle(); if (active) loose.play(); } else loose.pause();
-    yee.draw();
+    if (step === 1 || step === 3) cells.draw();
     write();
   }, MATHS);
 
@@ -110,38 +100,35 @@ export default function setup() {
 
   function write() {
     const { step } = steps;
-    say(byId("s2hint"), step === 0 ? tr("s2hint0") : "");
+    const see = byId("s2see");
     say(byId("s2note"), step === 4 ? tr("m2note3") : step <= LAST ? tr("s2note") : "");
-    say(byId("s2mhead"), step > LAST ? tr(`m2head${step - LAST}`) : "");
-    const n = Number(byId("s2dt").value);
+    const n = Number(slider.value);
     say(byId("s2dtval"), numberText(n));
     if (step > LAST) {
+      const m = step - LAST;
+      steps.ask(tr(`m2d${m}`), false);
+      say(byId("s2mhead"), tr(`m2head${m}`));
       showKeyIdea(key, "");
       maths();
-      let words = tr(`m2c${step - LAST}`);
-      if (step === 4) words += ` ${tr(n <= LIMIT ? "m2stable" : "m2unstable", { n: numberText(n) })} ${tr("m2used")}`;
-      sayMaths(caption, words);
+      let words = tr(`m2c${m}`);
+      if (m === 1) {
+        const { exact, guess } = slope.values();
+        words += ` ${tr("m2now", { a: numberText(exact), b: numberText(guess) })}`.replace(/-/g, "−");
+      }
+      if (m === 3) words = `${tr(n <= LIMIT ? "m2stable" : "m2unstable", { n: numberText(n) })} ${words} ${tr("m2used")}`;
+      sayMaths(see, words);
       return;
     }
-    say(caption, tr(`s2c${step}`));
+    steps.ask(tr(`s2d${step}`), done.has(step));
+    say(see, tr(`s2c${step}`));
     showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
   }
 
   steps.goTo(0);
   return {
-    enter() {
-      active = true;
-      if (steps.step === 0) sim.play();
-      if (steps.step === 1 || steps.step === 3) yee.play();
-      if (steps.step === 4) loose.play();
-    },
-    leave() {
-      active = false;
-      sim.pause();
-      yee.pause();
-      loose.pause();
-    },
-    translate() { write(); yee.draw(); },
-    redraw() { sim.draw(); yee.draw(); slope.draw(); loose.draw(); },
+    enter() { active = true; run(steps.step); },
+    leave() { active = false; run(-1); },
+    translate() { write(); cells.draw(); },
+    redraw() { water.draw(); cells.draw(); slope.draw(); loose.draw(); },
   };
 }

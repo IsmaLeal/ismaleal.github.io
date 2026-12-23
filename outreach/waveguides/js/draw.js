@@ -38,8 +38,19 @@ export function arrow(ctx, x0, y0, x1, y1, head = 8) {
   ctx.fill();
 }
 
+/* Words on a figure grow with the text of the page (the root size in waveguides.css), so that they can be read
+   on a phone: a size of 15 here is never under 15 px there. */
+let grown = { at: 0, by: 1 };
+export function bigger() {
+  if (performance.now() - grown.at > 500) {
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    grown = { at: performance.now(), by: Math.max(1.05, root / 15) };
+  }
+  return grown.by;
+}
+
 export function text(ctx, words, x, y, { size = 15, colour = INK, align = "left", base = "middle", italic = false } = {}) {
-  ctx.font = `${italic ? "italic " : ""}${size}px ${FONT}`;
+  ctx.font = `${italic ? "italic " : ""}${size * bigger()}px ${FONT}`;
   ctx.fillStyle = colour;
   ctx.textAlign = align;
   ctx.textBaseline = base;
@@ -49,4 +60,43 @@ export function text(ctx, words, x, y, { size = 15, colour = INK, align = "left"
 /* The dash-dot pencil of construction lines ("classic isma"). */
 export function pencil(ctx) {
   ctx.setLineDash([7, 3, 1.5, 3]);
+}
+
+/* Words with a dark halo, to be read over a wave. */
+export function label(ctx, words, x, y, options = {}) {
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(0, 33, 71, 0.85)";
+  ctx.lineWidth = 5;
+  text(ctx, "", x, y, options);             // sets the font and the alignment
+  ctx.strokeText(words, x, y);
+  text(ctx, words, x, y, options);
+  ctx.restore();
+}
+
+/* A point that can be dragged: a disc inside a ring that beats until it has been touched. */
+export function handle(ctx, x, y, colour, untouched) {
+  const beat = untouched ? 0.5 + 0.5 * Math.sin(performance.now() / 280) : 0;
+  ctx.save();
+  ctx.fillStyle = colour;
+  ctx.strokeStyle = colour;
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.fill();
+  ctx.globalAlpha = 0.8 - 0.4 * beat;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, 15 + 5 * beat, 0, 2 * Math.PI); ctx.stroke();
+  ctx.restore();
+}
+
+/* How much is left: a bar with its name and its number, its bottom left corner at (x, y). */
+export function gauge(ctx, x, y, width, part, words, percent) {
+  const high = 12;
+  label(ctx, words, x, y - high - 14 * bigger(), { size: 14 });
+  ctx.fillStyle = "rgba(0, 33, 71, 0.8)";
+  ctx.fillRect(x, y - high, width, high);
+  ctx.fillStyle = CURVE;
+  ctx.fillRect(x, y - high, width * part, high);
+  ctx.strokeStyle = "rgba(244, 239, 230, 0.6)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y - high, width, high);
+  label(ctx, percent, x + width + 10, y - high / 2, { size: 17, colour: CURVE });
 }

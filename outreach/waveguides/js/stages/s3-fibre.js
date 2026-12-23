@@ -1,126 +1,184 @@
-/* Stage 3 · a straight fibre, step by step: a pulse that stays in the core; a core with room for one mode
-   or for two (equation 4.5 of the report: 3.00 µm and 5.97 µm).
-   After the last step, for the reader who asks for them, the maths: a mode as a zigzag ray (section 4.1.1)
-   and the effective indices that the report measured (sections 4.3.1 and 4.3.2). */
-import { byId, createSteps, sayMaths, numberText, say, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
-import { straight } from "../scenes.js";
+/* Stage 3 · a straight thread, step by step: a pulse in a core with one mode; cores with one, two and three,
+   each mode drawn on the left.
+   After the last step, for the reader who asks for them, the maths: a mode as a zigzag ray (zigzag.js); and the
+   modes counted with a Fourier transform (spectrum.js), beside the results of the report (section 4.3). */
+import { byId, createSteps, numberText, say, sayMaths, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
+import { A1, A2, A3, label } from "../draw.js";
+import { coreHeight, guidedModes, N_CORE } from "../fdtd.js";
+import { LAMBDA, lamp, MICRON, modeShape, straight, W } from "../scenes.js";
 import { Sim } from "../sim.js";
+import { drawSpectrum, spectrum } from "../spectrum.js";
 import { Zigzag } from "../zigzag.js";
 
 const LAST = 1;
 const MATHS = 2;
-// The modes of the report: the angle θ (equation 4.6, solved with Brent's method), and the core height of
-// its fibre (equations 4.14 and 4.17)
-const MODES = [
-  { angle: 71.26, height: 3.0, label: "m3pick1" },
-  { angle: 78.48, height: 5.97, label: "m3pick2" },
-  { angle: 67.44, height: 5.97, label: "m3pick3" },
-];
-// The effective indices: theory (4.16, 4.20) and simulation (section 4.3.1, 4.22), and the error between them
-// that the report gives
-const RESULTS = [
-  { row: "m3row1", angle: 71.26, theory: 1.47, fdtd: 1.46, error: 0.68 },
-  { row: "m3row2", angle: 78.48, theory: 1.52, fdtd: 1.52, error: 0.13 },
-  { row: "m3row3", angle: 67.44, theory: 1.43, fdtd: 1.36, error: 4.9 },
-];
+const FIELD = 0.42;                       // of the canvas of the last step: the thread; under it, the peaks
+// The angles of the modes, and the effective indices of theory and simulation (sections 4.3.1 and 4.3.2).
+const REPORT = [[71.26, 1.47, 1.46, 0.68], [78.48, 1.52, 1.52, 0.13], [67.44, 1.43, 1.36, 4.9]];
+const COLOURS = [A1, A2, A3];
 
 export default function setup() {
-  const caption = byId("s3cap");
   const key = byId("s3key");
   const done = new Set();
+  const tried = new Set([1]);
   let active = false;
-  let modes = 1;
+  let count = 1;                          // modes of the core of step 1
   let wait = null;
-  let mode = 0;                   // the one drawn as a zigzag
 
-  const sim = new Sim(byId("c3sim"), straight(1), {
-    speed: 5,
-    onDone: () => {
-      done.add(steps.step);
-      if (steps.step === 0 || (steps.step === 1 && modes === 2)) steps.ready();
-      write();
-      wait = setTimeout(() => sim.restart(), 1200);
+  const sim = new Sim(byId("c3sim"), (aspect) => straight(count, aspect), {
+    speed: 4,
+    onStart: ({ scene }) => { clearTimeout(wait); scene.launch(); },
+    onFrame(s) {
+      // the pulse has left the picture: another one, after a rest
+      if (s.finished || s.scene.grid.time < 250 || s.scene.grid.energy(s.scene.near) > 0.02 * s.scene.h) return;
+      s.finished = true;
+      if (steps.step === 0) { done.add(0); steps.ready(); write(); }
+      wait = setTimeout(() => sim.restart(), 700);
+    },
+    overlay(ctx, view, { scene }) {
+      const { h, middle, crop } = scene;
+      const [top, bottom] = [view.y(middle - h / 2), view.y(middle + h / 2)];
+      label(ctx, tr("s1bottom"), 12, top - 24, { size: 15 });
+      if (steps.step === 0) { label(ctx, tr("s1top"), 12, (top + bottom) / 2, { size: 15 }); return; }
+      // the shape of each mode across the core, beside the way in
+      ctx.save();
+      const reach = 24;
+      scene.modes.forEach((mode, n) => {
+        const x = 30 + 46 * n;
+        ctx.strokeStyle = "rgba(244, 239, 230, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, top - 14); ctx.lineTo(x, bottom + 14); ctx.stroke();
+        ctx.strokeStyle = COLOURS[n];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let q = -h * 1.1; q <= h * 1.1; q += 0.5) {
+          const y = view.y(middle + q);
+          if (y > view.y(crop.j0) && y < view.y(crop.j1)) ctx.lineTo(x + reach * modeShape(q, h, mode), y);
+        }
+        ctx.stroke();
+      });
+      ctx.restore();
     },
   });
+  byId("s3again").addEventListener("click", () => { sim.restart(); if (active) sim.play(); });
+  const thick = byId("s3").querySelectorAll("[data-modes]");
+  for (const b of thick) {
+    b.addEventListener("click", () => {
+      choose(Number(b.dataset.modes));
+      tried.add(count);
+      if (tried.size === 3) { done.add(1); steps.ready(); }
+      write();
+    });
+  }
+  function choose(m) {
+    if (count !== m) { count = m; sim.use(sim.make); }
+    for (const b of thick) setPressed(b, Number(b.dataset.modes) === m);
+  }
+
   const zigzag = new Zigzag(byId("c3zig"));
-
-  function use(m) {
-    modes = m;
-    clearTimeout(wait);
-    sim.use(straight(m));
-    setPressed(byId("s3one"), m === 1);
-    setPressed(byId("s3two"), m === 2);
-    if (active && steps.step <= LAST) sim.play();
-    write();
+  const picks = byId("s3").querySelectorAll("[data-mode]");
+  for (const b of picks) {
+    b.addEventListener("click", () => {
+      for (const other of picks) setPressed(other, other === b);
+      zigzag.angle = REPORT[Number(b.dataset.mode)][0];
+      name();
+      zigzag.draw();
+    });
   }
-  byId("s3one").addEventListener("click", () => use(1));
-  byId("s3two").addEventListener("click", () => use(2));
-  byId("s3again").addEventListener("click", () => { clearTimeout(wait); sim.restart(); });
-  for (const b of byId("s3").querySelectorAll("[data-mode]")) {
-    b.addEventListener("click", () => { mode = Number(b.dataset.mode); pick(); write(); });
+  function name() {
+    const chosen = [...picks].find((b) => b.getAttribute("aria-pressed") === "true");
+    zigzag.label = `${tr(`m3pick${Number(chosen.dataset.mode) + 1}`)}: θ = ${numberText(zigzag.angle)}°`;
   }
 
-  function pick() {
-    for (const b of byId("s3").querySelectorAll("[data-mode]")) setPressed(b, Number(b.dataset.mode) === mode);
-    zigzag.angle = MODES[mode].angle;
-    zigzag.label = tr(MODES[mode].label);
-    zigzag.draw();
-  }
-
-  const steps = createSteps("s3", LAST, (step) => {
-    clearTimeout(wait);
-    if (step <= LAST && active) sim.play(); else sim.pause();
-    if (step === 0 && modes !== 1) use(1);
-    if (step >= 2) pick();
-    write();
-  }, MATHS);
-
-  function table() {
-    const rows = byId("s3").querySelectorAll(".results tbody tr");
-    RESULTS.forEach((r, n) => {
-      const cells = rows[n].children;
-      cells[0].textContent = tr(r.row);
-      cells[1].textContent = `${numberText(r.angle)}°`;
-      cells[2].textContent = numberText(r.theory);
-      cells[3].textContent = numberText(r.fdtd);
-      cells[4].textContent = `${numberText(r.error)} %`;
+  let lit = 2;                            // modes of the thread of the last step
+  let found = null;
+  let frames = 0;
+  const bright = new Sim(byId("c3lamp"), (aspect) => lamp(lit, aspect), {
+    speed: 9,
+    part: FIELD,
+    onStart: () => { found = null; },
+    onFrame({ scene }) {
+      frames += 1;
+      // once the light has gone twice the length of the picture, the thread holds only what it guides
+      if (scene.grid.time > 2 * scene.grid.nx * N_CORE && frames % 6 === 0) found = spectrum(scene);
+    },
+    overlay(ctx, view, { scene }) {
+      const canvas = byId("c3lamp");
+      const theory = guidedModes(scene.h * 0.999, W).slice(0, lit).map((mode) => mode.k / W);
+      drawSpectrum(ctx, canvas.clientWidth, view.h, canvas.clientHeight, found, theory,
+        { number: (n) => numberText(n), wait: tr("m3wait"), axis: tr("m3axis") });
+    },
+  });
+  const lamps = byId("s3").querySelectorAll("[data-lamp]");
+  for (const b of lamps) {
+    b.addEventListener("click", () => {
+      lit = Number(b.dataset.lamp);
+      for (const other of lamps) setPressed(other, other === b);
+      bright.use(bright.make);
     });
   }
 
+  function run(step) {
+    if (step >= 0 && step <= LAST && active) sim.play(); else { sim.pause(); clearTimeout(wait); }
+    if (step === 3 && active) bright.play(); else bright.pause();
+  }
+
+  const steps = createSteps("s3", LAST, (step) => {
+    if (step === 0) choose(1);
+    if (step <= LAST && sim.finished) sim.restart();
+    run(step);
+    if (step === 2) zigzag.draw();
+    write();
+  }, MATHS);
+
   function maths() {
-    const comma = (x, d = 2) => numberText(x, d).replace(",", "{,}");
-    setMaths(byId("s3f2a"), "k_x = k_0\\, n_\\text{core} \\sin\\theta, \\qquad k_y = k_0\\, n_\\text{core} \\cos\\theta");
-    setMaths(byId("s3f2b"), "2h\\,k_y + 2\\Phi = 2m\\pi \\;\\;\\Rightarrow\\;\\; k_y \\approx \\frac{m\\pi}{h}");
-    setMaths(byId("s3f2c"), `h = \\frac{\\lambda_0\\, m_\\text{max}}{2\\sqrt{n_\\text{core}^2 - n_\\text{clad}^2}} = ${comma(MODES[mode].height)}\\ \\mu\\text{m}`);
-    setMaths(byId("s3f3"), "n_\\text{eff} = \\frac{k_x}{k_0} = n_\\text{core} \\sin\\theta");
+    setMaths(byId("s3f2a"), "k_x = k_0\\,n_\\text{core}\\sin\\theta, \\qquad k_y = k_0\\,n_\\text{core}\\cos\\theta");
+    setMaths(byId("s3f2b"), "2\\,h\\,k_y + 2\\,\\Phi = 2\\,m\\,\\pi");
+    setMaths(byId("s3f2c"), "h = \\frac{\\lambda_0\\, m_\\text{max}}{2\\sqrt{n_\\text{core}^2 - n_\\text{clad}^2}}");
+    setMaths(byId("s3f3"), "n_\\text{eff} = \\frac{k_x}{k_0} = n_\\text{core}\\sin\\theta");
+  }
+
+  function table() {
+    byId("s3table").replaceChildren(...REPORT.map(([angle, theory, fdtd, error], n) => {
+      const row = document.createElement("tr");
+      const cells = [tr(`m3row${n + 1}`), `${numberText(angle)}°`, numberText(theory), numberText(fdtd), `${numberText(error)} %`];
+      cells.forEach((words, i) => {
+        const cell = document.createElement(i ? "td" : "th");
+        cell.textContent = words;
+        row.appendChild(cell);
+      });
+      return row;
+    }));
   }
 
   function write() {
     const { step } = steps;
-    say(byId("s3mhead"), step > LAST ? tr(`m3head${step - LAST}`) : "");
+    const see = byId("s3see");
+    const microns = (m) => tr("s3thick", { n: Math.round(coreHeight(LAMBDA, m) / MICRON) });
+    for (const b of thick) say(b, microns(Number(b.dataset.modes)));
+    for (const b of lamps) say(b, microns(Number(b.dataset.lamp)));
+    say(byId("s3note"), step > LAST ? "" : tr("s3note"));
     if (step > LAST) {
+      const m = step - LAST;
+      steps.ask(tr(`m3d${m}`), false);
+      say(byId("s3mhead"), tr(`m3head${m}`));
       showKeyIdea(key, "");
-      sayMaths(caption, tr(`m3c${step - LAST}`));
       maths();
       table();
+      name();
+      sayMaths(see, tr(`m3c${m}`));
       return;
     }
-    say(caption, step === 0 ? tr("s3c0") : tr(modes === 1 ? "s3c1one" : "s3c1two"));
+    steps.ask(tr(`s3d${step}`), done.has(step));
+    say(see, tr(step === 0 ? "s3c0" : `s3c1${"abc"[count - 1]}`));
     showKeyIdea(key, done.has(step) ? tr(`s3k${step}`) : "");
   }
 
   steps.goTo(0);
   return {
-    enter() {
-      active = true;
-      if (steps.step <= LAST) sim.play();
-    },
-    leave() {
-      active = false;
-      clearTimeout(wait);
-      sim.pause();
-    },
-    translate() { write(); if (steps.step >= 2) pick(); },
-    redraw() { sim.draw(); zigzag.draw(); },
+    enter() { active = true; if (sim.finished) sim.restart(); run(steps.step); },
+    leave() { active = false; run(-1); },
+    translate() { write(); if (steps.step === 2) zigzag.draw(); sim.draw(); },
+    redraw() { sim.draw(); zigzag.draw(); bright.draw(); },
   };
 }

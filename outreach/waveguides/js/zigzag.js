@@ -12,8 +12,9 @@ export class Zigzag {
 
   draw() {
     const { ctx, w, h } = fit(this.canvas);
-    if (w === 0) return;
-    const H = Math.min(h * 0.46, 150);
+    if (w === 0 || h < 40) return;                  // no room: the ray below would never cross the figure
+    // low enough for a whole crossing to fit in the width
+    const H = Math.min(h * 0.58, 210, w * 0.23);
     const top = (h - H) / 2;
     const a = (this.angle * Math.PI) / 180;
     ctx.fillStyle = "rgba(14, 52, 98, 0.9)";
@@ -48,11 +49,11 @@ export class Zigzag {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(bx, top + H, 30, -Math.PI / 2 - a, -Math.PI / 2);
+    ctx.arc(bx, top + H, 34, -Math.PI / 2 - a, -Math.PI / 2);
     ctx.stroke();
-    text(ctx, "θ", bx - 38 * Math.sin(a / 2), top + H - 40 * Math.cos(a / 2), { size: 17, italic: true, align: "center" });
+    text(ctx, "θ", bx - 48 * Math.sin(a / 2), top + H - 48 * Math.cos(a / 2), { size: 18, italic: true, align: "center" });
     // the arrow k on the rising ray after the bounce, and its two parts
-    const L = Math.min(H * 0.85, 110);
+    const L = Math.min(H * 0.95, 150);
     const kx = L * Math.sin(a);
     const ky = L * Math.cos(a);
     const ox = bx + 12 * Math.sin(a);
@@ -60,10 +61,10 @@ export class Zigzag {
     ctx.lineWidth = 2;
     ctx.strokeStyle = ctx.fillStyle = INK;
     arrow(ctx, ox, oy, ox + kx, oy - ky, 9);
-    text(ctx, "k", ox + kx * 0.5 - 12, oy - ky * 0.5 - 10, { size: 17, italic: true });
+    text(ctx, "k", ox + kx * 0.5 - 12, oy - ky * 0.5 - 10, { size: 18, italic: true });
     ctx.strokeStyle = ctx.fillStyle = CURVE;
     arrow(ctx, ox, oy, ox + kx, oy, 8);
-    withIndex(ctx, "k", "x", ox + kx * 0.5 - 6, oy + 16, CURVE);
+    withIndex(ctx, "k", "x", ox + kx * 0.5 - 6, oy + 18, CURVE);
     ctx.strokeStyle = ctx.fillStyle = A1;
     arrow(ctx, ox + kx, oy, ox + kx, oy - ky, 8);
     withIndex(ctx, "k", "y", ox + kx + 8, oy - ky * 0.5, A1);
@@ -72,14 +73,14 @@ export class Zigzag {
     ctx.lineWidth = 1.2;
     arrow(ctx, w - 26, top + H / 2, w - 26, top + 2, 6);
     arrow(ctx, w - 26, top + H / 2, w - 26, top + H - 2, 6);
-    text(ctx, "h", w - 34, top + H / 2, { size: 17, colour: A3, align: "right", italic: true });
-    text(ctx, this.label, 12, top - 16, { size: 15 });
+    text(ctx, "h", w - 34, top + H / 2, { size: 18, colour: A3, align: "right", italic: true });
+    text(ctx, this.label, 12, top - 18, { size: 16 });
   }
 }
 
 /* A letter with a small index below it, such as kₓ, in one colour. */
 function withIndex(ctx, letter, index, x, y, colour) {
-  text(ctx, letter, x, y, { size: 17, colour, italic: true });
-  const width = ctx.measureText(letter).width;
-  text(ctx, index, x + width + 1, y + 6, { size: 12, colour, italic: true });
+  text(ctx, letter, x, y, { size: 18, colour, italic: true });
+  const { width } = ctx.measureText(letter);
+  text(ctx, index, x + width + 1, y + 6, { size: 13, colour, italic: true });
 }
