@@ -1,235 +1,105 @@
-/* The texts of stage 7 · your face (see ../texts.js). */
+/* The texts of stage 7 · a face in a hundred numbers (see ../texts.js). */
+
+/* "1 número", "5 números"; "1 number", "5 numbers" */
+const numbersEs = (count) => (count === 1 ? '1 número' : `${count} números`);
+const numbersEn = (count) => (count === 1 ? '1 number' : `${count} numbers`);
+const eigenfacesEs = (count) => (count === 1 ? '1 cara propia' : `${count} caras propias`);
+const eigenfacesEn = (count) => (count === 1 ? '1 eigenface' : `${count} eigenfaces`);
+
 export default {
-  s7h: { es: 'Tu cara', en: 'Your face' },
-  s7p1: {
-    es: 'Te toca. Tu cara también es un punto de este espacio. El ordenador la recorta como las de los famosos, le saca sus números y mira a quién tienes más cerca.',
-    en: 'Your turn. Your face is a point of this space too. The computer cuts it out like the celebrities’, works out its numbers and checks who is nearest to you.',
+  s7h: {
+    es: 'Una cara en cien números',
+    en: 'A face in a hundred numbers',
   },
-  s7honest: {
-    es: '¿Te acuerdas de quién salía en las fotos, en la etapa 3? Si te pareces poco a esa gente, tus parecidos serán peores. No es cosa tuya: en la nube hay pocas caras como la tuya.',
-    en: 'Remember who was in the photos, in stage 3? If you don’t look much like those people, your look-alikes will be worse. It isn’t you: the cloud has few faces like yours.',
+  s7p1: {
+    es: 'Una foto son miles de números. Pero ahora tengo caras propias, y en vez de guardar puntitos puedo guardar cuánto lleva de cada una. ¿Cuántos números me hacen falta? Unos cien.',
+    en: 'A photo is thousands of numbers. But now I have eigenfaces, and instead of storing dots I can store how much of each one it has. How many numbers do I need? About a hundred.',
   },
 
   /* key ideas */
-  s7k0: {
-    es: 'Tu cara ya es un punto más del espacio.',
-    en: 'Your face is now one more point of the space.',
-  },
-  s7k1: {
-    es: 'Cuanto más cerca, más se parece.',
-    en: 'The nearer, the more alike.',
+  s7k: {
+    es: 'Una cara es la cara media más un poco de cada cara propia. Esos pocos números son su carné.',
+    en: 'A face is the mean face plus a little of each eigenface. Those few numbers are its ID card.',
   },
   s7k2: {
-    es: 'De ti a cualquier famoso, en unos pocos saltos.',
-    en: 'From you to any celebrity, in a few hops.',
-  },
-  s7k3: {
-    es: 'Las caras propias solo saben hacer caras.',
-    en: 'Eigenfaces only know how to make faces.',
-  },
-  s7k4: {
-    es: 'Parecerse, aquí, es estar cerca en un espacio de luces y formas. Nada más.',
-    en: 'Looking alike, here, means being near in a space of light and shapes. Nothing more.',
+    es: 'Con unos pocos números ya se sabe quién es.',
+    en: 'A few numbers are enough to tell who it is.',
   },
 
-  /* captions: one per step, and within a step one per thing to do next */
+  /* captions */
   s7c0: {
-    es: 'Aquí va tu foto. No sale de tu dispositivo: todo se calcula aquí mismo. | Dale a 📷 cámara, sube una foto o usa una cara de ejemplo.',
-    en: 'Your photo goes here. It never leaves your device: everything is worked out right here. | Press 📷 camera, upload a photo or use an example face.',
+    es: (name) => `Una suma, con dibujos: cara media más un poco de la cara propia 1. Al final, la foto de ${name} que quiero rehacer. | Mueve la barra y suma más caras propias.`,
+    en: (name) => `A sum, in pictures: the mean face plus a little of eigenface 1. At the end, the photo of ${name} I want to rebuild. | Move the slider and add more eigenfaces.`,
   },
-  s7c0live: {
-    es: 'Así te ve la cámara. La foto no sale de tu dispositivo. | Pon la cara dentro del óvalo y dale a 📸 hacer foto.',
-    en: 'This is what the camera sees. The photo never leaves your device. | Put your face inside the oval and press 📸 take photo.',
-  },
-  s7c0prepare: {
-    es: 'Preparando el buscador de caras… | Un segundo.',
-    en: 'Getting the face finder ready… | One second.',
-  },
-  s7c0find: {
-    es: 'Buscando tus ojos… | Un segundo.',
-    en: 'Looking for your eyes… | One second.',
-  },
-  s7c0none: {
-    es: 'No encuentro tu cara, ayúdame. | Arrastra los dos círculos hasta tus ojos.',
-    en: 'I can’t find your face, give me a hand. | Drag the two circles onto your eyes.',
-  },
-  s7c0ok: {
-    es: 'Así te ve el ordenador: en gris, con la misma luz que todos y los ojos en el mismo sitio. | Dale a siguiente y busco tus parecidos.',
-    en: 'This is how the computer sees you: in grey, with the same light as everyone and the eyes in the same place. | Press next and I’ll look for your look-alikes.',
-  },
-  s7c0example: {
-    es: 'Una cara de ejemplo, como la ve el ordenador: en gris, con la misma luz que todas y los ojos en el mismo sitio. | Dale a siguiente.',
-    en: 'An example face, as the computer sees it: in grey, with the same light as all of them and the eyes in the same place. | Press next.',
-  },
-  s7c1: {
-    es: 'Arriba, los 5 famosos más cercanos. Abajo, todos los demás: cada puntito es una persona, y cuanto más a la izquierda, más parecida. | Toca un puntito a ver quién es.',
-    en: 'Above, the 5 nearest celebrities. Below, everyone else: each dot is a person, and the further left, the more alike. | Tap a dot to see who it is.',
-  },
-  s7c1b: {
-    es: 'Los de la derecha del todo son los que menos se parecen. | Toca más puntitos, o dale a siguiente.',
-    en: 'The ones on the far right look the least alike. | Tap more dots, or press next.',
+  // level: 0 to 3, how alike the sum and the original are
+  s7c0n: {
+    es: (count, level) => `${eigenfacesEs(count)}. `
+      + ['La suma todavía podría ser cualquiera. | Suma más.', 'Oye, ya se va pareciendo. | Suma más.',
+        'Casi clavada al original. | Dale a siguiente.', 'Clavada al original. | Dale a siguiente.'][level],
+    en: (count, level) => `${eigenfacesEn(count)}. `
+      + ['The sum could still be anyone. | Add more.', 'Hey, it’s starting to look like it. | Add more.',
+        'Almost identical to the original. | Press next.', 'Identical to the original. | Press next.'][level],
   },
   s7c2: {
-    es: (hops, name) => `Una cadena de gente real hasta ${name}: ${hops} saltos, siempre entre dos caras parecidas. | Dale a ▶ saltar.`,
-    en: (hops, name) => `A chain of real people to ${name}: ${hops} hops, always between two faces that look alike. | Press ▶ hop.`,
+    es: 'Hay alguien famoso escondido. Empiezo sin saber nada, o sea, con la cara media. | Dale a +1 número y adivina quién es.',
+    en: 'Somebody famous is hiding. I start knowing nothing, so, with the mean face. | Press +1 number and guess who it is.',
   },
-  s7c2hop: {
-    es: 'Dos caras vecinas. ¿Tú también las ves parecidas? | Dale a ▶ saltar.',
-    en: 'Two neighbouring faces. Do they look alike to you too? | Press ▶ hop.',
+  s7c2n: {
+    es: (count) => `${numbersEs(count)} en su carné. ¿Quién es? | Si lo sabes, dale a ¡Lo sé! Si no, +1 número.`,
+    en: (count) => `${numbersEn(count)} on the ID card. Who is it? | If you know, press I know! If not, +1 number.`,
   },
-  s7c2done: {
-    es: 'Y ya has llegado. | Escribe otro famoso, pide uno al azar, o dale a siguiente.',
-    en: 'And you’re there. | Type another celebrity, ask for one at random, or press next.',
+  s7c2all: {
+    es: (count) => `Ya están los ${count} números, no hay más. | Dale a ¡Lo sé!`,
+    en: (count) => `All ${count} numbers are in, there are no more. | Press I know!`,
   },
-  s7c2none: {
-    es: (name) => `No encuentro ningún camino hasta ${name}. | Elige otro famoso.`,
-    en: (name) => `I can’t find any path to ${name}. | Pick another celebrity.`,
+  // computer, you: how many numbers the computer and the reader needed
+  s7c2x: {
+    es: (name, computer, you) => `¡Es ${name}! El ordenador lo supo con ${numbersEs(computer)}; tú, con ${you}.`,
+    en: (name, computer, you) => `It’s ${name}! The computer knew with ${numbersEn(computer)}; you, with ${you}.`,
+  },
+  s7c2next: {
+    es: '| Dale a siguiente.',
+    en: '| Press next.',
   },
   s7c3: {
-    es: '¿Y si le doy algo que no es una cara? Intenta rehacer la taza con caras propias, y sale… eso. | Prueba con tu mano o tu gato: 📷 cámara o sube una foto.',
-    en: 'What if I give it something that isn’t a face? It tries to rebuild the mug with eigenfaces and gets… that. | Try your hand or your cat: 📷 camera or upload a photo.',
+    es: 'El carné de una cara: una barrita por número. | Arrastra por encima y mira qué le haces a la cara.',
+    en: 'A face’s ID card: one small bar per number. | Drag over it and watch what you do to the face.',
   },
-  s7c3live: {
-    es: 'Lo que quieras, mientras no sea una cara. | Ponlo dentro del recuadro y dale a 📸 hacer foto.',
-    en: 'Whatever you like, as long as it’s not a face. | Put it inside the frame and press 📸 take photo.',
+  s7c3b: {
+    es: 'Así de fácil es convertirse en otra persona. | Vuelve al original, prueba otra cara o pasa a la siguiente etapa.',
+    en: 'That’s how easy it is to turn into someone else. | Go back to the original, try another face or go to the next stage.',
   },
-  s7c3yes: {
-    es: 'Pues parece una cara: las caras propias la rehacen bien. | Prueba con otra cosa, o dale a siguiente.',
-    en: 'Well, it looks like a face: the eigenfaces rebuild it well. | Try something else, or press next.',
-  },
-  s7c3no: {
-    es: 'No cuela: con caras propias solo sale una cara fantasma, y así sabe el ordenador que no era una cara. | Prueba con otra cosa, o dale a siguiente.',
-    en: 'Nice try: eigenfaces can only give you a ghost of a face, and that’s how the computer knows it wasn’t one. | Try something else, or press next.',
-  },
-  s7c3plain: {
-    es: 'Demasiado liso para ser una cara: no hay nada que rehacer. | Prueba con otra cosa, o dale a siguiente.',
-    en: 'Too plain to be a face: there’s nothing to rebuild. | Try something else, or press next.',
-  },
-  s7c4: {
-    es: 'Tus parecidos de ahora. ¿Y si cambia la luz? ¿Y si pones otra cara? | Hazte otra foto y compara.',
-    en: 'Your look-alikes right now. What if the light changes? What if you pull a face? | Take another photo and compare.',
-  },
-  // same: how many look-alikes the two photos share, of all: how many each has
-  s7c4b: {
-    es: (same, all) => `Arriba, la foto de antes; abajo, la nueva. Repiten ${same} de ${all}. | Prueba con otra luz, o pasa a la siguiente etapa.`,
-    en: (same, all) => `Above, the photo from before; below, the new one. ${same} of ${all} are the same. | Try other light, or go to the next stage.`,
-  },
-
-  /* the face with sliders */
-  s7cedit: {
-    es: 'Al principio era un dibujito con barras. Pues ahora tu cara también las tiene. | Mueve la barba, a ver qué tal.',
-    en: 'At the start it was a doodle with sliders. Well, now your face has them too. | Move the beard and see how it suits you.',
-  },
-  // name: who the changed face looks most like now
-  s7cedit2: {
-    es: (name) => `Has movido tu punto por el espacio, y ahora a quien más cerca tienes es a ${name}. | Prueba las demás barras, o dale a siguiente.`,
-    en: (name) => `You’ve moved your point through the space, and now the nearest to you is ${name}. | Try the other sliders, or press next.`,
-  },
-  s7ceditnobody: {
-    es: 'Sin nada de lo tuyo, te quedas en la cara media: nadie. | Ahora llévala al otro lado, hasta súper-tú.',
-    en: 'With nothing of yours left, you end up at the mean face: nobody. | Now take it the other way, to super-you.',
-  },
-  s7kedit: {
-    es: 'Tu cara también es una cara con barras.',
-    en: 'Your face is a face with sliders too.',
-  },
-  s7self: { es: 'caricatura', en: 'caricature' },
-  s7nobody: { es: 'nadie', en: 'nobody' },
-  s7super: { es: 'súper-tú', en: 'super-you' },
-  s7less: { es: 'menos', en: 'less' },
-  s7more: { es: 'más', en: 'more' },
-  s7asis: { es: '↻ como estaba', en: '↻ as it was' },
-  s7edited: { es: 'con las barras', en: 'with the sliders' },
-  s7closest: { es: 'a quien más se parece', en: 'who it looks most like' },
-
-  /* the picture to keep */
-  s7save: { es: '⬇ guardar mi resultado', en: '⬇ save my result' },
-  s7cardtitle: { es: '¿A qué famoso me parezco?', en: 'Which celebrity do I look like?' },
-  s7cardnumbers: { es: 'mi cara, en 100 números', en: 'my face, in 100 numbers' },
-
-  /* buttons */
-  s7camera: { es: '📷 cámara', en: '📷 camera' },
-  s7shoot: { es: '📸 hacer foto', en: '📸 take photo' },
-  s7upload: { es: '⬆ subir una foto', en: '⬆ upload a photo' },
-  s7example: { es: 'cara de ejemplo', en: 'example face' },
-  s7exampleobject: { es: 'otro ejemplo', en: 'another example' },
-  s7to: { es: 'hasta', en: 'to' },
-  s7typeone: { es: 'escribe un famoso', en: 'type a celebrity' },
-  s7random: { es: '🎲 al azar', en: '🎲 at random' },
-  s7hop: { es: '▶ saltar', en: '▶ hop' },
-
-  /* the status line */
-  s7camask: { es: 'pidiendo permiso para la cámara…', en: 'asking for camera permission…' },
-  s7camno: {
-    es: 'no hay cámara, o no hay permiso: sube una foto',
-    en: 'no camera, or no permission: upload a photo',
-  },
-  s7fileno: {
-    es: 'eso no parece una imagen: prueba con otra',
-    en: 'that does not seem to be an image: try another one',
-  },
-  s7nofinder: {
-    es: 'no se ha podido cargar el buscador de caras: coloca tú los ojos',
-    en: 'the face finder could not be loaded: place the eyes yourself',
+  s7c3again: {
+    es: '| Pide otro misterio o pasa a la siguiente etapa.',
+    en: '| Ask for another mystery or go to the next stage.',
   },
   s7nodata: {
-    es: 'No se han podido cargar las caras.',
-    en: 'The faces could not be loaded.',
-  },
-  s7examplename: {
-    es: (name) => `Cara de ejemplo: ${name}.`,
-    en: (name) => `Example face: ${name}.`,
+    es: 'No se han podido cargar las caras. | Vuelve a esta etapa para probar otra vez.',
+    en: 'The faces could not be loaded. | Come back to this stage to try again.',
   },
 
+  /* controls */
+  s7slider: { es: 'caras propias', en: 'eigenfaces' },
+  s7more: { es: '+1 número', en: '+1 number' },
+  s7know: { es: '¡Lo sé!', en: 'I know!' },
+  s7another: { es: 'otra cara', en: 'another face' },
+  s7newmystery: { es: 'otro misterio', en: 'another mystery' },
+  s7reset: { es: '↻ como el original', en: '↻ like the original' },
+
   /* labels of the figure */
-  s7nophoto: { es: 'aquí irá tu foto', en: 'your photo will go here' },
-  s7facehere: { es: 'tu cara aquí', en: 'your face here' },
-  s7objecthere: { es: 'el objeto, aquí dentro', en: 'the object, in here' },
-  s7photo: { es: 'la foto', en: 'the photo' },
-  s7seen: {
-    es: 'así te ve el ordenador',
-    en: 'how the computer sees you',
+  s7original: { es: 'original', en: 'original' },
+  s7sum: { es: 'suma', en: 'sum' },
+  s7mean: { es: 'cara media', en: 'mean face' },
+  s7eigenface: { es: (k) => `cara propia ${k}`, en: (k) => `eigenface ${k}` },
+  s7andmore: { es: (count) => `y ${count} más`, en: (count) => `and ${count} more` },
+  s7card: {
+    es: (name, count) => `carné de ${name}: ${numbersEs(count)}`,
+    en: (name, count) => `${name}’s ID card: ${numbersEn(count)}`,
   },
-  s7dragi: {
-    es: 'arrastra los círculos',
-    en: 'drag the circles',
+  s7mysterycard: {
+    es: (count) => `carné del misterio: ${numbersEs(count)}`,
+    en: (count) => `the mystery’s ID card: ${numbersEn(count)}`,
   },
-  s7you: { es: 'tú', en: 'you' },
-  s7ruler: {
-    es: 'distancia: cada puntito, un famoso',
-    en: 'distance: each dot, a celebrity',
-  },
-  s7near: { es: 'más parecido', en: 'more alike' },
-  s7far: { es: 'menos parecido', en: 'less alike' },
-  s7hopof: {
-    es: (hop, hops) => `salto ${hop} de ${hops}`,
-    en: (hop, hops) => `hop ${hop} of ${hops}`,
-  },
-  s7mug: { es: 'una taza dibujada', en: 'a drawn mug' },
-  s7upside: { es: 'tu cara, del revés', en: 'your face, upside down' },
-  s7yours: { es: 'tu foto', en: 'your photo' },
-  s7cut: { es: 'recortada', en: 'cut out' },
-  s7remade: {
-    es: 'con caras propias',
-    en: 'with eigenfaces',
-  },
-  s7meter: {
-    es: 'lo que no saben rehacer',
-    en: 'what they can’t rebuild',
-  },
-  s7little: { es: 'poco', en: 'little' },
-  s7much: { es: 'mucho', en: 'a lot' },
-  s7realfaces: { es: 'caras de verdad', en: 'real faces' },
-  s7looks: { es: 'parece una cara', en: 'looks like a face' },
-  s7notlooks: { es: 'no parece una cara', en: 'does not look like a face' },
-  s7plain: { es: 'demasiado lisa para ser una cara', en: 'too plain to be a face' },
-  s7this: { es: 'esto', en: 'this' },
-  s7yourface: { es: 'tu cara', en: 'your face' },
-  s7before: { es: 'foto anterior', en: 'previous photo' },
-  s7now: { es: 'esta foto', en: 'this photo' },
-  s7nextphoto: {
-    es: 'aquí, los de tu próxima foto',
-    en: 'here, those of your next photo',
-  },
-  s7inboth: { es: 'en las dos fotos', en: 'in both photos' },
+  s7who: { es: '¿quién es?', en: 'who is it?' },
+  s7drag: { es: '↕ arrastra', en: '↕ drag' },
 };

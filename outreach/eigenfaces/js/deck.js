@@ -81,7 +81,7 @@ function setActive(index) {
   updateNavigation();
 }
 
-/* The address of the page keeps the stage (…#s7): reloading, or a link sent to somebody, opens
+/* The address of the page keeps the stage (…#s8): reloading, or a link sent to somebody, opens
    it there. */
 function rememberStage() {
   try {

@@ -1,4 +1,4 @@
-/* The face the reader gave in stage 7 (or the example face it used), for the stages after it.
+/* The face the reader gave in stage 8 (or the example face it used), for the stages after it.
    It stays in this page's memory: nothing here stores it or sends it anywhere.
 
      you.face      null, or { coords, normalized, example }: its coordinates and its normalized

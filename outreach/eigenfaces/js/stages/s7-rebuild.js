@@ -1,4 +1,4 @@
-/* Stage 6 · a face in a hundred numbers; guess who. Told step by step.
+/* Stage 7 · a face in a hundred numbers; guess who. Told step by step.
    Step 0  the photo of a well-known person whom no earlier stage shows is rebuilt: the sum
            written out with pictures, the mean face + (how much) × eigenface 1 + … = the sum,
            and next to the sum the original. A slider adds eigenfaces, as in stage 6 of the
@@ -18,7 +18,7 @@
 
    The faces are those of ../faces.js. A photo is shown as the computer compares it: brightness
    and contrast evened out, the face ellipse only; so the original and the sum are drawn alike,
-   grey ovals (./s6-pictures.js makes the pictures). In step 0 a face's numbers are the small
+   grey ovals (./s7-pictures.js makes the pictures). In step 0 a face's numbers are the small
    sliders of the sum written out; in steps 1 and 2 they are its ID card, a frame at the bottom
    of the figure with one upright slider per number. */
 import { TAU, clamp } from '../math.js';
@@ -32,7 +32,7 @@ import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
 import {
   facePicture, eigenfacePicture, ellipseOf, drawPicture, drawPhoto,
-} from './s6-pictures.js';
+} from './s7-pictures.js';
 
 const STEP_BUILD = 0;
 const STEP_GUESS = 1;
@@ -78,18 +78,18 @@ const AMOUNT_WIDTH = 30;        // px for the small slider of a term and its "×
 const ROW_GAP = 8;
 
 export default function setup() {
-  const view = openCanvas('c6');
+  const view = openCanvas('c7');
   const { ctx, element: canvas } = view;
 
-  const keyIdea = byId('s6key');
-  const countControl = byId('s6countl');   // the slider with its name
-  const countSlider = byId('s6count');
-  const countReadout = byId('s6countval');
-  const moreButton = byId('s6more');
-  const knowButton = byId('s6know');
-  const anotherButton = byId('s6another');
-  const mysteryButton = byId('s6newmystery');
-  const resetButton = byId('s6reset');
+  const keyIdea = byId('s7key');
+  const countControl = byId('s7countl');   // the slider with its name
+  const countSlider = byId('s7count');
+  const countReadout = byId('s7countval');
+  const moreButton = byId('s7more');
+  const knowButton = byId('s7know');
+  const anotherButton = byId('s7another');
+  const mysteryButton = byId('s7newmystery');
+  const resetButton = byId('s7reset');
 
   let faces = null;           // the faces of ../faces.js, once loaded
   let loading = false;
@@ -355,8 +355,8 @@ export default function setup() {
     setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
 
     let idea = '';
-    if (step === STEP_BUILD && faces && looksAlike()) idea = 's6k';
-    if (step === STEP_GUESS && guess && guess.knownAt >= 0) idea = 's6k2';
+    if (step === STEP_BUILD && faces && looksAlike()) idea = 's7k';
+    if (step === STEP_GUESS && guess && guess.knownAt >= 0) idea = 's7k2';
     showKeyIdea(keyIdea, idea);
   }
 
@@ -382,7 +382,7 @@ export default function setup() {
     canvas.style.touchAction = playing ? 'none' : '';
   }
 
-  const steps = createSteps('s6', STEP_PLAY, (step) => {
+  const steps = createSteps('s7', STEP_PLAY, (step) => {
     dragging = false;
     if (faces) startStep(step);
     showControls();
@@ -392,25 +392,25 @@ export default function setup() {
   function guessCaption() {
     const { shown } = guess;
     if (guess.knownAt < 0) {
-      if (shown === 0) return t('s6c2');
-      return shown < faces.count ? t('s6c2n')(shown) : t('s6c2all')(shown);
+      if (shown === 0) return t('s7c2');
+      return shown < faces.count ? t('s7c2n')(shown) : t('s7c2all')(shown);
     }
     const { name } = guess.mystery.person;
-    const answer = t('s6c2x')(name, guess.computerAt, guess.knownAt);
-    return `${answer} ${t(steps.step === STEP_GUESS ? 's6c2next' : 's6c3again')}`;
+    const answer = t('s7c2x')(name, guess.computerAt, guess.knownAt);
+    return `${answer} ${t(steps.step === STEP_GUESS ? 's7c2next' : 's7c3again')}`;
   }
 
   function showCaption() {
     const step = steps.step;
     let text = '';
     if (!faces) {
-      text = t(loadFailed ? 's6nodata' : 'loading');
+      text = t(loadFailed ? 's7nodata' : 'loading');
     } else if (step === STEP_BUILD) {
-      text = countTouched ? t('s6c0n')(count, likenessLevel()) : t('s6c0')(face.name);
+      text = countTouched ? t('s7c0n')(count, likenessLevel()) : t('s7c0')(face.name);
     } else if (followsGame()) {
       text = guessCaption();
     } else {
-      text = t(edited ? 's6c3b' : 's6c3');
+      text = t(edited ? 's7c3b' : 's7c3');
     }
     steps.say(text);
   }
@@ -557,7 +557,7 @@ export default function setup() {
 
   /* Free play, until the reader has dragged: "↕ drag" pulses at the right of the card's title. */
   function drawDragHint(card) {
-    label(ctx, t('s6drag'), card.x + card.width - 12, card.y + 19, {
+    label(ctx, t('s7drag'), card.x + card.width - 12, card.y + 19, {
       size: 14, color: COLOR.a1, align: 'right', alpha: 0.5 + 0.5 * pulseAt(steps.seconds),
     });
   }
@@ -568,9 +568,9 @@ export default function setup() {
   function drawFaceAndSum(box) {
     const [left, right] = pairIn(box);
     drawPicture(ctx, face.picture, left, ellipse, COLOR.ink);
-    nameAbove(t('s6original'), left);
+    nameAbove(t('s7original'), left);
     drawPicture(ctx, sum.picture, right, ellipse, COLOR.curve);
-    nameAbove(t('s6sum'), right, COLOR.curve);
+    nameAbove(t('s7sum'), right, COLOR.curve);
   }
 
   /* The game: the answer (until it is given, a dashed oval with a question mark), and the sum
@@ -591,9 +591,9 @@ export default function setup() {
         });
       }
     }
-    nameAbove(answered ? guess.mystery.person.name : t('s6who'), left);
+    nameAbove(answered ? guess.mystery.person.name : t('s7who'), left);
     drawPicture(ctx, guess.picture, right, ellipse, COLOR.curve);
-    nameAbove(t('s6sum'), right, COLOR.curve);
+    nameAbove(t('s7sum'), right, COLOR.curve);
   }
 
   /* Step 0, the sum written out. Its pieces, in order:
@@ -613,7 +613,7 @@ export default function setup() {
     if (piece.kind === 'mean') return tile;
     if (piece.kind === 'term') return OPERATOR_WIDTH + AMOUNT_WIDTH + tile;
     if (piece.kind === 'more') {
-      return OPERATOR_WIDTH + Math.max(30, labelWidth(ctx, t('s6andmore')(piece.left), 12) + 8);
+      return OPERATOR_WIDTH + Math.max(30, labelWidth(ctx, t('s7andmore')(piece.left), 12) + 8);
     }
     return OPERATOR_WIDTH + tile + PAIR_GAP + tile;
   }
@@ -666,7 +666,7 @@ export default function setup() {
     }
     if (piece.kind === 'mean') {
       drawPicture(ctx, meanPicture, place, ellipse, null);
-      nameAbove(t('s6mean'), place, COLOR.ink, 12);
+      nameAbove(t('s7mean'), place, COLOR.ink, 12);
     } else if (piece.kind === 'term') {
       const amount = face.coords[piece.k] / faces.spread[piece.k];
       const reach = place.height * 0.4;
@@ -674,17 +674,17 @@ export default function setup() {
       label(ctx, '×', place.x + 21, middle + 5, { size: 16, align: 'center' });
       place.x += AMOUNT_WIDTH;
       drawPicture(ctx, eigenfacePictureOf(piece.k), place, ellipse, null);
-      nameAbove(t('s6eigenface')(piece.k + 1), place, COLOR.ink, 12);
+      nameAbove(t('s7eigenface')(piece.k + 1), place, COLOR.ink, 12);
     } else if (piece.kind === 'more') {
       place.width = pieceWidth(piece, tile) - OPERATOR_WIDTH;
       label(ctx, '…', place.x + place.width / 2, middle + 7, sign);
-      nameAbove(t('s6andmore')(piece.left), place, COLOR.ink, 12);
+      nameAbove(t('s7andmore')(piece.left), place, COLOR.ink, 12);
     } else {
       drawPicture(ctx, sum.picture, place, ellipse, COLOR.curve);
-      nameAbove(t('s6sum'), place, COLOR.curve, 12);
+      nameAbove(t('s7sum'), place, COLOR.curve, 12);
       const original = { ...place, x: place.x + tile + PAIR_GAP };
       drawPicture(ctx, face.picture, original, ellipse, COLOR.ink);
-      nameAbove(t('s6original'), original, COLOR.ink, 12);
+      nameAbove(t('s7original'), original, COLOR.ink, 12);
     }
   }
 
@@ -721,11 +721,11 @@ export default function setup() {
       const { shown, knownAt, mystery } = guess;
       drawGuess(above);
       const name = mystery.person.name;
-      const title = knownAt >= 0 ? t('s6card')(name, shown) : t('s6mysterycard')(shown);
+      const title = knownAt >= 0 ? t('s7card')(name, shown) : t('s7mysterycard')(shown);
       drawCard(card, guess.coords, shown, title);
     } else {
       drawFaceAndSum(above);
-      drawCard(card, face.coords, count, t('s6card')(face.name, count));
+      drawCard(card, face.coords, count, t('s7card')(face.name, count));
     }
     if (nextAction(step) === 'card') drawDragHint(card);
   }

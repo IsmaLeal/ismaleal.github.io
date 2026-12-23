@@ -22,7 +22,8 @@ import S6 from './texts/s6.js';
 import S7 from './texts/s7.js';
 import S8 from './texts/s8.js';
 import S9 from './texts/s9.js';
+import S10 from './texts/s10.js';
 
 export const TEXTS = {
-  ...COMMON, ...S0, ...S1, ...S2, ...S3, ...S4, ...S5, ...S6, ...S7, ...S8, ...S9,
+  ...COMMON, ...S0, ...S1, ...S2, ...S3, ...S4, ...S5, ...S6, ...S7, ...S8, ...S9, ...S10,
 };

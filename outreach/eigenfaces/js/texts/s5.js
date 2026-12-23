@@ -1,193 +1,106 @@
-/* The texts of stage 5 · eigenfaces (see ../texts.js). */
+/* The texts of stage 5 · the cloud, for real (see ../texts.js).
+   The words are those of stage 4: "el lado largo de la nube" / "the long side of the cloud",
+   "el puro" / "the cigar", and its dots A and B; C is a third neighbour. "La cara media" /
+   "the mean face" is that of stage 3. */
+/* 5366, but 12 105: Spanish groups the thousands from 10 000 on */
+const spanishNumber = (n) => (
+  n >= 10000 ? n.toLocaleString('en-US').replace(/,/g, '\u00a0') : `${n}`);
+
 export default {
-  s5h: { es: 'Caras propias', en: 'Eigenfaces' },
+  s5h: { es: 'La nube, de verdad', en: 'The cloud, for real' },
   s5p1: {
-    es: 'Lo mismo que antes, pero a lo bestia: ya no con 2 puntitos de cada cara, sino con los 5000. El ordenador busca el lado largo de esa nube. ¿Y qué pinta tiene? Pues mira.',
-    en: 'Same thing as before, but turned up to the max: not 2 dots of each face any more, but all 5,000. The computer looks for the long side of that cloud. And what does it look like? Well, see for yourself.',
+    es: 'Con dos puntitos, las caras hacían un puro en un mapa. ¿Y con tres? Tres números son una caja, como la del principio. Solo que ahora no meto una cara: las meto todas.',
+    en: 'With two dots, the faces made a cigar on a map. And with three? Three numbers make a box, like the one at the start. Only this time I’m not putting one face in: I’m putting them all in.',
   },
 
   /* key ideas */
   s5k0: {
-    es: 'Los lados largos de la nube de caras… ¡parecen caras! En mates: caras propias.',
-    en: 'The long sides of the cloud of faces… look like faces! In maths: eigenfaces.',
-  },
-  s5k1light: {
-    es: 'Lo que más cambia de una foto a otra no eres tú. Es la luz.',
-    en: 'What changes most from one photo to the next isn’t you. It’s the light.',
+    es: 'Tres números por cara, pero con uno casi basta: a qué altura del puro está.',
+    en: 'Three numbers per face, but one is almost enough: how far along the cigar it is.',
   },
   s5k1: {
-    es: 'Mover las barras es viajar por el espacio de las caras.',
-    en: 'Moving the sliders is travelling through face space.',
+    es: 'Miles de personas, y cada una es un punto.',
+    en: 'Thousands of people, and each one is a point.',
   },
   s5k2: {
-    es: 'Una sonrisa no es una cara propia: es un poquito de muchas.',
-    en: 'A smile isn’t one eigenface: it’s a little bit of many.',
-  },
-  s5k3: {
-    es: 'Una cara es la cara media más lo que la hace distinta. Exagera eso y tienes una caricatura.',
-    en: 'A face is the mean face plus what makes it different. Exaggerate that and you get a caricature.',
-  },
-  s5k4: {
-    es: 'En la etapa 3, un punto al azar era ruido. Aquí ya es una cara.',
-    en: 'In stage 3, a random point was static. Here it’s already a face.',
+    es: 'Cada lado largo de la nube es un vector propio. Y como aquí los puntos son caras, lo que hace es cambiar una cara entera.',
+    en: 'Each long side of the cloud is an eigenvector. And since the points here are faces, what it does is change a whole face.',
   },
 
-  /* step 0: the eigenfaces, one at a time */
+  /* captions: one per step, and within a step one per thing to do next */
   s5c0: {
-    es: 'El lado más largo de la nube, el número 1, pintado como en la etapa 4: lo que le hace a cada puntito. | Dale a + una más.',
-    en: 'The longest side of the cloud, number 1, painted as in stage 4: what it does to each dot. | Press + one more.',
+    es: (people) => `${spanishNumber(people)} personas de verdad. Cada una está donde dicen tres puntitos vecinos de su mejilla: A, B y C. | Arrastra la caja para girarla.`,
+    en: (people) => `${people.toLocaleString('en-US')} real people. Each one sits where three neighbouring dots of their cheek say: A, B and C. | Drag the box to turn it.`,
   },
-  s5c0two: {
-    es: 'La 2: el siguiente lado más largo, sin repetir nada de la 1. | Dale a + una más.',
-    en: 'Number 2: the next longest side, repeating nothing of number 1. | Press + one more.',
+  s5c0b: {
+    es: 'Otra vez un puro: va de la esquina oscura a la clara, y el resto de la caja está vacío. Normal: los tres vecinos son claros u oscuros a la vez. | Dale a siguiente.',
+    en: 'A cigar again: it runs from the dark corner to the light one, and the rest of the box is empty. No wonder: the three neighbours are light or dark together. | Press next.',
   },
-  s5c0more: {
-    es: (number) => `La ${number}, sin repetir nada de las anteriores. | Dale a + una más.`,
-    en: (number) => `Number ${number}, repeating nothing of the ones before. | Press + one more.`,
-  },
-  s5c0done: {
-    es: 'Todas parecen caras fantasma, y su raya dorada es cada vez más corta: cada lado cuenta menos. | Dale a siguiente.',
-    en: 'They all look like ghost faces, and their gold line gets shorter and shorter: each side matters less. | Press next.',
-  },
-
-  /* step 1: travelling with the sliders */
   s5c1: {
-    es: 'La cara media, y ocho barras nuevas: una por cara propia. | Mueve la bolita de la 1.',
-    en: 'The mean face, and eight new sliders: one per eigenface. | Move the knob of number 1.',
+    es: '¿Y con los 5000 puntitos? Eso no cabe en ninguna caja. Pero la nube sigue teniendo sus lados largos, y el ordenador sabe encontrarlos. | Dale a «con todos los puntitos».',
+    en: 'And with all 5,000 dots? That fits in no box. But the cloud still has its long sides, and the computer knows how to find them. | Press "with every dot".',
   },
-  s5c1tag: {
-    es: '¿Qué dirías que cambia? | Ponle nombre en el menú de «la 1 cambia».',
-    en: 'What would you say it changes? | Name it in the "number 1 changes" menu.',
+  s5c1b: {
+    es: 'La misma gente, ahora con todos sus puntitos. De todos los lados de la nube, el ordenador se queda con los tres más largos y me la enseña desde ahí. | Entra: lleva la barra del zoom hacia «cerca».',
+    en: 'The same people, now with all their dots. Of all the sides of the cloud, the computer keeps the three longest and shows it to me from there. | Go in: take the zoom slider towards "close".',
   },
-  s5c1light: {
-    es: 'La 1 es sobre todo la luz: de qué lado te da. | Ahora mueve la 2.',
-    en: 'Number 1 is mostly the light: which side it hits you from. | Now move number 2.',
+  s5c1c: {
+    es: 'Cada óvalo es la cara de alguien. | Date una vuelta y dale a siguiente.',
+    en: 'Each oval is somebody’s face. | Have a look around and press next.',
   },
-  s5c1more: {
-    es: 'No todas se dejan nombrar, y está bien: las eligió la nube, no yo. | Prueba las demás barras.',
-    en: 'Not all of them are easy to name, and that’s fine: the cloud chose them, not me. | Try the other sliders.',
-  },
-  s5c1done: {
-    es: 'Cada barra, una dirección. Y siempre sale algo con cara. | Dale a siguiente.',
-    en: 'Each slider, one direction. And you always get something with a face. | Press next.',
-  },
-
-  /* step 2: sliders with names */
   s5c2: {
-    es: 'Estas sí tienen nombre. Salen de comparar fotos con sonrisa y sin ella, con gafas y sin ellas… | Mueve la sonrisa.',
-    en: 'These ones do have names. They come from comparing photos with a smile and without, with glasses and without… | Move the smile.',
+    es: 'Los tres lados más largos de la nube: tres flechas, como la del puro. | Dale a ↔ lado 1, el más largo.',
+    en: 'The three longest sides of the cloud: three arrows, like the cigar’s. | Press ↔ side 1, the longest.',
   },
-  s5c2mix: {
-    es: 'Abajo tienes la receta: un poquito de muchas caras propias. | Prueba otra barra.',
-    en: 'Below is the recipe: a little bit of many eigenfaces. | Try another slider.',
+  // what walking along each side does to a face; the thing to do comes after it
+  s5c2a: {
+    es: 'Abajo, la cara media andando por la flecha 1. No cambia quién es: cambia de qué lado le da la luz.',
+    en: 'Below, the mean face walking along arrow 1. It doesn’t change who it is: it changes which side the light hits.',
+  },
+  s5c2b: {
+    es: 'Por la flecha 2, la cara va de estrecha a ancha.',
+    en: 'Along arrow 2, the face goes from narrow to wide.',
+  },
+  s5c2c: {
+    es: 'Y por la 3, de frente oscura (flequillos, gorras) a frente despejada.',
+    en: 'And along arrow 3, from a dark forehead (fringes, caps) to a bright one.',
+  },
+  s5c2watch: {
+    es: 'Mira la cara de abajo.',
+    en: 'Watch the face below.',
+  },
+  s5c2other: {
+    es: (number) => `Mueve tú la barra, o dale a ↔ lado ${number}.`,
+    en: (number) => `Move the slider yourself, or press ↔ side ${number}.`,
   },
   s5c2done: {
-    es: 'Ninguna de las cuatro es una sola cara propia. Todas son mezclas. | Dale a siguiente.',
-    en: 'None of the four is a single eigenface. They’re all mixes. | Press next.',
+    es: 'Mueve tú la barra, o pasa a la siguiente etapa.',
+    en: 'Move the slider yourself, or go to the next stage.',
   },
 
-  /* step 3: the identity line */
-  s5c3: {
-    es: (name) => `Una línea recta: en «nadie», la cara media; más allá, ${name}. | Arrastra el punto hasta ${name}.`,
-    en: (name) => `A straight line: at "nobody", the mean face; further along, ${name}. | Drag the point to ${name}.`,
-  },
-  s5c3person: {
-    es: (name, short) => `Aquí está ${name}: la media de sus fotos. ¿Y si me paso de largo? | Sigue hasta súper-${short}.`,
-    en: (name, short) => `Here’s ${name}: the average of their photos. And if I overshoot? | Keep going, to super-${short}.`,
-  },
-  s5c3super: {
-    es: (name, short) => `Lo que hace distinto a este famoso, multiplicado por dos: una caricatura. | Ahora cruza al otro lado, hasta anti-${short}.`,
-    en: (name, short) => `What makes ${name} different, times two: a caricature. | Now cross to the other side, to anti-${short}.`,
-  },
-  s5c3anti: {
-    es: (short, opposite) => `Anti-${short}: todo lo contrario. La persona real que más se le parece es ${opposite}. | Dale a 👁 mirar 8 s, que tiene truco.`,
-    en: (short, opposite) => `Anti-${short}: the exact opposite. The real person who looks most like it is ${opposite}. | Press 👁 stare 8 s, there’s a trick to it.`,
-  },
-  s5c3stare: {
-    es: (seconds) => `Aguanta: ${seconds} | Mira el punto rojo sin mover los ojos.`,
-    en: (seconds) => `Hold on: ${seconds} | Look at the red dot without moving your eyes.`,
-  },
-  s5c3after: {
-    es: (name) => `Esta es la cara media, la de nadie. ¿A que por un momento has visto algo de ${name}? A mucha gente le pasa. | Parpadea y sigue mirando.`,
-    en: (name) => `This is the mean face, nobody’s face. Did you see something of ${name} for a moment? Many people do. | Blink and keep looking.`,
-  },
-  s5c3done: {
-    es: 'Cada famoso tiene su línea, y su anti. | Elige otro en el menú, o dale a siguiente.',
-    en: 'Every celebrity has their line, and their anti. | Pick another in the menu, or press next.',
-  },
-
-  /* step 4: free play */
-  s5c4: {
-    es: 'Dos caras: la tuya, la de las barras, y una al azar que hay que encontrar. | Mueve las barras. Si la aguja va a caliente, vas bien.',
-    en: 'Two faces: yours, the one the sliders make, and a random one to find. | Move the sliders. If the needle goes to hot, you’re on track.',
-  },
-  s5c4found: {
-    es: '¡La encontraste! Eso ha sido viajar por el espacio de las caras. | Busca otra o pasa a la siguiente etapa.',
-    en: 'You found it! That was travelling through face space. | Find another, or go to the next stage.',
-  },
-
-  /* buttons and menus */
-  s5more: { es: '+ una más', en: '+ one more' },
-  s5tagwho: {
-    es: (number) => `la ${number} cambia:`,
-    en: (number) => `number ${number} changes:`,
-  },
-  s5tagpick: { es: 'elige…', en: 'pick…' },
-  s5taglight: { es: 'la luz', en: 'the light' },
-  s5tagturn: { es: 'el giro', en: 'head turn' },
-  s5tagnod: { es: 'arriba o abajo', en: 'up or down' },
-  s5tagsmile: { es: 'la sonrisa', en: 'the smile' },
-  s5tagmouth: { es: 'la boca', en: 'the mouth' },
-  s5tagwide: { es: 'lo ancha', en: 'width' },
-  s5tagother: { es: 'otra cosa', en: 'other' },
-  s5who: { es: 'famoso:', en: 'celebrity:' },
-  s5known: { es: 'muy conocidos', en: 'well known' },
-  s5everyone: { es: 'todos', en: 'everyone' },
-  s5stare: { es: '👁 mirar 8 s', en: '👁 stare 8 s' },
-  s5newtarget: {
-    es: 'otra cara',
-    en: 'another face',
-  },
-  s5reset: { es: '↻ cara media', en: '↻ mean face' },
+  /* controls */
+  s5all: { es: 'con todos los puntitos', en: 'with every dot' },
+  s5side1: { es: '↔ lado 1', en: '↔ side 1' },
+  s5side2: { es: '↔ lado 2', en: '↔ side 2' },
+  s5side3: { es: '↔ lado 3', en: '↔ side 3' },
+  s5walk: { es: 'andar', en: 'walk' },
+  s5zoom: { es: 'zoom', en: 'zoom' },
+  s5far: { es: 'lejos', en: 'far' },
+  s5near: { es: 'cerca', en: 'close' },
 
   /* labels of the figure */
-  s5legendgrey: {
-    es: 'gris: ni lo toca · claro: aclara · oscuro: oscurece',
-    en: 'grey: no change · light: lightens · dark: darkens',
+  s5side: { es: (number) => `lado ${number}`, en: (number) => `side ${number}` },
+  s5dark: { es: 'los tres oscuros', en: 'all three dark' },
+  s5light: { es: 'los tres claros', en: 'all three light' },
+  s5dragme: { es: 'arrastra para girar', en: 'drag to turn' },
+
+  /* status */
+  s5nodata: {
+    es: 'No se han podido cargar las caras. Vuelve a esta etapa para intentarlo otra vez.',
+    en: 'The faces could not be loaded. Come back to this stage to try again.',
   },
-  s5legendlength: {
-    es: 'raya: lo largo que es ese lado de la nube',
-    en: 'line: how long that side of the cloud is',
-  },
-  s5mean: { es: 'la cara media', en: 'the mean face' },
-  s5moved: { es: 'la cara media + las barras', en: 'the mean face + the sliders' },
-  s5smile: { es: 'sonrisa', en: 'smile' },
-  s5glasses: { es: 'gafas', en: 'glasses' },
-  s5beard: { es: 'barba', en: 'beard' },
-  s5mouthOpen: { es: 'boca abierta', en: 'mouth open' },
-  s5mixof: {
-    es: (name) => `receta de ${name}`,
-    en: (name) => `recipe for ${name}`,
-  },
-  s5eigenfaces: { es: 'caras propias', en: 'eigenfaces' },
-  s5nobody: { es: 'nadie', en: 'nobody' },
-  s5anti: { es: (short) => `anti-${short}`, en: (short) => `anti-${short}` },
-  s5super: { es: (short) => `súper-${short}`, en: (short) => `super-${short}` },
-  s5opposite: {
-    es: (short) => `quien más se parece a anti-${short}`,
-    en: (short) => `looks most like anti-${short}`,
-  },
-  s5wikipedia: { es: 'fotos: Wikipedia', en: 'photos: Wikipedia' },
-  s5yours: { es: 'la de tus barras', en: 'your sliders’ face' },
-  s5target: {
-    es: 'la que buscas',
-    en: 'the one to find',
-  },
-  s5foundmark: { es: '¡encontrada!', en: 'found!' },
-  s5cold: { es: 'frío', en: 'cold' },
-  s5hot: { es: 'caliente', en: 'hot' },
-  s5loadfail: {
-    es: 'No se han podido cargar las caras. Recarga la página.',
-    en: 'The faces could not be loaded. Reload the page.',
+  s5nowebgl: {
+    es: 'Este navegador no sabe dibujar la nube en 3D. | Prueba con otro.',
+    en: 'This browser can’t draw the cloud in 3D. | Try another one.',
   },
 };

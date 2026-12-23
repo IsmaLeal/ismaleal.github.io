@@ -1,8 +1,8 @@
-/* Stage 7 · where the photos come from: the camera, a file the reader chooses, and examples.
+/* Stage 8 · where the photos come from: the camera, a file the reader chooses, and examples.
    Every photo becomes a <canvas>, which ../align.js and the figure both read.
    Nothing here sends anything anywhere: the photo stays in the browser. */
 import { TEMPLATE, FACE_WIDTH, FACE_HEIGHT } from '../align.js';
-import { pictureCanvas } from './s7-pictures.js';
+import { pictureCanvas } from './s8-pictures.js';
 
 /* A photo is scaled down to this many pixels on its longer side: plenty for a face, and small
    enough that cutting the face out again while the reader drags the eyes stays quick. */

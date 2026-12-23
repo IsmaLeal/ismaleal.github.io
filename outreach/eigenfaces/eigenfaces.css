@@ -65,25 +65,30 @@
 
 /* ---------- the first paragraph of a stage, once read ----------
    It says what the stage is about; from the second step on, the eyes belong to the figure and
-   to the key idea. On a large screen the paragraph only steps back. On a low screen, a phone, or
-   any screen held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
-   brings it back. createSteps in js/dom.js puts on the classes "told" and "reread". */
-.stage .txt > p:not(.key):not(.note) {
+   to the key idea. On a large screen the paragraph only steps back. On a low screen, or any
+   screen held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
+   brings it back. createSteps in js/dom.js puts on the classes "told" and "reread".
+   A phone goes further: see "a text is said once", below. */
+.said {
+  display: contents;   /* the box matters on a phone only */
+}
+
+.stage .txt p:not(.key):not(.note) {
   transition: opacity 0.6s ease;
 }
 
-.stage.told:not(.reread) .txt > p:not(.key):not(.note) {
+.stage.told:not(.reread) .txt p:not(.key):not(.note) {
   opacity: 0.45;
 }
 
 @media (orientation: portrait), (max-width: 860px), (max-height: 860px) {
-  .stage .txt > p:not(.key):not(.note) {
+  .stage .txt p:not(.key):not(.note) {
     max-height: 20em;
     overflow: hidden;
     transition: max-height 0.5s ease, opacity 0.5s ease, margin 0.5s ease;
   }
 
-  .stage.told:not(.reread) .txt > p:not(.key):not(.note) {
+  .stage.told:not(.reread) .txt p:not(.key):not(.note) {
     max-height: 0;
     margin: 0;
     opacity: 0;
@@ -101,7 +106,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage .txt > p:not(.key):not(.note) {
+  .stage .txt p:not(.key):not(.note) {
     transition: none;
   }
 }
@@ -219,10 +224,10 @@
 
 /* ---------- stage 4 ---------- */
 
-/* ---------- stage 5 ---------- */
+/* ---------- stage 6 ---------- */
 
 /* the two menus: the words for an eigenface, and the people. Drawn like the buttons */
-#s5 select {
+#s6 select {
   font: inherit;
   color: var(--ink);
   background: var(--bg);
@@ -233,26 +238,26 @@
   cursor: pointer;
 }
 
-#s5 select:hover,
-#s5 select:focus-visible {
+#s6 select:hover,
+#s6 select:focus-visible {
   border-color: var(--curve);
   outline: none;
 }
 
-#s5 select:disabled {
+#s6 select:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-/* ---------- stage 6 ---------- */
+/* ---------- stage 7 ---------- */
 
 /* the readout of the slider is a short number */
-#s6countval {
+#s7countval {
   min-width: 2rem;
 }
 
 /* the slider takes a line, with its readout at the end of the same line */
-#s6countl {
+#s7countl {
   flex: 1 1 85%;
   display: flex;
   align-items: center;
@@ -260,14 +265,14 @@
   border-radius: 0.35rem;   /* the round of the glow of "touch this next" */
 }
 
-#s6countl input {
+#s7countl input {
   flex: 1;
   min-width: 4rem;
 }
 
-/* ---------- stage 7 ---------- */
+/* ---------- stage 8 ---------- */
 
-/* the name of a celebrity, typed or picked from a list (also in stage 8) */
+/* the name of a celebrity, typed or picked from a list (stage 9) */
 .who {
   font: inherit;
   color: var(--ink);
@@ -283,34 +288,30 @@
   outline: none;
 }
 
-#s7 .bar {
+#s8 .bar {
   flex: 1 1 100%;
   border-radius: 0.35rem;
 }
 
-#s7 .bar .name {
+#s8 .bar .name {
   flex: none;
   width: 6.4em;
 }
 
-#s7 .bar .from {
+#s8 .bar .from {
   flex: none;
   width: 3em;
   text-align: right;
 }
 
-#s7 .bar .to {
+#s8 .bar .to {
   flex: none;
   width: 4em;
 }
 
-#s7 .bar input {
+#s8 .bar input {
   flex: 1;
   min-width: 4rem;
-}
-
-#s7targetl {
-  border-radius: 0.35rem;   /* the round of the glow of "touch this next" */
 }
 
 @media (max-width: 860px) {
@@ -319,25 +320,31 @@
   }
 }
 
-/* ---------- stage 8 ---------- */
+/* ---------- stages 5 and 9 ---------- */
 
-#s8 .bar {
+:is(#s5, #s9) .bar {
   flex: 1 1 100%;
   border-radius: 0.35rem;   /* the round of the glow of "touch this next" */
 }
 
-#s8 .bar input {
+:is(#s5, #s9) .bar input {
   flex: 1;
   min-width: 4rem;
 }
 
-#s8whol {
+#s9whol {
   border-radius: 0.35rem;
 }
 
-/* ---------- stage 9 ---------- */
+/* buttons that are one choice among them: on one line */
+.ctl .together {
+  display: inline-flex;
+  gap: inherit;
+}
 
-#s9 .credits {
+/* ---------- stage 10 ---------- */
+
+#s10 .credits {
   max-width: 34rem;
   margin: 1.4rem auto;
   opacity: 0.8;
@@ -374,7 +381,6 @@
 
 .progress {
   opacity: 0.7;
-  font-size: 0.95em;
   white-space: nowrap;
 }
 
@@ -440,7 +446,7 @@
     scrollbar-width: none;
   }
 
-  .stage:not(.title):not(.end) .txt > :last-child {
+  .stage:not(.title):not(.end) .said > :last-child {
     margin-bottom: 0;
   }
 
@@ -516,7 +522,7 @@
     margin-bottom: 0.4rem;
   }
 
-  .stage .txt > p:not(.key),
+  .stage .txt p:not(.key),
   .stage p.credits {
     font-size: 1.15rem;
     line-height: 1.38;
@@ -536,7 +542,7 @@
     display: none;
   }
 
-  .stage .txt > .key {
+  .stage .txt .key {
     font-size: 1.15rem;
     line-height: 1.3;
     margin-top: 0.3rem;
@@ -597,7 +603,7 @@
 
   /* 16 px or more: with less, a phone zooms the page when the reader types */
   .who,
-  #s5 select {
+  #s6 select {
     font-size: 1.12rem;
     min-height: 2.6rem;
   }
@@ -646,8 +652,12 @@
     min-height: 9rem;
   }
 
-  :is(#s7, #s8) .fig .cv {
+  :is(#s5, #s9) .fig .cv {
     min-height: 13rem;
+  }
+
+  #s8 .fig .cv {
+    min-height: 11.3rem;   /* with its five sliders, the stage still fits a phone 360 wide */
   }
 
   .stage h2 {
@@ -664,12 +674,12 @@
     min-width: 0;
   }
 
-  :is(#s1, #s2, #s7) .bar input {
+  :is(#s1, #s2, #s8) .bar input {
     min-width: 3rem;
     width: 3rem;
   }
 
-  #s7 #s7editselfl .to {
+  #s8 #s8editselfl .to {
     width: auto;
     white-space: nowrap;
   }
@@ -678,7 +688,7 @@
     width: 3.6em;
   }
 
-  #s7 .bar .name {
+  #s8 .bar .name {
     width: 5.6em;
   }
 
@@ -697,15 +707,15 @@
     width: 4.6em;
   }
 
-  #s7 .bar :is(.from, .to) {
+  #s8 .bar :is(.from, .to) {
     display: none;
   }
 
-  #s7 #s7editselfl :is(.from, .to) {
+  #s8 #s8editselfl :is(.from, .to) {
     display: inline;
   }
 
-  #s7 #s7editselfl .name {
+  #s8 #s8editselfl .name {
     display: none;
   }
 }
@@ -730,7 +740,7 @@
   }
 
   /* one thing at a time: the idea waits while the paragraph of the stage is on show */
-  .stage:not(.told) .txt > .key {
+  .stage:not(.begun) .txt .key {
     display: none;
   }
 
@@ -743,7 +753,7 @@
     margin-bottom: 0.1rem;
   }
 
-  .stage .txt > .key {
+  .stage .txt .key {
     margin-top: 0;
     padding-top: 0;
     padding-bottom: 0;
@@ -759,8 +769,8 @@
     margin-top: 0.15rem;
   }
 
-  .stage .txt > p:not(.key),
-  .stage .txt > .key {
+  .stage .txt p:not(.key),
+  .stage .txt .key {
     font-size: 1.05rem;
     line-height: 1.24;
     margin-bottom: 0;
@@ -780,7 +790,7 @@
     display: none;
   }
 
-  #s7 #s7editselfl :is(.from, .to) {
+  #s8 #s8editselfl :is(.from, .to) {
     display: none;
   }
 
@@ -789,18 +799,28 @@
   }
 
   /* five sliders one under another: thinner lines, so that the title stays in view */
-  #s7 .ctl input[type="range"] {
+  #s8 .ctl input[type="range"] {
     height: 1.25rem;
   }
 
-  #s7.stage:not(.title):not(.end) .ctl {
+  #s8.stage:not(.title):not(.end) .ctl {
     font-size: 0.98rem;
     gap: 0.2rem 0.4rem;
   }
 
-  #s7 .ctl button {
+  #s8 .ctl button {
     padding: 0.1rem 0.5rem;
     min-height: 2.15rem;
+  }
+
+  /* without the count of steps, "as it was" fits beside back and next: one line less */
+  #s8 .progress {
+    display: none;
+  }
+
+  /* two fingers zoom the cloud: the slider gives its line to the text */
+  #s9 #s9zooml {
+    display: none !important;
   }
 
   .stage.title,
@@ -819,5 +839,96 @@
 
   .stage.title .hint {
     display: none;   /* the arrow under it says the same */
+  }
+}
+
+/* ---------- a phone: a text is said once ----------
+   The screen belongs to the figure. What a stage says once (the box .said: its first
+   paragraph, its key ideas, its notes) does not stay: the first paragraph goes at the reader's
+   first touch of the stage (class "begun"), a key idea or a note at the first touch after it
+   appeared (class "seen"); see saidOnce in js/dom.js. A tap on the title (▾) brings them back.
+   What to look at and what to do stay, under the figure: the caption. */
+@media (max-width: 860px), (max-height: 520px) {
+  .stage.begun:not(.reread) .said p:not(.key):not(.note),
+  .stage:not(.reread) .said :is(.key, .note).seen {
+    display: none;
+  }
+
+  .stage.begun h2 {
+    cursor: pointer;
+  }
+
+  .stage.begun:not(.reread) h2::after {
+    content: " ▾";
+    font-size: 0.6em;
+    opacity: 0.6;
+  }
+}
+
+/* Upright, these texts are cards that lie over the page: the figure keeps its size when one
+   comes and when it goes. The first paragraph lies under the title, over the top of the figure,
+   which the reader has not touched yet. A key idea or a note comes while the reader is at the
+   figure: it lies over the title and the links above it, and leaves the figure alone.
+   A finger goes through a card to what is under it. js/dom.js keeps --title, the height of
+   the title. */
+@media (max-width: 860px) and (orientation: portrait) {
+  .stage:not(.title):not(.end) .txt {
+    position: relative;
+    z-index: 60;   /* over the links at the top (../outreach.css) */
+    max-height: none;
+    overflow: visible;
+  }
+
+  .said {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    position: absolute;
+    top: -2.85rem;   /* from the top of the screen: the stage has 3.2rem above the title */
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+
+  .stage .said > p {
+    max-height: none;
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    background: rgb(0, 33, 71);
+    border: 1px solid rgba(244, 239, 230, 0.3);
+    border-radius: 0.5rem;
+    box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.45);
+    opacity: 1;
+  }
+
+  .stage .said > p:not(.key):not(.note) {
+    margin-top: calc(2.85rem + var(--title, 2.1rem) + 0.3rem);
+  }
+
+  .stage .said > :is(.key, .note) {
+    margin-right: -0.9rem;   /* as far as the language buttons, which would show behind its edge */
+  }
+
+  .stage .said > .key {
+    border-left: 3px solid var(--curve);
+    transform: none;
+  }
+
+  .stage .said > .key:not(.on) {
+    opacity: 0;
+  }
+
+  .stage .said > p:empty {
+    display: none;
+  }
+}
+
+/* A finger leaves a button "hovered" until it touches something else: there, only the button
+   to press next is filled (see "what to look at, and what to do"). */
+@media (hover: none) {
+  .ctl button.next:not(.hint) {
+    background: transparent;
+    border-color: var(--curve);
+    color: var(--curve);
   }
 }

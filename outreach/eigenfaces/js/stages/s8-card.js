@@ -1,9 +1,9 @@
-/* Stage 7 · the picture the reader can keep: their face as the computer sees it, its first 100
+/* Stage 8 · the picture the reader can keep: their face as the computer sees it, its first 100
    numbers and the celebrities who look most like it. Drawn here, in the browser: the photo goes
    nowhere unless the reader sends it. The celebrities appear as the computer sees them. */
 import { COLOR, fillRect, stroke, label } from '../draw.js';
 import { t } from '../i18n.js';
-import { drawPicture, drawName, faceOfPerson } from './s7-pictures.js';
+import { drawPicture, drawName, faceOfPerson } from './s8-pictures.js';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -11,7 +11,7 @@ const NUMBERS = 100;
 const GRID = 60;
 const ADDRESS = 'ismaleal.github.io/outreach/eigenfaces';
 
-/* A <canvas> with the picture. face: as setFace of s7-you.js makes it. */
+/* A <canvas> with the picture. face: as setFace of s8-you.js makes it. */
 export function resultCard(faces, face) {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -33,11 +33,11 @@ export function resultCard(faces, face) {
       ctx.lineTo(WIDTH, y);
     }
   });
-  write(t('s7cardtitle'), middle, 108, 66);
+  write(t('s8cardtitle'), middle, 108, 66);
 
   const [first, ...rest] = face.lookalikes;
   const pictures = [
-    [face.normalized, face.example ? face.example.name : t('s7you'), 110, COLOR.a2],
+    [face.normalized, face.example ? face.example.name : t('s8you'), 110, COLOR.a2],
     [faceOfPerson(faces, first.person), first.person.name, 590, COLOR.a1],
   ];
   for (const [pixels, name, x, color] of pictures) {
@@ -63,7 +63,7 @@ export function resultCard(faces, face) {
     fillRect(ctx, left + k * step, Math.min(base, base - reach), step - 3, Math.abs(reach) + 2,
       COLOR.curve);
   }
-  write(t('s7cardnumbers'), middle, 1252, 34, COLOR.curve);
+  write(t('s8cardnumbers'), middle, 1252, 34, COLOR.curve);
   write(ADDRESS, middle, 1312, 28, COLOR.ink);
   return canvas;
 }

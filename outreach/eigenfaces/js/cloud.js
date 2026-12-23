@@ -1,9 +1,10 @@
 /* The cloud of faces, for real: every person of the data at their point of face space, drawn as
-   a small oval portrait that always looks at the reader. Used by the title and by stage 8.
+   a small oval portrait that always looks at the reader. Used by the title and by stages 5 and 9.
 
    A face has 200 numbers and a drawing has room for 3: the TRIO, the three coordinates (see
    faces.js) that give the place. At the start they are the first three, the longest sides of
    the cloud. Distances along the three are to one scale, so the cloud has its true shape.
+   Stage 5 also places the faces by something else: the brightness of three dots (setSpots).
 
    Drawn with WebGL 2: one oval per person, all in one call. The portraits are painted here from
    the coordinates, a few milliseconds per frame, so that the page never stops: until its portrait
@@ -21,6 +22,8 @@
        progress()            how many of the portraits are painted, 0 to 1
        setTrio(trio, scale)  the cloud glides to the places that three other coordinates give,
                              enlarged `scale` times
+       setSpots(spot)        the cloud glides to the places that spot(coords) → [x, y, z] gives
+                             for the coordinates of each face
        setYou(face)          one more face (you.js), or null for none
        setMarks(marks)       Map: person index or YOU → a colour of MARKS: a ring round the face
        placeOf(who)          where a person index or YOU is now, [x, y, z]
@@ -233,8 +236,7 @@ export function createCloud(canvas) {
   let to = null;            // … and after it
   let marks = null;         // Float32Array: the ring of each
   let glide = 1;            // how far the glide has got, 0 to 1
-  let trio = [0, 1, 2];
-  let scale = 1;
+  let spot = (coords) => [coords[0], coords[1], coords[2]];   // the place of a face, from its coordinates
   let youFace = null;
   let gpu = null;           // what lives on the graphics card
   let rowsSent = 0;         // rows of portraits that the graphics card has
@@ -365,7 +367,7 @@ export function createCloud(canvas) {
   const rankOf = (who) => (who === YOU ? count : shared.rankOf.get(who));
 
   function writePlace(rank, coords) {
-    trio.forEach((k, axis) => { to[3 * rank + axis] = coords[k] * scale; });
+    spot(coords).forEach((value, axis) => { to[3 * rank + axis] = value; });
   }
 
   function placeAt(rank) {
@@ -387,16 +389,19 @@ export function createCloud(canvas) {
     prepare();
   }
 
-  function setTrio(newTrio, newScale = 1) {
+  function setSpots(newSpot) {
     for (let rank = 0; rank <= count; rank++) {
       placeAt(rank).forEach((value, axis) => { from[3 * rank + axis] = value; });
     }
-    trio = newTrio;
-    scale = newScale;
+    spot = newSpot;
     shared.people.forEach((person, rank) => writePlace(rank, person.coords));
     if (youFace) writePlace(count, youFace.coords);
     glide = 0;
     stale.places = true;
+  }
+
+  function setTrio(trio, scale = 1) {
+    setSpots((coords) => trio.map((k) => coords[k] * scale));
   }
 
   function setYou(face) {
@@ -497,7 +502,7 @@ export function createCloud(canvas) {
   }
 
   return {
-    camera, useFaces, draw, setTrio, setYou, setMarks, project, pick,
+    camera, useFaces, draw, setTrio, setSpots, setYou, setMarks, project, pick,
     placeOf: (who) => placeAt(rankOf(who)),
     progress: () => (shared ? shared.painted() / count : 0),
     people: () => shared.people,

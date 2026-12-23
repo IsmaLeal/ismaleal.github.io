@@ -6,7 +6,7 @@
    look-alike by look-alike.
 
    Behind everything, dim and turning slowly, the real cloud: every person of the data at their
-   point (../cloud.js), the one the reader gets inside in stage 8.
+   point (../cloud.js), the one the reader gets inside in stage 5.
 
    The frames are drawn from the first frame on; the faces fade in once the data has loaded.
    Without the data, the empty frames glide on. */

@@ -1,96 +1,123 @@
-/* Stage 6: face pictures as a canvas draws them.
-   A face picture of ../faces.js is a Float32Array of width · height brightnesses; here it becomes
-   a small canvas of width × height pixels, grey, and see-through outside the face ellipse (the
-   mask of the faces), so that every face is drawn as an oval on the page's navy. */
+/* Stage 6 · face pictures on the canvas.
+   A face picture of ../faces.js (width × height brightnesses, 0 black, 1 white) is drawn as an
+   oval portrait: the face ellipse of the data, filled with the picture from near black to the
+   cream of the page's ink, with a pen outline around it.
+   A direction of the space of face pictures (an eigenface, or a mix of eigenfaces) is drawn
+   the same way, as a picture of what it changes: mid grey where it changes nothing, lighter
+   where it makes the face brighter, darker where it makes it darker. */
 import { TAU } from '../math.js';
-import { stroke } from '../draw.js';
+import { COLOR, stroke } from '../draw.js';
 
-/* A canvas of the picture. brightnessOf turns a value of the array into 0..1. */
-function makePicture(values, faces, brightnessOf) {
-  const { width, height, mask } = faces;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  const image = context.createImageData(width, height);
-  for (let i = 0; i < values.length; i++) {
-    const grey = Math.round(255 * Math.min(1, Math.max(0, brightnessOf(values[i]))));
-    image.data[4 * i] = grey;
-    image.data[4 * i + 1] = grey;
-    image.data[4 * i + 2] = grey;
-    image.data[4 * i + 3] = mask[i] ? 255 : 0;
-  }
-  context.putImageData(image, 0, 0);
-  return canvas;
-}
+const BLACK = [8, 10, 18];       // brightness 0: near black, a little blue like the page
+const CREAM = [244, 239, 230];   // brightness 1: the ink of the page (COLOR.ink)
+const INSET = 0.97;   // the oval is cut this much inside the data's ellipse, so that the flat
+                      // grey that the data puts outside the ellipse never shows at its edge
 
-/* A face: brightness from 0 (black) to 1 (white). */
-export function facePicture(pixels, faces) {
-  return makePicture(pixels, faces, (value) => value);
-}
-
-/* An eigenface, whose values go below and above 0: mid grey is 0, the largest value in size is
-   white or black. */
-export function eigenfacePicture(values, faces) {
-  let largest = 1e-9;
-  for (const value of values) largest = Math.max(largest, Math.abs(value));
-  return makePicture(values, faces, (value) => 0.5 + 0.5 * value / largest);
-}
-
-/* The face ellipse as fractions of the picture: { x, y, rx, ry }, from the mask. */
-export function ellipseOf(faces) {
-  const { width, height, mask } = faces;
+/* The face ellipse of the data, in pixels of a face picture: the box around the mask. */
+function ovalOf({ width, height, mask }) {
   let left = width;
   let right = 0;
   let top = height;
   let bottom = 0;
-  for (let j = 0; j < height; j++) {
-    for (let i = 0; i < width; i++) {
-      if (!mask[j * width + i]) continue;
-      left = Math.min(left, i);
-      right = Math.max(right, i + 1);
-      top = Math.min(top, j);
-      bottom = Math.max(bottom, j + 1);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!mask[y * width + x]) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + 1);
     }
   }
   return {
-    x: (left + right) / 2 / width,
-    y: (top + bottom) / 2 / height,
-    rx: (right - left) / 2 / width,
-    ry: (bottom - top) / 2 / height,
+    x: (left + right) / 2, y: (top + bottom) / 2, rx: (right - left) / 2, ry: (bottom - top) / 2,
   };
 }
 
-/* Draws a picture of facePicture or eigenfacePicture in the box { x, y, width, height }, inside
-   the face ellipse (ellipseOf) drawn as a smooth oval, and around the oval a thin line in
-   `color` (none if color is null). */
-export function drawPicture(ctx, picture, box, ellipse, color) {
-  // the oval lies half a pixel of the picture inside the mask's edge, which is a staircase
-  const inset = 0.5 * box.width / picture.width;
-  const traceOval = () => {
-    ctx.ellipse(box.x + box.width * ellipse.x, box.y + box.height * ellipse.y,
-      box.width * ellipse.rx - inset, box.height * ellipse.ry - inset, 0, 0, TAU);
-  };
-  ctx.save();
-  ctx.beginPath();
-  traceOval();
-  ctx.clip();
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(picture, box.x, box.y, box.width, box.height);
-  ctx.restore();
-  if (color) stroke(ctx, { color, alpha: 0.8, width: 1.4 }, traceOval);
-}
+/* Returns the painter of these faces (what loadFaces of ../faces.js gives):
+     aspect                     width over height of a drawn oval
+     picture(pixels, canvas)    a face picture as a small canvas, one canvas pixel per pixel;
+                                canvas: one made by an earlier call, to draw into again
+     direction(change)          a change of every pixel (Float32Array) as such a canvas
+     changeOf(coords)           the change of every pixel that these coordinates make:
+                                Σ coords[k] · eigenface(k)
+     draw(ctx, picture, x, y, height, options)
+                                the picture as an oval of this height centred at (x, y);
+                                options: { alpha = 1, outline = COLOR.ink }
+     drawEmpty(ctx, x, y, height, alpha)
+                                a dashed oval where a picture will go
+     pointAt(x, y, height, [px, py])
+                                where pixel (px, py) of a picture drawn so falls, as [x, y] */
+export function createPainter(faces) {
+  const { width, height, count } = faces;
+  const oval = ovalOf(faces);
 
-/* Draws a photo (an Image) as large as fits in the box, centred, with a thin frame. */
-export function drawPhoto(ctx, image, box, color) {
-  const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
-  const width = image.naturalWidth * scale;
-  const height = image.naturalHeight * scale;
-  const x = box.x + (box.width - width) / 2;
-  const y = box.y + (box.height - height) / 2;
-  ctx.drawImage(image, x, y, width, height);
-  stroke(ctx, { color, alpha: 0.8, width: 1.2 }, () => {
-    ctx.rect(x, y, width, height);
-  });
+  function picture(pixels, canvas = null) {
+    const target = canvas || Object.assign(document.createElement('canvas'), { width, height });
+    const context = target.getContext('2d');
+    const image = context.createImageData(width, height);
+    for (let i = 0; i < width * height; i++) {
+      const brightness = Math.min(1, Math.max(0, pixels[i]));
+      for (let channel = 0; channel < 3; channel++) {
+        const [dark, light] = [BLACK[channel], CREAM[channel]];
+        image.data[4 * i + channel] = dark + (light - dark) * brightness;
+      }
+      image.data[4 * i + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    return target;
+  }
+
+  function direction(change) {
+    let largest = 1e-9;
+    for (const value of change) largest = Math.max(largest, Math.abs(value));
+    return picture(change.map((value) => 0.5 + 0.5 * value / largest));
+  }
+
+  function changeOf(coords) {
+    const change = new Float32Array(width * height);
+    for (let k = 0; k < Math.min(count, coords.length); k++) {
+      if (coords[k] === 0) continue;
+      const eigenface = faces.eigenface(k);
+      for (let i = 0; i < change.length; i++) change[i] += coords[k] * eigenface[i];
+    }
+    return change;
+  }
+
+  const scaleFor = (ovalHeight) => ovalHeight / (2 * oval.ry);
+
+  function traceOval(ctx, x, y, ovalHeight) {
+    const scale = scaleFor(ovalHeight);
+    ctx.ellipse(x, y, oval.rx * scale * INSET, oval.ry * scale * INSET, 0, 0, TAU);
+  }
+
+  function draw(ctx, source, x, y, ovalHeight, { alpha = 1, outline = COLOR.ink } = {}) {
+    const scale = scaleFor(ovalHeight);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    traceOval(ctx, x, y, ovalHeight);
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, x - oval.x * scale, y - oval.y * scale, width * scale, height * scale);
+    ctx.restore();
+    stroke(ctx, { color: outline, alpha: 0.85 * alpha, width: 1.6 }, () => {
+      traceOval(ctx, x, y, ovalHeight);
+    });
+  }
+
+  function drawEmpty(ctx, x, y, ovalHeight, alpha) {
+    stroke(ctx, { color: COLOR.ink, alpha, width: 1.2, dash: [5, 5] }, () => {
+      traceOval(ctx, x, y, ovalHeight);
+    });
+  }
+
+  function pointAt(x, y, ovalHeight, [px, py]) {
+    const scale = scaleFor(ovalHeight);
+    return [x + (px - oval.x) * scale, y + (py - oval.y) * scale];
+  }
+
+  return {
+    aspect: oval.rx / oval.ry, picture, direction, changeOf, draw, drawEmpty, pointAt,
+  };
 }

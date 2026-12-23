@@ -51,10 +51,50 @@ export function showKeyIdea(element, key) {
   }
 }
 
+/* The texts that a stage says once (see createSteps): marks the stage as "begun" at the reader's
+   first touch, and each key idea or note as "seen" at the first touch after it appeared. */
+const READING_MS = 700;   // a touch this soon after a text appears is not a touch after reading it
+function saidOnce(stage, title) {
+  const cards = [...stage.querySelectorAll('.said .key, .said .note')].map((element) => (
+    { element, text: '', since: 0 }));
+  // the cards of an upright phone need the height of the title (eigenfaces.css)
+  new ResizeObserver(() => stage.style.setProperty('--title', `${title.offsetHeight}px`))
+    .observe(title);
+  const isOnShow = ({ element }) => element.textContent !== '' && element.style.display !== 'none';
+
+  // a card with a new text, or one that the stage shows again, is to be read again
+  const notice = () => {
+    for (const card of cards) {
+      const text = isOnShow(card) ? card.element.textContent : '';
+      if (text === card.text) continue;
+      card.text = text;
+      card.since = performance.now();
+      card.element.classList.remove('seen');
+    }
+  };
+  new MutationObserver(notice).observe(stage.querySelector('.said'), {
+    childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'],
+  });
+
+  stage.addEventListener('pointerdown', (event) => {
+    if (title.contains(event.target)) return;   // the title brings the texts back
+    stage.classList.add('begun');
+    stage.classList.remove('reread');
+    for (const card of cards) {
+      if (card.text && performance.now() - card.since > READING_MS) card.element.classList.add('seen');
+    }
+  }, true);
+}
+
 /* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
    ← back (id + 'prev') and next → (id + 'next').
    From the second step on, the stage has the class "told": its first paragraph, read already,
    steps back (eigenfaces.css). A tap on the title brings it back until the step changes.
+
+   On a phone the screen belongs to the figure, and a text is said once (the box .said of the
+   stage, see eigenfaces.css): the first paragraph is on show until the reader first touches the
+   stage (class "begun"), and a key idea or a note, from the moment it appears until the next
+   touch (class "seen" on it). A tap on the title brings them back until the touch after it.
 
    A caption has two parts, written in texts/ as one sentence with a "|" between them: what the
    reader is looking at | what to do now. The second part is shown on a line of its own, so
@@ -99,6 +139,7 @@ export function createSteps(id, lastStep, onStep) {
     progress.textContent = `${steps.step + 1} / ${lastStep + 1}`;
     steps.nextButton.disabled = false;
     stage.classList.toggle('told', steps.step > 0);
+    if (steps.step > 0) stage.classList.add('begun');
     stage.classList.remove('reread');
     onStep(steps.step, previousStep);
   };
@@ -118,6 +159,8 @@ export function createSteps(id, lastStep, onStep) {
     if (steps.step < lastStep) steps.goTo(steps.step + 1);
     else stage.dispatchEvent(new CustomEvent('nextstage', { bubbles: true }));   // see deck.js
   });
-  stage.querySelector('h2').addEventListener('click', () => stage.classList.toggle('reread'));
+  const title = stage.querySelector('h2');
+  title.addEventListener('click', () => stage.classList.toggle('reread'));
+  saidOnce(stage, title);
   return steps;
 }

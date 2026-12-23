@@ -1,4 +1,4 @@
-/* Stage 5 · the main directions of the faces are faces (eigenfaces), and moving along them is
+/* Stage 6 · the main directions of the faces are faces (eigenfaces), and moving along them is
    travelling through the space of faces. Told step by step.
    Step 0  the directions of the long sides of the cloud of faces, as pictures: the reader
            brings them out one at a time, each with a bar of how long that side is. They look
@@ -20,8 +20,8 @@
    or a menu under the figure, or a knob on the figure.
 
    The figure: in step 0 the eigenfaces alone; then a large face beside or above tiles, each
-   tile a picture of a direction, its name and a slider under it (s5-desk.js). Faces are drawn
-   as ovals (s5-pictures.js). The faces come from ../faces.js; until they have loaded, the
+   tile a picture of a direction, its name and a slider under it (s6-desk.js). Faces are drawn
+   as ovals (s6-pictures.js). The faces come from ../faces.js; until they have loaded, the
    figure says so. */
 import { TAU, clamp } from '../math.js';
 import {
@@ -32,10 +32,10 @@ import {
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
-import { createPainter } from './s5-pictures.js';
+import { createPainter } from './s6-pictures.js';
 import {
   layoutDesk, tileAt, isOnTrack, positionAt, drawDesk, drawKnobHint,
-} from './s5-desk.js';
+} from './s6-desk.js';
 
 const STEP_DIRECTIONS = 0;
 const STEP_TRAVEL = 1;
@@ -47,7 +47,7 @@ const SLIDERS = 8;            // eigenfaces with a slider (and shown in step 0)
 const RANGE = 3;              // a slider goes this many spreads to each side of the mean face
 const SNAP = 0.15;            // a slider left this near the mean face goes to it (in spreads)
 const TRIED_SLIDERS = 4;      // step 1 sends the reader on after this many sliders
-/* Words the reader can give an eigenface: the key of each is 's5tag' + the word. They are what
+/* Words the reader can give an eigenface: the key of each is 's6tag' + the word. They are what
    the first 8 eigenfaces of the data change (glasses and beard come later, in step 2). */
 const TAG_WORDS = ['light', 'turn', 'nod', 'smile', 'mouth', 'wide', 'other'];
 
@@ -132,25 +132,25 @@ function split(region, across, share) {
 }
 
 export default function setup() {
-  const view = openCanvas('c5');
+  const view = openCanvas('c6');
   const { ctx, element: canvas } = view;
 
-  const keyIdea = byId('s5key');
-  const statusElement = byId('s5st');
-  const moreButton = byId('s5more');
-  const tagControl = byId('s5tagl');       // the menu of words, with the number it names
-  const tagWho = byId('s5tagwho');
-  const tagMenu = byId('s5tag');
-  const personControl = byId('s5whol');    // the menu of people, with its name
-  const personMenu = byId('s5who');
-  const stareButton = byId('s5stare');
-  const newTargetButton = byId('s5newtarget');
-  const resetButton = byId('s5reset');
+  const keyIdea = byId('s6key');
+  const statusElement = byId('s6st');
+  const moreButton = byId('s6more');
+  const tagControl = byId('s6tagl');       // the menu of words, with the number it names
+  const tagWho = byId('s6tagwho');
+  const tagMenu = byId('s6tag');
+  const personControl = byId('s6whol');    // the menu of people, with its name
+  const personMenu = byId('s6who');
+  const stareButton = byId('s6stare');
+  const newTargetButton = byId('s6newtarget');
+  const resetButton = byId('s6reset');
 
   /* the faces */
   let loadState = 'loading';   // 'loading', 'ready' or 'failed'
   let faces = null;            // see ../faces.js
-  let painter = null;          // see s5-pictures.js
+  let painter = null;          // see s6-pictures.js
   let eigenPictures = [];      // the first SLIDERS eigenfaces, as pictures
   let namedNames = [];         // the named directions that the data has, in NAMED_ORDER
   let namedPictures = [];      // each as a picture
@@ -212,8 +212,8 @@ export default function setup() {
 
   function nameGroups() {
     if (!knownGroup) return;
-    knownGroup.label = t('s5known');
-    everyoneGroup.label = t('s5everyone');
+    knownGroup.label = t('s6known');
+    everyoneGroup.label = t('s6everyone');
   }
 
   function fillPersonMenu() {
@@ -234,8 +234,8 @@ export default function setup() {
 
   function fillTagMenu() {
     const value = tagMenu.value;
-    tagMenu.replaceChildren(new Option(t('s5tagpick'), ''),
-      ...TAG_WORDS.map((word) => new Option(t('s5tag' + word), word)));
+    tagMenu.replaceChildren(new Option(t('s6tagpick'), ''),
+      ...TAG_WORDS.map((word) => new Option(t('s6tag' + word), word)));
     tagMenu.value = value;
   }
 
@@ -375,10 +375,10 @@ export default function setup() {
   function lineStops() {
     const short = shortName(person.name);
     return [
-      { at: LINE_FROM, place: 'anti', name: t('s5anti')(short), color: COLOR.a3 },
-      { at: 0, place: 'nobody', name: t('s5nobody'), color: COLOR.ink },
+      { at: LINE_FROM, place: 'anti', name: t('s6anti')(short), color: COLOR.a3 },
+      { at: 0, place: 'nobody', name: t('s6nobody'), color: COLOR.ink },
       { at: 1, place: 'person', name: short, color: COLOR.curve },
-      { at: LINE_TO, place: 'super', name: t('s5super')(short), color: COLOR.a1 },
+      { at: LINE_TO, place: 'super', name: t('s6super')(short), color: COLOR.a1 },
     ];
   }
 
@@ -494,11 +494,11 @@ export default function setup() {
   }
 
   function keyIdeaFor(step, action) {
-    if (step === STEP_DIRECTIONS && action === 'next') return 's5k0';
-    if (step === STEP_TRAVEL && lightShown) return action === 'next' ? 's5k1' : 's5k1light';
-    if (step === STEP_NAMED && namedMoved.size > 0) return 's5k2';
-    if (step === STEP_IDENTITY && visited.has('super')) return 's5k3';
-    if (step === STEP_PLAY) return 's5k4';
+    if (step === STEP_DIRECTIONS && action === 'next') return 's6k0';
+    if (step === STEP_TRAVEL && lightShown) return action === 'next' ? 's6k1' : 's6k1light';
+    if (step === STEP_NAMED && namedMoved.size > 0) return 's6k2';
+    if (step === STEP_IDENTITY && visited.has('super')) return 's6k3';
+    if (step === STEP_PLAY) return 's6k4';
     return '';
   }
 
@@ -515,32 +515,32 @@ export default function setup() {
   }
 
   function directionsCaption() {
-    if (revealed === 1) return t('s5c0');
-    if (revealed === 2) return t('s5c0two');
-    if (revealed < SLIDERS) return t('s5c0more')(revealed);
-    return t('s5c0done');
+    if (revealed === 1) return t('s6c0');
+    if (revealed === 2) return t('s6c0two');
+    if (revealed < SLIDERS) return t('s6c0more')(revealed);
+    return t('s6c0done');
   }
 
   function travelCaption(action) {
-    if (!moved.has(0)) return t('s5c1');
-    if (action === 'tag') return t('s5c1tag');
-    if (!moved.has(1)) return t('s5c1light');
-    return t(action === 'next' ? 's5c1done' : 's5c1more');
+    if (!moved.has(0)) return t('s6c1');
+    if (action === 'tag') return t('s6c1tag');
+    if (!moved.has(1)) return t('s6c1light');
+    return t(action === 'next' ? 's6c1done' : 's6c1more');
   }
 
   function identityCaption() {
     const { name } = person;
     const short = shortName(name);
     if (staring && staring.seconds < STARE_SECONDS) {
-      return t('s5c3stare')(Math.ceil(STARE_SECONDS - staring.seconds));
+      return t('s6c3stare')(Math.ceil(STARE_SECONDS - staring.seconds));
     }
-    if (staring) return t('s5c3after')(name);
+    if (staring) return t('s6c3after')(name);
     const stop = nextStop();
-    if (stop === 1) return t('s5c3')(name);
-    if (stop === LINE_TO) return t('s5c3person')(name, short);
-    if (stop === LINE_FROM) return t('s5c3super')(name, short);
-    if (!stared) return t('s5c3anti')(short, opposite ? opposite.name : '');
-    return t('s5c3done');
+    if (stop === 1) return t('s6c3')(name);
+    if (stop === LINE_TO) return t('s6c3person')(name, short);
+    if (stop === LINE_FROM) return t('s6c3super')(name, short);
+    if (!stared) return t('s6c3anti')(short, opposite ? opposite.name : '');
+    return t('s6c3done');
   }
 
   function captionFor(step) {
@@ -549,11 +549,11 @@ export default function setup() {
     if (step === STEP_DIRECTIONS) return directionsCaption();
     if (step === STEP_TRAVEL) return travelCaption(action);
     if (step === STEP_NAMED) {
-      if (namedMoved.size === 0) return t('s5c2');
-      return t(action === 'next' ? 's5c2done' : 's5c2mix');
+      if (namedMoved.size === 0) return t('s6c2');
+      return t(action === 'next' ? 's6c2done' : 's6c2mix');
     }
     if (step === STEP_IDENTITY) return identityCaption();
-    return t(reached ? 's5c4found' : 's5c4');
+    return t(reached ? 's6c4found' : 's6c4');
   }
 
   function showCaption() {
@@ -565,10 +565,10 @@ export default function setup() {
   function showStatus() {
     let text = '';
     if (loadState === 'loading') text = t('loading');
-    else if (loadState === 'failed') text = t('s5loadfail');
-    else if (steps.step === STEP_IDENTITY) text = t('s5wikipedia');
+    else if (loadState === 'failed') text = t('s6loadfail');
+    else if (steps.step === STEP_IDENTITY) text = t('s6wikipedia');
     if (statusElement.textContent !== text) statusElement.textContent = text;
-    const who = t('s5tagwho')(selected + 1);
+    const who = t('s6tagwho')(selected + 1);
     if (tagWho.textContent !== who) tagWho.textContent = who;
   }
 
@@ -587,7 +587,7 @@ export default function setup() {
     }
   }
 
-  const steps = createSteps('s5', STEP_PLAY, (step) => {
+  const steps = createSteps('s6', STEP_PLAY, (step) => {
     travel.fill(0);
     named.fill(0);
     moved.clear();
@@ -695,8 +695,8 @@ export default function setup() {
     const whole = { x: 0, y: 0, width, height };
     if (step === STEP_DIRECTIONS) {
       const legend = {
-        grey: wrapped(t('s5legendgrey'), LEGEND_SIZE, width - 8),
-        length: wrapped(t('s5legendlength'), LEGEND_SIZE, width - LEGEND_INDENT - 4),
+        grey: wrapped(t('s6legendgrey'), LEGEND_SIZE, width - 8),
+        length: wrapped(t('s6legendlength'), LEGEND_SIZE, width - LEGEND_INDENT - 4),
       };
       const top = (legend.grey.length + legend.length.length) * LEGEND_LINE + 16;
       const region = { x: 0, y: top, width, height: height - top };
@@ -786,7 +786,7 @@ export default function setup() {
     return eigenPictures.map((picture, k) => ({
       picture,
       number: k + 1,
-      name: tags[k] ? t('s5tag' + tags[k]) : '',
+      name: tags[k] ? t('s6tag' + tags[k]) : '',
       position: 0.5 + drawnTravel[k] / (2 * RANGE),
       zeroAt: 0.5,
       alpha: fade,
@@ -800,7 +800,7 @@ export default function setup() {
   /* Step 1: the mean face as the sliders move it, and the sliders. */
   function drawTravel({ facePanel, desk }) {
     const isMean = drawnTravel.every((value) => Math.abs(value) < 0.01);
-    drawFace(fitFace(facePanel, 0), travelPicture(), t(isMean ? 's5mean' : 's5moved'));
+    drawFace(fitFace(facePanel, 0), travelPicture(), t(isMean ? 's6mean' : 's6moved'));
     drawDesk(ctx, painter, desk, travelItems(), {
       selected: moved.size > 0 ? selected : -1, hinted: hintOf(STEP_TRAVEL), seconds: steps.seconds,
     });
@@ -819,7 +819,7 @@ export default function setup() {
     const bottom = region.y + region.height - 20;
     const middle = (top + bottom) / 2;
     const barWidth = (right - left) / MIX_COUNT;
-    label(ctx, t('s5mixof')(t('s5' + name)), left, region.y + 13, { size: 13, color: COLOR.a2 });
+    label(ctx, t('s6mixof')(t('s6' + name)), left, region.y + 13, { size: 13, color: COLOR.a2 });
     stroke(ctx, { color: COLOR.ink, alpha: 0.5, width: 1 }, () => {
       ctx.moveTo(left, middle);
       ctx.lineTo(right, middle);
@@ -831,18 +831,18 @@ export default function setup() {
     });
     const scale = { size: 12, alpha: 0.75 };
     label(ctx, '1', left + barWidth / 2, bottom + 15, { ...scale, align: 'center' });
-    label(ctx, t('s5eigenfaces'), (left + right) / 2, bottom + 15, { ...scale, align: 'center' });
+    label(ctx, t('s6eigenfaces'), (left + right) / 2, bottom + 15, { ...scale, align: 'center' });
     label(ctx, `${MIX_COUNT}`, right - barWidth / 2, bottom + 15, { ...scale, align: 'center' });
   }
 
   /* Step 2: the mean face as the named sliders move it, the sliders, and the mix. */
   function drawNamed({ facePanel, desk, mix }) {
     const isMean = drawnNamed.every((value) => Math.abs(value) < 0.01);
-    drawFace(fitFace(facePanel, 0), namedPicture(), t(isMean ? 's5mean' : 's5moved'));
+    drawFace(fitFace(facePanel, 0), namedPicture(), t(isMean ? 's6mean' : 's6moved'));
     const items = namedNames.map((name, index) => ({
       picture: namedPictures[index],
       number: '',
-      name: t('s5' + name),
+      name: t('s6' + name),
       position: drawnNamed[index] / MOST_NAMED,
       zeroAt: 0,
       alpha: fade,
@@ -925,7 +925,7 @@ export default function setup() {
      in the same oval as the face on the line, and beside it their Wikipedia picture, small. */
   function drawOpposite(box) {
     const middleX = box.x + box.width / 2;
-    const heading = wrapped(t('s5opposite')(shortName(person.name)), 13, box.width);
+    const heading = wrapped(t('s6opposite')(shortName(person.name)), 13, box.width);
     heading.forEach((line, index) => {
       label(ctx, line, middleX, box.y + 14 + 16 * index, {
         size: 13, color: COLOR.a3, align: 'center',
@@ -958,7 +958,7 @@ export default function setup() {
     const stops = lineStops();
     const away = (stop) => Math.abs(stop.at - at);
     const nearestStop = stops.reduce((best, stop) => (away(stop) < away(best) ? stop : best));
-    const name = nearestStop.place === 'nobody' ? t('s5mean') : nearestStop.name;
+    const name = nearestStop.place === 'nobody' ? t('s6mean') : nearestStop.name;
     drawFace(spot, picture, name, nearestStop.color);
 
     const lineHalf = Math.min(facePanel.width / 2 - 34, Math.max(spot.height * 0.9, 130));
@@ -992,15 +992,15 @@ export default function setup() {
     const needleX = left + length * closeness;
     arrow(ctx, needleX, y - 20, needleX, y - 4, COLOR.ink, 1.8);
     const scale = { size: 12, alpha: 0.85 };
-    label(ctx, t('s5cold'), left, y + 18, { ...scale, color: COLOR.a3 });
-    label(ctx, t('s5hot'), right, y + 18, { ...scale, color: COLOR.a1, align: 'right' });
+    label(ctx, t('s6cold'), left, y + 18, { ...scale, color: COLOR.a3 });
+    label(ctx, t('s6hot'), right, y + 18, { ...scale, color: COLOR.a1, align: 'right' });
   }
 
   /* Step 4: the reader's face and the face to find side by side, the needle under them, and
      the sliders. */
   function drawPlay({ facePanel, desk }) {
     const [mine, wanted] = split(facePanel, true, 0.5);
-    const names = [t('s5yours'), t(reached ? 's5foundmark' : 's5target')];
+    const names = [t('s6yours'), t(reached ? 's6foundmark' : 's6target')];
     // a name in several lines (a narrow figure) takes that much from the top of both faces
     const nameRows = Math.max(...names.map((name) => wrapped(name, 14, mine.width).length));
     const under = (panel) => {
@@ -1022,7 +1022,7 @@ export default function setup() {
   }
 
   function drawLoading() {
-    const message = loadState === 'failed' ? t('s5loadfail') : t('loading');
+    const message = loadState === 'failed' ? t('s6loadfail') : t('loading');
     label(ctx, message, view.width / 2, view.height / 2, {
       size: 16, align: 'center', alpha: 0.5 + 0.4 * pulseAt(time),
     });

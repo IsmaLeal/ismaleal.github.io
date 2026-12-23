@@ -11,10 +11,6 @@ export default {
     es: 'Dos puntitos vecinos casi siempre se parecen.',
     en: 'Two neighbouring dots almost always look alike.',
   },
-  s4k1: {
-    es: 'Los vecinos se parecen. Los que están lejos, cada uno a lo suyo.',
-    en: 'Neighbours look alike. Far-apart dots do their own thing.',
-  },
   s4k2: {
     es: 'La dirección del lado largo de la nube. En mates tiene nombre: vector propio.',
     en: 'The direction of the long side of the cloud. In maths it has a name: eigenvector.',
@@ -37,21 +33,9 @@ export default {
     es: '¡Un puro! Largo por un lado y estrecho por el otro. Tiene sentido: si A es claro, su vecino B también. | Dale a siguiente.',
     en: 'A cigar! Long one way and narrow the other. Makes sense: if A is light, so is its neighbour B. | Press next.',
   },
-  s4c1: {
-    es: 'Ahora dos puntitos que no se conocen de nada: C, en la frente, y D, en una esquina del fondo. | Dale a ▶ pasar caras.',
-    en: 'Now two dots that have never met: C, on the forehead, and D, in a corner of the background. | Press ▶ flip through faces.',
-  },
-  s4c1b: {
-    es: 'Las mismas caras, otros dos puntitos. | Compara esta nube con la de antes.',
-    en: 'The same faces, two other dots. | Compare this cloud with the one before.',
-  },
-  s4c1c: {
-    es: 'De puro, nada: es mucho más redonda. Que C sea claro no me dice casi nada de D. | Dale a siguiente.',
-    en: 'No cigar this time: it’s much rounder. C being light tells me almost nothing about D. | Press next.',
-  },
   s4c2: {
-    es: 'Vuelvo a los vecinos. Cada punto cae a la flecha por el camino más corto, y me quedo con un solo número por cara: dónde cae. | Arrastra la punta de la flecha.',
-    en: 'Back to the neighbours. Each point drops onto the arrow the shortest way, and I keep one number per face: where it lands. | Drag the tip of the arrow.',
+    es: 'Meto una flecha por el medio de la nube. Cada punto cae a la flecha por el camino más corto, y me quedo con un solo número por cara: dónde cae. | Arrastra la punta de la flecha.',
+    en: 'I put an arrow through the middle of the cloud. Each point drops onto the arrow the shortest way, and I keep one number per face: where it lands. | Drag the tip of the arrow.',
   },
   s4c2b: {
     es: 'Según hacia dónde apunte, los puntos caen apretujados o bien separados. Separados es mejor: ese número distingue más. | Gírala hasta llenar la barra de abajo.',
@@ -66,25 +50,16 @@ export default {
     en: 'Each point on the map is a photo of two dots: this one’s is right there. | Drag the point along the arrow and watch A and B.',
   },
   s4c3b: {
-    es: 'Hacia la punta, A y B se aclaran a la vez. Pues eso es lo que hace la flecha: claro es que aclara, oscuro que oscurece, gris que ni lo toca. | Dale a siguiente.',
-    en: 'Towards the tip, A and B get lighter together. That’s what the arrow does: light means it lightens, dark it darkens, grey it leaves alone. | Press next.',
-  },
-  s4c4: {
-    es: 'La flecha y lo que les hace a A y a B. | Gírala a ver qué cambia, y prueba con C y D, los lejanos.',
-    en: 'The arrow and what it does to A and B. | Turn it and see what changes, then try C and D, the far-apart ones.',
-  },
-  s4c4b: {
-    es: 'Toda nube tiene su lado largo, aunque sea casi redonda. | Juega un rato o pasa a la siguiente etapa.',
-    en: 'Every cloud has its long side, even an almost round one. | Play for a while, or go to the next stage.',
+    es: 'Hacia la punta, A y B se aclaran a la vez. Pues eso es lo que hace la flecha: claro es que aclara, oscuro que oscurece, gris que ni lo toca. | Pasa a la siguiente etapa.',
+    en: 'Towards the tip, A and B get lighter together. That’s what the arrow does: light means it lightens, dark it darkens, grey it leaves alone. | Go to the next stage.',
   },
 
   /* buttons */
   s4flip: { es: '▶ pasar caras', en: '▶ flip through faces' },
   s4again: { es: '↻ otra vez', en: '↻ again' },
-  s4near: { es: 'vecinos: A y B', en: 'neighbours: A and B' },
-  s4far: { es: 'lejanos: C y D', en: 'far apart: C and D' },
 
   /* labels of the figure */
+  s4near: { es: 'vecinos: A y B', en: 'neighbours: A and B' },
   s4brightness: {
     es: (name) => `brillo de ${name}`,
     en: (name) => `brightness of ${name}`,
