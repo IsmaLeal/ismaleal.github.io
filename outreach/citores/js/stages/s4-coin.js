@@ -3,7 +3,8 @@
      step 0   a pair that looks glued together, and one of the two is far behind
      step 1   another that looks just the same, and the two are true neighbours: looking does not tell
      step 2   the reader pulls the star behind away: from twice as far on, you are closer to one
-     step 3   pairs taken at random, one by one, each leaving a dot: like the toss of a coin
+     step 3   pairs taken at random, each leaving a dot: like the toss of a coin. The first one by
+              one; from then on another, or ten at once, and the reader may go on whenever they like
      step 4   every pair like those of the whole sky, counted: half and half
      step 5   a slider pulls the pairs apart: from 60 degrees on it is always you, as in stage 2
    The pairs of steps 3 and 4 look 1 to 2 degrees apart, as those of steps 0 and 1 do. The counts
@@ -19,10 +20,12 @@ import { createHundred, drawScissors } from '../hundred.js';
 const [FIRST, SECOND, PULL, TOSS, COUNT, SLIDE] = [0, 1, 2, 3, 4, 5];   // the steps
 const PAIRS = [['Alula Australis', 'Alula Borealis'], ['Ain', 'δ3 Tau']];
 const GLUED = 1;                // degrees: the pairs taken at random look between this and one more apart
-const ENOUGH_TOSSES = 6;        // before the next step leads
-const MOST_TOSSES = 10;
+const ENOUGH_TOSSES = 6;        // from this many on the key idea is said, and the next step leads
+const MOST_TOSSES = 21;         // the dots of the row: the first pair and two times ten
+const BURST = 10;               // the pairs that one touch takes at once
 const TOLD_SECONDS = CALM ? 0.01 : 2.8;     // the ray goes to both stars, and the verdict
 const TOSS_SECONDS = CALM ? 0.01 : 1.2;
+const BURST_SECONDS = CALM ? 0.01 : 0.26;   // each pair of the ten
 const PULL_SPAN = 3.2;          // how far the star can be pulled, in distances of the near one
 const PULL_LARGEST = 3;
 const PULL_OPENS = CALM ? 1000 : 3;         // per second: how quickly the side view makes room for it
@@ -38,6 +41,7 @@ export default function setup() {
   const themButton = byId('s4them');
   const meButton = byId('s4me');
   const tossButton = byId('s4toss');
+  const tenButton = byId('s4ten');
   const countButton = byId('s4count');
 
   let stars = null;
@@ -53,6 +57,9 @@ export default function setup() {
   let grabbed = null;           // px from the finger to the star
   let tosses = [];              // step 3: the pairs taken so far
   let reveal = 1;               // of the last one
+  let queued = 0;               // pairs of the ten still to take
+  let hurried = false;          // is the last one of a ten?
+  let coinSaid = false;         // enough pairs have come out: it is like a coin
   let counting = false;         // step 4
   let moved = false;            // step 5: has the slider been moved?
   let reachedAll = false;       // has it been to 60 degrees?
@@ -91,23 +98,24 @@ export default function setup() {
   /* ---------- what the reader is told ---------- */
 
   const isTold = (step) => shown[step].reveal >= 1;
-  const isTossing = () => reveal < 1;
+  const isTossing = () => reveal < 1 || queued > 0;
 
   /* Has the reader done what this step asks? */
   function isDone(step) {
     if (step === FIRST || step === SECOND) return isTold(step);
     if (step === PULL) return crossed;
-    if (step === TOSS) return tosses.length >= ENOUGH_TOSSES && !isTossing();
+    if (step === TOSS) return tosses.length > 0 && !isTossing();     // one pair is enough to go on
     if (step === COUNT) return Boolean(hundred?.counted());
     return reachedAll;
   }
 
   function tossCaption() {
     if (tosses.length === 0) return t('s4c3');
-    if (isTossing()) return t('s4cTossing');
-    const yours = tosses.filter((pair) => pair.yours).length;
-    if (tosses.length >= ENOUGH_TOSSES) return t('s4cTosses')(yours, tosses.length - yours);
-    return t(tosses.at(-1).yours ? 's4cTossYou' : 's4cTossThem');
+    const out = tosses.length - (reveal < 1 ? 1 : 0);          // those whose answer is known
+    if (out === 0 || (reveal < 1 && !hurried)) return t('s4cTossing');
+    if (out === 1 && !isTossing()) return t('s4cFirst')(tosses[0].yours);
+    const yours = tosses.slice(0, out).filter((pair) => pair.yours).length;
+    return t('s4cTosses')(yours, out - yours, out >= ENOUGH_TOSSES && !isTossing());
   }
 
   function caption() {
@@ -137,6 +145,7 @@ export default function setup() {
   function keyIdea() {
     if (!stars) return '';
     if (steps.step === SLIDE) return degree() >= 60 ? 's4k5' : '';
+    if (steps.step === TOSS) return coinSaid ? 's4k3' : '';
     if (!isDone(steps.step) || steps.step === FIRST) return '';
     return `s4k${steps.step}`;
   }
@@ -145,17 +154,24 @@ export default function setup() {
     const { step } = steps;
     const asking = Boolean(stars) && step <= SECOND && !shown[step].guess;
     const canToss = Boolean(stars) && step === TOSS && tosses.length < MOST_TOSSES;
+    const canTakeTen = canToss && tosses.length > 0;
+    if (step === TOSS && tosses.length >= ENOUGH_TOSSES && !isTossing()) coinSaid = true;
     const canCount = Boolean(stars) && step === COUNT && !counting;
     const done = Boolean(stars) && isDone(step);
     setVisible(themButton, asking);
     setVisible(meButton, asking);
     setVisible(tossButton, canToss);
     tossButton.textContent = t(tosses.length === 0 ? 's4toss' : 's4tossAgain');
+    tossButton.disabled = queued > 0;
+    setVisible(tenButton, canTakeTen);
+    tenButton.disabled = queued > 0;
     setVisible(countButton, canCount);
     setVisible(sliderLine, Boolean(stars) && step === SLIDE);
     setVisible(steps.nextButton, step < SLIDE && !asking);
     steps.nextButton.disabled = !done;
     if (asking) steps.lead(themButton, meButton);
+    else if (step === TOSS && isTossing()) steps.lead();
+    else if (canTakeTen && !coinSaid) steps.lead(tenButton);
     else if (done && step < SLIDE) steps.lead(steps.nextButton);
     else if (canToss) steps.lead(tossButton);
     else if (canCount) steps.lead(countButton);
@@ -175,9 +191,19 @@ export default function setup() {
   }
   themButton.addEventListener('click', () => answer('them'));
   meButton.addEventListener('click', () => answer('me'));
-  tossButton.addEventListener('click', () => {
-    tosses.push(takePair());     // a tap in a hurry does not wait for the one before
+  function toss(isHurried) {
+    if (tosses.length >= MOST_TOSSES) return;
+    tosses.push(takePair());
     reveal = 0;
+    hurried = isHurried;
+  }
+  tossButton.addEventListener('click', () => {
+    toss(false);                 // a tap in a hurry does not wait for the one before
+    update();
+  });
+  tenButton.addEventListener('click', () => {
+    queued = Math.min(BURST, MOST_TOSSES - tosses.length) - 1;      // one comes out now, the others after it
+    toss(true);
     update();
   });
   countButton.addEventListener('click', () => {
@@ -252,14 +278,22 @@ export default function setup() {
 
   function drawTosses(dt) {
     if (reveal < 1) {
-      reveal = Math.min(1, reveal + dt / TOSS_SECONDS);
-      if (reveal === 1) update();
+      reveal = Math.min(1, reveal + dt / (hurried ? BURST_SECONDS : TOSS_SECONDS));
+      if (reveal === 1) {
+        if (queued > 0) {
+          queued -= 1;
+          toss(true);
+        }
+        update();
+      }
     }
     const place = pairs.place(true);
     const pair = tosses.at(-1);
     if (pair) {
       const isOut = reveal === 1;
-      pairs.drawWindow(place.window, pair, { light: smoothStep(4 * reveal), color: isOut ? colorOf(pair) : COLOR.a1 });
+      pairs.drawWindow(place.window, pair, {
+        light: smoothStep(4 * reveal), color: isOut ? colorOf(pair) : COLOR.a1, apart: true,
+      });
       pairs.drawSide(place.side, pair, {
         reveal, span: Math.max(pair.far, TOSS_SPAN * pair.near), double: smoothStep(4 * reveal - 3),
       });

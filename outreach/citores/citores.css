@@ -509,6 +509,13 @@ summary {
   height: 2.5rem;   /* a finger finds it */
 }
 
+/* on a narrow phone back, +1, +10 and next stay in one row, so the figure keeps its height */
+@media (max-width: 420px) and (orientation: portrait) {
+  #s4 .ctl {
+    column-gap: 0.35rem;
+  }
+}
+
 /* ---------- stage 3 ----------
    The figure says what it shows by itself, so the line over it is not used. Where the text is over
    the figure, or beside it with little room, the key idea is not shown apart: the caption says it

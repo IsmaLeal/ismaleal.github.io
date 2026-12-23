@@ -75,8 +75,8 @@ export function createPairView(view, stars) {
   /* ---------- as it is seen from the ground ---------- */
 
   /* look: light, of the sky, from 0 to 1; color, of the line around the pair; dim, how much weaker
-     the far star looks, from 0 to 1; names: write them? */
-  function drawWindow({ x, y, radius }, pair, { light = 1, color = COLOR.ink, dim = 0, names = false }) {
+     the far star looks, from 0 to 1; names: write them? apart: write how far apart they look? */
+  function drawWindow({ x, y, radius }, pair, { light = 1, color = COLOR.ink, dim = 0, names = false, apart: saysApart = false }) {
     const camera = cameraAt(HOME, turnLooking(pair.middle, NORTH), radius / Math.tan(WINDOW_REACH), x, y);
     ctx.save();
     ctx.beginPath();
@@ -106,6 +106,11 @@ export function createPairView(view, stars) {
         label(ctx, stars.name(pair.stars[order]), Math.max((x0 + x1) / 2, labelWidth(ctx, stars.name(pair.stars[order]), 16) / 2 + 3), (y0 + y1) / 2 + (isLower ? reach + big(12) : -reach), {
           size: 16, align: 'center', alpha: light, halo: true,
         });
+      });
+    }
+    if (saysApart) {
+      label(ctx, t('s4inSky')(pair.angle), x, Math.min((y0 + y1) / 2 + 22 + Math.abs(y1 - y0) / 2 + big(14), y + radius - 8), {
+        size: 16, color, align: 'center', alpha: light, halo: true,
       });
     }
     // in a small window the names of the stars need that place
