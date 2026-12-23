@@ -173,7 +173,7 @@ export function createRow(canvas) {
     height = rect.height;
     const strip = clamp(height * 0.09, 8, 14);
     Object.assign(box, {
-      left: 22, right: width - 6, top: 22, bottom: height - strip - 8,
+      left: 24, right: width - 6, top: 28, bottom: height - strip - 8,
       stripTop: height - strip - 2, stripBottom: height - 2,
     });
     return true;
@@ -245,7 +245,7 @@ export function createRow(canvas) {
   row.draw = () => {
     if (!fit()) return;
     ctx.clearRect(0, 0, width, height);
-    ctx.font = `12px ${TEXT_FONT}`;
+    ctx.font = `17px ${TEXT_FONT}`;
     ctx.textBaseline = 'middle';
 
     // the axis: 0 and 1, and a dotted line at 1, where the other is full
@@ -272,10 +272,10 @@ export function createRow(canvas) {
     ctx.fillStyle = COLOURS.u;
     ctx.globalAlpha = row.moves.u ? 1 : 0.5;
     const first = t('s2mu');
-    ctx.fillText(first, box.left + 6, 9);
+    ctx.fillText(first, box.left + 6, 11);
     ctx.fillStyle = COLOURS.v;
     ctx.globalAlpha = row.moves.v ? 1 : 0.5;
-    ctx.fillText(t('s2mv'), box.left + 6 + ctx.measureText(first).width + 18, 9);
+    ctx.fillText(t('s2mv'), box.left + 6 + ctx.measureText(first).width + 22, 11);
     ctx.globalAlpha = 1;
 
     curve(v, COLOURS.v, !row.moves.v, true);

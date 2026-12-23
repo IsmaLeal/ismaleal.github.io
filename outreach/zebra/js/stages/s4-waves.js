@@ -5,7 +5,7 @@
    reader cuts a ring, and the spiral that curls up takes over; "defibrillate" fires every cell at
    once, the spiral goes out, and the beat comes back.
    Every step moves on only when the reader presses "next". */
-import { byId, createFullView, createSteps, figureBox, setHighlighted, setVisible, showKeyIdea } from '../dom.js';
+import { byId, createFullView, createSteps, figureBox, setHighlighted, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
 import { createOpenWorld } from '../worlds/open-world.js';
@@ -37,7 +37,6 @@ const HEART_HEIGHT = 29.1;
 const PACEMAKER = [-6, -6.5];   // the point that beats, in the units of the curve: high in the left lobe
 
 export default function setup(skin, view) {
-  const keyIdea = byId('s4key');
   const again = byId('s4again');
   const shock = byId('s4shock');
   const fullView = createFullView('s4', byId('s4full'));
@@ -46,6 +45,8 @@ export default function setup(skin, view) {
   let seconds = 0;
   let nextBeat = 0;
   let taps = 0;
+  let lastTap = null;       // [x, y], in pixels
+  let tappedAt = 0;         // seconds
   let cut = 0;              // pixels, since the grid was laid or the last shock
   let sinceCut = 0;         // seconds
   let shocked = false;      // the reader has pressed "defibrillate" since the last cut
@@ -140,31 +141,25 @@ export default function setup(skin, view) {
     showGuidance();
   });
 
+  /* What the reader sees, what to do now and the key idea; "next" lights up once the step has been seen. */
   function showGuidance() {
     const step = steps.step;
-    let caption;
-    let key = '';
-    let lead = false;
+    const wasCut = cut > ENOUGH;
+    let line;                  // [what to see, what to do, key idea]
     if (step === 0) {
-      caption = curled() ? 's4c2' : cut > ENOUGH ? 's4c1b' : taps > 0 ? 's4c1' : 's4c0';
-      if (curled()) key = 's4k';
-      lead = curled();
+      line = curled() ? ['s4c2', 'doNext', 's4k'] : wasCut ? ['s4c1b', 's4dowatch'] : taps > 0 ? ['s4c1', 's4do1'] : ['s4c0', 's4do0'];
     } else if (step === 1) {
-      caption = 's4c3';
-      lead = beats >= 2;
+      line = ['s4c3', beats >= 2 ? 'doNext' : 's4dobeat', 's4k1'];
     } else if (step === 2) {
-      caption = 's4c4';
-      lead = beats >= 2;
+      line = ['s4c4', beats >= 2 ? 'doNext' : 's4dobeat', ''];
     } else if (step === 3) {
-      caption = curled() ? 's4c6' : cut > ENOUGH ? 's4c1b' : 's4c5';
-      if (curled()) key = 's4k2';
-      lead = curled();
+      line = curled() ? ['s4c6', 'doNext', 's4k2'] : wasCut ? ['s4c1b', 's4dowatch'] : ['s4c5', 's4do1'];
     } else {
-      caption = shocked ? 's4c9' : curled() ? 's4c8' : cut > ENOUGH ? 's4c1b' : 's4c7';
-      if (shocked) key = 's4k3';
+      line = shocked ? ['s4c9', 'doGoOn', 's4k3'] : curled() ? ['s4c8', 's4doshock', 's4k2b'] : wasCut ? ['s4c1b', 's4dowatch'] : ['s4c7', 's4do1'];
     }
-    steps.say(t(caption));
-    showKeyIdea(keyIdea, key);
+    if (fullView.full && line[1] === 'doGoOn') line[1] = 's4doleave';
+    steps.guide(...line);
+    const lead = line[1] === 'doNext';
     setHighlighted(steps.nextButton, lead);
     setVisible(shock, step === LAST_STEP);
     setHighlighted(shock, step === LAST_STEP && curled());
@@ -175,6 +170,8 @@ export default function setup(skin, view) {
   world.listen(byId('s4').querySelector('.play'), (x, y) => {
     spark(x, y);
     taps += 1;
+    lastTap = [x, y];
+    tappedAt = seconds;
   }, (from, to) => {
     model.cut(from.x / world.side, from.y / world.side, to.x / world.side, to.y / world.side, CUT);
     cut += Math.hypot(to.x - from.x, to.y - from.y);
@@ -201,6 +198,15 @@ export default function setup(skin, view) {
     if (near(wanted, place)) return;
     place = wanted;
     world.lay();
+  }
+
+  /* Where to cut the ring: a dashed line from the last spark outwards, towards the middle of the figure. */
+  function showCut([x, y]) {
+    const [middleX] = middle();
+    const side = x > middleX ? -1 : 1;
+    const points = [[x + side * 14, y], [x + side * 150, y]];
+    skin.dashes(points);
+    skin.word(t('s4oncut'), x + side * 82, y - 24);
   }
 
   /* The heart's outline, and the point that beats: it glows when it sparks. */
@@ -255,6 +261,7 @@ export default function setup(skin, view) {
         }
         world.draw(dt);
         if (taps === 0 && cut === 0) skin.callOut(x, y, t('s4tap'), seconds);
+        if (taps === 1 && cut < ENOUGH && lastTap && seconds - tappedAt > 0.8) showCut(lastTap);
       }
       showGuidance();
     },

@@ -27,6 +27,8 @@ const FOOD_RADIUS = 4;
    them it is never more than 3 % longer than a straight line on flat ground. */
 const ROUTES = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1],
   [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [1, -2], [2, -1]];
+const LEAVE = 12;                // walkers that may give up at every step, once there is food
+const ASKED = 4;                 // of this many, the one with the faintest trail gives up
 
 export function createMould() {
   let columns = 0;
@@ -94,6 +96,7 @@ export function createMould() {
   const mould = {
     hex: false,
     foods: [],                   // { x, y } in cells
+    stay: 1,                     // the share of the walkers that stays once there is food: the web thins out
     get columns() { return columns; },
     get rows() { return rows; },
     get first() { return trail; },
@@ -186,7 +189,27 @@ export function createMould() {
     },
 
     step(times) {
-      for (let n = 0; n < times; n++) mould.oneStep();
+      for (let n = 0; n < times; n++) {
+        if (mould.foods.length > 1) mould.thinOut();
+        mould.oneStep();
+      }
+    },
+
+    /* The body gathers where it is of use: a few of the walkers on the faintest trails disappear. */
+    thinOut() {
+      const most = Math.round(mould.stay * x.length);
+      for (let n = 0; n < LEAVE && count > most; n++) {
+        let faintest = Math.floor(Math.random() * count);
+        for (let k = 1; k < ASKED; k++) {
+          const other = Math.floor(Math.random() * count);
+          if (trail[cellOf(x[other], y[other])] < trail[cellOf(x[faintest], y[faintest])]) faintest = other;
+        }
+        taken[cellOf(x[faintest], y[faintest])] = 0;
+        count -= 1;
+        x[faintest] = x[count];
+        y[faintest] = y[count];
+        heading[faintest] = heading[count];
+      }
     },
 
     oneStep() {

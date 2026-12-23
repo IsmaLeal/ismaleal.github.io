@@ -7,8 +7,8 @@
    numbers of the model (FEED and SPREAD_V), the size of the pattern, the speed, a rain of drops
    and the look. Leaving the whole screen puts them all back as they were. A dashed button of the
    panel opens the optional maths (s2-maths.js), which take its place until they are closed. */
-import { byId, createFullView, figureBox, showKeyIdea, setHighlighted } from '../dom.js';
-import { t, setText } from '../i18n.js';
+import { byId, createFullView, figureBox, setHighlighted, showGuide } from '../dom.js';
+import { t } from '../i18n.js';
 import { FEED, SPREAD_U, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
 import setupMaths from './s2-maths.js';
@@ -28,8 +28,6 @@ export default function setup(skin) {
   const slider = byId('s2kill');
   const clearButton = byId('s2clear');
   const fullButton = byId('s2full');
-  const caption = byId('s2cap');
-  const keyIdea = byId('s2key');
   const knobs = {
     feed: byId('s2feed'),
     ratio: byId('s2ratio'),          // the spread of U over the spread of V
@@ -42,10 +40,12 @@ export default function setup(skin) {
   const starting = Object.fromEntries(Object.entries(knobs).map(([name, knob]) => [name, knob.value]));
   let active = false;
   let moved = false;
+  const ends = { low: false, high: false };     // has the knob been at each end of the strip?
   let empty = false;        // the reader has emptied the picture and not touched it since
   let seconds = 0;          // since the picture was emptied
   let lookIndex = 0;
   let rainOwed = 0;         // drops
+  let sinceSow = 0;         // seconds since drops fell by themselves
   let dead = false;         // the gold has gone out everywhere by itself (not by "clear all")
 
   const fullView = createFullView('s2', fullButton, (full) => {
@@ -91,18 +91,16 @@ export default function setup(skin) {
     slider.classList.toggle('other', !same);
   }
 
+  /* What the picture shows, what to do and the key idea; the two lines stay on the whole screen. */
   function showGuidance() {
-    let text = moved ? PATTERNS.find(([upTo]) => kill() < upTo)[1] : 's2c0';
-    if (empty) text = 's2cempty';
-    if (dead) text = 's2dead';
-    setText(caption, text);
-    if (moved && !empty && !dead && !isFull()) caption.textContent = `${t(text)} ${t('s2more')}`;
-    // on the whole screen the caption is hidden, but not this one: without it, nothing says why
-    // the picture has emptied
-    caption.classList.toggle('alert', dead);
-    showKeyIdea(keyIdea, moved ? 's2k' : '');
+    let see = moved ? PATTERNS.find(([upTo]) => kill() < upTo)[1] : 's2c0';
+    let todo = !moved ? 's2do0' : !ends.low || !ends.high ? 's2do1' : 's2do2';
+    if (isFull()) todo = 's2dofull';
+    if (empty) [see, todo] = ['s2cempty', 's2doempty'];
+    if (dead) [see, todo] = ['s2dead', 's2dodead'];
+    showGuide('s2', see, todo, moved ? 's2k' : '');
     setHighlighted(slider, !moved);
-    setHighlighted(fullButton, moved && !isFull());
+    setHighlighted(fullButton, moved && ends.low && ends.high && !isFull());
     slider.setAttribute('aria-label', t('s2knob'));
     for (const [name, knob] of Object.entries(knobs)) knob.setAttribute('aria-label', t(`s2${name}`));
     lookButton.textContent = t('s2look')(t('s2looks')[lookIndex]);
@@ -111,6 +109,8 @@ export default function setup(skin) {
 
   slider.addEventListener('input', () => {
     moved = true;
+    if (kill() < PATTERNS[0][0]) ends.low = true;
+    if (kill() > PATTERNS[2][0]) ends.high = true;
     apply();
     showGuidance();
   });
@@ -149,7 +149,7 @@ export default function setup(skin) {
       active = true;
       skin.show({ kill: kill(), stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
       apply();
-      skin.sow(3);
+      skin.sow(6);
       // the drops just asked for fill the picture again
       empty = false;
       showGuidance();
@@ -176,20 +176,25 @@ export default function setup(skin) {
       rainOwed = Math.min(rainOwed, 1);
       // the gold may go out everywhere with some numbers: v = 0 then stays, even if the numbers
       // come back, until new drops are put in
-      const nowDead = !empty && skin.goldShare() < 0.001;
+      let nowDead = !empty && skin.goldShare() < 0.001;
+      if (nowDead && !isFull()) {
+        // every number of the strip has its pattern: if a sudden change has put it out, new drops fall.
+        // goldShare() may still tell the old share for half a second, so the drops are asked for once
+        if (sinceSow > 2) {
+          skin.sow(8);
+          sinceSow = 0;
+        }
+        nowDead = false;
+      }
+      sinceSow += dt;
       if (nowDead !== dead) {
         dead = nowDead;
-        if (dead) {
-          caption.classList.remove('fresh');
-          void caption.offsetWidth;    // the flash of a new caption (../zebra.css) starts again
-          caption.classList.add('fresh');
-        }
         showGuidance();
       }
-      if (!empty && !dead) return;
+      if ((!empty && !dead) || maths.isOpen) return;
       seconds += dt;
       const [left, top, width, height] = figureBox('s2');
-      skin.callOut(left + width / 2, top + height / 2, t('s2tap'), seconds);
+      if (height > 110) skin.callOut(left + width / 2, top + height / 2 - 14, t('s2tap'), seconds);
     },
     translate() {
       showGuidance();

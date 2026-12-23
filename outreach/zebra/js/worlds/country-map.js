@@ -7,7 +7,8 @@
    spain-relief.js, netherlands-relief.js), flat, as bands of colour, and in faint green the mould's
    network of before, without mountains (ghost); heightAt() gives the mould the height of the ground. */
 
-const ROOM = 0.94;               // of the width and of the height of the figure, at most
+const ROOM = 0.94;               // of the width of the figure, at most
+const KEY_ROOM = 26;             // px, kept free under the map for the key of the relief
 const INK = '244, 239, 230';     // the ink of the page (../../../outreach.css)
 const RAIL = '225, 175, 237';    // its violet
 const FONT = '"Berenis ADF Pro", Georgia, serif';
@@ -101,8 +102,9 @@ export function createCountryMap(canvas) {
 
     /* The place that fills the figure [left, top, width, height] at most this much. */
     placeFor([left, top, width, height]) {
-      const zoom = ROOM * Math.min(width / data.width, height / data.height);
-      return { left: left + (width - zoom * data.width) / 2, top: top + (height - zoom * data.height) / 2, zoom };
+      const room = height - KEY_ROOM;
+      const zoom = Math.min(ROOM * width / data.width, room / data.height);
+      return { left: left + (width - zoom * data.width) / 2, top: top + (room - zoom * data.height) / 2, zoom };
     },
     get place() { return place; },
     set place(where) {
@@ -246,19 +248,21 @@ export function createCountryMap(canvas) {
       }
     },
 
-    /* What each band of the relief means: a row of small squares under the bottom left corner of
+    /* What each band of the relief means: a row of small squares under
        the map, in pixels, from 0 m up. */
     drawKey(pen) {
-      const size = 12;
-      const x = place.left;
+      const size = 13;
+      const step = size + 39;
+      const long = (BANDS + 1) * step + 12;
+      const x = Math.max(6, Math.min(window.innerWidth - long - 6, place.left + (place.zoom * data.width - long) / 2));
       const y = place.top + place.zoom * data.height + 6;
       pen.save();
-      pen.font = `11px ${FONT}`;
+      pen.font = `16px ${FONT}`;
       pen.textBaseline = 'middle';
       pen.fillStyle = `rgba(${INK}, 0.75)`;
-      pen.fillText('m', x + (BANDS + 1) * (size + 36), y + size / 2);
+      pen.fillText('m', x + (BANDS + 1) * step - 2, y + size / 2);
       for (let band = 0; band <= BANDS; band++) {
-        const left = x + band * (size + 36);
+        const left = x + band * step;
         pen.fillStyle = `rgba(244, 222, 190, ${tint(band)})`;
         pen.fillRect(left, y, size, size);
         pen.strokeStyle = `rgba(${INK}, 0.3)`;
@@ -270,25 +274,32 @@ export function createCountryMap(canvas) {
       pen.restore();
     },
 
-    /* The names of the cities, on `marks` (the context of the canvas over everything, in CSS
+    /* The names of the cities, as many as fit, on `marks` (the context of the canvas over everything, in CSS
        pixels): the mould would cover them on the map's own canvas. A rim of the sea's colour
        keeps them readable on the mould. */
     drawNames(marks) {
       if (!place) return;
       const language = document.documentElement.lang === 'en' ? 'en' : 'es';
       marks.save();
-      marks.font = `${place.zoom < 0.5 ? 11 : 13}px ${FONT}`;
+      const size = place.zoom < 0.5 ? 16 : 18;
+      marks.font = `${size}px ${FONT}`;
       marks.textBaseline = 'middle';
       marks.lineJoin = 'round';
-      marks.lineWidth = 3;
+      marks.lineWidth = 4;
       marks.strokeStyle = 'rgba(0, 33, 71, 0.75)';
       marks.fillStyle = `rgba(${INK}, 0.8)`;
+      const written = [];        // the boxes of the names so far; one that would cover another is left out
       for (const city of data.cities) {
         let { x, y } = map.at(city);
         marks.textAlign = 'left';
         if (city.name === 'b') [marks.textAlign, y] = ['center', y + 14];
         else if (city.name === 'l') [marks.textAlign, x] = ['right', x - 10];
         else x += 10;
+        const wide = marks.measureText(city[language]).width;
+        const left = marks.textAlign === 'center' ? x - wide / 2 : marks.textAlign === 'right' ? x - wide : x;
+        const box = [left, y - size / 2, left + wide, y + size / 2];
+        if (written.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) continue;
+        written.push(box);
         marks.strokeText(city[language], x, y);
         marks.fillText(city[language], x, y);
       }

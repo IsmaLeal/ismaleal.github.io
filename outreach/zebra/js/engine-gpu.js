@@ -29,8 +29,8 @@ void main() {
 const STEP = `${HEAD}
 uniform sampler2D grid;
 uniform sampler2D holes;     // 1 where nothing may grow
-uniform float kill;
-uniform float feed;          // FEED of recipe.js, unless stage 2 changes it
+uniform vec2 kill;           // at the left edge of the grid and at the right one: only tools/make-map.html makes them differ
+uniform vec2 feed;           // at the first row and at the last one: FEED of recipe.js, unless a stage changes it
 uniform float spreadV;       // SPREAD_V of recipe.js, unless stage 2 changes it
 uniform float scale;         // of the drawing: the spread of both substances times this
 uniform bool openEdges;      // true: beyond the grid there is nothing at all, as in the script
@@ -58,8 +58,11 @@ void main() {
   float eaten = here.r;
   float v = here.g;
   float bite = (1.0 - eaten) * v * v;
-  next.r = eaten + scale * ${float(SPREAD_U)} * spread.r + bite - feed * eaten;
-  next.g = v + scale * spreadV * spread.g + bite - (feed + kill) * v;
+  vec2 along = gl_FragCoord.xy / vec2(size);
+  float feedHere = mix(feed.x, feed.y, along.y);
+  float killHere = mix(kill.x, kill.y, along.x);
+  next.r = eaten + scale * ${float(SPREAD_U)} * spread.r + bite - feedHere * eaten;
+  next.g = v + scale * spreadV * spread.g + bite - (feedHere + killHere) * v;
   next.rg = mix(next.rg, vec2(${float(HOLE_EATEN)}, 0.0), 0.15 * texelFetch(holes, cell, 0).r);
   // extend: the picture blends a few cells around each pixel, so that at the edge of a silhouette
   // it would mix in the empty cells outside it; these copy the cells inside instead. Nothing flows
@@ -372,10 +375,12 @@ export function createGpuEngine(canvas) {
       swap();
     },
 
+    /* kill and feed: a number, the same in the whole grid; or [from, to], a map: kill then goes from
+       one to the other from left to right, and feed from the first row to the last. */
     step(count, { kill, scale, feed = FEED, spreadV = SPREAD_V, openEdges = false, sealed = false, extend = false }) {
       const places = use(programs.step, [['grid', now.texture], ['holes', holes]]);
-      gl.uniform1f(places.kill, kill);
-      gl.uniform1f(places.feed, feed);
+      gl.uniform2f(places.kill, ...[kill, kill].flat().slice(0, 2));
+      gl.uniform2f(places.feed, ...[feed, feed].flat().slice(0, 2));
       gl.uniform1f(places.spreadV, spreadV);
       gl.uniform1f(places.scale, scale);
       gl.uniform1i(places.openEdges, openEdges ? 1 : 0);

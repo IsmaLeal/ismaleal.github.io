@@ -3,7 +3,7 @@
    (the same sum: every cell is the mean of its neighbours, so the tips are fed first) and what
    changes (the spark grows one cell at a time, by lot); in step 4 the slider changes eta.
    Every tap starts a new spark; the steps change only when the reader asks. */
-import { byId, createSteps, figureBox, setHighlighted, setVisible, showKeyIdea } from '../dom.js';
+import { byId, createSteps, figureBox, setHighlighted, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
 import { LIGHTNING } from '../worlds/looks.js';
@@ -20,14 +20,12 @@ const FASTER = 1.3;                // per second: the rate grows this many times
 const MOST_IN_A_FRAME = 20;
 const KNOB_STEP = 4;               // the step from which the slider counts
 const LAST_STEP = 5;
-const KEYS = ['', 's5bk1', 's5bk2', 's5bk3', 's5bk4', 's5bk'];
 
 export default function setup(skin, view) {
   const stage = byId('s5b');
   const slider = byId('s5beta');
   const sliderBox = slider.closest('label');
   const etaShown = byId('s5betaval');
-  const keyIdea = byId('s5bkey');
   const model = createLightning();
   const owner = {};                // the name under which this stage takes the view
   let active = false;
@@ -35,6 +33,7 @@ export default function setup(skin, view) {
   let owed = 0;                    // cells to add, not yet added
   let sparks = 0;                  // taps that started a spark
   let moved = false;               // the reader has moved the slider
+  let tried = false;               // and started a spark with it
   let place = null;                // { x, y, side, radius }: the middle of the circle, pixels per cell, cells
 
   const steps = createSteps('s5b', LAST_STEP, showGuidance);
@@ -51,15 +50,18 @@ export default function setup(skin, view) {
   const eta = () => (steps.step >= KNOB_STEP ? Number(slider.value) : 1);
 
   function showGuidance() {
-    steps.say(t(`s5bc${steps.step}`));
-    showKeyIdea(keyIdea, KEYS[steps.step]);
+    const { step } = steps;
+    const grownUp = model.isFull;
+    const todo = step === 0 && sparks === 0 ? 's5bdo0' : step === KNOB_STEP && !moved ? 's5bdo4'
+      : step === KNOB_STEP && !tried ? 's5bdo4tap' : step === LAST_STEP ? 'doGoOn' : grownUp ? 'doNext' : sparks === 0 ? 's5bdo0' : 's5bdowatch';
+    steps.guide(`s5bc${step}`, todo, step > 0 ? `s5bk${step}` : '');
     setVisible(sliderBox, steps.step >= KNOB_STEP);
     setVisible(etaShown, steps.step >= KNOB_STEP);
     etaShown.textContent = `η = ${eta().toFixed(1)}`;
     slider.setAttribute('aria-label', t('s5bknob'));
     setHighlighted(slider, steps.step === KNOB_STEP && !moved);
     setHighlighted(steps.nextButton, steps.step < LAST_STEP && model.isFull
-      && (steps.step !== KNOB_STEP || moved));
+      && (steps.step !== KNOB_STEP || tried));
   }
 
   stage.querySelector('.play').addEventListener('click', (event) => {
@@ -70,6 +72,7 @@ export default function setup(skin, view) {
     model.eta = eta();
     if (!model.spark(q, r)) return;
     sparks += 1;
+    if (moved) tried = true;
     owed = 0;
     showGuidance();
   });

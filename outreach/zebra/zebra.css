@@ -1,7 +1,12 @@
 /* Styles of this page only. The styles shared by every outreach page (the deck, the stages,
    the buttons) are in ../outreach.css, and so are the colours used here (--a1, --curve).
-   The blocks "touch this next", "the key idea", "the first paragraph" and "the format on a phone"
-   are copies of those of ../eigenfaces/eigenfaces.css. */
+
+   The layout, and why it is so:
+     a computer, or a wide tablet   words at the left, picture and controls at the right
+     a screen held upright          words above, picture in the middle, what to do and the controls below,
+                                    where the thumb is
+     a phone held sideways          two columns again, the text smaller, the first paragraph folded
+   Every size of letter is set in the block "the sizes of the words", once for each of the three. */
 
 /* ---------- the living picture ----------
    One canvas fixed to the screen, behind the stages, which scroll over it (js/skin.js), and two
@@ -43,12 +48,73 @@
   z-index: 1;
 }
 
+/* ---------- the sizes of the words ---------- */
+:root {
+  --size-title: 2.3rem;
+  --size-text: 1.3rem;
+  --size-key: 1.6rem;
+  --size-guide: 1.3rem;
+  --size-button: 1.15rem;
+  --size-small: 1.05rem;
+}
+
+@media (orientation: portrait) {
+  :root {
+    --size-title: 1.6rem;
+    --size-text: 1.3rem;
+    --size-key: 1.35rem;
+    --size-guide: 1.25rem;
+    --size-button: 1.15rem;
+    --size-small: 1.05rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --size-title: 1.5rem;
+    --size-text: 1.12rem;
+    --size-key: 1.15rem;
+    --size-guide: 1.1rem;
+    --size-button: 1.05rem;
+    --size-small: 1rem;
+  }
+}
+
+.stage h2 {
+  font-size: var(--size-title);
+}
+
+.stage p {
+  font-size: var(--size-text);
+  line-height: 1.35;
+}
+
+.chrome {
+  font-size: var(--size-small);
+}
+
+@media (orientation: landscape) and (min-height: 521px) {
+  .stage {
+    padding-bottom: 3.9rem;       /* room for the way on, under the controls */
+  }
+}
+
 /* ---------- where a finger touches the picture ----------
    .play fills its stage, under the text. A finger that moves up or down on it scrolls the page
    in the stages where a tap is enough (pan-y); where the finger paints, erases or draws,
-   every move belongs to the picture, and the page moves with the arrow, the dots or the text. */
+   every move belongs to the picture, and the page moves with the arrow, the dots or the text.
+   A long press on the picture selects nothing. */
 .stage {
   position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage input,
+.stage .credits {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .stage > :not(.play) {
@@ -60,6 +126,7 @@
   inset: 0;
   touch-action: pan-y;
   cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #s1 .play,
@@ -76,7 +143,8 @@
 }
 
 .stage .fig .ctl > *,
-.stage.end a {
+.stage.end a,
+.stage.end .credits {
   pointer-events: auto;
 }
 
@@ -90,7 +158,7 @@
 
 @keyframes hint {
   0%, 100% { box-shadow: 0 0 0 0 rgba(254, 172, 158, 0); }
-  50% { box-shadow: 0 0 0 5px rgba(254, 172, 158, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(254, 172, 158, 0.55); }
 }
 
 /* a reader who has asked the system for less motion gets a still glow */
@@ -101,12 +169,53 @@
   }
 }
 
+/* ---------- what the reader sees, and what to do now ----------
+   Two lines under every picture (showGuide in js/dom.js). The second one is always the next thing to do,
+   and always looks the same: coral, with a hand. Together they keep the height of their longest text, or
+   the picture would jump each time they change. */
+.guide {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  min-height: 6.2rem;
+}
+
+.stage .guide p {
+  margin: 0;
+  font-size: var(--size-guide);
+  line-height: 1.3;
+  min-height: 0;
+}
+
+.stage .caption {
+  color: var(--ink);
+}
+
+.stage .do {
+  align-self: flex-start;
+  color: var(--a1);
+  font-size: var(--size-guide);
+}
+
+.stage .do::before {
+  content: "☞";
+  margin-right: 0.5rem;
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.stage .do:empty,
+.stage .caption:empty {
+  display: none;
+}
+
 /* ---------- the key idea of a moment ----------
    Big, in the text column. It starts invisible and a little low; the class "on" fades it in and
    lifts it into place (showKeyIdea in js/dom.js). */
-.key {
-  font-size: 1.5rem;
-  line-height: 1.3;
+.stage .key {
+  font-size: var(--size-key);
+  line-height: 1.28;
   color: var(--curve);
   border-left: 3px solid var(--curve);
   padding: 0.15rem 0 0.15rem 0.9rem;
@@ -116,109 +225,148 @@
   transition: opacity 0.7s ease, transform 0.7s ease;
 }
 
-.key.on {
+.stage .key.on {
   opacity: 1;
   transform: none;
 }
 
 /* with no text in it, the bar at its left would still show */
-.key:empty {
+.stage .key:empty {
   display: none;
 }
 
-@media (max-width: 860px) {
-  .key {
-    font-size: 1.05rem;
-    margin-top: 0.4rem;
-    padding-left: 0.6rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .key {
-    transition: none;
-  }
-}
-
 /* ---------- the first paragraph of a stage, once read ----------
-   It says what the stage is about; from the second step on, the eyes belong to the figure and
-   to the key idea. On a computer the paragraph only steps back. On a phone, or on any screen
-   held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
-   brings it back. createSteps in js/dom.js puts on the classes "told" and "reread". */
-.stage .txt > p:not(.key):not(.note) {
+   It says what the stage is about; once there is a key idea, the eyes belong to that and to the picture.
+   On a computer the paragraph only steps back (class "told", showGuide in js/dom.js). On a phone what has been
+   read goes away: the paragraph folds at the reader's first touch (class "begun", letReread in js/dom.js),
+   a tap on the title (▾) brings it back, and a key idea is not shown twice (class "read"). */
+.stage .intro {
   transition: opacity 0.6s ease;
 }
 
-.stage.told:not(.reread) .txt > p:not(.key):not(.note) {
-  opacity: 0.45;
+.stage.told:not(.reread) .intro {
+  opacity: 0.65;
 }
 
 @media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
-  .stage .txt > p:not(.key):not(.note) {
+  .stage .intro {
     max-height: 20em;
     overflow: hidden;
     transition: max-height 0.5s ease, opacity 0.5s ease, margin 0.5s ease;
   }
 
-  .stage.told:not(.reread) .txt > p:not(.key):not(.note) {
+  .stage.told:not(.reread) .intro,
+  .stage.begun:not(.reread) .intro {
     max-height: 0;
     margin: 0;
     opacity: 0;
   }
 
-  .stage.told h2 {
+  .stage.told h2,
+  .stage.begun h2 {
     cursor: pointer;
   }
 
-  .stage.told:not(.reread) h2::after {
-    content: " ▾";
-    font-size: 0.6em;
-    opacity: 0.6;
+  .stage .key.read {
+    display: none;
+  }
+
+  .stage.told:not(.reread) h2::after,
+  .stage.begun:not(.reread) h2::after {
+    content: "\00a0▾";
+    font-size: 0.7em;
+    opacity: 0.7;
+  }
+
+  .stage .key {
+    margin-top: 0.3rem;
+    padding-left: 0.7rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage .txt > p:not(.key):not(.note) {
+  .stage .intro,
+  .stage .key {
     transition: none;
   }
 }
 
-/* ---------- stage 0 ---------- */
-
-/* the line "scroll to start" shares its class name with "touch this next" (above):
-   it does not pulse */
-#s0 .hint {
-  animation: none;
-  box-shadow: none;
+/* ---------- the controls ---------- */
+.ctl {
+  font-size: var(--size-button);
 }
 
-/* a short screen (a phone held sideways): less room between the lines */
-@media (max-height: 520px) {
-  #s0 .kicker {
-    margin-bottom: 0.4rem;
-  }
+.ctl button {
+  min-height: 2.7rem;
+  padding: 0.3rem 1rem;
+}
 
-  #s0 .q {
-    margin-top: 0.7rem;
-  }
+.ctl button.primary {
+  padding: 0.3rem 1.2rem;
+}
 
-  #s0 .hint {
-    margin-top: 0.9rem;
-  }
+/* the words at both ends of a scale, under it */
+.ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--size-small);
+  line-height: 1.3;
+}
+
+/* ---------- the way on ----------
+   The arrow to the next stage has its word beside it. Once the stage has nothing more to ask it is
+   bright and pulses (done() in js/deck.js). */
+.next-stage {
+  font-size: var(--size-button);
+  bottom: 0.5rem;
+  padding: 0.35rem 1.2rem;
+  opacity: 0.85;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+}
+
+.next-stage.hint {
+  opacity: 1;
+  color: var(--bg);
+  background: var(--curve);
+}
+
+/* ---------- stage 0 ---------- */
+.stage.title .kicker {
+  font-size: var(--size-small);
+}
+
+.stage.title .q {
+  font-size: var(--size-key);
+}
+
+.stage.title .do {
+  align-self: auto;
+  justify-self: center;
+  margin-top: 1.8rem;
+  max-width: 34rem;
 }
 
 /* ---------- stage 2 ----------
    The slider's rail is a picture of the patterns it gives (data/strip.png); its knob is a
    frame around the pattern chosen. */
-#s2 .strip {
+#s2 .scale {
   flex: 1 1 100%;
+  max-width: 48rem;
+}
+
+#s2 .strip {
+  display: block;
   width: 100%;
-  max-width: 44rem;
-  height: 3.6rem;
+  height: 4rem;
+  margin-bottom: 0.25rem;
   border: 1px solid rgba(244, 239, 230, 0.45);
   border-radius: 0.5rem;
   background: var(--bg) url("./data/strip.png") center / 100% 100% no-repeat;
   cursor: ew-resize;
+  touch-action: pan-y;
 }
 
 #s2 .strip::-webkit-slider-runnable-track {
@@ -232,83 +380,139 @@
 }
 
 #s2 .strip::-webkit-slider-thumb {
-  width: 2.6rem;
+  width: 2.8rem;
   height: 100%;
   margin-top: 0;
-  border: 3px solid var(--ink);
+  border: 4px solid var(--ink);
   border-radius: 0.5rem;
   background: rgba(244, 239, 230, 0.12);
-  box-shadow: 0 0 0 1px var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 #s2 .strip::-moz-range-thumb {
-  width: 2.6rem;
+  width: 2.8rem;
   height: 100%;
   box-sizing: border-box;
-  border: 3px solid var(--ink);
+  border: 4px solid var(--ink);
   border-radius: 0.5rem;
   background: rgba(244, 239, 230, 0.12);
-  box-shadow: 0 0 0 1px var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
-@media (max-width: 860px), (max-height: 520px) {
-  #s2 .ctl .strip {
-    height: 3rem;
-  }
+/* ---------- stage m ----------
+   The map, and the point the reader drags over it. */
+#sm .atlas {
+  flex: 0 1 27rem;
+  min-width: 0;
+}
 
-  #s2 .ctl .strip::-webkit-slider-thumb {
-    width: 2.2rem;
-    height: 100%;
-    margin-top: 0;
-  }
+#sm .pad {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 0.25rem;
+  border: 1px solid rgba(244, 239, 230, 0.6);
+  border-radius: 0.5rem;
+  background: var(--bg) url("./data/map.webp") center / 100% 100% no-repeat;
+  cursor: move;
+  touch-action: none;
+}
 
-  #s2 .ctl .strip::-moz-range-thumb {
-    width: 2.2rem;
-    height: 100%;
-  }
+#sm .pad:focus-visible {
+  outline: 2px dashed var(--curve);
+  outline-offset: 3px;
+}
+
+#sm .pin {
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem 0 0 -1rem;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: rgba(254, 172, 158, 0.45);
+  box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 2px var(--bg);
+  pointer-events: none;
+}
+
+#sm .places {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.6rem;
+  align-self: center;
+}
+
+/* ---------- stage n ---------- */
+#sn input[type="text"] {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 18rem;
+  min-height: 2.7rem;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  font-size: 1.3rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--curve);
+  border-radius: 0.35rem;
+}
+
+#sn input[type="text"]::placeholder {
+  color: var(--ink);
+  opacity: 0.6;
+}
+
+#sn input[type="text"]:focus {
+  outline: none;
+  border-color: var(--a1);
+}
+
+/* ---------- stage 5 ----------
+   The rail of the slider has the colours that the ice takes. */
+#s5 .air {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1 1 20rem;
+  max-width: 34rem;
+}
+
+#s5 .air input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2.4rem;
+  border-radius: 0.4rem;
+}
+
+#s5 .air input::-webkit-slider-runnable-track {
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, #4d9ef2, #cc80e6);
+}
+
+#s5 .air input::-moz-range-track {
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, #4d9ef2, #cc80e6);
+}
+
+#s5 .air input::-webkit-slider-thumb {
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-top: -0.55rem;
+  background: var(--ink);
+  border: 3px solid var(--bg);
+}
+
+#s5 .air input::-moz-range-thumb {
+  width: 1.7rem;
+  height: 1.7rem;
+  background: var(--ink);
+  border: 3px solid var(--bg);
 }
 
 /* ---------- stage 3 ----------
-   The silhouette is placed in the room that the caption leaves, and stays there while its
-   pattern grows: the caption keeps the height of its longest text (the steps of the cheetah). */
-@media (orientation: portrait) {
-  /* the key idea comes after the first touch: its room is kept, or it would fall on the silhouette */
-  #s3 .key,
-  #s5 .key,
-  #s6 .key {
-    display: block;
-    min-height: 5.6em;
-  }
-
-  #s5 .key {
-    min-height: 3em;
-  }
-
-  #s3 .key:empty,
-  #s5 .key:empty,
-  #s6 .key:empty {
-    transform: none;
-    visibility: hidden;
-  }
-}
-
-#s3 .caption {
-  min-height: 4.3em;
-}
-
-@media (max-width: 860px) {
-  #s3 .caption {
-    min-height: 7.2em;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-  #s3 .caption {
-    min-height: 2.8em;
-  }
-}
-
-/* the slider of the last step of the cheetah and the giraffe, between their two names */
+   The slider of the last step, between the names of the cheetah and the giraffe. In the middle of the
+   story of the cheetah, a small screen has no room for the row of animals: "back" leads to it. */
 #s3 .spots {
   display: flex;
   align-items: center;
@@ -317,35 +521,25 @@
   max-width: 30rem;
 }
 
-/* ---------- stage 5 ---------- */
-
-#s5 .air {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  flex: 1 1 17rem;
-  max-width: 30rem;
-}
-
-#s5 .air input {
+#s3 .spots input {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-/* the crystal does not move when a caption takes a second line */
-#s5 .caption {
-  min-height: 2.8em;
+@media (orientation: portrait), (max-height: 520px) {
+  #s3.story .animal,
+  #s3.story #s3again {
+    display: none;
+  }
 }
 
-/* ---------- stage 5b ----------
-   The circle stays where it is while the captions change: the caption keeps the height of its
-   longest text, and the key idea, which comes at the second step, keeps its room. */
+/* ---------- stage 5b ---------- */
 #s5b .air {
   display: flex;
   align-items: center;
   gap: 0.7rem;
   flex: 1 1 14rem;
-  max-width: 24rem;
+  max-width: 26rem;
 }
 
 #s5b .air input {
@@ -358,49 +552,447 @@
   font-variant-numeric: tabular-nums;
 }
 
-#s5b .caption {
-  min-height: 4.3em;
+/* ---------- the plain sliders: a knob that a thumb can catch ---------- */
+.stage .spots input,
+#s5b .air input,
+.stage .more input,
+.stage .mctl input {
+  height: 2.2rem;
 }
 
-@media (max-width: 860px) {
-  #s5b .caption {
-    min-height: 5.8em;
+.stage .spots input::-webkit-slider-thumb,
+#s5b .air input::-webkit-slider-thumb,
+.stage .more input::-webkit-slider-thumb,
+.stage .mctl input::-webkit-slider-thumb {
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-top: -0.65rem;
+}
+
+.stage .spots input::-moz-range-thumb,
+#s5b .air input::-moz-range-thumb,
+.stage .more input::-moz-range-thumb,
+.stage .mctl input::-moz-range-thumb {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* ---------- stage 7 ---------- */
+#s7 .last {
+  max-width: 34rem;
+  margin: 0.7rem auto;
+}
+
+#s7 .credits {
+  max-width: 44rem;
+  margin: 1.2rem auto 0;
+}
+
+#s7 .credits summary {
+  cursor: pointer;
+  font-size: var(--size-button);
+  color: var(--curve);
+  padding: 0.4rem 0;
+}
+
+#s7 .credits[open] {
+  max-height: 45dvh;
+  overflow-y: auto;
+  text-align: left;
+}
+
+#s7 .credits p {
+  font-size: var(--size-small);
+}
+
+/* the title and the final stage have one column and no figure: their content stays together,
+   centred, at any size */
+.stage.title,
+.stage.end {
+  grid-template-rows: none;
+}
+
+/* the strip shows the patterns of the starting numbers; with others it no longer does */
+#s2 .strip.other {
+  background-blend-mode: luminosity;
+  opacity: 0.55;
+}
+
+/* ---------- a finger, and not a mouse ---------- */
+@media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
+  .dots {
+    right: 0.3rem;
+  }
+
+  .dots button {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .lang button {
+    padding: 0.25rem 0.6rem;
+  }
+
+  .ctl {
+    gap: 0.5rem 0.6rem;
   }
 }
 
+/* ---------- a screen held upright ---------- */
 @media (orientation: portrait) {
-  #s5b .key {
-    display: block;
-    min-height: 4.3em;
+  .stage:not(.title):not(.end) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.6rem;
+    padding: 3.4rem 1.4rem 3.6rem 1rem;       /* right: the dots; bottom: the way on */
   }
 
-  #s5b .key:empty {
-    transform: none;
-    visibility: hidden;
+  .stage .txt {
+    align-self: start;
+    max-height: 42dvh;
+    overflow-y: auto;
+  }
+
+  .stage h2 {
+    margin-bottom: 0.4rem;
+  }
+
+  .stage .intro {
+    margin-bottom: 0.3rem;
+  }
+
+  .stage .fig {
+    gap: 0.6rem;
+  }
+
+  .guide {
+    min-height: 5.4rem;
+  }
+
+  .ctl button {
+    padding: 0.3rem 0.75rem;
+  }
+
+  /* a picture that lies inside its figure must not move when the words above and below it change:
+     both keep the room of their longest text */
+  #sb .txt,
+  #s5 .txt {
+    min-height: 8.1rem;
+  }
+
+  #s3 .txt,
+  #s5b .txt,
+  #s6 .txt {
+    min-height: 9.8rem;
+  }
+
+  #s4 .txt {
+    min-height: 11.6rem;
+  }
+
+  #sb .guide,
+  #s1 .guide,
+  #sn .guide,
+  #s4 .guide,
+  #s6 .guide,
+  #s3 .guide {
+    min-height: 8.2rem;
+  }
+
+  #s5b .guide {
+    min-height: 10rem;
+  }
+
+  .stage.title,
+  .stage.end {
+    padding: 3.4rem 1.6rem 3.8rem;
+  }
+
+  #sm .atlas {
+    flex: 1 1 100%;
+  }
+
+  #sm .places {
+    grid-template-columns: repeat(4, 1fr);
+    flex: 1 1 100%;
+    gap: 0.4rem;
+  }
+
+  #sm .places button {
+    padding: 0.3rem 0.1rem;
+    font-size: var(--size-small);
+  }
+
+  #sm .pad {
+    aspect-ratio: 16 / 9;
+  }
+
+  #sm .atlas,
+  #s2 .scale {
+    max-width: none;
   }
 }
 
-/* ---------- stage 6 ----------
-   The map is laid on the figure once and stays: the caption keeps the height of its longest text. */
-#s6 .caption {
-  min-height: 2.8em;
+/* a narrow one: a flatter map, and tighter buttons */
+@media (orientation: portrait) and (max-width: 420px) {
+  .ctl {
+    gap: 0.5rem 0.4rem;
+  }
+
+  .ctl button {
+    padding: 0.3rem 0.55rem;
+  }
+
+  #sm .pad {
+    aspect-ratio: 2 / 1;
+  }
 }
 
-@media (max-width: 860px) {
-  #s6 .caption {
-    min-height: 4.3em;
+/* a phone: the five animals in one row, and what is done with them in the next */
+@media (orientation: portrait) and (max-width: 520px) {
+  #s3 .ctl .animal {
+    order: -1;
+    flex: 1 0 auto;
+    padding: 0.3rem 0.2rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  #s3 .ctl .spots {
+    flex: 1 1 60%;
+  }
+}
+
+/* a short phone: less room kept for words, so that the picture stays large */
+@media (orientation: portrait) and (max-height: 720px) {
+  :root {
+    --size-title: 1.4rem;
+    --size-text: 1.12rem;
+    --size-key: 1.12rem;
+    --size-guide: 1.1rem;
+    --size-button: 1.05rem;
+    --size-small: 1rem;
+  }
+
+  .stage:not(.title):not(.end) {
+    padding-top: 3.1rem;
+    padding-bottom: 2.9rem;
+  }
+
+  .ctl button {
+    min-height: 2.3rem;
+  }
+
+  #sb .txt,
+  #s5 .txt {
+    min-height: 6.4rem;
+  }
+
+  #s3 .txt,
+  #s4 .txt,
+  #s5b .txt,
+  #s6 .txt {
+    min-height: 8rem;
+  }
+
+  #sb .guide,
+  #s1 .guide,
+  #sn .guide,
+  #s4 .guide,
+  #s6 .guide,
+  #s3 .guide {
+    min-height: 5.9rem;
+  }
+
+  #s5b .guide {
+    min-height: 7.4rem;
+  }
+}
+
+/* a large one, a tablet */
+@media (orientation: portrait) and (min-width: 700px) {
+  :root {
+    --size-title: 2.6rem;
+    --size-text: 1.6rem;
+    --size-key: 1.75rem;
+    --size-guide: 1.55rem;
+    --size-button: 1.35rem;
+    --size-small: 1.15rem;
+  }
+
+  .stage:not(.title):not(.end) {
+    padding: 4rem 3rem 4.4rem 2rem;
+  }
+}
+
+/* a very large screen, read from further away */
+@media (min-width: 1800px) and (min-height: 950px) and (orientation: landscape) {
+  :root {
+    --size-title: 3rem;
+    --size-text: 1.65rem;
+    --size-key: 2rem;
+    --size-guide: 1.65rem;
+    --size-button: 1.4rem;
+    --size-small: 1.25rem;
+  }
+}
+
+/* ---------- a phone held sideways ----------
+   Text and figure side by side, with little margin. The arrow to the next stage goes under the text,
+   so that the figure reaches the bottom of the screen. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage:not(.title):not(.end) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 0 1rem;
+    padding: 2.7rem 1.6rem 0.6rem 1rem;
+  }
+
+  /* the figure gives its three parts to the grid: the picture and its controls at the right, the two
+     lines of the guide at the left, under the title */
+  .stage:not(.full) .fig {
+    display: contents;
+  }
+
+  /* without the box of the figure, its parts have to be put over .play themselves, or it takes their taps */
+  .stage:not(.full) .fig > .guide,
+  .stage:not(.full) .fig > .ctl {
+    position: relative;
+  }
+
+  .stage .txt {
+    grid-area: 1 / 1;
+    align-self: end;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .stage:not(.full) .guide {
+    grid-area: 2 / 1 / 4 / 2;
+    align-self: end;
+    justify-content: flex-start;
+    margin: 0.5rem 0 2.6rem;      /* room for the arrow */
+  }
+
+  .stage:not(.full) .cv {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .stage:not(.full) .fig > .ctl {
+    grid-area: 3 / 2;
+    margin-top: 0.5rem;
+  }
+
+  .stage h2 {
+    margin-bottom: 0.3rem;
+  }
+
+  .stage .fig {
+    gap: 0.4rem;
+  }
+
+  .guide {
+    min-height: 4.6rem;
+    gap: 0.25rem;
+  }
+
+  .ctl {
+    gap: 0.35rem 0.5rem;
+  }
+
+  .ctl button,
+  #sn input[type="text"] {
+    min-height: 2.3rem;
+    padding: 0.15rem 0.7rem;
+  }
+
+  /* centred under the text column, which takes 1 of every 2.25 parts of the width */
+  .next-stage {
+    left: calc(1rem + (100vw - 3.6rem) * 0.222);
+    bottom: 0.35rem;
+    padding: 0.25rem 1rem;
+  }
+
+  .counter {
+    display: none;
+  }
+
+  .dots {
+    gap: 0.35rem;
+  }
+
+  #s2 .strip {
+    height: 3rem;
+  }
+
+  #sm .ctl {
+    flex-wrap: nowrap;
+  }
+
+  #sm .cv {
+    display: none;             /* the picture is all around; the map takes the room */
+  }
+
+  #sm:not(.full) .fig > .ctl {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+  }
+
+  #sm .atlas {
+    flex: 0 1 19rem;
+  }
+
+  #sm .places button {
+    padding: 0.15rem 0.4rem;
+  }
+
+  #sm .atlas .ends,
+  #sm .atlas span {
+    white-space: nowrap;
+    letter-spacing: 0;
+  }
+
+  #sb {
+    padding-top: 3.4rem !important;      /* its box stays clear of the language buttons */
+  }
+
+  #s7 .credits[open] {
+    max-height: 32dvh;
+  }
+
+  #s7 .last,
+  #s7 .credits {
+    margin-top: 0.3rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .stage.title,
+  .stage.end {
+    padding: 2.6rem 2rem 2.9rem;
+  }
+
+  .stage.title .kicker {
+    margin-bottom: 0.3rem;
+  }
+
+  .stage.title .q,
+  .stage.title .do {
+    margin-top: 0.6rem;
+  }
+
+  .stage.title .next-stage {
+    left: 50%;
   }
 }
 
 /* ---------- a stage on the whole screen (stages 2 and 4) ----------
-   No text: only the picture and, at the bottom, the controls of the stage (createFullView in
-   js/dom.js). The deck does not scroll meanwhile. */
+   The picture, the two lines of the guide and the controls of the stage (createFullView in js/dom.js).
+   The deck does not scroll meanwhile. */
 body.full .chrome,
 body.full .dots,
 body.full .counter,
 body.full .next-stage,
-.stage.full .txt,
-.stage.full .caption {
+.stage.full .txt {
   display: none;
 }
 
@@ -419,15 +1011,23 @@ body.full .deck {
   justify-content: center;
 }
 
-/* the one caption shown on the whole screen: the gold has gone out everywhere (js/stages/s2-number.js) */
-.stage.full .caption.alert {
-  display: block;
-  margin: 0 auto;
-  padding: 0.4rem 0.8rem;
-  max-width: 40rem;
+.stage.full .guide {
+  align-self: center;
+  align-items: center;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0.3rem 0.9rem;
   border-radius: 0.5rem;
-  background: rgba(0, 33, 71, 0.85);
-  pointer-events: none;
+  background: rgba(0, 33, 71, 0.82);
+  text-align: center;
+}
+
+.stage.full .do {
+  align-self: center;
+}
+
+.stage.full.reading .guide {
+  display: none;            /* the card of the maths has its own words */
 }
 
 /* the panel of stage 2 on the whole screen: the other numbers of the model, and more to play with */
@@ -445,7 +1045,8 @@ body.full .deck {
   padding: 0.5rem 0.8rem;
   border-radius: 0.5rem;
   background: rgba(0, 33, 71, 0.82);
-  font-size: 0.85rem;
+  font-size: var(--size-small);
+  line-height: 1.2;
   pointer-events: auto;
 }
 
@@ -465,6 +1066,23 @@ body.full .deck {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+/* on a phone the name of each control stays on one line, and the picture gains what the panel gives up */
+@media (max-width: 520px) {
+  .stage.full .more {
+    padding: 0.3rem 0.6rem;
+    gap: 0;
+    font-size: 1rem;
+  }
+
+  .stage.full .more input {
+    height: 1.9rem;
+  }
+
+  .more label {
+    grid-template-columns: max-content minmax(4rem, 1fr);
+  }
 }
 
 /* ---------- stage 2, the optional maths ----------
@@ -491,7 +1109,7 @@ body.full .deck {
 }
 
 .maths small {
-  font-size: 0.7em;
+  font-size: 0.75em;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.85;
@@ -511,7 +1129,7 @@ body.full .deck {
   flex-direction: column;
   gap: 0.45rem;
   margin: auto auto 0;
-  width: min(100%, 48rem);
+  width: min(100%, 56rem);
   max-height: 100%;
   overflow-y: auto;
   padding: 0.7rem 0.9rem;
@@ -520,6 +1138,20 @@ body.full .deck {
   background: rgba(0, 33, 71, 0.9);
   pointer-events: auto;
 }
+
+/* one column: the two halves of the card step aside, and what they hold goes in this order */
+.mcard .hands,
+.mcard .words {
+  display: contents;
+}
+
+.mcard .mhead { order: 0; }
+.mcard #s2row { order: 1; }
+.mcard .mfx { order: 2; }
+.mcard .mcap { order: 3; }
+.mcard .mnote { order: 4; }
+.mcard .mctl { order: 5; }
+.mcard .mnav { order: 6; }
 
 .mcard[hidden],
 .stage:not(.full) .mcard {
@@ -532,7 +1164,7 @@ body.full .deck {
 
 .mcard .mhead {
   color: var(--a3);
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   line-height: 1.3;
 }
 
@@ -569,7 +1201,7 @@ body.full .deck {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.1rem 0.45rem;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   line-height: 1.35;
   font-variant-numeric: lining-nums;
 }
@@ -586,7 +1218,7 @@ body.full .deck {
 }
 
 .mfx .w {
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   line-height: 1.15;
   opacity: 0.85;
   white-space: nowrap;
@@ -630,7 +1262,7 @@ body.full .deck {
 
 /* the line that says what the piece of the step is */
 .mfx .mline {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   padding-top: 0.25rem;
   border-top: 1px dashed rgba(244, 239, 230, 0.18);
 }
@@ -643,17 +1275,17 @@ body.full .deck {
   margin-left: 0.8rem;
   color: var(--ink);
   opacity: 0.85;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
 }
 
 .mcard .mcap {
   color: var(--curve);
-  font-size: 1rem;
+  font-size: 1.2rem;
   line-height: 1.35;
 }
 
 .mcard .mnote {
-  font-size: 0.82rem;
+  font-size: 1.05rem;
   line-height: 1.3;
   opacity: 0.8;
 }
@@ -664,7 +1296,7 @@ body.full .deck {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 1rem;
-  font-size: 0.85rem;
+  font-size: var(--size-small);
 }
 
 .mctl label {
@@ -691,6 +1323,7 @@ body.full .deck {
 /* back and next stay in sight when the card scrolls */
 .mnav {
   position: sticky;
+  z-index: 1;                  /* the words scroll under it */
   bottom: -0.7rem;
   margin: 0 -0.9rem -0.7rem;
   padding: 0.4rem 0.9rem 0.7rem;
@@ -715,6 +1348,9 @@ body.full .deck {
    in the first step, where they are new, and none under the equations in the last, where every
    piece is known */
 @media (max-width: 600px), (orientation: landscape) and (max-height: 520px) {
+  /* the slider beside the row it moves, whatever has to be scrolled below them */
+  .mcard .mctl { order: 1; }
+
   .mcard {
     padding: 0.55rem 0.6rem;
     gap: 0.35rem;
@@ -736,377 +1372,164 @@ body.full .deck {
   }
 
   .mctl {
-    font-size: 0.78rem;
+    font-size: 1.05rem;
     gap: 0.3rem 0.6rem;
   }
 
   .mcard .mhead {
-    font-size: 0.98rem;
+    font-size: 1.2rem;
   }
 
   .mfx p {
-    font-size: 1rem;
-    gap: 0.05rem 0.28rem;
+    font-size: 1.2rem;
+    gap: 0.05rem 0.18rem;
   }
 
   .mfx .w {
-    font-size: 0.64rem;
+    font-size: 0.9rem;
   }
 
   .mfx .eq .w {
-    max-width: 5.6rem;
+    max-width: 5rem;
     white-space: normal;
     text-align: center;
   }
 
   .mfx .mline {
-    font-size: 0.95rem;
+    font-size: 1.15rem;
   }
 
   .mfx .w-ex {
     margin-left: 0.3rem;
-    font-size: 0.85rem;
+    font-size: 1.05rem;
   }
 
   .mcard .mcap {
-    font-size: 0.92rem;
+    font-size: 1.15rem;
   }
 
   .mcard .mnote {
-    font-size: 0.76rem;
+    font-size: 1.05rem;
   }
 }
 
-/* a phone held sideways: the row and the buttons back and next on the left, the words and the
-   sliders on the right */
+/* a phone held sideways: what is touched on the left, what is read on the right */
 @media (orientation: landscape) and (max-height: 520px) {
   .mcard {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    grid-auto-rows: min-content;
-    gap: 0.3rem 0.8rem;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.2rem 0.9rem;
     width: 100%;
-    padding: 0.5rem 0.7rem;
-  }
-
-  .mcard > * {
-    grid-column: 2;
+    height: 100%;
+    padding: 0.4rem 0.7rem;
+    overflow: hidden;
   }
 
   .mcard .mhead {
     grid-column: 1 / -1;
-    font-size: 0.95rem;
+    font-size: 1.1rem;
+  }
+
+  .mcard .hands {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .mcard .words {
+    display: block;
+    overflow-y: auto;
+    padding-right: 0.6rem;
+    min-height: 0;
+  }
+
+  .mcard .words > p {
+    margin-top: 0.45rem;
   }
 
   #s2row {
-    grid-column: 1;
-    grid-row: 2 / span 2;
-    height: min(50vh, 210px);
-    align-self: start;
+    flex: 1 1 0;
+    min-height: 120px;
+    height: auto;
   }
 
-  /* back and next under the row */
+  .mctl label {
+    flex-basis: 100%;
+  }
+
   .mnav {
-    grid-column: 1;
-    grid-row: 4 / span 2;
-    align-self: start;
-    position: static;
-    margin: 0;
-    padding: 0;
-    background: none;
+    position: sticky;            /* back and next stay in sight if the sliders have to be scrolled */
+    bottom: 0;
+    margin: auto 0 0;
+    padding: 0.2rem 0 0;
+    justify-content: center;
   }
 
   .mfx p {
-    font-size: 1.05rem;
-  }
-
-  .mfx .mline {
-    font-size: 0.98rem;
+    font-size: 1.15rem;
   }
 
   .mcard .mcap {
-    font-size: 0.88rem;
+    font-size: 1.1rem;
   }
 
   .mcard .mnote {
-    font-size: 0.75rem;
+    font-size: 1rem;
   }
 }
 
-/* the strip shows the patterns of the starting numbers; with others it no longer does */
-#s2 .strip.other {
-  background-blend-mode: luminosity;
-  opacity: 0.55;
+/* the panel of stage 2 on a phone held sideways: the picture on the left, every control on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #s2.full:not(.reading) .fig {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-auto-flow: column;
+    gap: 0.4rem 0.8rem;
+  }
+
+  #s2.full .cv {
+    grid-area: 1 / 1;
+  }
+
+  #s2.full .guide {
+    grid-area: 2 / 1;
+  }
+
+  #s2.full:not(.reading) .fig > .ctl:not(.more) {
+    grid-area: 1 / 2;
+    align-self: start;
+    gap: 0.3rem 0.5rem;
+  }
+
+  #s2.full:not(.reading) .more {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: end;
+    width: 100%;
+    max-height: calc(100% - 8.2rem);
+    overflow-y: auto;
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
 }
 
-/* ---------- a new caption of a stage told step by step ----------
-   It flashes once, so that the eyes go to it (steps.say in js/dom.js). */
-.caption.fresh {
+/* ---------- a new line of the guide ----------
+   It flashes once, so that the eyes go to it (writeLine in js/dom.js). */
+.guide .fresh {
   animation: fresh-caption 1.6s ease-out;
   border-radius: 0.3rem;
 }
 
 @keyframes fresh-caption {
-  0%, 25% { background: rgba(205, 200, 122, 0.28); box-shadow: 0 0 0 0.35rem rgba(205, 200, 122, 0.28); }
+  0%, 25% { background: rgba(205, 200, 122, 0.28); box-shadow: 0 0 0 0.3rem rgba(205, 200, 122, 0.28); }
   100% { background: transparent; box-shadow: 0 0 0 0.35rem transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .caption.fresh {
+  .guide .fresh {
     animation: none;
   }
-}
-
-/* ---------- stage 7 ---------- */
-
-#s7 .credits {
-  max-width: 34rem;
-  margin: 0.9rem auto;
-  opacity: 0.85;
-}
-
-
-/* ---------- the format on a phone ----------
-   From here to the end of the file: copies of the blocks of ../fourier/fourier.css with the
-   same headings. */
-
-/* the title and the final stage have one column and no figure: their content stays together,
-   centred, at any size */
-.stage.title,
-.stage.end {
-  grid-template-rows: none;
-}
-
-/* ---------- buttons a finger can hit ----------
-   On a screen held upright, a narrow one or a short one, the buttons of a stage, the arrow to
-   the next stage, the dots and the language buttons are larger than in ../outreach.css, and
-   the arrow sits a little higher. */
-@media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
-  .ctl button {
-    min-height: 2.5rem;
-  }
-
-  .next-stage {
-    font-size: 2rem;
-    bottom: 0.4rem;
-    padding: 0.35rem 1.6rem;
-    opacity: 0.85;
-  }
-
-  .dots button {
-    width: 0.85rem;
-    height: 0.85rem;
-  }
-
-  .lang button {
-    padding: 0.25rem 0.6rem;
-  }
-
-  /* the bottom leaves room for the arrow to the next stage */
-  .stage {
-    padding-bottom: 3.3rem;
-  }
-}
-
-/* ---------- a screen held upright ----------
-   Text and figure side by side only make sense on a screen wider than tall.
-   Upright, at any width, the text goes above the figure. */
-@media (orientation: portrait) {
-  .stage:not(.title):not(.end) {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .stage:not(.title):not(.end) .txt {
-    align-self: start;
-    max-height: 44dvh;
-    overflow-y: auto;
-  }
-}
-
-/* ---------- a narrow screen: less margin, larger controls ---------- */
-@media (max-width: 860px) {
-  .stage {
-    gap: 0.5rem;
-    padding: 2.9rem 1.3rem 3.9rem 0.75rem;   /* right: the dots; bottom: the arrow, clear of the screen edge */
-  }
-
-  .stage .fig {
-    gap: 0.5rem;
-  }
-
-  .ctl {
-    font-size: 0.95rem;
-    gap: 0.45rem 0.5rem;
-  }
-
-  .ctl button {
-    min-height: 2.6rem;
-    padding: 0.3rem 0.7rem;
-  }
-
-  .ctl button.primary {
-    padding: 0.3rem 1rem;
-  }
-
-  .next-stage {
-    bottom: 0.6rem;
-  }
-
-  .dots {
-    right: 0.3rem;
-    gap: 0.45rem;
-  }
-
-  .dots button {
-    width: 0.65rem;
-    height: 0.65rem;
-  }
-
-  /* a slider with a knob large enough to grab */
-  .ctl input[type="range"] {
-    height: 2rem;
-  }
-
-  .ctl input[type="range"]::-webkit-slider-thumb {
-    width: 1.3rem;
-    height: 1.3rem;
-    margin-top: -0.59rem;
-  }
-
-  .ctl input[type="range"]::-moz-range-thumb {
-    width: 1.3rem;
-    height: 1.3rem;
-  }
-}
-
-/* ---------- a short upright screen (a phone with the browser's bars showing) ----------
-   Slightly lower buttons and less room under them, so that the figure keeps its height. */
-@media (max-width: 860px) and (orientation: portrait) and (max-height: 700px) {
-  .stage {
-    gap: 0.35rem;
-    padding-top: 2.7rem;
-    padding-bottom: 3.2rem;
-  }
-
-  .stage .fig {
-    gap: 0.35rem;
-  }
-
-  .ctl button {
-    min-height: 2.4rem;
-  }
-
-  .next-stage {
-    bottom: 0.3rem;
-  }
-}
-
-/* ---------- a small screen held sideways ----------
-   Text and figure go side by side, with little margin. The arrow to the next stage goes under
-   the text, so that the figure reaches the bottom of the screen.
-   The title and the final stage have no figure and keep one column. */
-@media (orientation: landscape) and (max-width: 860px), (orientation: landscape) and (max-height: 520px) {
-  body {
-    font-size: 16px;
-  }
-
-  .stage {
-    gap: 0.7rem;
-  }
-
-  .stage h2 {
-    font-size: 1.45rem;
-    margin-bottom: 0.4rem;
-  }
-
-  .stage p {
-    margin-bottom: 0.45rem;
-    font-size: 0.95rem;
-  }
-
-  .stage:not(.title):not(.end) {
-    grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 1.3fr);
-    grid-template-rows: none;
-    padding: 2.8rem 1.6rem 0.5rem 1rem;
-  }
-
-  .stage:not(.title):not(.end) .txt {
-    align-self: center;
-    max-height: calc(100% - 2.8rem);
-    margin-bottom: 2.8rem;   /* room for the arrow */
-    overflow-y: auto;
-  }
-
-  .stage .fig {
-    gap: 0.4rem;
-  }
-
-  .ctl {
-    font-size: 0.95rem;
-    gap: 0.4rem 0.6rem;
-  }
-
-  .ctl button {
-    min-height: 2.4rem;
-  }
-
-  /* centred under the text column, which takes 0.7 of every 2 parts of the width */
-  .next-stage {
-    left: calc(1rem + (100vw - 3.3rem) * 0.175);
-    bottom: 0.25rem;
-    font-size: 1.7rem;
-  }
-
-  .dots {
-    right: 0.3rem;
-    gap: 0.4rem;
-  }
-
-  .dots button {
-    width: 0.65rem;
-    height: 0.65rem;
-  }
-
-  .counter {
-    display: none;
-  }
-}
-
-/* ---------- a phone held sideways: the title and the final stage fit its height ---------- */
-@media (orientation: landscape) and (max-height: 520px) {
-  .stage.title,
-  .stage.end {
-    padding: 2.8rem 1.6rem 2.9rem 1rem;
-  }
-}
-
-/* ---------- a phone held sideways: the controls take little height ----------
-   The figure gets whatever height the caption, the controls and the status line leave, and
-   here that is little: an empty caption or status line takes no room, and the buttons are
-   lower. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .caption {
-    min-height: 0;
-  }
-
-  .status {
-    min-height: 0;
-  }
-
-  .ctl {
-    gap: 0.3rem 0.45rem;
-  }
-
-  .ctl button {
-    min-height: 2.1rem;
-  }
-}
-
-/* ---------- the arrow to the next stage, once a stage has nothing more to ask ----------
-   It is bright and pulses (done() in js/deck.js). */
-.next-stage.hint {
-  opacity: 1;
-  color: var(--curve);
-  border-radius: 0.35rem;
 }

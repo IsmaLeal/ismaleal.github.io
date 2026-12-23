@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- Makes the map of stage sm: data/map.webp, the picture, and data/map.js, what happens at each place of it.
+     Open this page from a local server (python3 -m http.server) and wait: it takes about a minute, and then
+     offers the two files. Not linked from anywhere.
+
+     The map is one single drawing, grown with the engine of the page on a grid where `kill` changes from
+     left to right and `feed` from top to bottom. -->
+<html lang="en">
+<meta charset="UTF-8">
+<title>The map of the stage sm</title>
+<body style="background:#002147;color:#F4EFE6;font-family:serif">
+<p id="says">growing…</p>
+<canvas id="picture" width="1440" height="900" style="width:100%"></canvas>
+<script type="module">
+import { createGpuEngine } from '../js/engine-gpu.js';
+import { LOOKS } from '../js/skin.js';
+
+const KILLS = [0.045, 0.067];      // left, right
+const FEEDS = [0.066, 0.008];      // top, bottom
+const COLUMNS = 1440;
+const ROWS = 900;
+const SCALE = 2;                   // of the drawing: a stripe is about nine cells
+const STEPS = 40000;
+const DROPS = 1800;
+const PLACES = [64, 40];           // columns and rows of data/map.js
+const LATER = 700;                 // steps between the two looks that tell a still place from a restless one
+
+const says = document.getElementById('says');
+const canvas = document.getElementById('picture');
+const engine = createGpuEngine(canvas);
+engine.resize(COLUMNS, ROWS);
+engine.setHoles(new Uint8Array(COLUMNS * ROWS));
+for (let i = 0; i < DROPS; i++) {
+  const [x, y] = [Math.random() * COLUMNS, Math.random() * ROWS];
+  engine.stroke({ ax: x, ay: y, bx: x, by: y, radius: 8, wipe: false });
+}
+const numbers = { kill: KILLS, feed: FEEDS, scale: SCALE };
+const grow = async (steps) => {
+  for (let done = 0; done < steps; done += 50) {
+    engine.step(50, numbers);
+    if (done % 1000 === 0) {
+      engine.read();               // waits for the card
+      says.textContent = `growing… ${done} of ${steps} steps`;
+      await new Promise(requestAnimationFrame);
+    }
+  }
+};
+await grow(STEPS);
+const before = engine.read();
+engine.draw({ ...LOOKS.gold, fresh: LOOKS.gold.ink }, [100, -200, 900], 10);
+const flat = document.createElement('canvas');
+[flat.width, flat.height] = [canvas.width, canvas.height];
+const ctx = flat.getContext('2d');
+ctx.fillStyle = '#002147';
+ctx.fillRect(0, 0, flat.width, flat.height);
+ctx.drawImage(canvas, 0, 0);
+const picture = flat.toDataURL('image/webp', 0.82);
+await grow(LATER);
+const after = engine.read();
+
+/* One letter per place: n, nothing lives · f, the gold fills it all · s, a still drawing · m, one that moves. */
+const [across, down] = PLACES;
+const lines = [];
+for (let row = 0; row < down; row++) {
+  let line = '';
+  for (let column = 0; column < across; column++) {
+    let [sum, squares, change, count] = [0, 0, 0, 0];
+    for (let y = Math.floor(row * ROWS / down); y < Math.floor((row + 1) * ROWS / down); y++) {
+      for (let x = Math.floor(column * COLUMNS / across); x < Math.floor((column + 1) * COLUMNS / across); x++) {
+        const i = 4 * (y * COLUMNS + x) + 1;
+        sum += before[i];
+        squares += before[i] ** 2;
+        change += Math.abs(after[i] - before[i]);
+        count += 1;
+      }
+    }
+    const mean = sum / count;
+    const spread = Math.sqrt(Math.max(0, squares / count - mean * mean));
+    line += mean < 0.01 ? 'n' : change / count > 0.02 ? 'm' : spread < 0.03 ? 'f' : 's';
+  }
+  lines.push(line);
+}
+const script = `/* What happens at each place of the map of stage sm (map.webp). Made by ../tools/make-map.html.
+   KILLS: at the left and right edges. FEEDS: at the top and bottom ones. One letter per place:
+   n, nothing lives · f, the gold fills it all · s, a still drawing · m, one that never stops moving. */
+export const KILLS = [${KILLS.join(', ')}];
+export const FEEDS = [${FEEDS.join(', ')}];
+export const PLACES = [
+${lines.map((line) => `  '${line}',`).join('\n')}
+];
+`;
+window.made = { picture, script };
+says.textContent = 'done: ';
+for (const [name, address] of [['map.webp', picture], ['map.js', `data:text/javascript,${encodeURIComponent(script)}`]]) {
+  const link = document.createElement('a');
+  link.href = address;
+  link.download = name;
+  link.textContent = `${name} `;
+  link.style.color = '#CDC87A';
+  says.append(link);
+}
+</script>
+</body>
+</html>

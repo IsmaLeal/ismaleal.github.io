@@ -1,14 +1,14 @@
 /* Stage 0 · the title. A drop is already growing when the page opens; a ring says where to put
    the next one, until the reader's first touch. */
 import { byId } from '../dom.js';
-import { t } from '../i18n.js';
-import { KILL } from '../recipe.js';
+import { setText, t } from '../i18n.js';
+import { FEED, KILL, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
 
 /* Where the first drop and the ring go, as fractions of the screen: the first of each list
    that the words of the page leave free. */
 const FIRST_DROP = [[0.2, 0.78], [0.5, 0.86], [0.2, 0.2], [0.5, 0.12]];
-const RING = [[0.8, 0.26], [0.5, 0.16], [0.8, 0.74], [0.5, 0.88]];
+const RING = [[0.85, 0.2], [0.5, 0.17], [0.85, 0.74], [0.5, 0.86]];
 const WAIT = 0.5;    // seconds before the first drop: the fonts are in, the words are in place
 
 export default function setup(skin) {
@@ -16,13 +16,22 @@ export default function setup(skin) {
   let dropped = false;
   let touched = false;
   let active = false;
+  let ring = null;           // where the ring is; null: to be found; empty: there is no room for it
 
-  skin.listen(byId('s0').querySelector('.play'), () => 'drop', () => { touched = true; });
+  const showGuidance = () => setText(byId('s0do'), touched ? 's0do2' : 's0do');
+
+  skin.listen(byId('s0').querySelector('.play'), () => 'drop', () => {
+    touched = true;
+    showGuidance();
+  });
+  window.addEventListener('resize', () => { ring = null; });
+  showGuidance();
 
   return {
     enter() {
       active = true;
-      skin.show({ kill: KILL, stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
+      ring = null;
+      skin.show({ kill: KILL, feed: FEED, spreadV: SPREAD_V, keepAlive: false, stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
     },
     leave() {
       active = false;
@@ -35,7 +44,9 @@ export default function setup(skin) {
         skin.drop(...skin.freeSpot(FIRST_DROP));
         dropped = true;
       }
-      if (!touched) skin.callOut(...skin.freeSpot(RING), t('s0tap'), seconds);
+      if (touched) return;
+      if (ring === null) ring = skin.ringSpot(RING) ?? [];
+      if (ring.length > 0) skin.callOut(...ring, t('s0on'), seconds);
     },
     done: () => touched,
   };

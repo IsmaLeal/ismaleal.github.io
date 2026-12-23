@@ -1,7 +1,8 @@
 /* Stage 5 · a snow crystal. It grows from one frozen cell; the slider changes the air around it, and
-   the six arms change at once, because the same thing happens to the six. */
-import { byId, figureBox, setHighlighted, showKeyIdea } from '../dom.js';
-import { setText, t } from '../i18n.js';
+   the six arms change at once, because the same thing happens to the six. The ice keeps the colour of the
+   air in which it froze. */
+import { byId, figureBox, setHighlighted, showGuide } from '../dom.js';
+import { t } from '../i18n.js';
 import { FLAKE } from '../worlds/looks.js';
 import { createFlake } from '../worlds/flake.js';
 
@@ -17,8 +18,6 @@ const MOST_STEPS_IN_A_FRAME = 5;
 
 export default function setup(skin, view) {
   const slider = byId('s5air');
-  const caption = byId('s5cap');
-  const keyIdea = byId('s5key');
   const again = byId('s5again');
   const model = createFlake();
   const owner = {};                // the name under which this stage takes the view
@@ -33,13 +32,14 @@ export default function setup(skin, view) {
     const radius = Math.round(Math.min(MOST, Math.max(FEWEST, half / CELL)));
     // the tips stop before the rim of the grid (see FULL in ../worlds/flake.js)
     place = { x: left + width / 2, y: top + height / 2, side: half / (0.88 * radius) };
+    model.air = Number(slider.value);
     model.start(radius);
     grown = 2;
   }
 
   function showGuidance() {
-    setText(caption, model.isFull ? 's5c2' : moved > 0 ? 's5c1' : 's5c0');
-    showKeyIdea(keyIdea, moved > 0 ? 's5k' : '');
+    const state = model.isFull ? 2 : moved > 0 ? 1 : 0;
+    showGuide('s5', `s5see${state}`, `s5do${state}`, moved > 0 ? 's5k' : '');
     setHighlighted(slider, moved === 0);
     setHighlighted(again, model.isFull);
     slider.setAttribute('aria-label', t('s5knob'));
@@ -71,6 +71,7 @@ export default function setup(skin, view) {
         place.x = left + width / 2;        // a caption took or gave a line
         place.y = top + height / 2;
       }
+      model.air = Number(slider.value);
       model.catches = DRY * (DAMP / DRY) ** Number(slider.value);
       grown = Math.min(grown + GROWS * dt, model.reach + 3);
       for (let n = 0; n < MOST_STEPS_IN_A_FRAME && model.reach < grown; n++) model.step(1);

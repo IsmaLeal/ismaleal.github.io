@@ -1,6 +1,7 @@
 /* Stage 6 · a slime mould.
    Step 0: it covers the screen with a web. Each tap leaves an oat flake, and the web gathers into
    tubes that join the flakes; the tubes that nobody uses disappear.
+   A button leaves a flake on each city around Tokyo, as in the experiment of 2010 (worlds/cities.js).
    Step 1: the same model on a faint map, of Spain or of the Netherlands, with its main railway lines
    (worlds/country-map.js). The mould lives only on the land; each tap on the land leaves an oat flake.
    In both steps the reader leaves as many flakes as they like, and "again" starts again.
@@ -12,9 +13,10 @@
    lays the ghost of step 1 on it, to compare (a button and not a step: a new step could change the
    size of the figure, and that would start the mould again). Each country keeps its oats and its
    ghost of step 1. */
-import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showKeyIdea } from '../dom.js';
+import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
+import { TOKYO, placeCities } from '../worlds/cities.js';
 import { MOULD } from '../worlds/looks.js';
 import { createMould } from '../worlds/mould.js';
 import { createOpenWorld } from '../worlds/open-world.js';
@@ -28,7 +30,9 @@ const WALKERS = 0.11;        // per open cell
 const ENOUGH = 4;            // oat flakes after which there is a net to look at
 const JOINED = 6;            // seconds after the last one at which the net has settled
 const MAP_JOINED = 12;       // the same, on the map
-const OAT = 7;               // px, the radius of an oat flake
+const OAT = 8;               // px, the radius of an oat flake, at most: smaller in a small figure
+const STAY = 0.33;           // step 0: the share of the walkers left when the net has thinned out
+const CITY_ROOM = 30;        // px, between the cities of Tokyo and the edge of the figure
 const WARM_UP = 60;          // steps before the reader first sees the web
 const STILL = 0.6;           // seconds the figure keeps still before the map is laid on it
 const MOVED = 16;            // px: the map is laid again only if the figure asks it to move this much,
@@ -38,8 +42,8 @@ const TALLER = 60;           // times: the mountains for the mould (the relief o
 const RELIEFS = new Map([[SPAIN, SPAIN_RELIEF], [NETHERLANDS, NETHERLANDS_RELIEF]]);
 
 export default function setup(skin, view) {
-  const keyIdea = byId('s6key');
   const again = byId('s6again');
+  const tokyoButton = byId('s6tokyo');
   const compare = byId('s6compare');
   const countryButtons = [[byId('s6es'), SPAIN], [byId('s6nl'), NETHERLANDS]];
   const model = createMould();
@@ -49,6 +53,8 @@ export default function setup(skin, view) {
   let seconds = 0;
   let sinceOat = 0;
   let oats = [];             // on the map: where the reader left oats, in units of the map
+  let tokyo = false;         // step 0: the flakes are the cities around Tokyo
+  let cities = [];           // of Tokyo: { x, y, name }, in pixels
   let sea = null;            // on the map: the cells of the grid that are not land (see country-map.js)
   let asked = null;          // the place of the map that the figure asks for
   let askedFor = 0;          // seconds for which the figure has asked for that same place
@@ -73,6 +79,9 @@ export default function setup(skin, view) {
     },
     closed: () => (onMap() ? sea : null),
     onStart() {
+      tokyo = false;
+      cities = [];
+      model.stay = onMap() ? 1 : STAY;
       if (onRelief() && !resting() && map.placed) model.setGround(ground());
       model.scatter();
       model.step(WARM_UP);
@@ -133,28 +142,32 @@ export default function setup(skin, view) {
 
   const settled = () => model.foods.length >= ENOUGH && sinceOat > (onMap() ? MAP_JOINED : JOINED);
 
+  /* What the reader sees, what to do now and the key idea. */
   function showGuidance() {
-    let caption;
-    let key = '';
-    if (steps.step === 2) {
-      caption = ghost() ? 's6c7g' : 's6c7';
+    const count = oats.length;
+    let line;
+    if (steps.step === 0) {
+      if (tokyo) line = settled() ? ['s6ctokyodone', 'doNext', 's6k'] : ['s6ctokyo', 's6dowait', 's6k'];
+      else if (settled()) line = ['s6c2', 's6dotokyo', 's6krule'];
+      else line = model.foods.length > 0 ? ['s6c1', model.foods.length < ENOUGH ? 's6do1' : 's6dowait'] : ['s6c0', 's6do0'];
+    } else if (steps.step === 1) {
+      const todo = settled() ? 's6do1next' : count === 0 ? 's6domap' : count < ENOUGH ? 's6do1' : 's6dowait';
+      line = [settled() ? 's6c6' : count < ENOUGH ? 's6c3' : 's6c5', todo, 's6k2'];
+    } else if (steps.step === 2) {
+      line = [ghost() ? 's6c7g' : 's6c7', 'doNext', 's6k4'];
     } else if (steps.step === 3) {
-      caption = 's6c8';
-      key = 's6k3';
-    } else if (steps.step === 4) {
-      if (comparing) caption = map.data === NETHERLANDS ? 's6c10nl' : 's6c10';
-      else caption = oats.length === 0 ? 's6c9b' : 's6c9';
-      key = 's6k3';
-    } else if (onMap()) {
-      caption = oats.length === 0 ? 's6c3' : settled() ? 's6c6' : oats.length < ENOUGH ? 's6c4' : 's6c5';
-      key = settled() ? 's6k2' : 's6k';
+      line = ['s6c8', 'doNext', 's6k3'];
+    } else if (comparing) {
+      line = map.data === NETHERLANDS ? ['s6c10nl', 'doGoOn', 's6k3nl'] : ['s6c10', 's6donl', 's6k3'];
     } else {
-      caption = settled() ? 's6c2' : model.foods.length > 0 ? 's6c1' : 's6c0';
-      if (settled()) key = 's6k';
+      const todo = count === 0 ? 's6domap' : !settled() ? 's6dowait' : comparable() ? 's6docompare' : 'doGoOn';
+      line = ['s6c9', todo, 's6k5'];
     }
-    steps.say(t(caption));
-    showKeyIdea(keyIdea, key);
-    setHighlighted(steps.nextButton, resting() || (steps.step <= 1 && settled()));
+    steps.guide(...line);
+    setVisible(tokyoButton, steps.step === 0);
+    setPressed(tokyoButton, tokyo);
+    setHighlighted(tokyoButton, steps.step === 0 && settled() && !tokyo);
+    setHighlighted(steps.nextButton, resting() || (steps.step === 1 && settled()) || (tokyo && settled()));
     setVisible(compare, Boolean(comparable()));
     setPressed(compare, comparing);
     setHighlighted(compare, comparable() && !comparing && settled());
@@ -177,6 +190,16 @@ export default function setup(skin, view) {
     } else {
       model.feed(x / world.side, y / world.side);
     }
+    sinceOat = 0;
+  });
+
+  tokyoButton.addEventListener('click', () => {
+    if (!world.active) return;
+    world.lay();
+    const [left, top, width, height] = figureBox('s6');
+    cities = placeCities(TOKYO, [left + CITY_ROOM, top + CITY_ROOM, width - 2 * CITY_ROOM, height - 2 * CITY_ROOM]);
+    for (const { x, y } of cities) model.feed(x / world.side, y / world.side);
+    tokyo = true;
     sinceOat = 0;
   });
 
@@ -224,9 +247,39 @@ export default function setup(skin, view) {
     }
   }
 
+  /* The names of the larger cities around Tokyo, under their flakes, as many as fit. */
+  function drawTokyo() {
+    const { marks } = skin;
+    marks.save();
+    marks.font = `${skin.width < 860 ? 16 : 18}px "Berenis ADF Pro", Georgia, serif`;
+    marks.textAlign = 'center';
+    marks.textBaseline = 'top';
+    marks.lineJoin = 'round';
+    marks.lineWidth = 5;
+    marks.strokeStyle = '#002147';
+    marks.fillStyle = '#F4EFE6';
+    const written = [];        // the boxes of the names so far; one that would cover another is left out
+    for (const { x, y, name } of cities) {
+      if (!name) continue;
+      const half = marks.measureText(name).width / 2 + 2;
+      const box = [x - half, y, x + half, y + 28];
+      if (written.some(([left, top, right, bottom]) => box[0] < right && box[2] > left && box[1] < bottom && box[3] > top)) continue;
+      written.push(box);
+      marks.strokeText(name, x, y + oatSize() + 2);
+      marks.fillText(name, x, y + oatSize() + 2);
+    }
+    marks.restore();
+  }
+
+  const oatSize = () => {
+    const [, , width, height] = figureBox('s6');
+    return Math.min(OAT, Math.max(5, Math.min(width, height) / 42));
+  };
+
   /* The oat flakes: a cream oval with a crease, each turned its own way. */
   function drawOats() {
     const { marks } = skin;
+    const size = oatSize();
     model.foods.forEach((food, i) => {
       marks.save();
       marks.translate(food.x * world.side, food.y * world.side);
@@ -235,12 +288,12 @@ export default function setup(skin, view) {
       marks.strokeStyle = '#8A6A34';
       marks.lineWidth = 1.2;
       marks.beginPath();
-      marks.ellipse(0, 0, OAT, 0.72 * OAT, 0, 0, TAU);
+      marks.ellipse(0, 0, size, 0.72 * size, 0, 0, TAU);
       marks.fill();
       marks.stroke();
       marks.beginPath();
-      marks.moveTo(-0.6 * OAT, 0);
-      marks.quadraticCurveTo(0, 0.22 * OAT, 0.6 * OAT, 0);
+      marks.moveTo(-0.6 * size, 0);
+      marks.quadraticCurveTo(0, 0.22 * size, 0.6 * size, 0);
       marks.stroke();
       marks.restore();
     });
@@ -277,6 +330,7 @@ export default function setup(skin, view) {
         skin.callOut(left + width / 2, top + height / 2, t('s6tap'), seconds);
       }
       drawOats();
+      drawTokyo();
       showRelief();
       showGuidance();
     },

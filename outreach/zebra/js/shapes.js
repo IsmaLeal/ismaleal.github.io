@@ -1,4 +1,4 @@
-/* The silhouettes that the pattern can grow on.
+/* The silhouettes that the pattern can grow on: the drawn ones, and any word.
 
    Zebra and emperor angelfish: PhyloPic (https://www.phylopic.org), public domain (CC0 1.0),
      images 81caf94e-5cbe-4e5e-8101-545abea2bfc0 (Equus quagga) and
@@ -127,3 +127,71 @@ export const SHAPES = {
   cheetah: { width: 1500, height: 800, path: CHEETAH(), eye: { x: 118, y: 236, radius: 11, iris: '#C89A3C' } },
   giraffe: { width: 960, height: 1300, path: GIRAFFE(), eye: { x: 168, y: 110, radius: 12, iris: '#4A2E1A' } },
 };
+
+/* ---------- a word as a silhouette ---------- */
+
+const LETTER = 200;            // units: the size of the font
+const FATTER = 0.05;          // of LETTER: this much is added all around, or the thin strokes of the font would hold nothing
+const APART = 0.09;            // of LETTER: added between one letter and the next, or they would melt together
+const LINE = 0.95;             // of LETTER: from one line to the next
+const FONT = `700 ${LETTER}px "Berenis ADF Pro", Georgia, serif`;
+
+/* The word as a drawing for show() in skin.js, in one line, or in one line per word if it then gets
+   larger in a box of this shape. */
+export function wordShape(text, boxWidth, boxHeight) {
+  const ruler = document.createElement('canvas').getContext('2d');
+  ruler.font = FONT;
+  /* Where a line starts and ends, how tall it is, and where each of its letters goes, from its start. */
+  const measure = (line) => {
+    const letters = [...line];
+    const size = ruler.measureText(line);
+    return {
+      before: size.actualBoundingBoxLeft,
+      after: size.actualBoundingBoxRight + APART * LETTER * (letters.length - 1),
+      ascent: size.actualBoundingBoxAscent,
+      descent: size.actualBoundingBoxDescent,
+      letters: letters.map((letter, i) => [letter, ruler.measureText(letters.slice(0, i).join('')).width + APART * LETTER * i]),
+    };
+  };
+  const lay = (lines) => {
+    const sizes = lines.map(measure);
+    const around = FATTER * LETTER + 6;
+    const left = Math.max(...sizes.map((size) => size.before + size.after)) / 2;
+    const above = sizes[0].ascent;
+    const below = sizes[sizes.length - 1].descent;
+    return {
+      sizes, above: above + around,
+      width: 2 * (left + around),
+      height: above + below + LINE * LETTER * (lines.length - 1) + 2 * around,
+    };
+  };
+  const zoom = ({ width, height }) => Math.min(boxWidth / width, boxHeight / height);
+  const inOne = lay([text]);
+  const inSeveral = lay(text.split(' ').filter(Boolean));
+  const { sizes, above, width, height } = zoom(inSeveral) > zoom(inOne) ? inSeveral : inOne;
+  return {
+    width, height,
+    thickness: 0.6 * LETTER,         // for its volume: that of a letter, not of the word
+    /* The box of each letter: a few drops fall in each. */
+    parts: sizes.flatMap(({ before, after, ascent, descent, letters }, i) => {
+      const start = (width - before - after) / 2 + before;
+      const foot = above + i * LINE * LETTER;
+      return letters.filter(([letter]) => letter !== ' ').map(([letter, at]) => ({
+        left: start + at, right: start + at + ruler.measureText(letter).width, top: foot - ascent, bottom: foot + descent,
+      }));
+    }),
+    paint(ctx, wider) {
+      ctx.font = FONT;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 2 * FATTER * LETTER + wider;
+      sizes.forEach(({ before, after, letters }, i) => {
+        const x = (width - before - after) / 2 + before;
+        const y = above + i * LINE * LETTER;
+        for (const [letter, at] of letters) {
+          ctx.fillText(letter, x + at, y);
+          ctx.strokeText(letter, x + at, y);
+        }
+      });
+    },
+  };
+}

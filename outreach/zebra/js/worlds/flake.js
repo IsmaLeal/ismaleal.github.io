@@ -19,6 +19,7 @@ export function createFlake() {
   let water = null;
   let nextWater = null;
   let loose = null;          // the water that is free to move
+  let colour = null;         // of the air when each cell froze, or of the air now beside the ice: 0 dry, 1 damp
   let keeps = null;          // 1 in the ice and beside it
 
   const flake = {
@@ -29,7 +30,8 @@ export function createFlake() {
     get rows() { return size; },
     get middle() { return middle; },
     get first() { return water; },
-    get second() { return water; },
+    air: 0,                  // 0 dry, 1 damp: only for the colour; what the ice does with it is in `catches`
+    get second() { return colour; },
     get isFull() { return flake.reach >= FULL * middle; },
 
     /* An empty sky of this many cells from the middle to the rim, with one cell of ice. */
@@ -38,6 +40,7 @@ export function createFlake() {
       size = 2 * radius + 1;
       [water, nextWater, loose] = [0, 1, 2].map(() => new Float32Array(size * size).fill(VAPOUR));
       keeps = new Uint8Array(size * size);
+      colour = new Float32Array(size * size).fill(flake.air);
       water[middle * size + middle] = 1;
       flake.reach = 0;
     },
@@ -52,6 +55,7 @@ export function createFlake() {
           keeps[i] = water[i] >= 1 || water[i - 1] >= 1 || water[i + 1] >= 1 || water[i - size] >= 1
             || water[i + size] >= 1 || water[i + size - 1] >= 1 || water[i - size + 1] >= 1 ? 1 : 0;
           loose[i] = keeps[i] ? 0 : water[i];
+          if (water[i] < 1) colour[i] = flake.air;
         }
       }
       for (let r = 1; r < size - 1; r++) {

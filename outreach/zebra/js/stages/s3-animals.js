@@ -18,7 +18,7 @@
      7  the giraffe sown again, and a slider that moves the numbers from the cheetah's to the
         giraffe's; letting go of it sows again
    "next" lights up once the picture shows what the step says. */
-import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showKeyIdea } from '../dom.js';
+import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showGuide } from '../dom.js';
 import { t } from '../i18n.js';
 import { clamp, mix } from '../math.js';
 import { FEED, SPREAD_V } from '../recipe.js';
@@ -42,14 +42,14 @@ import { CHEETAH_TAIL, SHAPES, tailWidthAt } from '../shapes.js';
    edge: how far beyond the drawn edge of the silhouette the model runs, in stripe distances
          (see skin.show; 1.5 cells if left out)
    seeds: the first touch drops small drops all over the silhouette, a stripe distance apart
-   say / fact: the captions before and after the reader's first touch */
+   What to say of each one is in texts.js: s3see…, s3do…, s3c… and s3k…, and its name. */
 const ANIMALS = {
   fish: {
-    kill: 0.060, stripes: 30, size: 0.46, word: 's3stroke', say: 's3dofish', fact: 's3cfish',
+    kill: 0.060, stripes: 30, size: 0.46, word: 's3stroke', 
     stroke: [[184, 370], [184, 690]],
   },
   zebra: {
-    kill: 0.0595, stripes: 28, word: 's3stroke', say: 's3dozebra', fact: 's3czebra',
+    kill: 0.0595, stripes: 28, word: 's3stroke', 
     stroke: [[470, 115], [690, 195], [845, 210], [1000, 185], [1150, 160], [1300, 170], [1385, 205]],
   },
   /* kill and feed: round spots that stay where they start, about 0.7 stripe distances wide. Found
@@ -71,7 +71,7 @@ const ANIMALS = {
      where it is widest, half spots come back. Bands end up about 2.4 stripe distances apart, fewer
      than the drops that fall on the tail: 1 to 6 bands, most often 4 or 5 */
   cheetah: {
-    kill: 0.065, feed: 0.05, sealed: true, extend: true, edge: 0, seeds: true, stripes: 22, word: 's3tap', say: 's3docheetah', fact: 's3c0',
+    kill: 0.065, feed: 0.05, sealed: true, extend: true, edge: 0, seeds: true, stripes: 22, word: 's3tap', 
     stroke: [[640, 352]],
   },
   /* kill, feed and spreadV: from each small drop the gold spreads out like a stain and fills the body;
@@ -89,11 +89,11 @@ const ANIMALS = {
      apart: the drops are this many stripe distances apart, on every screen */
   giraffe: {
     kill: 0.0584, feed: 0.045, spreadV: 0.12, sealed: true, seeds: true, stripes: 50, stripePx: [9, 14], apart: 4,
-    word: 's3tap', say: 's3dogiraffe', fact: 's3c6',
+    word: 's3tap', 
     stroke: [[560, 712]],
   },
   finger: {
-    kill: 0.060, stripes: 18, word: 's3tap', say: 's3dofinger', fact: 's3cfinger',
+    kill: 0.060, stripes: 18, word: 's3tap', 
     stroke: [[400, 500]],
   },
 };
@@ -149,8 +149,6 @@ function stripeOf(name, shownWidth) {
 const decimal = (number) => (t('s2mcomma') === ',' ? number.toFixed(1).replace('.', ',') : number.toFixed(1));
 
 export default function setup(skin) {
-  const caption = byId('s3cap');
-  const keyIdea = byId('s3key');
   const growButton = byId('s3grow');
   const slider = byId('s3spots');
   const sliderBox = slider.closest('label');
@@ -182,7 +180,6 @@ export default function setup(skin) {
     // the slider and "next" take each other's place, and the figure may move with them:
     // the giraffe grows again, by itself, in its new place
     if (active && (step === PLAY || (step === GIRAFFE && previous === PLAY))) {
-      showGuidance();     // the controls of the step first: the figure is measured after them
       place();
       if (step === PLAY) applySlider();
       sow();
@@ -190,62 +187,55 @@ export default function setup(skin) {
     showGuidance();
   });
 
-  /* The caption: the text with this key, flashing when it is new. A text that is a function
-     gets the arguments. */
-  function say(key, ...args) {
-    const text = t(key);
-    delete caption.dataset.i18n;
-    steps.say(typeof text === 'function' ? text(...args) : text);
-  }
-
   /* Has the picture grown, so that the step can be read against it, or the angelfish grow? */
   const ready = () => drawn && sinceDrawn > GROWN_SECONDS[name];
 
   /* How many of the circles of steps 2 and 3 fit across the chest, and across the tail where its circle is. */
   const spotsAcross = (units) => units * ANIMALS.cheetah.stripes / SHAPES.cheetah.width;
 
+  /* What the reader sees, what to do and the key idea. */
   function showGuidance() {
     const step = steps.step;
-    if (!toldStepByStep()) {
-      if (name === 'fish' && grown) say('s3cgrown');
-      else say(drawn ? ANIMALS[name].fact : ANIMALS[name].say);
-    } else if (step === TOUCH || step === GIRAFFE) {
-      say(drawn ? ANIMALS[name].fact : ANIMALS[name].say);
-    } else if (step === CHEST) {
-      say('s3c2', Math.floor(spotsAcross(CHEST_DEPTH)));
-    } else if (step === NARROW) {
-      say('s3c3', decimal(spotsAcross(tailWidthAt(TAIL_POINT))));
+    if (!drawn && (!toldStepByStep() || step === TOUCH || step === GIRAFFE)) {
+      showGuide('s3', `s3see${name}`, `s3do${name}`);
+    } else if (name === 'fish') {
+      const now = grown ? 'grown' : growing > 0 ? 'growing' : 'fish';
+      showGuide('s3', `s3c${now}`, grown ? 's3doother' : growing > 0 ? 's3dowatch' : ready() ? 's3dogrow' : 's3dowait', grown ? 's3kgrown' : 's3k');
+    } else if (!toldStepByStep()) {
+      showGuide('s3', `s3c${name}`, 's3doother', `s3k${name}`);
     } else {
-      say(`s3c${step}`);
+      const see = { [CHEST]: ['s3c2', Math.floor(spotsAcross(CHEST_DEPTH))], [NARROW]: ['s3c3', decimal(spotsAcross(tailWidthAt(TAIL_POINT)))] }[step];
+      const todo = step === PLAY ? 's3do7' : ready() || (step !== TOUCH && step !== GIRAFFE) ? 'doNext' : 's3dowait';
+      showGuide('s3', see ?? `s3c${step}`, todo, `s3k${step}`, true);
     }
-    showKeyIdea(keyIdea, everDrawn ? 's3k' : '');
     for (const [animal, button] of Object.entries(buttons)) setPressed(button, animal === name);
     byId('s3again').disabled = !drawn;
     setVisible(growButton, name === 'fish' && drawn && !grown);
     growButton.disabled = growing > 0 || !ready();
     setHighlighted(growButton, name === 'fish' && !grown && !growButton.disabled);
     // the back / next of the steps, only on the cheetah and the giraffe
-    setVisible(steps.backButton, toldStepByStep() && step > TOUCH);
+    setVisible(steps.backButton, toldStepByStep() && step > TOUCH && step < GIRAFFE);
     setVisible(steps.nextButton, toldStepByStep() && step < PLAY);
     steps.nextButton.disabled = (step === TOUCH || step === GIRAFFE) && !ready();
     setHighlighted(steps.nextButton, toldStepByStep() && step < PLAY && !steps.nextButton.disabled);
     setVisible(sliderBox, toldStepByStep() && step === PLAY);
     setHighlighted(slider, step === PLAY && !played);
     slider.setAttribute('aria-label', t('s3knob'));
-    byId('s3').classList.toggle('told', toldStepByStep() && step > TOUCH);
+    // in the middle of a story the row of animals steps aside on a small screen (../zebra.css)
+    byId('s3').classList.toggle('story', toldStepByStep() && step > TOUCH && step < GIRAFFE);
   }
 
   /* Puts the silhouette in the figure, empty. */
   function place() {
-    size = ANIMALS[name].size ?? 1;
-    show();
-    skin.wipe();
     drawn = false;
     sinceDrawn = 0;
     grown = false;
     growing = 0;
     seconds = 0;
-    showGuidance();
+    showGuidance();     // the words and the controls first: the figure is what they leave
+    size = ANIMALS[name].size ?? 1;
+    show();
+    skin.wipe();
   }
 
   /* The silhouette at its size, in the middle of the figure; the stripes as far apart as at its full size. */
@@ -349,7 +339,8 @@ export default function setup(skin) {
   });
   window.addEventListener('resize', () => { if (active) place(); });
   // on the cheetah and the giraffe the finger drops nothing itself: its first touch sows the small drops
-  skin.listen(byId('s3').querySelector('.play'), () => (ANIMALS[name].seeds ? 'sow' : 'drop'), () => {
+  skin.listen(byId('s3').querySelector('.play'), () => (ANIMALS[name].seeds ? 'sow' : 'drop'), (tool, distance, from, to) => {
+    if (tool === 'drop' && !drawn && !skin.canGrow(from.x, from.y) && !skin.canGrow(to.x, to.y)) return;    // beside the animal
     if (ANIMALS[name].seeds && !drawn) sow();
     drawn = true;
     everDrawn = true;
@@ -359,16 +350,7 @@ export default function setup(skin) {
   /* What to try: a dashed line with a ring that runs along it, or a ring to tap; and a word above. */
   function drawHint() {
     const points = ANIMALS[name].stroke.map(([x, y]) => skin.onShape(x, y));
-    const { marks } = skin;
-    marks.save();
-    marks.strokeStyle = '#FEAC9E';
-    marks.globalAlpha = 0.55;
-    marks.lineWidth = 1.5;
-    marks.setLineDash([4, 5]);
-    marks.beginPath();
-    points.forEach(([x, y], i) => (i === 0 ? marks.moveTo(x, y) : marks.lineTo(x, y)));
-    marks.stroke();
-    marks.restore();
+    if (points.length > 1) skin.dashes(points);
     const along = (seconds % HINT_SECONDS) / (HINT_SECONDS - 0.6);
     skin.callOut(...pointAlong(points, along), '', seconds);
     const top = Math.min(...points.map(([, y]) => y));
@@ -448,6 +430,6 @@ export default function setup(skin) {
       }
     },
     translate: showGuidance,
-    done: () => everDrawn,
+    done: () => everDrawn && (!toldStepByStep() || steps.step === PLAY),
   };
 }

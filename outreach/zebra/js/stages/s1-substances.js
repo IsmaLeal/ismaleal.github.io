@@ -6,10 +6,12 @@
    Step 2: in slow motion, the rim holds (a white line goes round it); then it stops again.
    Step 3: at the usual speed, the patch turns into stripes.
    Step 4: the finger erases, and the picture grows back, never the same.
+   Step 5: a button makes both substances spread equally fast, and the picture dies; then the other one
+           gets its advantage back, and the picture draws again.
    Going back to any step before the eraser means painting again. */
-import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showKeyIdea } from '../dom.js';
-import { t } from '../i18n.js';
-import { KILL } from '../recipe.js';
+import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible } from '../dom.js';
+import { setText, t } from '../i18n.js';
+import { KILL, SPREAD_U, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
 
 const PAINT = 0;
@@ -17,6 +19,7 @@ const MIDDLE = 1;
 const RIM = 2;
 const STRIPES = 3;
 const ERASE = 4;
+const EQUAL = 5;
 
 /* The pace of the model in slow motion, as a part of its usual pace: at the usual one the middle
    of a patch is gone in a twentieth of a second, before anyone can see that it was there. */
@@ -30,13 +33,14 @@ const SEEN = 6.5;       // seconds at the usual pace after which the patch has t
 const NEW_PATCH = 1;    // seconds without painting after which a stroke starts a new patch
 const RUBBED = 160;     // pixels of rubbing after which the reader has erased
 const HEALED = 5;       // seconds after the last rub at which the wound has closed
+const REDRAWN = 3;      // seconds after which the picture is drawing again
 const INK = '#F4EFE6';
 /* The white line around the patch: this far outside the edge of the brush, in pixels. The gold
    spreads a little past where it was painted, and the line must stay clear of it. */
 const RIM_GAP = 14;
 
 export default function setup(skin) {
-  const keyIdea = byId('s1key');
+  const same = byId('s1same');
   const slowButton = byId('s1slow');
   let active = false;
   let seconds = 0;
@@ -47,15 +51,35 @@ export default function setup(skin) {
   let patch = [];            // the segments of the last patch painted: [from, to]
   let rubbed = 0;            // pixels
   let sinceRub = 0;          // seconds
+  let race = 'ahead';        // the other spreads faster: 'ahead'; as fast as the gold: 'same'; ahead again: 'back'
+  let sinceRace = 0;         // seconds since it last changed
+  let dead = false;          // has everything golden gone out?
 
-  const steps = createSteps('s1', ERASE, (step, previous) => {
+  const steps = createSteps('s1', EQUAL, (step, previous) => {
     ran = 0;
+    if (race === 'same') changeRace('ahead');
+    race = 'ahead';
+    if (step === ERASE) rubbed = 0;
     // the picture cannot run backwards: back to a step before the eraser means painting again
     if (step < previous && step !== PAINT && step < ERASE) {
       queueMicrotask(() => steps.goTo(PAINT));
       return;
     }
     if (step === PAINT) painted = false;
+    showGuidance();
+  });
+
+  function changeRace(wanted) {
+    race = wanted;
+    sinceRace = 0;
+    dead = false;
+    if (!active) return;
+    skin.show({ spreadV: race === 'same' ? SPREAD_U : SPREAD_V });
+    if (race !== 'same') skin.sow(7);
+  }
+
+  same.addEventListener('click', () => {
+    changeRace(race === 'same' ? 'back' : 'same');
     showGuidance();
   });
 
@@ -66,22 +90,30 @@ export default function setup(skin) {
     if (step === MIDDLE) return ran >= MIDDLE_TIME;
     if (step === RIM) return ran >= RIM_TIME;
     if (step === STRIPES) return ran >= SEEN;
-    return rubbed > RUBBED && sinceRub > HEALED;
+    if (step === ERASE) return rubbed > RUBBED && sinceRub > HEALED;
+    return race === 'back' && sinceRace > REDRAWN;
   }
 
-  /* The caption depends only on the step, and on whether the reader has painted: it changes when
-     the reader does something, never while they read. */
+  /* The caption depends only on the step, and on what the reader has done: it never changes by itself
+     while they read. What to do now does: it says when it is time to go on. */
   function showGuidance() {
     const step = steps.step;
-    const caption = step === PAINT ? (painted ? 's1c0done' : 's1c0') : `s1c${step}`;
-    steps.say(t(caption));
-    let key = '';
-    if (step === STRIPES && finished()) key = 's1k1';
-    if (step === ERASE && finished()) key = 's1k2';
-    showKeyIdea(keyIdea, key);
+    const over = finished();
+    if (step === PAINT) steps.guide(painted ? 's1c0done' : 's1c0', painted ? 's1do0done' : 's1do0');
+    if (step === MIDDLE || step === RIM) steps.guide(`s1c${step}`, over ? 'doNext' : 's1dowatch');
+    if (step === STRIPES) steps.guide('s1c3', over ? 'doNext' : 's1dowait', over ? 's1k1' : '');
+    if (step === ERASE) steps.guide('s1c4', over ? 'doNext' : rubbed > RUBBED ? 's1do4wait' : 's1do4', over ? 's1k2' : '');
+    if (step === EQUAL) {
+      const see = { ahead: 's1c5', same: 's1c5same', back: 's1c5back' }[race];
+      const todo = { ahead: 's1do5', same: dead ? 's1do5back' : 's1dowait', back: over ? 'doGoOn' : 's1dowait' }[race];
+      steps.guide(see, todo, over ? 's1k3' : '');
+    }
     setVisible(slowButton, step === MIDDLE || step === RIM);
     setPressed(slowButton, slow);
-    setHighlighted(steps.nextButton, step < ERASE && finished());
+    setVisible(same, step === EQUAL);
+    setText(same, race === 'same' ? 's1ahead' : 's1same');
+    setHighlighted(same, step === EQUAL && (race === 'ahead' || dead));
+    setHighlighted(steps.nextButton, step < EQUAL && over);
   }
 
   /* The pace of the model: still while a step waits, slow in the middle and rim steps. */
@@ -100,6 +132,7 @@ export default function setup(skin) {
 
   const tool = () => {
     if (steps.step === PAINT) return 'paint';
+    if (steps.step === EQUAL) return 'drop';
     return steps.step === ERASE ? 'wipe' : null;
   };
   skin.listen(byId('s1').querySelector('.play'), tool, (used, distance, from, to) => {
@@ -174,12 +207,16 @@ export default function setup(skin) {
     leave() {
       active = false;
       skin.setSpeed(1);
+      if (race === 'same') race = 'ahead';
+      skin.show({ spreadV: SPREAD_V });
     },
     draw(dt) {
       if (!active) return;
       seconds += dt;
       sincePaint += dt;
       sinceRub += dt;
+      sinceRace += dt;
+      if (race === 'same' && !dead && sinceRace > 1 && skin.goldShare() < 0.0005) dead = true;
       const speed = pace();
       ran += speed * dt;
       skin.setSpeed(speed);
@@ -195,6 +232,6 @@ export default function setup(skin) {
       if (step === ERASE && rubbed === 0) skin.callOut(x, y, t('s1rub'), seconds);
     },
     translate: showGuidance,
-    done: () => steps.step === ERASE && finished(),
+    done: () => steps.step === EQUAL && finished(),
   };
 }

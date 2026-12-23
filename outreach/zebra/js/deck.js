@@ -9,7 +9,7 @@
      done()       true once the reader has done all that the stage asks: the arrow to the next
                   stage then leads (it pulses; see "one lead" in ../zebra.css)
      translate()  the language has changed */
-import { byId } from './dom.js';
+import { byId, letReread } from './dom.js';
 import { clamp } from './math.js';
 import { t, onLanguageChange, startLanguage } from './i18n.js';
 
@@ -145,5 +145,6 @@ export function startDeck(stageById, everyFrame) {
   startLanguage();
 
   stageAt(activeIndex)?.enter?.();
+  letReread();
   startAnimation(everyFrame);
 }

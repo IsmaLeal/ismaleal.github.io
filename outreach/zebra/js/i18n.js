@@ -25,9 +25,10 @@ export function t(key) {
    An empty key empties the element. */
 export function setText(element, key) {
   if (key) {
+    if (element.dataset.i18n === key && element.textContent === t(key)) return;    // nothing to write
     element.dataset.i18n = key;
     element.textContent = t(key);
-  } else {
+  } else if (element.dataset.i18n || element.textContent) {
     delete element.dataset.i18n;
     element.textContent = '';
   }

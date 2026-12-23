@@ -1,7 +1,7 @@
 /* The page's elements: finding them, showing and hiding them,
    and the back / next controls of a stage that is told step by step. */
 import { clamp } from './math.js';
-import { setText } from './i18n.js';
+import { setText, t } from './i18n.js';
 
 export function byId(id) {
   return document.getElementById(id);
@@ -43,20 +43,75 @@ export function showKeyIdea(element, key) {
   }
 }
 
-/* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
+/* Writes a line of the guide: the text with this key, or, for a text that is a function, [key, ...arguments].
+   A new text flashes once (class "fresh" in ../zebra.css), so that the eyes go to it. */
+function writeLine(element, key) {
+  const before = element.textContent;
+  if (Array.isArray(key)) {
+    const [name, ...values] = key;
+    const text = t(name)(...values);
+    delete element.dataset.i18n;
+    if (text !== before) element.textContent = text;
+  } else {
+    setText(element, key);
+  }
+  if (element.textContent === before) return;
+  element.classList.remove('fresh');
+  void element.offsetWidth;       // the browser draws it once without the class: the flash starts again
+  element.classList.add('fresh');
+}
+
+/* The key ideas of each stage that the reader has left behind: { stageId: Set of keys }. A phone does not
+   show them a second time (class "read", zebra.css), unless the reader goes back a step. */
+const readIdeas = {};
+
+/* The two lines under the picture of a stage: what the reader is looking at (id + 'cap'), and what to do
+   now (id + 'do'). An empty key empties its line. ideaKey: the key idea beside the picture.
+   told: the first paragraph has been read, and steps back (class "told", zebra.css). */
+export function showGuide(stageId, seeKey, doKey, ideaKey = '', told = Boolean(ideaKey)) {
+  writeLine(byId(stageId + 'cap'), seeKey);
+  writeLine(byId(stageId + 'do'), doKey);
+  const idea = byId(stageId + 'key');
+  const before = idea.dataset.i18n;
+  if ((before ?? '') !== ideaKey) {
+    readIdeas[stageId] ??= new Set();
+    if (before) readIdeas[stageId].add(before);
+    idea.classList.toggle('read', readIdeas[stageId].has(ideaKey));
+  }
+  showKeyIdea(idea, ideaKey);
+  const { classList } = byId(stageId);
+  if (told !== classList.contains('told')) {
+    classList.toggle('told', told);
+    classList.remove('reread');
+  }
+}
+
+/* On a phone, what has been read goes away, so that the picture has the screen (class "begun", zebra.css):
+   the first paragraph of a stage folds at the reader's first tap, stroke or press in it. A tap on the title
+   brings it back, or folds it again. A swipe that scrolls the page is none of these: the browser cancels it. */
+export function letReread() {
+  for (const stage of document.querySelectorAll('.stage')) {
+    const title = stage.querySelector('h2');
+    title?.addEventListener('click', () => stage.classList.toggle('reread'));
+    const begin = (event) => {
+      if (title?.contains(event.target) || stage.classList.contains('begun')) return;
+      stage.classList.add('begun');
+      stage.classList.remove('reread');
+    };
+    for (const kind of ['pointerup', 'click', 'input']) stage.addEventListener(kind, begin);
+  }
+}
+
+/* A stage told step by step. In index.html the stage has two buttons:
    ← back (id + 'prev') and next → (id + 'next').
-   From the second step on, the stage has the class "told": its first paragraph, read already,
-   steps back (zebra.css). A tap on the title brings it back until the step changes.
 
    Returns an object with:
      step             the current step, from 0 to lastStep
      seconds          time since the step began; the stage adds to it in its draw()
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
-     say(text)        writes the caption */
+     guide(see, do, idea)   showGuide() for this stage; past the first step the first paragraph has been read */
 export function createSteps(id, lastStep, onStep) {
-  const stage = byId(id);
-  const caption = byId(id + 'cap');
   const steps = {
     step: 0,
     seconds: 0,
@@ -71,27 +126,20 @@ export function createSteps(id, lastStep, onStep) {
     setVisible(steps.backButton, steps.step > 0);
     setVisible(steps.nextButton, steps.step < lastStep);
     steps.nextButton.disabled = false;
-    stage.classList.toggle('told', steps.step > 0);
-    stage.classList.remove('reread');
     onStep(steps.step, previousStep);
   };
 
-  /* A new caption flashes once (class "fresh" in ../zebra.css), so that the eyes go to it. */
-  steps.say = (text) => {
-    if (caption.textContent === text) return;
-    caption.textContent = text;
-    caption.classList.remove('fresh');
-    void caption.offsetWidth;       // the browser draws it once without the class: the flash starts again
-    caption.classList.add('fresh');
-  };
+  steps.guide = (seeKey, doKey, ideaKey = '') => showGuide(id, seeKey, doKey, ideaKey, steps.step > 0 || Boolean(ideaKey));
 
-  steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1));
+  steps.backButton.addEventListener('click', () => {
+    readIdeas[id]?.clear();
+    steps.goTo(steps.step - 1);
+  });
   steps.nextButton.addEventListener('click', () => steps.goTo(steps.step + 1));
-  stage.querySelector('h2').addEventListener('click', () => stage.classList.toggle('reread'));
   return steps;
 }
 
-/* A stage that can fill the screen: no text, only the picture and the controls of the stage.
+/* A stage that can fill the screen: only the picture, the two lines of the guide and the controls of the stage.
    The button toggles it (class "full" on the stage and on <body>, see ../zebra.css), and asks the
    browser for the whole screen where it can give it (not every phone can: there the class is enough).
    Escape, or the browser leaving its full screen, ends it. onChange(full), if given, is called at

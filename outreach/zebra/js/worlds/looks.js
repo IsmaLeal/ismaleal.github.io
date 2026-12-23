@@ -23,7 +23,8 @@ vec4 colour(vec2 value, float edge, vec3 normal, vec3 toLamp, float glint) {
   },
 };
 
-/* A snow crystal: from blue to white as the ice thickens, with the light of the lamp on its ridges.
+/* A snow crystal: blue where it froze in dry air and violet where the air was damp, whiter as the ice
+   thickens, with the light of the lamp on its ridges.
    The ice of the model thickens without end: it is seen on a scale that grows ever more slowly. */
 export const FLAKE = {
   seen: 'v < 1.0 ? 0.4 * v : 0.8 + 0.3 * log(v)',
@@ -34,16 +35,16 @@ vec4 colour(vec2 value, float edge, vec3 normal, vec3 toLamp, float glint) {
   float ice = smoothstep(0.5, 0.72, value.r);
   float thick = clamp((value.r - 0.78) * 1.7, 0.0, 1.0);
   float lit = max(dot(normal, toLamp), 0.0);
-  vec3 skin = mix(vec3(0.36, 0.64, 0.9), vec3(0.94, 0.98, 1.0), thick);
+  vec3 skin = mix(mix(vec3(0.3, 0.62, 0.95), vec3(0.8, 0.5, 0.9), value.g), mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 0.86, 0.98), value.g), thick);
   skin *= 0.42 + 0.72 * lit;
   // a slope that leans one way is a little pinker, the other way a little greener, as in ice
   skin += 0.1 * vec3(normal.x, -0.4 * normal.x + 0.3 * normal.y, -normal.y);
   skin += vec3(0.6) * pow(glint, 80.0) * (0.3 + 0.7 * thick);
   return vec4(clamp(skin, 0.0, 1.0) * ice, ice);
 }`,
-  plain(water) {
+  plain(water, air) {
     const thick = Math.min(1, Math.max(0, (water - 1) * 0.6));
-    return [0.5 + 0.45 * thick, 0.72 + 0.25 * thick, 0.95, water >= 1 ? 1 : 0];
+    return [0.45 + 0.35 * air + 0.2 * thick, 0.72 - 0.2 * air + 0.25 * thick, 0.95, water >= 1 ? 1 : 0];
   },
 };
 

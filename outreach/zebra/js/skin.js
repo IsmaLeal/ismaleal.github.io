@@ -38,6 +38,9 @@ const SETTLED_SECONDS = 0.3;
 /* On a silhouette the stripes can be thin: the cells shrink until a stripe has this many,
    down to one pixel each; with fewer, its curves turn into steps. */
 const FINE_CELLS = 9;
+/* The largest `scale` on a silhouette. A step takes scale * SPREAD_U times the laplacian of engine-gpu.js, which
+   goes down to -1.6: the numbers stay finite while scale * 0.15 * 1.6 is under 2, a scale of 8.3. */
+const MOST_SCALE = 6.5;
 /* The model runs this many cells beyond the drawn edge of a silhouette, unless the stage asks
    for another width (see `edge` in show). */
 const EDGE_CELLS = 1.5;
@@ -49,8 +52,11 @@ const LAMP_FOLLOWS = 0.6;
 const LAMP_WANDERS = 0.16;
 /* The volume of a silhouette is worked out on a grid this many cells wide or tall. */
 const VOLUME_CELLS = 200;
-/* What the picture flows around, in every stage. */
-const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .stage .more, .stage .mcard, .chrome, .next-stage, .counter, .dots button';
+/* What the picture flows around, in every stage: titles and paragraphs line by line, the rest, and
+   whatever has the class "solid", as whole boxes. */
+const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .stage .solid, .stage .more, .stage .mcard, .chrome, .next-stage, .counter, .dots button';
+/* A picture that must stay alive (keepAlive in show) is looked at every so many seconds. */
+const LOOK_SECONDS = 1.2;
 const LINE_BY_LINE = new Set(['H1', 'H2', 'P']);
 
 const TEXT_FONT = '"Berenis ADF Pro", Georgia, serif';
@@ -71,6 +77,8 @@ const BODY = { water: rgb('#0B3D6E'), bodyAlpha: 1, shapeAmount: 1, relief: 0.4 
 export const LOOKS = {
   gold: { ...PAGE, ink: rgb('#CDC87A'), deep: rgb('#E0A866'), light: rgb('#F4EFE6'), fresh: rgb('#FEAC9E'), body: rgb('#002147') },
   fish: { ...BODY, ink: rgb('#E4D364'), deep: rgb('#E0A83E'), light: rgb('#FFF9DC'), fresh: rgb('#FEAC9E'), body: rgb('#1E55A3') },
+  /* the colours of the page, for a word: gold on a blue lighter than the page */
+  night: { ...BODY, ink: rgb('#CDC87A'), deep: rgb('#E0A866'), light: rgb('#F4EFE6'), fresh: rgb('#FEAC9E'), body: rgb('#14508C') },
   zebra: { ...BODY, ink: rgb('#14243D'), deep: rgb('#1B2B45'), relief: 0.12, light: rgb('#5B6E90'), fresh: rgb('#9A6F68'), body: rgb('#F4EFE6') },
   finger: { ...BODY, ink: rgb('#FFD0C5'), deep: rgb('#EDA595'), relief: 0.7, light: rgb('#FFF6F2'), fresh: rgb('#F4EFE6'), body: rgb('#C7695B') },
   cheetah: { ...BODY, ink: rgb('#2A1E16'), deep: rgb('#3B2A1E'), relief: 0.15, light: rgb('#8A7058'), fresh: rgb('#7A5A40'), body: rgb('#E2B66E') },
@@ -113,6 +121,8 @@ export function createSkin() {
   let kill = KILL;
   let feed = FEED;
   let spreadV = SPREAD_V;
+  let keepAlive = false;
+  let sinceLook = 0;        // seconds
   let sealed = false;       // nothing flows across the edges of the silhouette and of the words
   let extend = false;       // with sealed: the cells just outside the silhouette copy those inside (see engine-gpu.js)
   let edge = null;          // how far the model runs beyond the drawn edge of the silhouette, in stripe distances (null: EDGE_CELLS)
@@ -149,7 +159,10 @@ export function createSkin() {
   /* The size of a cell that suits the screen and the silhouette. */
   function bestCell() {
     const usual = clamp(width / 640, 1.6, 2) * engine.coarse;
-    if (shape && engine.coarse === 1) return clamp(stripe / FINE_CELLS, 1, usual);
+    // on a large screen the stripes of an animal are wide: cells of the usual size would pass MOST_SCALE
+    if (shape && engine.coarse === 1) {
+      return Math.max(clamp(stripe / FINE_CELLS, 1, usual), stripe / (STRIPE_CELLS * Math.sqrt(MOST_SCALE)));
+    }
     // stripes wider than those that fill the screen: wider cells, or the spread of one step
     // would be more than the grid can take (it is already near that limit)
     return usual * Math.max(1, stripe / wideStripe());
@@ -177,7 +190,7 @@ export function createSkin() {
       if (whole.width < 1 || whole.height < 1 || whole.bottom < 0 || whole.top > height) continue;
       if (Number(getComputedStyle(element).opacity) < 0.05) continue;
       let lines = [whole];
-      if (LINE_BY_LINE.has(element.tagName)) {
+      if (LINE_BY_LINE.has(element.tagName) && !element.classList.contains('solid')) {
         range.selectNodeContents(element);
         lines = [...range.getClientRects()];
       }
@@ -203,10 +216,14 @@ export function createSkin() {
       shape.zoom * pixelsPerUnit, 0, 0, shape.zoom * pixelsPerUnit,
       shape.left * pixelsPerUnit, shape.top * pixelsPerUnit,
     );
-    ctx.fill(shape.path);
-    if (grow > 0) {
-      ctx.lineWidth = 2 * grow / (shape.zoom * pixelsPerUnit);
-      ctx.stroke(shape.path);
+    const wider = 2 * grow / (shape.zoom * pixelsPerUnit);
+    if (shape.paint) shape.paint(ctx, wider);
+    else {
+      ctx.fill(shape.path);
+      if (grow > 0) {
+        ctx.lineWidth = wider;
+        ctx.stroke(shape.path);
+      }
     }
     return drawing;
   }
@@ -258,7 +275,7 @@ export function createSkin() {
       }
       return heights;
     };
-    const shown = shape.zoom * Math.min(shape.width, shape.height) * perPixel;    // the size of the body, in cells
+    const shown = shape.zoom * (shape.thickness ?? Math.min(shape.width, shape.height)) * perPixel;    // the size of the body, in cells
     const near = blur(Math.max(1, Math.round(shown * 0.012)));
     const far = blur(Math.max(2, Math.round(shown * 0.06)));
     return { columns: across, rows: down, heights: near.map((value, i) => 0.35 * value + 0.65 * far[i]) };
@@ -310,6 +327,27 @@ export function createSkin() {
     engine.stroke({ ax: ax / cell, ay: ay / cell, bx: bx / cell, by: by / cell, radius: radius / cell, wipe });
   }
 
+  /* Drops in every part of a silhouette that has several, as the letters of a word: nothing would cross
+     from one to another. The last drop of each part falls near its top: the dot of an i is on its own. */
+  function sowParts() {
+    for (const part of shape.parts) {
+      for (const share of [1, 1, 0.28]) {
+        for (let tries = 0; tries < 80; tries++) {
+          const [x, y] = skin.onShape(mix(part.left, part.right, Math.random()), mix(part.top, part.bottom, share * Math.random()));
+          if (!isFree(x, y, tries < 40 ? 0.45 * stripe : 0)) continue;
+          skin.drop(x, y);
+          break;
+        }
+      }
+    }
+  }
+
+  function drawPicture() {
+    engine.draw(look,
+      [lamp[0] * canvas.width, lamp[1] * canvas.height, LAMP_HEIGHT * Math.max(canvas.width, canvas.height)],
+      STRIPE_CELLS * Math.sqrt(scale()));
+  }
+
   const skin = {
     kind: engine.kind,
 
@@ -331,12 +369,16 @@ export function createSkin() {
                   distances; null (as at first) for EDGE_CELLS
          stripe   pixels from one stripe to the next
          look     one of LOOKS
+         keepAlive  true: when nothing golden is left, a few drops fall by themselves
          shape    { name, box: [left, top, width, height] }: a silhouette of shapes.js, as large
-                  as fits in the box; null for none */
+                  as fits in the box; or, in place of name, drawing: { width, height, thickness, parts,
+                  paint(ctx, wider) }, one that draws itself (wordShape in shapes.js), parts being the
+                  boxes of its separate pieces; null for none */
     show(scene) {
       if (scene.kill !== undefined) kill = scene.kill;
       if (scene.feed !== undefined) feed = scene.feed;
       if (scene.spreadV !== undefined) spreadV = scene.spreadV;
+      if (scene.keepAlive !== undefined) keepAlive = scene.keepAlive;
       if (scene.sealed !== undefined) sealed = scene.sealed;
       if (scene.extend !== undefined) extend = scene.extend;
       if (scene.edge !== undefined && scene.edge !== edge) {
@@ -354,11 +396,12 @@ export function createSkin() {
       if (scene.shape !== undefined) {
         shape = null;
         if (scene.shape) {
-          const { width: shapeWidth, height: shapeHeight, path, eye } = SHAPES[scene.shape.name];
+          const drawing = scene.shape.drawing || SHAPES[scene.shape.name];
+          const { width: shapeWidth, height: shapeHeight } = drawing;
           const [left, top, boxWidth, boxHeight] = scene.shape.box;
           const zoom = Math.min(boxWidth / shapeWidth, boxHeight / shapeHeight);
           shape = {
-            path, zoom, eye, width: shapeWidth, height: shapeHeight,
+            ...drawing, zoom,
             left: left + (boxWidth - zoom * shapeWidth) / 2,
             top: top + (boxHeight - zoom * shapeHeight) / 2,
           };
@@ -368,6 +411,33 @@ export function createSkin() {
         if (ratio !== 1) layGrid(ratio);
         measureFor = MEASURE_SECONDS;
       }
+    },
+
+    /* Can the picture grow at (x, y)? On a silhouette: is that inside it? */
+    canGrow: (x, y) => isFree(x, y, 0),
+
+    /* The box of the silhouette with some room around it, inside the screen: [left, top, width, height]. */
+    shapeBox(room) {
+      const left = Math.max(0, shape.left - room);
+      const top = Math.max(0, shape.top - room);
+      return [
+        left, top,
+        Math.min(width, shape.left + shape.zoom * shape.width + room) - left,
+        Math.min(height, shape.top + shape.zoom * shape.height + room) - top,
+      ];
+    },
+
+    /* The picture inside this box, on the blue of the page, as a canvas. */
+    photograph([left, top, boxWidth, boxHeight]) {
+      drawPicture();       // the browser forgets the picture of a graphics card after every frame
+      const photo = document.createElement('canvas');
+      photo.width = Math.round(boxWidth * pixelRatio);
+      photo.height = Math.round(boxHeight * pixelRatio);
+      const ctx = photo.getContext('2d');
+      ctx.fillStyle = NAVY;
+      ctx.fillRect(0, 0, photo.width, photo.height);
+      ctx.drawImage(canvas, -left * pixelRatio, -top * pixelRatio);
+      return photo;
     },
 
     /* The picture stretched by `factor` around (x, y), in pixels: what has grown keeps its place on
@@ -412,13 +482,30 @@ export function createSkin() {
     },
 
     /* The first of these places, given as fractions of the screen, where the picture is free to
-       grow; the middle of the screen if none is. */
-    freeSpot(places) {
+       grow, with `room` stripe distances around; if none is, any other free place. */
+    freeSpot(places, room = 2) {
       findHoles();
       for (const [x, y] of places) {
-        if (isFree(x * width, y * height, 2 * stripe)) return [x * width, y * height];
+        if (isFree(x * width, y * height, room * stripe)) return [x * width, y * height];
+      }
+      for (let tries = 0; tries < 600; tries++) {       // then anywhere, with less and less room
+        const [x, y] = [Math.random() * width, Math.random() * height];
+        if (isFree(x, y, room * stripe * (1 - tries / 700))) return [x, y];
       }
       return [width / 2, height / 2];
+    },
+
+    /* Where a ring with its word fits, clear of every word of the page: the first of these places, given as
+       fractions of the screen; if none will do, any other; null if there is no room at all. */
+    ringSpot(places) {
+      findHoles();
+      const fits = (x, y, room) => skin.isClear(x, y + 14, room);
+      for (const [x, y] of places) if (fits(x * width, y * height, 52)) return [x * width, y * height];
+      for (let tries = 0; tries < 900; tries++) {
+        const [x, y] = [Math.random() * width, Math.random() * height];
+        if (fits(x, y, 52 - tries / 50)) return [x, y];
+      }
+      return null;
     },
 
     /* A few drops at random free places, as soon as the words of the page are still:
@@ -426,6 +513,7 @@ export function createSkin() {
     sow(count) {
       toSow = count;
       stillFor = 0;
+      measureFor = MEASURE_SECONDS;
     },
 
     /* The part of the cells where the golden substance is, from 0 to 1. Read back from the engine
@@ -538,10 +626,23 @@ export function createSkin() {
       if (word) skin.word(word, x, y + 42);
     },
 
+    /* A dashed line through these points: where the finger should pass. */
+    dashes(points) {
+      marks.save();
+      marks.strokeStyle = CORAL;
+      marks.globalAlpha = 0.75;
+      marks.lineWidth = 2;
+      marks.setLineDash([5, 6]);
+      marks.beginPath();
+      points.forEach(([x, y], i) => (i === 0 ? marks.moveTo(x, y) : marks.lineTo(x, y)));
+      marks.stroke();
+      marks.restore();
+    },
+
     /* A word on the picture, centred at (x, y), readable on any ground. */
     word(text, x, y) {
       marks.save();
-      marks.font = `17px ${TEXT_FONT}`;
+      marks.font = `${Math.min(width, height) < 860 ? 22 : 20}px ${TEXT_FONT}`;
       marks.textAlign = 'center';
       marks.textBaseline = 'middle';
       const half = marks.measureText(text).width / 2 + 6;
@@ -605,6 +706,10 @@ export function createSkin() {
         marks.clearRect(0, 0, width, height);
         if (restedFor > FADE_SECONDS) return;
       }
+      if (stillFor > SETTLED_SECONDS && toSow > 0 && shape?.parts) {
+        sowParts();
+        toSow = 0;
+      }
       for (let tries = 0; stillFor > SETTLED_SECONDS && toSow > 0 && tries < 200; tries++) {
         const x = Math.random() * width;
         const y = Math.random() * height;
@@ -623,15 +728,19 @@ export function createSkin() {
       stepsOwed -= Math.floor(stepsOwed);
       engine.step(steps, { kill, feed, spreadV, sealed, extend, scale: scale() });
 
+      sinceLook += dt;
+      if (keepAlive && sinceLook > LOOK_SECONDS && toSow === 0) {
+        sinceLook = 0;
+        if (skin.goldShare() < 0.0005) skin.sow(5);
+      }
+
       // the colours glide from one look to the next
       const glide = 1 - Math.exp(-dt * 6);
       for (const [name, wanted] of Object.entries(wantedLook)) {
         look[name] = typeof wanted === 'number' ? mix(look[name], wanted, glide)
           : wanted.map((value, channel) => mix(look[name][channel], value, glide));
       }
-      engine.draw(look,
-        [lamp[0] * canvas.width, lamp[1] * canvas.height, LAMP_HEIGHT * Math.max(canvas.width, canvas.height)],
-        STRIPE_CELLS * Math.sqrt(scale()));
+      drawPicture();
 
       marks.clearRect(0, 0, width, height);
       if (shape?.eye) skin.drawEye();

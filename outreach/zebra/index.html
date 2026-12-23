@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dibujos que se hacen solos | Isma Leal</title>
-  <meta name="description" content="Manchas, rayas y laberintos que crecen solos: una página interactiva.">
+  <meta name="description" content="Manchas, rayas y laberintos que crecen solos: una página interactiva sobre la difusión y la reacción.">
   <link rel="stylesheet" href="../outreach.css">
   <link rel="stylesheet" href="./zebra.css">
   <script type="module" src="./js/main.js"></script>
@@ -26,9 +26,12 @@
 </div>
 <ol class="dots" aria-label="Etapas"></ol>
 <div class="counter" aria-hidden="true"></div>
-<button class="next-stage" type="button">↓</button>
+<button class="next-stage" type="button"><span data-i18n="goOn"></span> ↓</button>
 
-<!-- In every stage, .play is the part of the screen where a finger touches the picture. -->
+<!-- In every stage, .play is the part of the screen where a finger touches the picture, and .guide says
+     two things at every moment: what the reader is looking at (.caption) and what to do now (.do).
+     The names of the stages stay as they were when new ones came between them (sb, sm, sn, s5b); the
+     number that the reader sees is in each heading. -->
 <main class="deck" id="deck">
 
   <!-- 0 · title: a drop grows by itself, and every touch is another drop -->
@@ -37,25 +40,51 @@
     <p class="kicker" data-i18n="s0kicker"></p>
     <h1 id="s0h" data-i18n="s0h"></h1>
     <p class="q" data-i18n="s0q"></p>
-    <p class="hint" data-i18n="s0hint"></p>
+    <p class="do solid" id="s0do"></p>
+  </section>
+
+  <!-- b · spreading and reacting, one after the other, with little balls -->
+  <section class="stage" id="sb" aria-labelledby="sbh">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="sbh"><span class="num">1</span><span data-i18n="sbh"></span></h2>
+      <p class="intro" data-i18n="sbp1"></p>
+      <p class="key" id="sbkey" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="sbcap"></p>
+        <p class="do solid" id="sbdo"></p>
+      </div>
+      <div class="ctl">
+        <button type="button" id="sbprev" data-i18n="prev"></button>
+        <button type="button" id="sbnext" class="primary" data-i18n="next"></button>
+        <button type="button" id="sbagain" data-i18n="sbagain"></button>
+      </div>
+    </div>
   </section>
 
   <!-- 1 · two substances: the finger tries to fill a patch with gold, in slow motion, and stripes are left;
-       then it erases and the picture heals -->
+       then it erases and the picture heals; then both substances spread equally fast, and the picture dies -->
   <section class="stage" id="s1" aria-labelledby="s1h">
     <div class="play"></div>
     <div class="txt">
-      <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>
-      <p data-i18n="s1p1"></p>
+      <h2 id="s1h"><span class="num">2</span><span data-i18n="s1h"></span></h2>
+      <p class="intro" data-i18n="s1p1"></p>
       <p class="key" id="s1key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"></div>
-      <p class="caption" id="s1cap" aria-live="polite"></p>
+      <div class="guide solid" aria-live="polite">
+        <p class="caption" id="s1cap"></p>
+        <p class="do solid" id="s1do"></p>
+      </div>
       <div class="ctl">
         <button type="button" id="s1slow" aria-pressed="true" data-i18n="s1slow"></button>
         <button type="button" id="s1prev" data-i18n="prev"></button>
         <button type="button" id="s1next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s1same" data-i18n="s1same"></button>
       </div>
     </div>
   </section>
@@ -64,16 +93,22 @@
   <section class="stage" id="s2" aria-labelledby="s2h">
     <div class="play"></div>
     <div class="txt">
-      <h2 id="s2h"><span class="num">2</span><span data-i18n="s2h"></span></h2>
-      <p data-i18n="s2p1"></p>
+      <h2 id="s2h"><span class="num">3</span><span data-i18n="s2h"></span></h2>
+      <p class="intro" data-i18n="s2p1"></p>
       <p class="key" id="s2key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"></div>
-      <p class="caption" id="s2cap" aria-live="polite"></p>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="s2cap"></p>
+        <p class="do solid" id="s2do"></p>
+      </div>
       <div class="ctl">
         <!-- the rail of the slider is a picture: the pattern that each of its places gives -->
-        <input type="range" id="s2kill" class="strip" min="0.0570" max="0.0635" step="0.0001" value="0.0600">
+        <div class="scale solid">
+          <input type="range" id="s2kill" class="strip" min="0.0570" max="0.0635" step="0.0001" value="0.0600">
+          <span class="ends" aria-hidden="true"><span data-i18n="s2slow"></span><span data-i18n="s2fast"></span></span>
+        </div>
         <button type="button" id="s2clear" data-i18n="s2clear"></button>
         <button type="button" id="s2full" class="full-toggle"></button>
       </div>
@@ -95,7 +130,28 @@
            the two equations, with its own pieces lit; data-mstep says in which steps an element shows. -->
       <div class="mcard" id="s2math" role="group" hidden>
         <p class="mhead" id="s2mhead"></p>
+        <!-- .hands: what is touched; .words: what is read. Side by side on a phone held sideways, one column elsewhere -->
+        <div class="hands">
         <canvas id="s2row" role="img" tabindex="0"></canvas>
+        <div class="ctl mctl">
+          <label data-mstep="1" hidden><span><i>D</i><sub>v</sub> · <span data-i18n="s2mDv"></span></span><input type="range" id="s2mDv" min="0.02" max="0.14" step="0.005" value="0.08"></label>
+          <label data-mstep="2" hidden><span><i>v</i> · <span data-i18n="s2mH"></span></span><input type="range" id="s2mH" min="0.02" max="0.4" step="0.01" value="0.25"></label>
+          <label data-mstep="3" hidden><span><i>F</i> · <span data-i18n="s2feed"></span></span><input type="range" id="s2mF" min="0.01" max="0.08" step="0.0005" value="0.035"></label>
+          <label data-mstep="4" hidden><span><i>k</i> · <span data-i18n="s2knob"></span></span><input type="range" id="s2mK" min="0" max="0.15" step="0.0005" value="0.06"></label>
+          <!-- the last step: the panel's own sliders, with their ranges (s2feed, s2kill, s2ratio) -->
+          <label data-mstep="5" hidden><span><i>F</i> · <span data-i18n="s2feed"></span></span><input type="range" id="s2mFeed" min="0.022" max="0.05" step="0.0005" value="0.035"></label>
+          <label data-mstep="5" hidden><span><i>k</i> · <span data-i18n="s2knob"></span></span><input type="range" id="s2mKill" min="0.0570" max="0.0635" step="0.0001" value="0.0600"></label>
+          <label data-mstep="5" hidden><span><i>D</i><sub>u</sub> / <i>D</i><sub>v</sub> · <span data-i18n="s2ratio"></span></span><input type="range" id="s2mRatio" min="1.25" max="3" step="0.025" value="1.875"></label>
+          <button type="button" id="s2magain" data-mstep="1 2 3 4 5" data-i18n="s2magain" hidden></button>
+        </div>
+        <div class="ctl mnav">
+          <button type="button" id="s2mprev" data-i18n="prev"></button>
+          <span class="val" id="s2mcount"></span>
+          <button type="button" class="close" id="s2mclose">✕</button>
+          <button type="button" id="s2mnext" data-i18n="next"></button>
+        </div>
+        </div>
+        <div class="words">
         <div class="mfx">
           <p class="eq"><span class="t"><span class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span></span><span class="w" data-i18n="s2mwdu"></span></span>
             <span class="op">=</span>
@@ -129,22 +185,35 @@
         </div>
         <p class="mcap" id="s2mcap" aria-live="polite"></p>
         <p class="mnote" id="s2mnote"></p>
-        <div class="ctl mctl">
-          <label data-mstep="1" hidden><span><i>D</i><sub>v</sub> · <span data-i18n="s2mDv"></span></span><input type="range" id="s2mDv" min="0.02" max="0.14" step="0.005" value="0.08"></label>
-          <label data-mstep="2" hidden><span><i>v</i> · <span data-i18n="s2mH"></span></span><input type="range" id="s2mH" min="0.02" max="0.4" step="0.01" value="0.25"></label>
-          <label data-mstep="3" hidden><span><i>F</i> · <span data-i18n="s2feed"></span></span><input type="range" id="s2mF" min="0.01" max="0.08" step="0.0005" value="0.035"></label>
-          <label data-mstep="4" hidden><span><i>k</i> · <span data-i18n="s2knob"></span></span><input type="range" id="s2mK" min="0" max="0.15" step="0.0005" value="0.06"></label>
-          <!-- the last step: the panel's own sliders, with their ranges (s2feed, s2kill, s2ratio) -->
-          <label data-mstep="5" hidden><span><i>F</i> · <span data-i18n="s2feed"></span></span><input type="range" id="s2mFeed" min="0.022" max="0.05" step="0.0005" value="0.035"></label>
-          <label data-mstep="5" hidden><span><i>k</i> · <span data-i18n="s2knob"></span></span><input type="range" id="s2mKill" min="0.0570" max="0.0635" step="0.0001" value="0.0600"></label>
-          <label data-mstep="5" hidden><span><i>D</i><sub>u</sub> / <i>D</i><sub>v</sub> · <span data-i18n="s2ratio"></span></span><input type="range" id="s2mRatio" min="1.25" max="3" step="0.025" value="1.875"></label>
-          <button type="button" id="s2magain" data-mstep="1 2 3 4 5" data-i18n="s2magain" hidden></button>
         </div>
-        <div class="ctl mnav">
-          <button type="button" id="s2mprev" data-i18n="prev"></button>
-          <span class="val" id="s2mcount"></span>
-          <button type="button" class="close" id="s2mclose">✕</button>
-          <button type="button" id="s2mnext" data-i18n="next"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- m · two numbers: a map of all the drawings (data/map.webp), and the finger travels over it -->
+  <section class="stage" id="sm" aria-labelledby="smh">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="smh"><span class="num">4</span><span data-i18n="smh"></span></h2>
+      <p class="intro" data-i18n="smp1"></p>
+      <p class="key" id="smkey" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="smcap"></p>
+        <p class="do solid" id="smdo"></p>
+      </div>
+      <div class="ctl">
+        <div class="atlas solid">
+          <div class="pad" id="smpad" role="application" tabindex="0"><span class="pin"></span></div>
+          <span class="ends" aria-hidden="true"><span data-i18n="smleft"></span><span data-i18n="smright"></span></span>
+        </div>
+        <div class="places">
+          <button type="button" id="smdivide" aria-pressed="false" data-i18n="smdivide"></button>
+          <button type="button" id="smmaze" aria-pressed="false" data-i18n="smmaze"></button>
+          <button type="button" id="smbubbles" aria-pressed="false" data-i18n="smbubbles"></button>
+          <button type="button" id="smrestless" aria-pressed="false" data-i18n="smrestless"></button>
         </div>
       </div>
     </div>
@@ -154,24 +223,52 @@
   <section class="stage" id="s3" aria-labelledby="s3h">
     <div class="play"></div>
     <div class="txt">
-      <h2 id="s3h"><span class="num">3</span><span data-i18n="s3h"></span></h2>
-      <p data-i18n="s3p1"></p>
+      <h2 id="s3h"><span class="num">5</span><span data-i18n="s3h"></span></h2>
+      <p class="intro" data-i18n="s3p1"></p>
       <p class="key" id="s3key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"></div>
-      <p class="caption" id="s3cap" aria-live="polite"></p>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="s3cap"></p>
+        <p class="do solid" id="s3do"></p>
+      </div>
       <div class="ctl">
-        <button type="button" id="s3fish" aria-pressed="true" data-i18n="s3fish"></button>
-        <button type="button" id="s3zebra" aria-pressed="false" data-i18n="s3zebra"></button>
-        <button type="button" id="s3cheetah" aria-pressed="false" data-i18n="s3cheetah"></button>
-        <button type="button" id="s3giraffe" aria-pressed="false" data-i18n="s3giraffe"></button>
-        <button type="button" id="s3finger" aria-pressed="false" data-i18n="s3finger"></button>
-        <button type="button" id="s3again" data-i18n="s3again"></button>
-        <button type="button" id="s3grow" class="primary" data-i18n="s3grow"></button>
-        <label class="spots"><span data-i18n="s3cheetah"></span><input type="range" id="s3spots" min="0" max="1" step="0.01" value="1"><span data-i18n="s3giraffe"></span></label>
+        <!-- what the moment asks for -->
         <button type="button" id="s3prev" data-i18n="prev"></button>
         <button type="button" id="s3next" class="primary" data-i18n="next"></button>
+        <button type="button" id="s3grow" class="primary" data-i18n="s3grow"></button>
+        <label class="spots"><span data-i18n="s3cheetah"></span><input type="range" id="s3spots" min="0" max="1" step="0.01" value="1"><span data-i18n="s3giraffe"></span></label>
+        <!-- who is on the screen -->
+        <button type="button" class="animal" id="s3fish" aria-pressed="true" data-i18n="s3fish"></button>
+        <button type="button" class="animal" id="s3zebra" aria-pressed="false" data-i18n="s3zebra"></button>
+        <button type="button" class="animal" id="s3cheetah" aria-pressed="false" data-i18n="s3cheetah"></button>
+        <button type="button" class="animal" id="s3giraffe" aria-pressed="false" data-i18n="s3giraffe"></button>
+        <button type="button" class="animal" id="s3finger" aria-pressed="false" data-i18n="s3finger"></button>
+        <button type="button" id="s3again" data-i18n="s3again"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- n · the reader's name, filled with the pattern, to keep as a picture -->
+  <section class="stage" id="sn" aria-labelledby="snh">
+    <div class="play"></div>
+    <div class="txt">
+      <h2 id="snh"><span class="num">6</span><span data-i18n="snh"></span></h2>
+      <p class="intro" data-i18n="snp1"></p>
+      <p class="key" id="snkey" aria-live="polite"></p>
+    </div>
+    <div class="fig">
+      <div class="cv"></div>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="sncap"></p>
+        <p class="do solid" id="sndo"></p>
+      </div>
+      <div class="ctl">
+        <input type="text" id="snname" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+        <button type="button" id="snsave" class="primary" data-i18n="snsave"></button>
+        <button type="button" id="snpattern" data-i18n="snpattern"></button>
+        <button type="button" id="sncolour" data-i18n="sncolour"></button>
       </div>
     </div>
   </section>
@@ -181,13 +278,16 @@
   <section class="stage" id="s4" aria-labelledby="s4h">
     <div class="play"></div>
     <div class="txt">
-      <h2 id="s4h"><span class="num">4</span><span data-i18n="s4h"></span></h2>
-      <p data-i18n="s4p1"></p>
+      <h2 id="s4h"><span class="num">7</span><span data-i18n="s4h"></span></h2>
+      <p class="intro" data-i18n="s4p1"></p>
       <p class="key" id="s4key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"></div>
-      <p class="caption" id="s4cap" aria-live="polite"></p>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="s4cap"></p>
+        <p class="do solid" id="s4do"></p>
+      </div>
       <div class="ctl">
         <button type="button" id="s4prev" data-i18n="prev"></button>
         <button type="button" id="s4again" data-i18n="s4again"></button>
@@ -202,13 +302,16 @@
   <section class="stage" id="s5" aria-labelledby="s5h">
     <div class="play"></div>
     <div class="txt">
-      <h2 id="s5h"><span class="num">5</span><span data-i18n="s5h"></span></h2>
-      <p data-i18n="s5p1"></p>
+      <h2 id="s5h"><span class="num">8</span><span data-i18n="s5h"></span></h2>
+      <p class="intro" data-i18n="s5p1"></p>
       <p class="key" id="s5key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"></div>
-      <p class="caption" id="s5cap" aria-live="polite"></p>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="s5cap"></p>
+        <p class="do solid" id="s5do"></p>
+      </div>
       <div class="ctl">
         <label class="air"><span data-i18n="s5dry"></span><input type="range" id="s5air" min="0" max="1" step="0.01" value="0.3"><span data-i18n="s5damp"></span></label>
         <button type="button" id="s5again" data-i18n="s5again"></button>
@@ -220,13 +323,16 @@
   <section class="stage" id="s5b" aria-labelledby="s5bh">
     <div class="play"></div>
     <div class="txt">
-      <h2 id="s5bh"><span class="num">6</span><span data-i18n="s5bh"></span></h2>
-      <p data-i18n="s5bp1"></p>
+      <h2 id="s5bh"><span class="num">9</span><span data-i18n="s5bh"></span></h2>
+      <p class="intro" data-i18n="s5bp1"></p>
       <p class="key" id="s5bkey" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"></div>
-      <p class="caption" id="s5bcap" aria-live="polite"></p>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="s5bcap"></p>
+        <p class="do solid" id="s5bdo"></p>
+      </div>
       <div class="ctl">
         <button type="button" id="s5bprev" data-i18n="prev"></button>
         <label class="air"><span data-i18n="s5bblot"></span><input type="range" id="s5beta" min="0" max="3" step="0.1" value="1"><span data-i18n="s5blines"></span></label>
@@ -240,15 +346,19 @@
   <section class="stage" id="s6" aria-labelledby="s6h">
     <div class="play"></div>
     <div class="txt">
-      <h2 id="s6h"><span class="num">7</span><span data-i18n="s6h"></span></h2>
-      <p data-i18n="s6p1"></p>
+      <h2 id="s6h"><span class="num">10</span><span data-i18n="s6h"></span></h2>
+      <p class="intro" data-i18n="s6p1"></p>
       <p class="key" id="s6key" aria-live="polite"></p>
     </div>
     <div class="fig">
       <div class="cv"></div>
-      <p class="caption" id="s6cap" aria-live="polite"></p>
+      <div class="guide" aria-live="polite">
+        <p class="caption" id="s6cap"></p>
+        <p class="do solid" id="s6do"></p>
+      </div>
       <div class="ctl">
         <button type="button" id="s6prev" data-i18n="prev"></button>
+        <button type="button" id="s6tokyo" data-i18n="s6tokyo"></button>
         <button type="button" id="s6again" data-i18n="s6again"></button>
         <button type="button" id="s6es" data-i18n="s6es" aria-pressed="true"></button>
         <button type="button" id="s6nl" data-i18n="s6nl" aria-pressed="false"></button>
@@ -262,9 +372,13 @@
   <section class="stage end" id="s7" aria-labelledby="s7h">
     <div class="play"></div>
     <h2 id="s7h" data-i18n="s7h"></h2>
-    <p class="credits" data-i18n="s7p1"></p>
-    <p class="credits" data-i18n="s7p2"></p>
-    <p><a href="../index.html" data-i18n="back"></a></p>
+    <p class="last" data-i18n="s7last"></p>
+    <p class="last solid"><a href="../index.html" data-i18n="back"></a></p>
+    <details class="credits solid">
+      <summary data-i18n="s7more"></summary>
+      <p data-i18n="s7p1"></p>
+      <p data-i18n="s7p2"></p>
+    </details>
   </section>
 
 </main>
