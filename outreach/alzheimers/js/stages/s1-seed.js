@@ -1,6 +1,8 @@
-/* Stage 1 · the reader seeds a region, and the protein spreads along the connections (the full model). */
+/* Stage 1 · the reader seeds a region, and the protein spreads along the connections (the full model).
+   First only words: what the brain is for and what to do with it. The button under them brings the brain
+   (class "asking" of the section, until then). */
 import { hideCard, showCard } from "../card.js";
-import { byId, language, say, tr } from "../dom.js";
+import { byId, language, say, setHighlighted, tell, tr } from "../dom.js";
 import { regionName } from "../names.js";
 import { createTimeline } from "../timeline.js";
 import { DROPS_PER_STEP, RUN_SECONDS, reachedText } from "./shared.js";
@@ -8,6 +10,7 @@ import { DROPS_PER_STEP, RUN_SECONDS, reachedText } from "./shared.js";
 export default function setup(world) {
   const { regions } = world;
   let seed = null;
+  let over = false;                // the run has got to its end
 
   const brain = world.brain("c1", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
@@ -15,6 +18,7 @@ export default function setup(world) {
     onTap(i, x, y, touch) {
       if (i === null) { hideCard(); return; }
       seed = i;
+      over = false;
       brain.selected = i;
       timeline.start(true);
       translate();
@@ -29,15 +33,26 @@ export default function setup(world) {
       brain.show(conc, { phase: k * DROPS_PER_STEP });
       say(byId("s1read"), conc ? reachedText(conc) : "");
     },
+    onEnd() {
+      over = true;
+      translate();
+      setHighlighted(byId("next"), true);
+    },
   });
 
   function translate() {
     byId("s1play").disabled = seed === null;
     byId("s1slide").disabled = seed === null;
     say(byId("s1name"), seed === null ? tr("s1none") : regionName(regions[seed], language()));
-    say(byId("s1cap"), seed === null ? tr("s1cap0") : tr("s1cap1"));
+    tell(byId("s1cap"), tr(seed === null ? "s1cap0" : (over ? "s1cap2" : "s1cap1")));
     timeline.refresh();
   }
+
+  byId("s1go").addEventListener("click", () => {
+    byId("s1").classList.remove("asking");
+    brain.draw();
+    brain.arrive();
+  });
 
   return { brain, enter: timeline.refresh, leave: timeline.pause, translate };
 }

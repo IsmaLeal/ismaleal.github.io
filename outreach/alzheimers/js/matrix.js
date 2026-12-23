@@ -138,7 +138,7 @@ export class MatrixView {
     if (!page) return;
     const { ctx, w, h } = page;
     const { n, view } = this;
-    this.size = Math.max(12, Math.min(15, w / 24));
+    this.size = 16;
     // the square of the matrix, and the room that each view needs beside it
     // "row": the two strips go under the picture, or beside it on a canvas that is wide and low
     this.beside = view === "row" && w > h * 1.5;

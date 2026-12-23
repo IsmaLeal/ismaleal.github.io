@@ -15,7 +15,7 @@
 import { concColour, css, INK, SPREAD } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { fisherTerms, laplacian } from "./model.js";
-import { arrow, FONT, prepare, text } from "./vessel.js";
+import { atMost, arrow, FONT, prepare, text } from "./vessel.js";
 
 /* nodes: where each region stands in the drawing of the graph, from 0 to 1; edges: [i, j, weight];
    levels: the sets of levels that the reader goes through; row: the levels of the row of points, until
@@ -70,8 +70,8 @@ export function layout(w, h, view) {
   if (h > w * 0.8 || (view === "line" && w < STACK_WIDE && h >= (w < STACK_NARROW ? STACK_LOW : STACK_HIGH))) {
     // the row of points needs height for its levels: with it, and with the graph that it is bent into,
     // the drawing above the matrix is a little higher
-    const high = view === "line" || view === "row" ? Math.min(h * 0.46, 210) : Math.min(h * 0.4, 200);
-    const wide = Math.min(w - 30, 330);
+    const high = view === "line" || view === "row" ? Math.min(h * 0.46, atMost(210)) : Math.min(h * 0.4, atMost(200));
+    const wide = Math.min(w - 30, atMost(330));
     const cell = Math.max(16, Math.min(54, (w - 12) / columns, (h - high - 22) / rows));
     const top = Math.max(0, (h - high - 14 - rows * cell) / 2);
     return {
@@ -83,7 +83,7 @@ export function layout(w, h, view) {
       y: top + high + 14 + 1.1 * cell,
     };
   }
-  const side = Math.min(h - 16, w * 0.36, 330);
+  const side = Math.min(h - 16, w * 0.36, atMost(330));
   const cell = Math.max(16, Math.min(54, (w - side - 30) / columns, (h - 34) / rows));
   const left = Math.max(4, (w - side - 22 - columns * cell) / 2);
   return {
@@ -365,7 +365,7 @@ export class ToyGraph {
     if (!page) return;
     const { ctx, w, h } = page;
     this.where = layout(w, h, this.view);
-    this.size = Math.max(11.5, Math.min(19, this.where.cell * 0.5));
+    this.size = Math.max(14, Math.min(20, this.where.cell * 0.55));
     if (this.view === "line") this.drawLine(ctx); else this.drawGraph(ctx);
     this.drawMatrix(ctx);
   }

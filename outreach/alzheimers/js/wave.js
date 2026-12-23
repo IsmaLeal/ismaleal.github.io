@@ -9,7 +9,7 @@ import { concColour, css, INK } from "./colour.js";
 import { numberText, tr } from "./dom.js";
 import { frontPosition, lineStep } from "./line.js";
 import { PARAMS } from "./model.js";
-import { prepare, text } from "./vessel.js";
+import { atMost, prepare, text } from "./vessel.js";
 
 export const LENGTH = 100;         // of the line, in its own units
 const CELLS = 400;
@@ -172,13 +172,13 @@ export class Wave {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const across = Math.min(w - 40, 760);
+    const across = Math.min(w - 40, atMost(760));
     const top = 30;
     const strip = 14;              // the row of regions under the curve
-    const high = Math.max(50, Math.min(h - top - strip - 34, 340));
+    const high = Math.max(50, Math.min(h - top - strip - 34, atMost(340)));
     const plot = { x: (w - across) / 2 + 8, y: top + Math.max(0, (h - top - strip - 34 - high) / 2), w: across, h: high };
     this.plot = plot;
-    const size = Math.max(12.5, Math.min(15.5, across / 26));
+    const size = 16;
     const at = (x) => plot.x + (x / LENGTH) * plot.w;
     const up = (level) => plot.y + plot.h * (1 - level / 1.08);
     const floor = up(0);

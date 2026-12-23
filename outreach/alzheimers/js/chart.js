@@ -4,6 +4,7 @@
 import { css, INK } from "./colour.js";
 import { numberText, tr } from "./dom.js";
 import { TMAX } from "./model.js";
+import { wordSize } from "./vessel.js";
 
 export const STAGE_ORDER = ["II", "III", "IV", "V", "VI"];   // his Braak groups, without "rest of brain"
 const COLOURS = [[254, 172, 158], [155, 214, 156], [225, 175, 237], [205, 200, 122], [143, 184, 222]];
@@ -49,7 +50,7 @@ export class BraakChart {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const size = Math.max(12, Math.min(16, w / 32));
+    const size = wordSize(Math.min(16, w / 32));
     const pad = { l: size * 2.6, r: 12, t: size * 2.6, b: size * (h > 190 ? 2.9 : 1.6) };
     const pw = w - pad.l - pad.r;
     const ph = h - pad.t - pad.b;

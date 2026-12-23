@@ -4,7 +4,7 @@
    du/dt = D d²u/dx²; and the row as the glasses of the stage, with no numbers: one pipe for each neighbour,
    which is the sum over the neighbours that the optional stage "sm" writes for a network.
    s2-spread.js opens it after its last step and hands over the texts of the stage (ids s2cap, s2key...). */
-import { byId, numberText, say, setHighlighted, setPressed, showKeyIdea, signedText, tr } from "../dom.js";
+import { byId, numberText, say, setHighlighted, setPressed, showKeyIdea, signedText, tell, tr } from "../dom.js";
 import { Profile, SPEED } from "../profile.js";
 
 const [SLOPE, BEND, MEAN, RUN, EQUATION, GLASSES] = [0, 1, 2, 3, 4, 5];
@@ -71,7 +71,7 @@ export default function setupSpreadMaths(ready) {
     if (step === null) return;
     const i = profile.inner();
     say(byId("s2mhead"), tr(`m2t${step}`));
-    say(byId("s2cap"), tr(captionKey()) || tr(`m2c${step}idle`));
+    tell(byId("s2cap"), tr(captionKey()) || tr(`m2c${step}idle`));
     showKeyIdea(byId("s2key"), done.has(step) ? tr(`m2k${step}`) : "");
     say(byId("s2note"), tr(step === EQUATION ? "m2noteEq" : "m2note"));
     say(byId("s2mslope"), signedText(profile.slope()));

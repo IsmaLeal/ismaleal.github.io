@@ -11,7 +11,7 @@
 import { CHANGE, concColour, css, INK, SPREAD } from "./colour.js";
 import { signedText, tr } from "./dom.js";
 import { lineStep, secondDifference } from "./line.js";
-import { arrow, drawGlass, FONT, prepare, text } from "./vessel.js";
+import { atMost, arrow, drawGlass, FONT, prepare, text, wordSize } from "./vessel.js";
 
 const POINTS = 11;
 const EVEN = 0.012;          // levels closer than this count as equal
@@ -30,7 +30,7 @@ export const SHAPES = {
 
 /* Words that may lie over a line of the drawing: with a rim of the colour of the page, so that they read. */
 function label(ctx, words, x, y, options) {
-  ctx.font = `${options.size}px ${FONT}`;
+  ctx.font = `${wordSize(options.size)}px ${FONT}`;
   ctx.textAlign = options.align || "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
@@ -181,12 +181,12 @@ export class Profile {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const across = Math.min(w - 44, 700);
+    const across = Math.min(w - 44, atMost(700));
     const top = 30;
-    const high = Math.max(60, Math.min(h - top - 34, 400));
+    const high = Math.max(60, Math.min(h - top - 34, atMost(400)));
     const plot = { x: (w - across) / 2 + 8, y: top + Math.max(0, (h - top - 34 - high) / 2), w: across, h: high, step: across / (POINTS - 1) };
     this.plot = plot;
-    this.size = Math.max(12.5, Math.min(15.5, across / 26));
+    this.size = 16;
     const at = (i) => plot.x + i * plot.step;
     const up = (level) => plot.y + plot.h * (1 - level);
     this.at = at;

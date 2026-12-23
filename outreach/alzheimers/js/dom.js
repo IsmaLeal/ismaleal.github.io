@@ -57,6 +57,20 @@ export function say(element, text) {
   if (element.textContent !== text) element.textContent = text;
 }
 
+/* A caption in its two parts, "what you see | what to do now": the second one has a look of its own (.do in
+   alzheimers.css). A text with no " | " is only the first part. */
+export function tell(element, words) {
+  if (element.dataset.told === words) return;
+  element.dataset.told = words;
+  const parts = words.split(" | ").map((part, i) => {
+    const span = document.createElement("span");
+    span.className = i === 0 ? "see" : "do";
+    span.textContent = part;
+    return span;
+  });
+  element.replaceChildren(...parts);
+}
+
 /* Marks a button as pressed or not: the look (../outreach.css) and what a screen reader says. */
 export function setPressed(button, pressed) {
   button.setAttribute("aria-pressed", pressed ? "true" : "false");
@@ -78,7 +92,7 @@ export function showKeyIdea(element, text) {
 
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
-   From the second step on the stage has the class "told": on a phone its first paragraph, read already,
+   From the second step on (or once a figure has been touched) the stage has the class "told": on a phone its first paragraph, read already,
    folds away, and a tap on the title brings it back. onStep(step) is called after every change.
    extraSteps: how many optional steps follow the last one (the maths of the stage). They are reached only
    by the button id + "maths", which takes the place of "next" on the last step; inside them the stage has
@@ -98,9 +112,11 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     steps.extra = steps.step > lastStep;
     back.disabled = steps.step === 0;
     next.disabled = steps.step === lastStep || steps.step === end;
-    byId(`${id}count`).textContent = steps.extra
+    const count = steps.extra
       ? `∑ ${steps.step - lastStep}/${extraSteps}`
       : `${steps.step + 1}/${lastStep + 1}`;
+    byId(`${id}count`).textContent = count;
+    stage.querySelector("h2").dataset.count = count;      // on a phone held upright it is written there
     setHighlighted(next, false);
     stage.classList.toggle("told", steps.step > 0);
     stage.classList.toggle("extra", steps.extra);
@@ -113,6 +129,7 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
       next.hidden = steps.step === lastStep;
       close.hidden = !steps.extra;
     }
+    stage.scrollTop = 0;           // on a phone, a step begins at its top
     onStep(steps.step);
   };
   // the reader has done what this step asks for: the next button pulses, or the arrow to the next stage
@@ -125,6 +142,8 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     maths.addEventListener("click", () => { steps.goTo(lastStep + 1); next.focus(); });
     close.addEventListener("click", () => { steps.goTo(lastStep); maths.focus(); });
   }
+  // the first thing that the reader touches also folds the first paragraph away
+  stage.addEventListener("click", (event) => { if (event.target.matches("canvas")) stage.classList.add("told"); });
   stage.querySelector("h2").addEventListener("click", () => stage.classList.toggle("reread"));
   return steps;
 }

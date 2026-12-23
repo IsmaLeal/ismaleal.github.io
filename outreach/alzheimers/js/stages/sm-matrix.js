@@ -13,7 +13,7 @@
    brain is the model without clearance, seeded where the disease begins. */
 import { hideCard, showCard } from "../card.js";
 import { CHANGE, GROWTH, INK } from "../colour.js";
-import { byId, createSteps, language, say, setHighlighted, setPressed, showKeyIdea, tr } from "../dom.js";
+import { byId, createSteps, language, say, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
 import { MatrixView } from "../matrix.js";
 import { DT, fisherTerms, PARAMS } from "../model.js";
 import { regionName } from "../names.js";
@@ -222,7 +222,7 @@ export default function setup(world) {
       const words = probe(caption, caption.clientWidth, false);
       caption.after(words);
       for (const name of ["smc3idle", "smc3held", "smc3end", "smc3bent"]) {
-        words.textContent = tr(name, { i: 3 });
+        tell(words, tr(name, { i: 3 }));
         rooms.caption = Math.max(rooms.caption, words.offsetHeight);
       }
       words.remove();
@@ -241,7 +241,7 @@ export default function setup(world) {
     const { step } = steps;
     const name = (i) => regionName(regions[i], language());
     const i = toy.row ?? 0;
-    say(caption, tr(captionKey(), { i: i + 1 }));
+    tell(caption, tr(captionKey(), { i: i + 1 }));
     showKeyIdea(byId("smkey"), done.has(step) ? tr(`smk${step}`) : "");
     say(byId("smnote"), tr(`smnote${step}`));
     say(byId("smfree"), tr(loose ? "smback" : "smfree"));

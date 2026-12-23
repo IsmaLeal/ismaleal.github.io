@@ -12,7 +12,7 @@ import { CHANGE, css, GROWTH, INK, ROOM } from "./colour.js";
 import { numberText, tr } from "./dom.js";
 import { growthCurve } from "./line.js";
 import { PARAMS } from "./model.js";
-import { arrow, FONT, prepare, text } from "./vessel.js";
+import { atMost, arrow, FONT, prepare, text, wordSize } from "./vessel.js";
 
 const { alpha } = PARAMS;
 const DT = 0.01;                   // of the model's time: one step of a curve
@@ -33,7 +33,7 @@ const rate = (c) => alpha * c * (1 - c);
 
 /* Words over a line of the drawing: with a rim of the colour of the page. */
 function label(ctx, words, x, y, options) {
-  ctx.font = `${options.size}px ${FONT}`;
+  ctx.font = `${wordSize(options.size)}px ${FONT}`;
   ctx.textAlign = options.align || "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
@@ -188,11 +188,11 @@ export class Logistic {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const across = Math.min(w - 50, 700);
+    const across = Math.min(w - 50, atMost(700));
     const top = 30;
-    const high = Math.max(60, Math.min(h - top - 36, 400));
+    const high = Math.max(60, Math.min(h - top - 36, atMost(400)));
     this.plot = { x: (w - across) / 2 + 12, y: top + Math.max(0, (h - top - 36 - high) / 2), w: across, h: high };
-    this.size = Math.max(12.5, Math.min(15.5, across / 26));
+    this.size = 16;
     this[DRAWS[this.scene]](ctx);
   }
 

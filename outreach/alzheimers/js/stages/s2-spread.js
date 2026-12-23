@@ -1,16 +1,19 @@
-/* Stage 2 · what "to spread" means, step by step: two glasses and a pipe; glasses of different sizes; four in
-   a row; and the real brain with the spreading term alone, much faster than in the model.
+/* Stage 2 · what "to spread" means, step by step: dots that wander between two rooms; two glasses and a pipe;
+   glasses of different sizes; four in a row; how far the wandering dots get; and the real brain with the
+   spreading term alone, much faster than in the model.
    After the last step, for the reader who asks for them, the maths of it: s2-maths.js. */
 import { hideCard, showCard } from "../card.js";
-import { byId, createSteps, numberText, say, showKeyIdea, tr } from "../dom.js";
+import { Cloud } from "../cloud.js";
+import { Crowd } from "../crowd.js";
+import { byId, createSteps, numberText, say, showKeyIdea, tell, tr } from "../dom.js";
 import { fisherStep, PARAMS } from "../model.js";
 import { Vessels } from "../vessels.js";
 import setupSpreadMaths from "./s2-maths.js";
 
-const CHAIN_OF_STEP = ["two", "sizes", "four"];
-const BRAIN_STEP = 3;
+const [CROWD, TWO, SIZES, FOUR, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5];
+const CHAIN_OF_STEP = { [TWO]: "two", [SIZES]: "sizes", [FOUR]: "four" };
 const MATHS_STEPS = 6;             // the optional steps after it
-const FASTER = 1e6;                // the brain of this stage spreads this many times faster (s2note3 says so)
+const FASTER = 1e6;                // the brain of this stage spreads this many times faster (s2note5 says so)
 const DT_FAST = 0.02;              // a shorter step, so that the sum stays stable at that speed
 const UNITS_PER_SECOND = 2;        // of the model's time
 const FADED = 0.06;                // when even the fullest region is below this, it has been diluted
@@ -32,6 +35,19 @@ export default function setup(world) {
     shown = state;
     write();
   });
+  const crowd = new Crowd(byId("c2crowd"), (state) => {
+    if (steps.step !== CROWD) return;
+    if (state === "even" && shown === "flow") finish();
+    shown = state;
+    write();
+  });
+  const cloud = new Cloud(byId("c2cloud"), (state) => {
+    if (steps.step !== CLOUD) return;
+    shown = state;
+    if (state === "rest") finish();
+    write();
+  });
+  const toys = { [CROWD]: crowd, [TWO]: vessels, [SIZES]: vessels, [FOUR]: vessels, [CLOUD]: cloud };
   const brain = world.brain("c2", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
     onTurn: hideCard,
@@ -45,21 +61,22 @@ export default function setup(world) {
     },
   });
   const maths = setupSpreadMaths(() => steps.ready());
-  const steps = createSteps("s2", BRAIN_STEP, (step) => {
+  const steps = createSteps("s2", BRAIN, (step) => {
     hideCard();
     running = false;
     shown = "idle";
-    if (step > BRAIN_STEP) {
-      vessels.pause();
-      maths.show(step - BRAIN_STEP - 1);
+    for (const toy of [crowd, vessels, cloud]) toy.pause();
+    if (step > BRAIN) {
+      maths.show(step - BRAIN - 1);
       return;
     }
     maths.hide();
-    if (step < BRAIN_STEP) {
-      vessels.use(CHAIN_OF_STEP[step]);
-      if (active) vessels.resume();
+    if (step < BRAIN) {
+      if (step === CROWD) crowd.clear();
+      else if (step === CLOUD) cloud.clear();
+      else vessels.use(CHAIN_OF_STEP[step]);
+      if (active) toys[step].resume();
     } else {
-      vessels.pause();
       conc = new Float64Array(regions.length);
       brain.selected = null;
       brain.show(conc);
@@ -105,34 +122,43 @@ export default function setup(world) {
   function write() {
     const { step } = steps;
     if (steps.extra) return;       // the maths write their own texts
-    say(caption, tr(`s2c${step}${shown}`) || tr("s2c0held"));
+    tell(caption, tr(`s2c${step}${shown}`, {
+      a: numberText(cloud.reached[0] || 0, 1), b: numberText(cloud.reached[1] || 0, 1), c: numberText(cloud.reached[2] || 0, 1),
+    }) || tr("s2c1held"));
     showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
-    say(byId("s2note"), tr(step === BRAIN_STEP ? "s2note3" : "s2note"));
+    say(byId("s2note"), tr(`s2note${step}`) || tr("s2note"));
     let readout = "";
-    if (step === 1) readout = tr("s2total", { n: numberText(vessels.total()) });
-    if (step === BRAIN_STEP && shown !== "idle") {
+    if (step === SIZES) readout = tr("s2total", { n: numberText(vessels.total()) });
+    if (step === BRAIN && shown !== "idle") {
       readout = tr("s2most", { max: numberText(Math.max(...conc)), even: numberText(evenLevel(), 3) });
     }
     say(byId("s2read"), readout);
   }
 
-  steps.goTo(0);
+  byId("s2clear").addEventListener("click", () => {
+    crowd.clear();
+    shown = "idle";
+    crowd.resume();
+    write();
+  });
+
+  steps.goTo(CROWD);
   return {
     brain,
     enter() {
       active = true;
       if (steps.extra) maths.redraw();
-      else if (steps.step < BRAIN_STEP) vessels.resume();
+      else if (steps.step < BRAIN) toys[steps.step].resume();
       else if (shown === "flow") run();
       else brain.draw();
     },
     leave() {
       active = false;
       running = false;
-      vessels.pause();
+      for (const toy of [crowd, vessels, cloud]) toy.pause();
       maths.leave();
     },
-    translate() { write(); vessels.draw(); maths.translate(); },
-    redraw() { vessels.draw(); maths.redraw(); },
+    translate() { write(); crowd.draw(); vessels.draw(); cloud.draw(); maths.translate(); },
+    redraw() { crowd.draw(); vessels.draw(); cloud.draw(); maths.redraw(); },
   };
 }

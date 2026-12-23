@@ -4,7 +4,7 @@
 import { css, GROWTH, INK } from "./colour.js";
 import { tr } from "./dom.js";
 import { fisherStep, laplacian, PARAMS } from "./model.js";
-import { arrow, bindLevels, drawGlass, heightOf, prepare, text } from "./vessel.js";
+import { atMost, arrow, bindLevels, drawGlass, heightOf, prepare, text } from "./vessel.js";
 
 const ALONE = { L: laplacian([[0]]), volumes: [1] };   // a network of one region
 const UNITS_PER_SECOND = 0.6;                          // of the model's time
@@ -74,15 +74,15 @@ export class Growth {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const across = Math.min(w - 12, 760);
+    const across = Math.min(w - 12, atMost(760));
     const left = (w - across) / 2;
     const top = 44;
-    const high = Math.max(60, Math.min(h - top - 30, 430));
+    const high = Math.max(60, Math.min(h - top - 30, atMost(430)));
     const y = top + Math.max(0, (h - top - 30 - high) / 2);
     const glass = { x: left, y, w: Math.min(130, across * 0.22), h: high };
     this.glass = glass;
     const level = heightOf(glass, this.level);
-    const size = Math.max(12.5, Math.min(16, across / 34));
+    const size = 16;
 
     // how fast it grows at every level: the curve lies on its side, next to the glass
     const speed = { x: glass.x + glass.w + across * 0.07, w: across * 0.26 };

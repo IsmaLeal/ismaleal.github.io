@@ -7,7 +7,7 @@
 import { concColour, css, INK, SPREAD } from "./colour.js";
 import { lessMotion, numberText, tr } from "./dom.js";
 import { fisherStep, laplacian } from "./model.js";
-import { arrow, bindLevels, drawGlass, heightOf, prepare, text } from "./vessel.js";
+import { atMost, arrow, bindLevels, drawGlass, heightOf, prepare, text } from "./vessel.js";
 
 const EVEN = 0.012;        // levels closer than this count as equal
 const LONGEST_STEP = 0.04; // seconds: a late frame does not make the sum jump
@@ -109,13 +109,13 @@ export class Vessels {
   layout(w, h) {
     const count = this.volumes.length;
     const wide = this.volumes.reduce((a, b) => a + b, 0);
-    const across = Math.min(w - 16, 640);
+    const across = Math.min(w - 16, atMost(640));
     const gap = count === 2 ? Math.max(104, across * 0.3) : across * 0.13;
     const unit = Math.min(count === 2 ? 120 : 110, (across - gap * (count - 1)) / wide);
     const used = unit * wide + gap * (count - 1);
     let x = (w - used) / 2;
     const top = 34;
-    const high = Math.max(60, Math.min(h - top - 46, 430));
+    const high = Math.max(60, Math.min(h - top - 46, atMost(430)));
     const y = top + Math.max(0, (h - top - 46 - high) / 2);
     this.glasses = this.volumes.map((v) => {
       const glass = { x, y, w: unit * v, h: high };
@@ -134,7 +134,7 @@ export class Vessels {
     glasses.forEach((glass, i) => {
       const untouched = this.state === "idle" && i === 0;
       drawGlass(ctx, glass, levels[i], untouched ? 2 : 1);
-      text(ctx, numberText(levels[i]), glass.x + glass.w / 2, glass.y - 24, { size: 16, colour: concColour(levels[i]) });
+      text(ctx, numberText(levels[i]), glass.x + glass.w / 2, glass.y - 24, { size: 18, colour: concColour(levels[i]) });
     });
     if (glasses.length === 2) this.drawDifference(ctx);
   }
@@ -196,7 +196,7 @@ export class Vessels {
     if (this.difference() < EVEN) return;
     arrow(ctx, middle, Math.min(ya, yb), middle, Math.max(ya, yb), SPREAD, 3);
     // the number goes over the higher level, where nothing else is written
-    const size = Math.min(15, (b.x - a.x - a.w) / 7.5);
+    const size = 16;
     const top = Math.min(ya, yb);
     const y = Math.max(a.y + 6, top - 14);
     text(ctx, `${tr("difference")} ${numberText(this.difference())}`, middle, y, { size, colour: SPREAD });

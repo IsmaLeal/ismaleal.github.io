@@ -4,11 +4,14 @@
    fibres with WebGL), fibres.js (which fibres, and their curves), vessel.js, vessels.js and growth.js (the
    glasses of the stages 2 and 3), chart.js (the chart of stage 4), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
-   edges.js (all the connections, or the main ones), texts.js (the words).
+   edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
+   Where the two rules come from: crowd.js (dots that cross between two rooms), cloud.js (how far they get),
+   meetings.js (a protein that spoils another when they meet) and dishes.js (each rule alone, and both).
    The optional maths: stages/s2-maths.js and stages/s3-maths.js are extra steps of the stages 2 and 3,
    opened by a button on their last step; stages/sm-matrix.js is a stage of its own, between the stages 3
    and 4. They draw with line.js (the model on a line), profile.js (a row of points), logistic.js (one
-   level and its growth), wave.js (a front on a line), ring.js (the regions in a ring), toygraph.js (a
+   level and its growth), wave.js (a front on a line), front.js (that
+   front, seen from one place), ring.js (the regions in a ring), toygraph.js (a
    graph of five regions and its matrix) and matrix.js (the 83 x 83 matrix as a picture).
    A stage script exports a function of the world (below) that returns { brain, enter, leave, translate,
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
@@ -16,7 +19,7 @@
 import { Brain } from "./brain.js";
 import { hideCard } from "./card.js";
 import { Cortex } from "./cortex.js";
-import { byId, lessMotion, setHighlighted, setLanguage, setPressed, tr } from "./dom.js";
+import { byId, lessMotion, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
 import { edges, onEdges, setEdges } from "./edges.js";
 import { Fibres } from "./fibres.js";
 import { laplacian, PARAMS, simulate, stepCount } from "./model.js";
@@ -89,7 +92,9 @@ function applyLanguage(lang) {
   setLanguage(lang);
   hideCard();
   document.documentElement.lang = lang;
-  for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = tr(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    if (el.classList.contains("caption")) tell(el, tr(el.dataset.i18n)); else el.textContent = tr(el.dataset.i18n);
+  }
   for (const el of document.querySelectorAll("[data-i18n-label]")) el.setAttribute("aria-label", tr(el.dataset.i18nLabel));
   for (const b of document.querySelectorAll(".lang button")) setPressed(b, b.dataset.lang === lang);
   document.title = `${tr("title")} | Isma Leal`;

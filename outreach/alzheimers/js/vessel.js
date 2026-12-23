@@ -22,8 +22,18 @@ export function prepare(canvas) {
   return { ctx, w, h };
 }
 
-export function text(ctx, words, x, y, { size = 15, colour = INK, alpha = 1, align = "center" } = {}) {
-  ctx.font = `${size}px ${FONT}`;
+/* The size on the screen of a word of a drawing asked for at `size` px: never under 16, so that it reads on a
+   phone, and larger on a large screen, as the rest of the page (the font size of html in alzheimers.css). */
+export function wordSize(size) {
+  const page = parseFloat(getComputedStyle(document.documentElement).fontSize) || 18;
+  return Math.max(16, size) * Math.max(1, page / 18);
+}
+
+/** A largest size for a drawing, in px, that grows with the words on a large screen. */
+export const atMost = (size) => size * (wordSize(16) / 16);
+
+export function text(ctx, words, x, y, { size = 16, colour = INK, alpha = 1, align = "center" } = {}) {
+  ctx.font = `${wordSize(size)}px ${FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
   ctx.fillStyle = css(colour, alpha);

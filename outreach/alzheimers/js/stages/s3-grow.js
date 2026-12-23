@@ -1,18 +1,21 @@
-/* Stage 3 · what "to multiply" means, and what the two rules do together, step by step: one region that
-   grows; the brain with a switch for each rule; and the equation, whose pieces light what they do.
-   Everything here is the model without clearance (Fisher-KPP, eq. 7 of the report), at its own pace.
+/* Stage 3 · what "to multiply" means, and what the two rules do together, step by step: proteins
+   that spoil others when they meet; one region that grows; three dishes, with each rule alone and with both;
+   the brain with a switch for each rule; and the equation, whose pieces light what they do.
+   On the brain, everything is the model without clearance (Fisher-KPP, eq. 7 of the report), at its own pace.
    After the last step, for the reader who asks for them, the maths of it: s3-maths.js. */
 import { hideCard, showCard } from "../card.js";
 import { CHANGE, GROWTH, ROOM, SPREAD } from "../colour.js";
-import { byId, createSteps, lessMotion, say, setHighlighted, setPressed, showKeyIdea, tr } from "../dom.js";
+import { byId, createSteps, lessMotion, numberText, say, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
+import { Dishes } from "../dishes.js";
 import { Growth } from "../growth.js";
+import { Meetings } from "../meetings.js";
 import { DT, fisherTerms, PARAMS } from "../model.js";
 import { createTimeline } from "../timeline.js";
 import setupGrowthMaths from "./s3-maths.js";
 import { reached, reachedText, SEED_BRAAK_I } from "./shared.js";
 
-const [ONE, SWITCHES, EQUATION] = [0, 1, 2];
-const MATHS_STEPS = 6;             // the optional steps after the equation
+const [MEET, ONE, DISH, SWITCHES, EQUATION] = [0, 1, 2, 3, 4];
+const MATHS_STEPS = 7;             // the optional steps after the equation
 const UNITS = 30;                  // of the model's time: by then the 83 regions are full
 const SECONDS = 7.5;
 const DROPS = 0.03;                // how far a drop travels along its fibre in one step of the model
@@ -42,6 +45,23 @@ export default function setup(world) {
     if (state === "grow") toyState = level < 0.3 ? "low" : (level < 0.72 ? "mid" : "high");
     if (steps.step === ONE) write();
   });
+
+  let meetState = "idle";
+  let meetDone = false;
+  const meetings = new Meetings(byId("c3meet"), (state, share) => {
+    meetState = state;
+    if (state === "run") meetState = share < 0.3 ? "low" : (share < 0.72 ? "mid" : "high");
+    if (steps.step !== MEET) return;
+    if (state === "full" && !meetDone) { meetDone = true; steps.ready(); }
+    write();
+  });
+  let dishDone = false;
+  const dishes = new Dishes(byId("c3dish"), (state) => {
+    if (steps.step !== DISH) return;
+    if (state === "rest" && !dishDone) { dishDone = true; steps.ready(); }
+    write();
+  });
+  const toys = [meetings, growth, dishes];        // what each of the first steps plays with
 
   const brain = world.brain("c3", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
@@ -80,7 +100,7 @@ export default function setup(world) {
     frames: UNITS / DT + 1,
     seconds: SECONDS,
     onFrame(k) {
-      if (steps.step === ONE || steps.extra) return;
+      if (steps.step < SWITCHES || steps.extra) return;
       const conc = concentrations(k);
       let lens = null;
       if (steps.step === EQUATION && piece) {
@@ -109,24 +129,27 @@ export default function setup(world) {
   const steps = createSteps("s3", EQUATION, (step) => {
     hideCard();
     piece = null;
+    for (const toy of toys) toy.pause();
     if (step > EQUATION) {
-      growth.pause();
       timeline.pause();
       maths.show(step - EQUATION - 1);
       return;
     }
     maths.hide();
-    if (step === ONE) {
+    if (step < SWITCHES) {
       timeline.pause();
-      if (active) growth.resume();
+      if (active) resumeToy();
     } else {
-      growth.pause();
       verdict = false;
       if (step === SWITCHES) { on.grow = false; on.spread = false; }
       jump(() => timeline.goTo(step === SWITCHES ? 0 : FRONT / DT));
     }
     write();
   }, MATHS_STEPS);
+
+  function resumeToy() {
+    toys[steps.step].resume(lessMotion());
+  }
 
   function flip(name) {
     on[name] = !on[name];
@@ -139,11 +162,11 @@ export default function setup(world) {
 
   function switchesText() {
     const state = which();
-    if (state === "none") return tr("s3c1none");
-    if (!verdict) return tr(state === "both" ? "s3c1bothRun" : "s3c1run");
-    if (state === "grow" && !seen.has("spread")) return tr("s3c1growNext");
-    if (state === "spread" && !seen.has("both")) return tr("s3c1spreadNext");
-    return tr(`s3c1${state}`);
+    if (state === "none") return tr("s3c3none");
+    if (!verdict) return tr(state === "both" ? "s3c3bothRun" : "s3c3run");
+    if (state === "grow" && !seen.has("spread")) return tr("s3c3growNext");
+    if (state === "spread" && !seen.has("both")) return tr("s3c3spreadNext");
+    return tr(`s3c3${state}`);
   }
 
   /* The switch to touch next: first what multiplies, then what spreads alone, then both. */
@@ -158,17 +181,27 @@ export default function setup(world) {
   function write() {
     const { step } = steps;
     if (steps.extra) return;       // the maths write their own texts
-    if (step === ONE) {
-      say(caption, tr(`s3c0${toyState}`));
-      showKeyIdea(key, toyDone ? tr("s3k0") : "");
+    if (step === MEET) {
+      tell(caption, tr(`s3c0${meetState}`));
+      showKeyIdea(key, meetDone ? tr("s3k0") : "");
+      say(byId("s3note"), tr("s3note0"));
+    } else if (step === DISH) {
+      tell(caption, tr(`s3c2${dishes.state}`));
+      showKeyIdea(key, dishDone ? tr("s3k2") : "");
+      say(byId("s3note"), tr("s3note2"));
+      say(byId("s3dDval"), numberText(dishes.D, 1));
+      say(byId("s3dAval"), numberText(dishes.alpha, 1));
+    } else if (step === ONE) {
+      tell(caption, tr(`s3c1${toyState}`));
+      showKeyIdea(key, toyDone ? tr("s3k1") : "");
       say(byId("s3note"), "");
     } else if (step === SWITCHES) {
-      say(caption, switchesText());
-      showKeyIdea(key, seen.has("both") ? tr("s3k1") : "");
-      say(byId("s3note"), tr("s3note1"));
+      tell(caption, switchesText());
+      showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
+      say(byId("s3note"), tr("s3note3"));
     } else {
-      say(caption, tr(`s3c2${piece || "idle"}`));
-      showKeyIdea(key, touched.size === PIECES.length ? tr("s3k2") : "");
+      tell(caption, tr(`s3c4${piece || "idle"}`));
+      showKeyIdea(key, touched.size === PIECES.length ? tr("s3k4") : "");
       say(byId("s3note"), tr("s3note"));
     }
     const next = nextSwitch();
@@ -194,22 +227,28 @@ export default function setup(world) {
     });
   }
 
-  steps.goTo(ONE);
+  // the speed of each rule in the dishes: it counts from now on, or for the next drop
+  byId("s3dD").addEventListener("input", (event) => { dishes.D = Number(event.target.value); write(); });
+  byId("s3dA").addEventListener("input", (event) => { dishes.alpha = Number(event.target.value); write(); });
+  byId("s3dD").value = String(dishes.D);
+  byId("s3dA").value = String(dishes.alpha);
+
+  steps.goTo(MEET);
   return {
     brain,
     enter() {
       active = true;
       maths.enter();
       if (steps.extra) return;
-      if (steps.step === ONE) growth.resume(); else timeline.refresh();
+      if (steps.step < SWITCHES) resumeToy(); else timeline.refresh();
     },
     leave() {
       active = false;
-      growth.pause();
+      for (const toy of toys) toy.pause();
       timeline.pause();
       maths.leave();
     },
-    translate() { write(); growth.draw(); timeline.refresh(); maths.translate(); },
-    redraw() { growth.draw(); maths.redraw(); },
+    translate() { write(); for (const toy of toys) toy.draw(); timeline.refresh(); maths.translate(); },
+    redraw() { for (const toy of toys) toy.draw(); maths.redraw(); },
   };
 }
