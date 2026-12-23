@@ -1,11 +1,12 @@
 /* Stage 0 · one brain, turned by hand. A tap on a region lights its fibres. Its switch has a third side, which
    no other stage has: the same thing as mathematicians see it. The regions leave the brain and stand in a
-   ring (ring.js), and beside them comes the matrix of the weights (matrix.js); a point of the graph and a
-   row of the matrix light together. */
+   ring (ring.js), and with them comes the matrix of the weights twice: in colours (matrix.js) and with its
+   numbers (numbers.js); a point of the graph and its row in the two matrices light together. */
 import { hideCard, showCard } from "../card.js";
 import { byId, fold, numberText, sayNote, tell, tr } from "../dom.js";
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
+import { NumberMatrix } from "../numbers.js";
 import { Ring } from "../ring.js";
 
 export default function setup(world) {
@@ -32,9 +33,8 @@ export default function setup(world) {
   const ring = new Ring(byId("c0ring"), brain, {
     onTap(i, x, y, touch) {
       card(i, x, y, touch);
-      matrix.row = i;
-      matrix.column = i;
-      matrix.draw();
+      choose(matrix, i, i);
+      choose(numbers, i, i);
     },
     onArrive() { if (!graph) pair.classList.remove("loose"); },
   });
@@ -42,9 +42,27 @@ export default function setup(world) {
     hideCard();
     ring.focus = matrix.row;
     ring.draw();
+    choose(numbers, matrix.row, matrix.column);
   });
+  const numbers = new NumberMatrix(byId("c0num"), A, () => {
+    hideCard();
+    ring.focus = numbers.row;
+    ring.draw();
+    choose(matrix, numbers.row, numbers.column);
+  });
+  function choose(view, row, column) {
+    view.row = row;
+    view.column = column;
+    view.draw();
+  }
+  for (const b of byId("s0numbers").querySelectorAll("button")) {
+    b.addEventListener("click", () => {
+      if (b.dataset.nzoom === "whole") numbers.whole();
+      else numbers.zoomBy(b.dataset.nzoom === "in" ? 1.6 : 1 / 1.6);
+    });
+  }
 
-  /* To the graph and its matrix (true), or back to the brain (false). */
+  /* To the graph and its two matrices (true), or back to the brain (false). */
   function setGraph(on) {
     if (on === graph) return;
     graph = on;
@@ -53,10 +71,11 @@ export default function setup(world) {
     pair.classList.toggle("graph", on);
     pair.classList.toggle("solo", !on);
     byId("s0matrix").hidden = !on;
+    byId("s0numbers").hidden = !on;
     brain.draw();                  // at its new size: the ring begins where the brain has its regions
     pair.classList.add("loose");
     ring.go(on);
-    if (on) { matrix.row = null; matrix.column = null; matrix.arrive(); }
+    if (on) { matrix.row = null; matrix.column = null; matrix.arrive(); numbers.open(); } else numbers.stop();
     stage.translate();
   }
 
@@ -73,8 +92,9 @@ export default function setup(world) {
       if (!arrived && brain.cortex) { arrived = true; brain.arrive(); }
     },
     leave() {},
-    redraw() { ring.draw(); matrix.draw(); },
+    redraw() { ring.draw(); matrix.draw(); numbers.draw(); },
     translate() {
+      numbers.draw();
       byId("s0cap").dataset.i18n = graph ? "s0hintGraph" : "s0hint";
       tell(byId("s0cap"), tr(byId("s0cap").dataset.i18n));
       sayNote(byId("s0note"), tr(graph ? "s0noteGraph" : (edges.mode === "simple" ? "s0noteSimple" : "s0note"), {
