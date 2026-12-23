@@ -452,9 +452,18 @@
   margin-top: 0.5rem;
 }
 
+/* a finger that taps, twice and a pause (the drawing: "touch app", Material Icons, Apache License 2.0) */
 .caption .do::before {
-  content: "▸ ";
+  content: ""; display: inline-block; vertical-align: -0.38em;
+  margin: -0.2em 0.35em -0.2em 0;
+  width: 1.4em; height: 1.54em; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2.5 2 20 22'%3E%3Cpath d='M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 0 0-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6a1.5 1.5 0 0 0-3 0v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2.5 2 20 22'%3E%3Cpath d='M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 0 0-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6a1.5 1.5 0 0 0-3 0v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform-origin: 45% 20%; animation: tap 2.8s ease-in-out infinite;
 }
+
+@keyframes tap { 0%, 12%, 24%, 100% { transform: none; } 6%, 18% { transform: scale(0.78); } }
+@media (prefers-reduced-motion: reduce) { .caption .do::before { animation: none; } }
 
 /* every sentence of a caption can be only a thing to do: then there is nothing above it */
 .caption .do:first-child {
