@@ -12,6 +12,7 @@ export default function setup(world) {
     frames: world.steps,
     seconds: RUN_SECONDS,
     onFrame(k) {
+      if (k === world.steps - 1) byId("s4").classList.add("ended");      // its conclusion may be told (.later)
       brain.show(run.c[k], { phase: k * DROPS_PER_STEP });
       chart.draw(k);
     },

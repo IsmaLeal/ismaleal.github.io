@@ -4,6 +4,8 @@ import { REGION_LINES, regionName } from "./names.js";
 
 const card = byId("rcard");
 
+let last = { x: 0, y: 0, touch: false };       // where the card was put
+
 export function hideCard() {
   card.hidden = true;
 }
@@ -16,6 +18,16 @@ export function showCard(region, x, y, { touch = false, line = "" } = {}) {
   byId("rn").textContent = regionName(region, language());
   byId("rl").textContent = [own ? own[language()] : "", line].filter(Boolean).join(" ");
   card.hidden = false;
+  put(x, y, touch);
+}
+
+/* The figure has moved under the card: the card goes with its region, to (x, y). */
+export function moveCard(x, y) {
+  if (!card.hidden) put(x, y, last.touch);
+}
+
+function put(x, y, touch) {
+  last = { x, y, touch };
   // beside the pointer, kept on screen; above it when there is no room below; a finger hides what is
   // under it, so after a touch the card goes above
   const w = card.offsetWidth;

@@ -13,7 +13,7 @@
    brain is the model without clearance, seeded where the disease begins. */
 import { hideCard, showCard } from "../card.js";
 import { CHANGE, GROWTH, INK } from "../colour.js";
-import { byId, createSteps, language, say, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
+import { byId, createSteps, language, say, sayNote, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
 import { MatrixView } from "../matrix.js";
 import { DT, fisherTerms, PARAMS } from "../model.js";
 import { regionName } from "../names.js";
@@ -243,7 +243,7 @@ export default function setup(world) {
     const i = toy.row ?? 0;
     tell(caption, tr(captionKey(), { i: i + 1 }));
     showKeyIdea(byId("smkey"), done.has(step) ? tr(`smk${step}`) : "");
-    say(byId("smnote"), tr(`smnote${step}`));
+    sayNote(byId("smnote"), tr(`smnote${step}`));
     say(byId("smfree"), tr(loose ? "smback" : "smfree"));
     setHighlighted(byId("smfree"), step === GRAPH && !loose && !done.has(GRAPH));
     // the small graph: the two cells of a fibre; the sum of a row; the lines of the matrix that is shown

@@ -5,7 +5,7 @@
    After the last step, for the reader who asks for them, the maths of it: s3-maths.js. */
 import { hideCard, showCard } from "../card.js";
 import { CHANGE, GROWTH, ROOM, SPREAD } from "../colour.js";
-import { byId, createSteps, lessMotion, numberText, say, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
+import { byId, createSteps, lessMotion, numberText, say, sayNote, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
 import { Dishes } from "../dishes.js";
 import { Growth } from "../growth.js";
 import { Meetings } from "../meetings.js";
@@ -184,25 +184,25 @@ export default function setup(world) {
     if (step === MEET) {
       tell(caption, tr(`s3c0${meetState}`));
       showKeyIdea(key, meetDone ? tr("s3k0") : "");
-      say(byId("s3note"), tr("s3note0"));
+      sayNote(byId("s3note"), tr("s3note0"));
     } else if (step === DISH) {
       tell(caption, tr(`s3c2${dishes.state}`));
       showKeyIdea(key, dishDone ? tr("s3k2") : "");
-      say(byId("s3note"), tr("s3note2"));
+      sayNote(byId("s3note"), tr("s3note2"));
       say(byId("s3dDval"), numberText(dishes.D, 1));
       say(byId("s3dAval"), numberText(dishes.alpha, 1));
     } else if (step === ONE) {
       tell(caption, tr(`s3c1${toyState}`));
       showKeyIdea(key, toyDone ? tr("s3k1") : "");
-      say(byId("s3note"), "");
+      sayNote(byId("s3note"), "");
     } else if (step === SWITCHES) {
       tell(caption, switchesText());
       showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
-      say(byId("s3note"), tr("s3note3"));
+      sayNote(byId("s3note"), tr("s3note3"));
     } else {
       tell(caption, tr(`s3c4${piece || "idle"}`));
       showKeyIdea(key, touched.size === PIECES.length ? tr("s3k4") : "");
-      say(byId("s3note"), tr("s3note"));
+      sayNote(byId("s3note"), tr("s3note"));
     }
     const next = nextSwitch();
     for (const name of ["grow", "spread"]) {

@@ -71,6 +71,47 @@ export function tell(element, words) {
   element.replaceChildren(...parts);
 }
 
+/* The words of a stage go away on a phone once they have been read, for the figure to have their place (the
+   phone blocks of alzheimers.css; on a computer they stay). fold(stage) puts the class "told" on it, for good:
+   its title and its first words (.first) go. It is called when the reader touches the figure, goes on to
+   another step, or leaves the stage. The button #where (main.js) brings them back, with the class "reread". */
+export function fold(stage) {
+  if (stage.classList.contains("told")) return;
+  stage.classList.add("told");
+  if (!stage.classList.contains("steps")) turnPage(stage);
+  stage.scrollTop = 0;
+  stage.dispatchEvent(new CustomEvent("told", { bubbles: true }));
+}
+
+/* Any stage: a touch of its figure or its controls folds its first words. */
+export function foldOnTouch(stage) {
+  stage.addEventListener("click", (event) => {
+    if (event.target.matches("canvas") || event.target.closest(".ctl, .eqn")) fold(stage);
+  });
+}
+
+/* Each step shown is a new page of its stage. Small print and key ideas (sayNote, showKeyIdea) belong to the
+   page where they were first written: on a later one they have the class "seen", and a phone hides them. */
+const pages = new WeakMap();       // stage -> the number of its page
+const firstPage = new WeakMap();   // element -> Map(text -> the page where it was first written)
+
+function turnPage(stage) {
+  pages.set(stage, (pages.get(stage) || 0) + 1);
+}
+
+function markSeen(element, text) {
+  if (!firstPage.has(element)) firstPage.set(element, new Map());
+  const first = firstPage.get(element);
+  const page = pages.get(element.closest(".stage")) || 0;
+  if (text && !first.has(text)) first.set(text, page);
+  element.classList.toggle("seen", Boolean(text) && first.get(text) !== page);
+}
+
+export function sayNote(element, text) {
+  say(element, text);
+  markSeen(element, text);
+}
+
 /* Marks a button as pressed or not: the look (../outreach.css) and what a screen reader says. */
 export function setPressed(button, pressed) {
   button.setAttribute("aria-pressed", pressed ? "true" : "false");
@@ -83,6 +124,7 @@ export function setHighlighted(element, highlighted) {
 
 /* The key idea of a moment, big in the text column: it fades in when its text changes. */
 export function showKeyIdea(element, text) {
+  markSeen(element, text);
   if (element.textContent === text) return;
   element.classList.remove("on");
   element.textContent = text;
@@ -92,8 +134,8 @@ export function showKeyIdea(element, text) {
 
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
-   From the second step on (or once a figure has been touched) the stage has the class "told": on a phone its first paragraph, read already,
-   folds away, and a tap on the title brings it back. onStep(step) is called after every change.
+   From the second step on (or once a figure has been touched) its first words are folded away (fold, above).
+   onStep(step) is called after every change.
    extraSteps: how many optional steps follow the last one (the maths of the stage). They are reached only
    by the button id + "maths", which takes the place of "next" on the last step; inside them the stage has
    the class "extra", the counter counts them apart (∑ 1/6), and "back" on the first one, or the button
@@ -118,7 +160,7 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     byId(`${id}count`).textContent = count;
     stage.querySelector("h2").dataset.count = count;      // on a phone held upright it is written there
     setHighlighted(next, false);
-    stage.classList.toggle("told", steps.step > 0);
+    turnPage(stage);
     stage.classList.toggle("extra", steps.extra);
     stage.classList.remove("reread");
     for (const el of stage.querySelectorAll("[data-step]")) {
@@ -131,6 +173,8 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     }
     stage.scrollTop = 0;           // on a phone, a step begins at its top
     onStep(steps.step);
+    if (steps.step > 0) fold(stage);
+    stage.dispatchEvent(new CustomEvent("told", { bubbles: true }));
   };
   // the reader has done what this step asks for: the next button pulses, or the arrow to the next stage
   steps.ready = () => setHighlighted(steps.step === lastStep || steps.step === end ? byId("next") : next, true);
@@ -142,8 +186,5 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     maths.addEventListener("click", () => { steps.goTo(lastStep + 1); next.focus(); });
     close.addEventListener("click", () => { steps.goTo(lastStep); maths.focus(); });
   }
-  // the first thing that the reader touches also folds the first paragraph away
-  stage.addEventListener("click", (event) => { if (event.target.matches("canvas")) stage.classList.add("told"); });
-  stage.querySelector("h2").addEventListener("click", () => stage.classList.toggle("reread"));
   return steps;
 }

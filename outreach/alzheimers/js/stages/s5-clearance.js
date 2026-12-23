@@ -26,6 +26,7 @@ export default function setup(world) {
     frames: world.steps,
     seconds: RUN_SECONDS,
     onFrame(k) {
+      if (k === world.steps - 1) byId("s5").classList.add("ended");      // its conclusion may be told (.later)
       const { c, l } = world.run(SEED_BRAAK_I, clearance);
       brain.show(c[k], { phase: k * DROPS_PER_STEP, smooth: fading });
       bar("s5p", mean(c[k]), numberText(mean(c[k])));

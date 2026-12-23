@@ -5,7 +5,7 @@
 import { hideCard, showCard } from "../card.js";
 import { Cloud } from "../cloud.js";
 import { Crowd } from "../crowd.js";
-import { byId, createSteps, numberText, say, showKeyIdea, tell, tr } from "../dom.js";
+import { byId, createSteps, numberText, say, sayNote, showKeyIdea, tell, tr } from "../dom.js";
 import { fisherStep, PARAMS } from "../model.js";
 import { Vessels } from "../vessels.js";
 import setupSpreadMaths from "./s2-maths.js";
@@ -126,7 +126,7 @@ export default function setup(world) {
       a: numberText(cloud.reached[0] || 0, 1), b: numberText(cloud.reached[1] || 0, 1), c: numberText(cloud.reached[2] || 0, 1),
     }) || tr("s2c1held"));
     showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
-    say(byId("s2note"), tr(`s2note${step}`) || tr("s2note"));
+    sayNote(byId("s2note"), tr(`s2note${step}`) || tr("s2note"));
     let readout = "";
     if (step === SIZES) readout = tr("s2total", { n: numberText(vessels.total()) });
     if (step === BRAIN && shown !== "idle") {

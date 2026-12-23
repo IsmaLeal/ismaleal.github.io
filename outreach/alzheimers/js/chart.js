@@ -83,20 +83,24 @@ export class BraakChart {
       ctx.fillText(tr("time"), w - pad.r, y(0) + 5 + size * 1.25);
     }
 
-    // the key: the name of each stage in its colour
+    // the key: the name of each stage in its colour. On a narrow chart it starts at the edge, with less air
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillStyle = css(INK, 0.7);
     const title = tr("chartStage");
-    ctx.fillText(title, pad.l, size * 0.9);
-    let lx = pad.l + ctx.measureText(title).width + size;
+    const words = [title, ...lines.map(({ stage }) => stage)].reduce((sum, word) => sum + ctx.measureText(word).width, 0);
+    const air = size * (1 + 1.5 * lines.length);
+    const start = words + air > w - pad.l ? 2 : pad.l;
+    const gap = size * Math.min(1, (w - start - words) / air);
+    ctx.fillText(title, start, size * 0.9);
+    let lx = start + ctx.measureText(title).width + gap;
     for (const { stage, colour } of lines) {
       ctx.fillStyle = css(colour);
       ctx.beginPath();
       ctx.arc(lx, size * 0.85, size * 0.28, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillText(stage, lx + size * 0.5, size * 0.9);
-      lx += size * 1.5 + ctx.measureText(stage).width;
+      ctx.fillText(stage, lx + size * 0.45, size * 0.9);
+      lx += gap * 1.5 + ctx.measureText(stage).width;
     }
 
     // the moment of the run

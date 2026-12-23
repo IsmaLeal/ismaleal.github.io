@@ -10,6 +10,7 @@ import { DROPS_PER_STEP, RUN_SECONDS, reachedText } from "./shared.js";
 export default function setup(world) {
   const { regions } = world;
   let seed = null;
+  let runs = 0;                    // how many regions have been seeded
   let over = false;                // the run has got to its end
 
   const brain = world.brain("c1", {
@@ -19,6 +20,7 @@ export default function setup(world) {
       if (i === null) { hideCard(); return; }
       seed = i;
       over = false;
+      runs += 1;
       brain.selected = i;
       timeline.start(true);
       translate();
@@ -45,6 +47,11 @@ export default function setup(world) {
     byId("s1slide").disabled = seed === null;
     say(byId("s1name"), seed === null ? tr("s1none") : regionName(regions[seed], language()));
     tell(byId("s1cap"), tr(seed === null ? "s1cap0" : (over ? "s1cap2" : "s1cap1")));
+    // on a phone: the key idea comes with the first run and goes when it is over; from the second run
+    // on, the caption only says what to do
+    byId("s1key").classList.toggle("hold", runs !== 1 || over);
+    byId("s1name").classList.toggle("hold", seed === null);
+    byId("s1cap").classList.toggle("brief", runs > 1);
     timeline.refresh();
   }
 

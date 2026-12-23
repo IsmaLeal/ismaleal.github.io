@@ -283,10 +283,11 @@ body { font-size: 1rem; }
 }
 
 /* ---------- told step by step ----------
-   The first paragraph, read already, steps back; on a phone it folds away, and a tap on the title (▾)
-   brings it back (createSteps in js/dom.js puts on the classes "told" and "reread"). */
+   The first paragraph, read already, steps back; on a phone everything that has been read goes away: see
+   "what has been read", further down (js/dom.js puts on the classes "told", "reread" and "seen"). */
+.where { display: none; }
 .stage .first { transition: opacity 0.6s ease; }
-.told:not(.reread) .first { opacity: 0.45; }
+.steps.told .first { opacity: 0.45; }
 
 @media (prefers-reduced-motion: reduce) {
   .hint { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); }
@@ -339,11 +340,12 @@ body { font-size: 1rem; }
   .zoom { flex-direction: row; gap: 0; top: auto; bottom: 0; right: 0; }
   .edges { top: auto; bottom: 0; left: 0; }
   .edges button { padding: 0.3rem 0.5rem; }
+  .stage#s5 .ctl:not(.time) button { flex: 1 1 0; padding: 0.3rem 0.2rem; white-space: nowrap; font-size: 0.98rem; }     /* with and without, side by side */
   .stage .scale { left: 0; top: 0; bottom: auto; }
   .stage .scale b { width: 4rem; }
-  .stage .pair { flex: none; height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
-  .stage .pair .cv { flex: none; height: 13rem; min-height: 0; }
-  .stage .pair .cv.chart { height: 14rem; }
+  .stage .pair { flex: 1 0 auto; height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  .stage .pair .cv { flex: 1 0 13rem; height: auto; min-height: 0; }
+  .stage .pair .cv.chart { flex-basis: 14rem; max-height: none; }
   /* told step by step: the key idea comes when the step is over, over the figure, where it is seen */
   .stage.steps .txt .key { order: 1; margin: 0; }
   .stage.steps .txt .mhead { margin: 0; padding: 0; border: 0; font-size: 1rem; }
@@ -354,7 +356,7 @@ body { font-size: 1rem; }
   .stage .ctl.nav button:last-of-type, .stage .ctl.nav [id$="next"] { margin-left: auto; }
   .stage .ctl { font-size: 1rem; }
   .stage .ctl.time { gap: 0.7rem; }
-  .stage .ctl.time button { min-width: 0; }
+  .stage .ctl.time button { min-width: 0; flex: none; }      /* the slider gives way, not the words */
   .stage .ctl.time label { flex: 1 1 auto; }
   .stage .ctl.time label span { display: none; }      /* the slider keeps its name for screen readers */
   .stage .ctl.nav button { white-space: nowrap; min-width: 5.4rem; padding-left: 0.5rem; padding-right: 0.5rem; }
@@ -373,17 +375,16 @@ body { font-size: 1rem; }
   .eqn button { padding: 0.15rem 0.35rem; }
   .eqn .m { font-size: 1.25rem; }
   .eqn .w { font-size: 0.9rem; }
-  .told:not(.reread) .first { display: none; }
   .steps h2::after { content: " " attr(data-count); font-size: 0.8em; color: var(--curve); white-space: nowrap; }
   .stage .fx p { font-size: 1.2rem; gap: 0.15rem 0.4rem; }
   .fx .w { font-size: 0.9rem; }
   .fx .same { font-size: 1.15rem; }                      /* the two equations: placed further down */
   /* the optional stage: the brain over the matrix */
-  .stage#sm .pair .cv { flex: none; height: 9.5rem; min-height: 0; }
+  .stage#sm .pair .cv { flex: 1 0 9.5rem; min-height: 0; }
   .stage#sm .pair .cv:has(.zoom) canvas { height: 100%; }
   .stage#sm .pair .zoom { display: none; }            /* two fingers zoom */
-  .stage#sm .pair.solo .cv { height: 18rem; }
-  .stage#sm .pair .cv.chart { height: 21rem; }
+  .stage#sm .pair.solo .cv { flex-basis: 18rem; }
+  .stage#sm .pair .cv.chart { flex: none; height: 21rem; }
   .stage#sm .fig .cv:has(#cmtoy) { flex-basis: 23rem; min-height: 23rem; }
   .stage#sm .pair.wide .cv.chart { height: 13rem; }
   .stage#sm .fig .ctl.run { order: 1; }                /* the caption asks for these buttons: right under it */
@@ -409,6 +410,7 @@ body { font-size: 1rem; }
 /* a narrow phone held upright: the words under the two differences of the row of points take two lines,
    and the two differences share one */
 @media (max-width: 380px) and (orientation: portrait) {
+  .edges button { padding: 0.3rem 0.2rem; font-size: 0.9rem; }
   .fx p[data-bent="0"] > .t:first-child .w { white-space: normal; text-align: center; }
   .fx p[data-bent="0"] .t.spread .w { white-space: normal; text-align: center; max-width: 8.5rem; }
 }
@@ -465,10 +467,6 @@ body { font-size: 1rem; }
   .stage .ctl.rules { flex-wrap: nowrap; }
   .stage .ctl.rules button { padding: 0.25rem 0.45rem; gap: 0.35rem; }
   .stage .ctl.rules .readout { position: absolute; left: 0; top: 3.3rem; width: 7rem; text-shadow: 0 0 4px var(--bg), 0 0 4px var(--bg); line-height: 1.3; }
-  .told .first { display: none; }
-  .told.reread .first { display: block; }
-  .told h2::after { content: " ▾"; font-size: 0.8em; opacity: 0.6; }
-  .extra h2::after { content: none; }
   /* the optional stage: its formulas in one line; the name of the chosen region beside the steps */
   .stage#sm .pair.wide { grid-template-columns: 0.45fr 1.55fr; }
   .stage#sm .fx { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
@@ -548,8 +546,42 @@ body { font-size: 1rem; }
   .fx p[data-bent="0"] .w { white-space: normal; text-align: center; max-width: 9rem; }
   .stage#sm .pair.wide { grid-template-columns: 0.5fr 1.5fr; }
   .stage#sm .pair.wide .zoom { display: none; }
-  .told .first { display: none; }
+  .steps.told .first { display: none; }
   .stage#sm .txt p { margin-bottom: 0.5rem; }
+}
+
+/* ---------- what has been read ----------
+   A phone, upright or sideways: a text is there once. When the reader touches the figure, or goes on, the
+   title and the first words of the stage go (.told); a note or a key idea that an earlier step has shown does
+   not come back (.seen); and the figure takes their place. What comes at the end of a run waits for it (.later,
+   until .ended; .hold). The button .where, in the top line, brings the words back (.reread). */
+@media (max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .where:not([hidden]) {
+    display: block; top: 0.75rem; left: 7.2rem; font: inherit; font-size: 1rem; line-height: 1.3; color: var(--curve);
+    background: none; border: 0; padding: 0.2rem 0.4rem; white-space: nowrap; cursor: pointer;
+  }
+  .stage.told:not(.reread) .txt .first, .stage.told:not(.reread) .txt h2,
+  .stage.told:not(.reread) .txt .seen, .stage .txt .hold,
+  .stage.told:not(.steps):not(.reread) .caption[data-i18n] .see,
+  .stage:not(.reread) .caption.brief .see,
+  .stage#s4.told.ended:not(.reread) .caption,        /* its conclusion takes the place of what to do */
+  .stage:not(.ended) .txt .later { display: none; }
+  .stage.told:not(.reread) .caption .do:first-child, .stage.told:not(.steps):not(.reread) .caption .do, .caption.brief .do { margin-top: 0; }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  .stage.told.ended .txt .key.later, .stage#s1 .txt .key { order: 1; }
+  /* the end: the brain and its controls fill the screen, and what the model is not stays under them */
+  .stage#s5.told .fig .cv { flex-basis: calc(100vh - 21rem); }
+  .stage#s5.told.ended .fig .cv { flex: 0 0 max(12rem, calc(100vh - 29rem)); min-height: 0; }   /* its conclusion needs room too */
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .where:not([hidden]) { left: 8.4rem; }
+  .stage.steps.told { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .stage.told:not(.steps):not(.reread) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+/* the narrowest ones: no room for the little switch of the two rules, their colour says if they are on */
+@media (max-height: 500px) and (max-width: 760px) and (orientation: landscape) {
+  .stage .ctl.rules .switch b { display: none; }
 }
 
 /* a narrow window of a computer, where the figure is no wider than on a phone: the formulas and the
@@ -581,6 +613,7 @@ body { font-size: 1rem; }
   .edges button { min-height: 44px; font-size: 0.95rem; }
   .chrome { top: 0.1rem; }
   .home { padding: 0.8rem 0; }
+  .where:not([hidden]) { top: 0.1rem; min-height: 44px; }
   .lang button { min-height: 44px; min-width: 44px; }
   .stage .ctl button { min-height: 44px; min-width: 44px; }
   .stage .ctl label { min-height: 44px; }

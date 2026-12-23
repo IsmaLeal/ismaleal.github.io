@@ -1,6 +1,6 @@
 /* Stage 0 · one brain, turned by hand. A tap on a region lights its fibres. */
 import { hideCard, showCard } from "../card.js";
-import { byId, numberText, tr } from "../dom.js";
+import { byId, numberText, sayNote, tr } from "../dom.js";
 import { edges } from "../edges.js";
 
 export default function setup(world) {
@@ -22,7 +22,10 @@ export default function setup(world) {
     },
   });
 
-  return {
+  // the small print has been read too: the other one comes with the other set of connections
+  byId("s0").addEventListener("told", () => stage.translate());
+
+  const stage = {
     brain,
     enter() {
       brain.draw();
@@ -31,9 +34,10 @@ export default function setup(world) {
     },
     leave() {},
     translate() {
-      byId("s0note").textContent = tr(edges.mode === "simple" ? "s0noteSimple" : "s0note", {
+      sayNote(byId("s0note"), tr(edges.mode === "simple" ? "s0noteSimple" : "s0note", {
         all: numberText(links.length, 0).replace(/\D/g, ""), some: fibres.mainCount,
-      });
+      }));
     },
   };
+  return stage;
 }

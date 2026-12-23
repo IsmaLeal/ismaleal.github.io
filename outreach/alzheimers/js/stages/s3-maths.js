@@ -5,7 +5,7 @@
    (front.js), and what each half gives it; and the speed of the front,
    measured between two flags and compared with 2 sqrt(D alpha).
    s3-grow.js opens it after its last step and hands over the texts of the stage (ids s3cap, s3key...). */
-import { byId, numberText, say, setHighlighted, setPressed, showKeyIdea, signedText, tell, tr } from "../dom.js";
+import { byId, numberText, say, sayNote, setHighlighted, setPressed, showKeyIdea, signedText, tell, tr } from "../dom.js";
 import { Front } from "../front.js";
 import { Logistic } from "../logistic.js";
 import { PARAMS } from "../model.js";
@@ -126,7 +126,7 @@ export default function setupGrowthMaths(ready) {
       less: measured === null ? "" : numberText(100 * (1 - measured / formula), 0),
     }) || tr(`m3c${step}idle`));
     showKeyIdea(byId("s3key"), done.has(step) ? tr(`m3k${step}`) : "");
-    say(byId("s3note"), tr(`m3note${step}`) || tr("m3note"));
+    sayNote(byId("s3note"), tr(`m3note${step}`) || tr("m3note"));
     // the slope of the curve, and the equation at that level
     const reading = level.reading();
     say(byId("s3mslope"), numberText(reading.slope));

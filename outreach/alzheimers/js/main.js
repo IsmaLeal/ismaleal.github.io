@@ -17,9 +17,9 @@
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
    if there is one, draws what is not its brain. */
 import { Brain } from "./brain.js";
-import { hideCard } from "./card.js";
+import { hideCard, moveCard } from "./card.js";
 import { Cortex } from "./cortex.js";
-import { byId, lessMotion, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
+import { byId, fold, foldOnTouch, lessMotion, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
 import { edges, onEdges, setEdges } from "./edges.js";
 import { Fibres } from "./fibres.js";
 import { laplacian, PARAMS, simulate, stepCount } from "./model.js";
@@ -44,6 +44,8 @@ const STAGES = [
 ];
 let stages = [];
 let active = 0;
+let arrivedAt = 0;                 // when the stage on screen came
+const READ_MS = 3000;              // a stage left sooner than this was only passed by: its words are still new
 
 /* What every stage works with: the data, the runs of the model, and new brains. */
 function makeWorld(regions, A) {
@@ -79,13 +81,46 @@ function goTo(index) {
 }
 
 function setActive(index) {
-  if (index !== active) stages[active].leave();
+  if (index !== active) {
+    stages[active].leave();
+    const left = byId(STAGES[active].id);
+    left.classList.remove("reread");
+    if (!left.classList.contains("asking") && performance.now() - arrivedAt > READ_MS) fold(left);
+    arrivedAt = performance.now();
+  }
   hideCard();
   active = index;
   document.querySelectorAll("#dots button").forEach((b, i) => b.setAttribute("aria-current", i === index ? "true" : "false"));
   setHighlighted(byId("next"), false);
   byId("next").hidden = index === STAGES.length - 1;
   stages[index].enter();
+  showWhere();
+}
+
+/* On a phone the title of a stage goes with its first words (fold in dom.js). In the top line stays where the
+   reader is, "2 · 5/6 ▾", and it is the button that brings those words back. */
+function showWhere() {
+  const stage = byId(STAGES[active].id);
+  const title = stage.querySelector(".txt h2");
+  const number = title.querySelector(".num");
+  const where = byId("where");
+  where.hidden = !stage.classList.contains("told");
+  where.textContent = `${[number && number.textContent, title.dataset.count || tr("words")].filter(Boolean).join(" · ")} ▾`;
+  where.setAttribute("aria-expanded", stage.classList.contains("reread") ? "true" : "false");
+}
+
+/* The words of a stage have gone, and its figure is larger: the card goes on beside its region. */
+function followFold(event) {
+  showWhere();
+  const { brain } = stages[STAGES.findIndex((stage) => stage.id === event.target.id)];
+  if (brain.selected === null) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (brain.selected === null) return;
+    brain.draw();
+    const { left, top } = brain.canvas.getBoundingClientRect();
+    const [x, y] = brain.screen[brain.selected];
+    moveCard(left + x, top + y);
+  }));
 }
 
 function applyLanguage(lang) {
@@ -99,6 +134,7 @@ function applyLanguage(lang) {
   for (const b of document.querySelectorAll(".lang button")) setPressed(b, b.dataset.lang === lang);
   document.title = `${tr("title")} | Isma Leal`;
   for (const stage of stages) stage.translate();
+  showWhere();
 }
 
 function redrawAll() {
@@ -159,6 +195,16 @@ function bindPage() {
     byId("dots").appendChild(li);
   });
   byId("next").addEventListener("click", () => goTo(Math.min(STAGES.length - 1, active + 1)));
+
+  for (const { id } of STAGES) foldOnTouch(byId(id));
+  byId("deck").addEventListener("told", followFold);
+  byId("where").addEventListener("click", () => {
+    const stage = byId(STAGES[active].id);
+    stage.classList.toggle("reread");
+    stage.scrollTop = 0;
+    hideCard();
+    showWhere();
+  });
 
   // which stage is on screen: the one that fills most of the deck
   const observer = new IntersectionObserver((entries) => {
