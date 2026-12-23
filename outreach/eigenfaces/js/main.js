@@ -7,6 +7,8 @@
      stages/sN-….js      the figure and the controls of stage N
      faces.js            the faces: mean face, eigenfaces, the coordinates of every person (data/)
      align.js            finding the eyes in a photo and cutting the face out like the data's faces
+     cloud.js            the cloud of faces in 3D: every person at their point (title, stage 8)
+     you.js              the reader's face, handed from stage 7 to stage 8
      deck.js             moving between stages, and the animation loop
      draw.js             drawing on a canvas: palette, pen, pencil, arrows, labels
      dom.js              the page's elements, and the back / next steps of a stage
@@ -27,7 +29,8 @@ import setupDirections from './stages/s4-directions.js';
 import setupEigenfaces from './stages/s5-eigenfaces.js';
 import setupRebuild from './stages/s6-rebuild.js';
 import setupYou from './stages/s7-you.js';
-import setupEnd from './stages/s8-end.js';
+import setupCloud from './stages/s8-cloud.js';
+import setupEnd from './stages/s9-end.js';
 
 startDeck({
   s0: setupTitle(),
@@ -38,5 +41,6 @@ startDeck({
   s5: setupEigenfaces(),
   s6: setupRebuild(),
   s7: setupYou(),
-  s8: setupEnd(),
+  s8: setupCloud(),
+  s9: setupEnd(),
 });

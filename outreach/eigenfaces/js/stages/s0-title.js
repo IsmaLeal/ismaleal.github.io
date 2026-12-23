@@ -5,10 +5,15 @@
    portrait before it (neighbours in ../faces.js): along the row, one face turns into another,
    look-alike by look-alike.
 
+   Behind everything, dim and turning slowly, the real cloud: every person of the data at their
+   point (../cloud.js), the one the reader gets inside in stage 8.
+
    The frames are drawn from the first frame on; the faces fade in once the data has loaded.
    Without the data, the empty frames glide on. */
 import { TAU, smoothStep } from '../math.js';
 import { COLOR, openCanvas, clear, penStroke } from '../draw.js';
+import { byId } from '../dom.js';
+import { createCloud, turnAbout, combine } from '../cloud.js';
 import { loadFaces } from '../faces.js';
 
 const SPEED = 12;              // px per second that the row glides to the left
@@ -19,6 +24,9 @@ const MARGIN = 4;              // px left free above and below the frames, for t
 const FACE_FILL = 0.94;        // the face's ellipse takes this much of the height of its frame
 const EDGE = 0.12;             // a face fades out over this last part of its ellipse
 const RECENT = 60;             // a person comes back only after this many others
+const CLOUD_LIGHT = 0.42;      // how bright the cloud behind the words is
+const CLOUD_TURN = 0.05;       // radians per second
+const CLOUD_DISTANCE = 8.5;    // the camera is this far from its middle: the cloud overflows
 const FRAME_POINTS = 72;       // points along a drawn frame
 
 /* A colour of the palette as [red, green, blue], 0 to 255 each. */
@@ -61,6 +69,8 @@ function ellipseOf(mask, width, height) {
 export default function setup() {
   const view = openCanvas('c0');
   const { ctx } = view;
+  const cloud = createCloud(byId('c0cloud'));
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let faces = null;         // the data, once loaded
   let ellipse = null;       // the face's ellipse in a face picture (ellipseOf)
@@ -126,6 +136,11 @@ export default function setup() {
   /* The data has loaded: every frame of the row gets its face, from left to right. */
   function showFaces(loaded) {
     faces = loaded;
+    if (cloud) {
+      cloud.useFaces(faces);
+      cloud.camera.distance = CLOUD_DISTANCE;
+      cloud.camera.turn = turnAbout([1, 0, 0], 0.25);
+    }
     const { width, height, mask } = faces;
     ellipse = ellipseOf(mask, width, height);
     opacity = new Float32Array(width * height);
@@ -178,11 +193,17 @@ export default function setup() {
     // portrait number `half` starts in the middle; the row reaches beyond both ends
     const half = Math.ceil(width / 2 / spacing) + 1;
     while (row.length < 2 * half + 1) row.push(newPortrait());
-    glided += SPEED * dt;
+    if (!still) glided += SPEED * dt;
     while (glided >= spacing) {
       glided -= spacing;
       row.shift();
       row.push(newPortrait());
+    }
+
+    if (cloud && faces) {
+      const { camera } = cloud;
+      if (!still) camera.turn = combine(turnAbout([0, 1, 0], CLOUD_TURN * dt), camera.turn);
+      cloud.draw(dt, { size: 0.36, light: CLOUD_LIGHT * smoothStep((time - fadeStart) / 3) });
     }
 
     clear(view);

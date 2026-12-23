@@ -414,7 +414,7 @@ export default function setup() {
     setHighlighted(randomButton, action === 'random');
     setHighlighted(mixLine, action === 'mix');
     setHighlighted(addButton, action === 'add');
-    setHighlighted(steps.nextButton, action === 'next');
+    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
 
     let idea = '';
     if (step === STEP_STATIC && presses >= PRESSES_TO_GO_ON) idea = 's3k0';
@@ -436,7 +436,7 @@ export default function setup() {
 
   function betweenCaption() {
     if (sawGhost) return t('s3c2b');
-    return mixTouched ? t('s3c2mid') : t('s3c2')(blendLayout(sketchLayout().pictures).rows);
+    return mixTouched ? t('s3c2mid') : t('s3c2');
   }
 
   function averageCaption() {
@@ -571,7 +571,7 @@ export default function setup() {
     for (let index = 0; index < count; index++) {
       label(wallContext, POSSIBLE_PHOTOS[index], (index % columns + 0.5) * cellW,
         (Math.floor(index / columns) + 0.5) * cellH,
-        { size: cellH * 1.05, color: STATIC_COLOR, align: 'center', base: 'middle', alpha: 1 });
+        { size: cellH * 1.05, exact: true, color: STATIC_COLOR, align: 'center', base: 'middle', alpha: 1 });
     }
     wall = { width, height, ratio, canvas, columns, cellW, cellH };
     return wall;
@@ -587,7 +587,7 @@ export default function setup() {
     label(ctx, t('s3atoms')(ATOM_ZEROS), 0, 14, { size: LABEL_SIZE });
     for (let index = 0; index <= ATOM_ZEROS; index++) {
       label(ctx, index === 0 ? '1' : '0', (index + 0.5) * cellW, atomsTop + cellH / 2, {
-        size: cellH * 1.05, align: 'center', base: 'middle', alpha: 1,
+        size: cellH * 1.05, exact: true, align: 'center', base: 'middle', alpha: 1,
       });
     }
     const written = digitsWritten();

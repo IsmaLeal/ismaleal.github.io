@@ -1,7 +1,9 @@
 /* Stage 7 · drawing pictures: the grey face pictures of ../faces.js and ../align.js
    (Float32Array, brightness 0..1, row by row from the top), photos, and the Wikipedia photos of
    the celebrities. */
-import { COLOR, outlineRect, label, labelWidth } from '../draw.js';
+import {
+  COLOR, outlineRect, label, labelWidth, textSize, isPhone,
+} from '../draw.js';
 
 /* ---------- grey pictures ---------- */
 
@@ -72,24 +74,30 @@ function drawFilling(ctx, image, imageWidth, imageHeight, x, y, width, height) {
 
 /* ---------- names ---------- */
 
-const SMALLEST_NAME = 9;   // px: a name is shrunk down to this size to fit, and no further
+/* px: a name is shrunk down to this size to fit, and no further */
+const smallestName = () => (isPhone() ? 13 : 11);
 
 /* A name centred under a picture, on one line if it fits, else on two (the first word, then
    the rest), each line shrunk until it fits maxWidth. Returns the height it took. */
 export function drawName(ctx, name, centreX, top, maxWidth, options = {}) {
-  const { size = 12, color = COLOR.ink, alpha = 0.9 } = options;
+  const { color = COLOR.ink, alpha = 0.9, exact = false } = options;
+  const size = exact ? options.size : textSize(options.size || 12);
   const fitted = (text) => {
     let fit = size;
-    while (fit > SMALLEST_NAME && labelWidth(ctx, text, fit) > maxWidth) fit -= 0.5;
+    while (fit > smallestName() && labelWidth(ctx, text, fit, true) > maxWidth) fit -= 0.5;
     return fit;
   };
-  const style = { color, alpha, align: 'center', base: 'top' };
-  if (labelWidth(ctx, name, size) <= maxWidth || !name.includes(' ')) {
+  const style = { color, alpha, align: 'center', base: 'top', exact: true };
+  if (labelWidth(ctx, name, size, true) <= maxWidth || !name.includes(' ')) {
     label(ctx, name, centreX, top, { ...style, size: fitted(name) });
     return size + 2;
   }
   const space = name.indexOf(' ');
   const lines = [name.slice(0, space), name.slice(space + 1)];
+  // a surname of several words that does not fit even at the smallest size: its last word
+  if (labelWidth(ctx, lines[1], smallestName(), true) > maxWidth) {
+    lines[1] = lines[1].slice(lines[1].lastIndexOf(' ') + 1);
+  }
   lines.forEach((line, index) => {
     label(ctx, line, centreX, top + index * (size + 1), { ...style, size: fitted(line) });
   });

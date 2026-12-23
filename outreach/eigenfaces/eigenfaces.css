@@ -65,8 +65,8 @@
 
 /* ---------- the first paragraph of a stage, once read ----------
    It says what the stage is about; from the second step on, the eyes belong to the figure and
-   to the key idea. On a computer the paragraph only steps back. On a phone, or on any screen
-   held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
+   to the key idea. On a large screen the paragraph only steps back. On a low screen, a phone, or
+   any screen held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
    brings it back. createSteps in js/dom.js puts on the classes "told" and "reread". */
 .stage .txt > p:not(.key):not(.note) {
   transition: opacity 0.6s ease;
@@ -76,7 +76,7 @@
   opacity: 0.45;
 }
 
-@media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
+@media (orientation: portrait), (max-width: 860px), (max-height: 860px) {
   .stage .txt > p:not(.key):not(.note) {
     max-height: 20em;
     overflow: hidden;
@@ -203,33 +203,6 @@
   min-width: 4rem;
 }
 
-/* ---------- stages 1 and 2 on a phone held sideways ----------
-   Three lines of sliders leave the box no height: the three sliders of a box (the face's once
-   the nose's is shown, the colours', the dots') share one line, without the names of their
-   ends. The script hides a line with display: none; a line of each three tells if it is shown. */
-@media (orientation: landscape) and (max-height: 520px) {
-  /* an empty line between the buttons and the sliders, so that no slider joins the buttons */
-  .ctl:has(:is(#s1nosel, #s1redl, #s2dot1l):not([style*="display: none"]))::before {
-    content: "";
-    flex-basis: 100%;
-    order: 1;
-  }
-
-  .ctl:has(:is(#s1nosel, #s1redl, #s2dot1l):not([style*="display: none"])) .bar {
-    flex: 1 1 30%;
-    min-width: 0;
-    order: 2;
-  }
-
-  .ctl:has(:is(#s1nosel, #s1redl, #s2dot1l):not([style*="display: none"])) .bar :is(.from, .to) {
-    display: none;
-  }
-
-  .ctl:has(:is(#s1nosel, #s1redl, #s2dot1l):not([style*="display: none"])) .bar .name {
-    width: auto;
-  }
-}
-
 /* ---------- stage 3 ---------- */
 
 /* each slider takes a line of its own; the script colours the names at the two ends of the
@@ -278,22 +251,24 @@
   min-width: 2rem;
 }
 
-/* the round of the glow of "touch this next" around the slider and its name */
+/* the slider takes a line, with its readout at the end of the same line */
 #s6countl {
-  border-radius: 0.35rem;
+  flex: 1 1 85%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.35rem;   /* the round of the glow of "touch this next" */
 }
 
-/* on a phone, a shorter slider keeps its readout on the same line */
-@media (max-width: 860px) {
-  #s6count {
-    width: 5.5rem;
-  }
+#s6countl input {
+  flex: 1;
+  min-width: 4rem;
 }
 
 /* ---------- stage 7 ---------- */
 
-/* the name of the celebrity at the end of the chain, typed or picked from a list */
-#s7target {
+/* the name of a celebrity, typed or picked from a list (also in stage 8) */
+.who {
   font: inherit;
   color: var(--ink);
   background: transparent;
@@ -303,9 +278,35 @@
   width: 13rem;
 }
 
-#s7target:focus-visible {
+.who:focus-visible {
   border-color: var(--curve);
   outline: none;
+}
+
+#s7 .bar {
+  flex: 1 1 100%;
+  border-radius: 0.35rem;
+}
+
+#s7 .bar .name {
+  flex: none;
+  width: 6.4em;
+}
+
+#s7 .bar .from {
+  flex: none;
+  width: 3em;
+  text-align: right;
+}
+
+#s7 .bar .to {
+  flex: none;
+  width: 4em;
+}
+
+#s7 .bar input {
+  flex: 1;
+  min-width: 4rem;
 }
 
 #s7targetl {
@@ -313,23 +314,174 @@
 }
 
 @media (max-width: 860px) {
-  #s7target {
+  .who {
     width: 10rem;
   }
 }
 
 /* ---------- stage 8 ---------- */
 
-#s8 .credits {
+#s8 .bar {
+  flex: 1 1 100%;
+  border-radius: 0.35rem;   /* the round of the glow of "touch this next" */
+}
+
+#s8 .bar input {
+  flex: 1;
+  min-width: 4rem;
+}
+
+#s8whol {
+  border-radius: 0.35rem;
+}
+
+/* ---------- stage 9 ---------- */
+
+#s9 .credits {
   max-width: 34rem;
   margin: 1.4rem auto;
   opacity: 0.8;
 }
 
+/* ---------- what to look at, and what to do ----------
+   A caption has two parts (createSteps in js/dom.js): what the reader is seeing, in the colour of
+   the ink, and under it what to do now, in gold, after a mark. */
+.caption .see {
+  display: block;
+  color: var(--ink);
+}
 
-/* ---------- the format on a phone ----------
-   From here to the end of the file: copies of the blocks of ../fourier/fourier.css with the
-   same headings. */
+.caption .do {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--curve);
+}
+
+.caption .do::before {
+  content: "→ ";
+}
+
+.caption .do:empty {
+  display: none;
+}
+
+/* The way to the next step is only an outline while there is something else to do; it fills
+   when it is the thing to press. */
+.ctl button.next:not(.hint):not(:hover):not(:focus-visible) {
+  background: transparent;
+  color: var(--curve);
+}
+
+.progress {
+  opacity: 0.7;
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+
+/* a finger that rests on a figure or on a button must not select the page */
+.stage .fig,
+.chrome,
+.dots,
+.next-stage {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage .fig input[type="text"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- the title's cloud ---------- */
+#s0 {
+  position: relative;
+  overflow: hidden;
+}
+
+#s0 > :not(.sky) {
+  position: relative;
+  z-index: 1;
+}
+
+#s0 .kicker,
+#s0 h1,
+#s0 .q,
+#s0 .hint {
+  text-shadow: 0 0 0.35em var(--bg), 0 0 0.7em var(--bg), 0 0 1.4em var(--bg);
+}
+
+#s0 .hint {
+  opacity: 0.95;
+}
+
+/* ---------- the figure takes the whole height ----------
+   On any screen wider than tall, the words, what to do and the controls are together at the left,
+   and the figure has the rest of the screen, from top to bottom. The box .fig dissolves (display:
+   contents) and its parts take their places in the grid of the stage. */
+@media (orientation: landscape) {
+  .stage:not(.title):not(.end) {
+    grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 0.45fr);
+    gap: 0.9rem 2.4rem;
+    padding: 3.4rem 3rem 1.6rem 3rem;
+  }
+
+  .stage:not(.title):not(.end) .fig {
+    display: contents;
+  }
+
+  .stage:not(.title):not(.end) .txt {
+    grid-area: 1 / 1;
+    align-self: end;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .stage:not(.title):not(.end) .txt > :last-child {
+    margin-bottom: 0;
+  }
+
+  .stage:not(.title):not(.end) .caption {
+    grid-area: 2 / 1;
+    min-height: 8.2rem;   /* the controls stay where they are from caption to caption */
+    font-size: 1.15rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgba(244, 239, 230, 0.18);
+  }
+
+  .stage:not(.title):not(.end) .ctl {
+    grid-area: 3 / 1;
+    font-size: 1.02rem;
+    gap: 0.6rem 0.8rem;
+  }
+
+  .stage:not(.title):not(.end) .status {
+    grid-area: 4 / 1;
+    font-size: 0.95rem;
+  }
+
+  .stage:not(.title):not(.end) .cv {
+    grid-area: 1 / 2 / -1 / 2;
+  }
+}
+
+/* ---------- a screen held upright ----------
+   One column: the title, the figure, what to do, the controls. */
+@media (orientation: portrait) {
+  .stage:not(.title):not(.end) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .stage:not(.title):not(.end) .txt {
+    align-self: start;
+    max-height: 40dvh;
+    overflow-y: auto;
+  }
+}
 
 /* the title and the final stage have one column and no figure: their content stays together,
    centred, at any size */
@@ -338,90 +490,93 @@
   grid-template-rows: none;
 }
 
-/* ---------- buttons a finger can hit ----------
-   On a screen held upright, a narrow one or a short one, the buttons of a stage, the arrow to
-   the next stage, the dots and the language buttons are larger than in ../outreach.css, and
-   the arrow sits a little higher. */
-@media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
-  .ctl button {
-    min-height: 2.5rem;
-  }
-
-  .next-stage {
-    font-size: 2rem;
-    bottom: 0.4rem;
-    padding: 0.35rem 1.6rem;
-    opacity: 0.85;
-  }
-
-  .dots button {
-    width: 0.85rem;
-    height: 0.85rem;
+/* ---------- a phone ----------
+   Letters that read at arm's length, and controls a finger can hit. The letters drawn on the
+   canvases grow at the same widths (textSize in js/draw.js). */
+@media (max-width: 860px), (max-height: 520px) {
+  .chrome {
+    font-size: 1.05rem;
   }
 
   .lang button {
-    padding: 0.25rem 0.6rem;
+    padding: 0.25rem 0.65rem;
   }
 
-  /* the bottom leaves room for the arrow to the next stage */
-  .stage {
-    padding-bottom: 3.3rem;
-  }
-}
-
-/* ---------- a screen held upright ----------
-   Text and figure side by side only make sense on a screen wider than tall.
-   Upright, at any width, the text goes above the figure. */
-@media (orientation: portrait) {
   .stage:not(.title):not(.end) {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .stage:not(.title):not(.end) .txt {
-    align-self: start;
-    max-height: 44dvh;
-    overflow-y: auto;
-  }
-}
-
-/* ---------- a narrow screen: less margin, larger controls ---------- */
-@media (max-width: 860px) {
-  .stage {
-    gap: 0.5rem;
-    padding: 2.9rem 1.3rem 3.9rem 0.75rem;   /* right: the dots; bottom: the arrow, clear of the screen edge */
+    gap: 0.55rem;
+    padding: 3.2rem 1.7rem 0.9rem 0.9rem;   /* right: the dots */
   }
 
   .stage .fig {
-    gap: 0.5rem;
+    gap: 0.55rem;
   }
 
-  .ctl {
-    font-size: 0.95rem;
-    gap: 0.45rem 0.5rem;
+  .stage h2 {
+    font-size: 1.6rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .stage .txt > p:not(.key),
+  .stage p.credits {
+    font-size: 1.15rem;
+    line-height: 1.38;
+    margin-bottom: 0.5rem;
+  }
+
+  .stage.title .q {
+    font-size: 1.35rem;
+  }
+
+  .stage.title .hint,
+  .stage.title .kicker {
+    font-size: 1.1rem;
+  }
+
+  .unused {
+    display: none;
+  }
+
+  .stage .txt > .key {
+    font-size: 1.15rem;
+    line-height: 1.3;
+    margin-top: 0.3rem;
+    padding-left: 0.6rem;
+  }
+
+  .caption,
+  .stage:not(.title):not(.end) .caption {
+    font-size: 1.18rem;
+    line-height: 1.32;
+    min-height: 0;
+  }
+
+  .ctl,
+  .stage:not(.title):not(.end) .ctl {
+    font-size: 1.12rem;
+    gap: 0.45rem 0.55rem;
   }
 
   .ctl button {
-    min-height: 2.6rem;
-    padding: 0.3rem 0.7rem;
+    min-height: 2.7rem;
+    padding: 0.3rem 0.8rem;
   }
 
   .ctl button.primary {
     padding: 0.3rem 1rem;
   }
 
-  .next-stage {
-    bottom: 0.6rem;
+  .stage .fig .status,
+  .stage:not(.title):not(.end) .status {
+    font-size: 1rem;
+    min-height: 0;
   }
 
-  .dots {
-    right: 0.3rem;
-    gap: 0.45rem;
+  .status:empty {
+    display: none;
   }
 
-  .dots button {
-    width: 0.65rem;
-    height: 0.65rem;
+  .ctl .bar {
+    gap: 0.4rem;
   }
 
   /* a slider with a knob large enough to grab */
@@ -430,103 +585,46 @@
   }
 
   .ctl input[type="range"]::-webkit-slider-thumb {
-    width: 1.3rem;
-    height: 1.3rem;
-    margin-top: -0.59rem;
+    width: 1.4rem;
+    height: 1.4rem;
+    margin-top: -0.64rem;
   }
 
   .ctl input[type="range"]::-moz-range-thumb {
-    width: 1.3rem;
-    height: 1.3rem;
-  }
-}
-
-/* ---------- a short upright screen (a phone with the browser's bars showing) ----------
-   Slightly lower buttons and less room under them, so that the figure keeps its height. */
-@media (max-width: 860px) and (orientation: portrait) and (max-height: 700px) {
-  .stage {
-    gap: 0.35rem;
-    padding-top: 2.7rem;
-    padding-bottom: 3.2rem;
+    width: 1.4rem;
+    height: 1.4rem;
   }
 
-  .stage .fig {
-    gap: 0.35rem;
-  }
-
-  .ctl button {
-    min-height: 2.4rem;
+  /* 16 px or more: with less, a phone zooms the page when the reader types */
+  .who,
+  #s5 select {
+    font-size: 1.12rem;
+    min-height: 2.6rem;
   }
 
   .next-stage {
-    bottom: 0.3rem;
-  }
-}
-
-/* ---------- a small screen held sideways ----------
-   Text and figure go side by side, with little margin. The arrow to the next stage goes under
-   the text, so that the figure reaches the bottom of the screen.
-   The title and the final stage have no figure and keep one column. */
-@media (orientation: landscape) and (max-width: 860px), (orientation: landscape) and (max-height: 520px) {
-  body {
-    font-size: 16px;
-  }
-
-  .stage {
-    gap: 0.7rem;
-  }
-
-  .stage h2 {
-    font-size: 1.45rem;
-    margin-bottom: 0.4rem;
-  }
-
-  .stage p {
-    margin-bottom: 0.45rem;
-    font-size: 0.95rem;
-  }
-
-  .stage:not(.title):not(.end) {
-    grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 1.3fr);
-    grid-template-rows: none;
-    padding: 2.8rem 1.6rem 0.5rem 1rem;
-  }
-
-  .stage:not(.title):not(.end) .txt {
-    align-self: center;
-    max-height: calc(100% - 2.8rem);
-    margin-bottom: 2.8rem;   /* room for the arrow */
-    overflow-y: auto;
-  }
-
-  .stage .fig {
-    gap: 0.4rem;
-  }
-
-  .ctl {
-    font-size: 0.95rem;
-    gap: 0.4rem 0.6rem;
-  }
-
-  .ctl button {
-    min-height: 2.4rem;
-  }
-
-  /* centred under the text column, which takes 0.7 of every 2 parts of the width */
-  .next-stage {
-    left: calc(1rem + (100vw - 3.3rem) * 0.175);
-    bottom: 0.25rem;
-    font-size: 1.7rem;
+    font-size: 2rem;
+    bottom: 0.6rem;
+    padding: 0.35rem 1.6rem;
+    opacity: 0.85;
   }
 
   .dots {
-    right: 0.3rem;
-    gap: 0.4rem;
+    right: 0.35rem;
+    gap: 0.5rem;
   }
 
   .dots button {
-    width: 0.65rem;
-    height: 0.65rem;
+    width: 0.7rem;
+    height: 0.7rem;
+    position: relative;
+  }
+
+  /* the dots are small; what a finger can hit is larger */
+  .dots button::after {
+    content: "";
+    position: absolute;
+    inset: -0.3rem -0.6rem -0.3rem -0.7rem;
   }
 
   .counter {
@@ -534,32 +632,192 @@
   }
 }
 
-/* ---------- a phone held sideways: the title and the final stage fit its height ---------- */
-@media (orientation: landscape) and (max-height: 520px) {
+/* upright, the lines of sliders are short: narrower names, so that the slider keeps its length */
+@media (max-width: 860px) and (orientation: portrait) {
+  /* a figure is never squeezed below this: on a small phone, a stage with many controls gets
+     taller than the screen, and the finger scrolls the rest of it into view */
+  .stage:not(.title):not(.end) {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: auto minmax(min-content, 1fr);
+  }
+
+  .stage .fig .cv {
+    min-height: 9rem;
+  }
+
+  :is(#s7, #s8) .fig .cv {
+    min-height: 13rem;
+  }
+
+  .stage h2 {
+    font-size: 1.42rem;
+  }
+
   .stage.title,
   .stage.end {
-    padding: 2.8rem 1.6rem 2.9rem 1rem;
+    padding-left: 1.9rem;
+    padding-right: 1.9rem;
+  }
+
+  .ctl .bar {
+    min-width: 0;
+  }
+
+  :is(#s1, #s2, #s7) .bar input {
+    min-width: 3rem;
+    width: 3rem;
+  }
+
+  #s7 #s7editselfl .to {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  #s1 .bar .name {
+    width: 3.6em;
+  }
+
+  #s7 .bar .name {
+    width: 5.6em;
+  }
+
+  #s2 .bar .name {
+    width: 5.6em;
+    line-height: 1.05;
+  }
+
+  #s1 .bar .from,
+  #s2 .bar .from {
+    width: 3.3em;
+  }
+
+  #s1 .bar .to,
+  #s2 .bar .to {
+    width: 4.6em;
+  }
+
+  #s7 .bar :is(.from, .to) {
+    display: none;
+  }
+
+  #s7 #s7editselfl :is(.from, .to) {
+    display: inline;
+  }
+
+  #s7 #s7editselfl .name {
+    display: none;
   }
 }
 
-/* ---------- a phone held sideways: the controls take little height ----------
-   The figure gets whatever height the caption, the controls and the status line leave, and
-   here that is little: an empty caption or status line takes no room, and the buttons are
-   lower. */
+/* ---------- a phone held sideways ----------
+   The words at the left, one under another, and the figure as tall as the screen. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .caption {
-    min-height: 0;
+  .stage:not(.title):not(.end) {
+    grid-template-columns: minmax(17rem, 0.95fr) minmax(0, 1.15fr);
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    gap: 0.35rem 1rem;
+    padding: 2.7rem 1.7rem 0.6rem 0.9rem;
   }
 
-  .status {
-    min-height: 0;
+  .home,
+  .lang {
+    top: 0.45rem;
   }
 
-  .ctl {
+  .lang button {
+    padding: 0.05rem 0.6rem;
+  }
+
+  /* one thing at a time: the idea waits while the paragraph of the stage is on show */
+  .stage:not(.told) .txt > .key {
+    display: none;
+  }
+
+  .stage:not(.title):not(.end) .txt {
+    align-self: start;
+  }
+
+  .stage h2 {
+    font-size: 1.35rem;
+    margin-bottom: 0.1rem;
+  }
+
+  .stage .txt > .key {
+    margin-top: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .stage:not(.title):not(.end) .caption {
+    font-size: 1.08rem;
+    line-height: 1.25;
+    padding-top: 0.3rem;
+  }
+
+  .caption .do {
+    margin-top: 0.15rem;
+  }
+
+  .stage .txt > p:not(.key),
+  .stage .txt > .key {
+    font-size: 1.05rem;
+    line-height: 1.24;
+    margin-bottom: 0;
+  }
+
+  .stage:not(.title):not(.end) .ctl {
+    font-size: 1.02rem;
     gap: 0.3rem 0.45rem;
   }
 
   .ctl button {
-    min-height: 2.1rem;
+    min-height: 2.3rem;
+    padding: 0.15rem 0.65rem;
+  }
+
+  .ctl .bar :is(.from, .to) {
+    display: none;
+  }
+
+  #s7 #s7editselfl :is(.from, .to) {
+    display: none;
+  }
+
+  .ctl input[type="range"] {
+    height: 1.6rem;
+  }
+
+  /* five sliders one under another: thinner lines, so that the title stays in view */
+  #s7 .ctl input[type="range"] {
+    height: 1.25rem;
+  }
+
+  #s7.stage:not(.title):not(.end) .ctl {
+    font-size: 0.98rem;
+    gap: 0.2rem 0.4rem;
+  }
+
+  #s7 .ctl button {
+    padding: 0.1rem 0.5rem;
+    min-height: 2.15rem;
+  }
+
+  .stage.title,
+  .stage.end {
+    padding: 2.6rem 1.8rem 2.6rem 1rem;
+  }
+
+  .stage.title h1 {
+    font-size: 2.4rem;
+  }
+
+  .stage.title .q {
+    font-size: 1.15rem;
+    margin-top: 0.5rem;
+  }
+
+  .stage.title .hint {
+    display: none;   /* the arrow under it says the same */
   }
 }

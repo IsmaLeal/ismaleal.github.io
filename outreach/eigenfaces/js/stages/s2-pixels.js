@@ -356,7 +356,7 @@ export default function setup() {
     setHighlighted(mixLine, action === 'mix');
     setVisible(addButton, action === 'add');   // it comes once a slider of the box has moved
     setHighlighted(addButton, action === 'add');
-    setHighlighted(steps.nextButton, action === 'next');
+    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }
 
@@ -397,7 +397,7 @@ export default function setup() {
     setVisible(markedLine, step === STEP_DOT);
     setVisible(mixLine, step === STEP_MEAN);
     // from the box to the other face the reader goes with the button that adds it
-    setVisible(steps.nextButton, step < STEP_POINT);
+    setVisible(steps.nextButton, step !== STEP_POINT);
   }
 
   /* Readies the figure for a step that has just begun. comingForward: the reader comes from
@@ -612,7 +612,7 @@ export default function setup() {
     const fitsOnOneLine = labelWidth(ctx, name, 12) <= region.width + GAP - 6;
     const x = align === 'center' ? region.x + region.width / 2 : region.x;
     (fitsOnOneLine ? [name] : name.split(' ')).forEach((line, index) => {
-      label(ctx, line, x, region.y + region.height + 16 + 14 * index, {
+      label(ctx, line, x, region.y + region.height + 16 + 17 * index, {
         size: 12, align, alpha: 0.85,
       });
     });
@@ -625,7 +625,10 @@ export default function setup() {
   function drawOverview({ overview }, large) {
     const { x, y, scale } = overview;
     drawPhoto(x, y, scale, overview);
-    label(ctx, t('s2whole'), x, LABEL_ROOM - 8, { size: 12, alpha: 0.8 });
+    // a narrow figure has room for one of the two titles: the one of the large view
+    if (labelWidth(ctx, t('s2whole'), 12) < large.x - x - 8) {
+      label(ctx, t('s2whole'), x, LABEL_ROOM - 8, { size: 12, alpha: 0.8 });
+    }
     drawName(overview);
 
     // the part of the photo in the large view, in dots: from (fromX, fromY) to (toX, toY)

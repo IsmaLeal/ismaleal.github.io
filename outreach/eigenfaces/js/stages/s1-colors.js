@@ -19,7 +19,7 @@
    along each edge in turn as far as its number: the point's address. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, dot, label, pulseAt,
+  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, dot, label, pulseAt, textSize, labelWidth,
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
@@ -173,7 +173,7 @@ export default function setup() {
     for (const axis of [...faces.axes, ...colors.axes]) {
       setHighlighted(axis.line, action === axis.id);
     }
-    setHighlighted(steps.nextButton, action === 'next');
+    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
     setHighlighted(randomColorButton, action.startsWith('color'));
     setHighlighted(randomFaceButton, action.startsWith('face'));
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
@@ -389,8 +389,11 @@ export default function setup() {
   /* The swatch of the colour, and its three numbers in a column, under it or beside it:
      wherever the swatch comes out bigger. */
   function drawSwatch(region) {
-    const LINE = 22;          // px between the lines of the numbers
-    const NUMBERS_WIDTH = 110;   // px for the column of numbers
+    const SIZE = textSize(17);
+    const LINE = SIZE * 1.3;  // px between the lines of the numbers
+    const widest = Math.max(...colors.axes.map((axis) => labelWidth(ctx, t(axis.name), SIZE, true)));
+    const digits = labelWidth(ctx, '255', SIZE, true);
+    const NUMBERS_WIDTH = widest + digits + 12;   // px for the column of numbers
     const GAP = 20;           // px between the swatch and the numbers
     const MOST = 260;         // px, the largest swatch
     const sideAbove = Math.min(region.width * 0.8, region.height - 3 * LINE - GAP - 10, MOST);
@@ -403,10 +406,11 @@ export default function setup() {
     outlineRect(ctx, left, top, side, side, { color: COLOR.ink, alpha: 0.8, width: 1.5 });
 
     // each line: the name, right-aligned, and the number, left-aligned, at both sides of x
-    const x = beside ? left + side + GAP + NUMBERS_WIDTH * 0.55 : left + side / 2;
+    const column = beside ? left + side + GAP : left + (side - NUMBERS_WIDTH) / 2;
+    const x = Math.max(region.x, column) + widest + 6;
     const firstY = beside ? top + side / 2 - LINE : top + side + GAP + LINE * 0.5;
     colors.axes.forEach((axis, index) => {
-      const look = { size: 17, color: axis.color, alpha: 1, base: 'middle' };
+      const look = { size: SIZE, exact: true, color: axis.color, alpha: 1, base: 'middle' };
       const y = firstY + LINE * index;
       label(ctx, t(axis.name), x - 6, y, { ...look, align: 'right' });
       label(ctx, `${Math.round(255 * colors.drawn[index])}`, x + 6, y, look);

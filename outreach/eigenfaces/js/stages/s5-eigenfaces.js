@@ -25,7 +25,7 @@
    figure says so. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, arrow, dot, label, labelWidth, pulseAt,
+  COLOR, openCanvas, clear, stroke, fillRect, outlineRect, arrow, dot, label, labelWidth, pulseAt, isPhone,
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
@@ -95,6 +95,7 @@ const LEGEND_LINE = 15;       // px from one line of them to the next
 const LEGEND_INDENT = 38;     // px, where the second starts, after a sample of the bar
 const LINE_ROOM = 66;         // px under the face of step 3 for the line
 const NEEDLE_ROOM = 50;       // px under the faces of step 4 for the needle
+const PHONE_MIX_SHARE = 0.3;   // the same on a phone, where the tiles need the room
 const MIX_SHARE = 0.42;       // step 2: the part under the sliders taken by the mix
 const MOST_PHOTO = 170;       // px, the tallest picture of a person in step 3
 
@@ -509,7 +510,7 @@ export default function setup() {
     setHighlighted(tagMenu, action === 'tag');
     setHighlighted(stareButton, action === 'stare');
     setHighlighted(newTargetButton, action === 'newtarget');
-    setHighlighted(steps.nextButton, action === 'next');
+    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }
 
@@ -709,8 +710,8 @@ export default function setup() {
       layout.desk = layoutDesk(rest, SLIDERS, painter.aspect);
     }
     if (step === STEP_NAMED) {
-      const [tiles, mix] = split(rest, false, 1 - MIX_SHARE);
-      layout.desk = layoutDesk(tiles, namedNames.length, painter.aspect);
+      const [tiles, mix] = split(rest, false, 1 - (isPhone() ? PHONE_MIX_SHARE : MIX_SHARE));
+      layout.desk = layoutDesk(tiles, namedNames.length, painter.aspect, true);
       layout.mix = mix;
     }
     if (step === STEP_IDENTITY) layout.photos = rest;

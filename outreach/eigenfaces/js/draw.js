@@ -27,11 +27,14 @@ const MATH_ROMAN_FONT = 'KaTeX_Main, "Latin Modern Roman", "Times New Roman", se
 export function openCanvas(id) {
   const element = byId(id);
   const ctx = element.getContext('2d');
-  const view = { element, ctx, width: 0, height: 0, stale: true };
+  const view = { element, ctx, width: 0, height: 0, ratio: 0, stale: true };
 
   const fit = () => {
     const box = element.getBoundingClientRect();
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);   // above 2 costs speed for no visible gain
+    // setting the size wipes the canvas, so it is left alone when nothing has changed
+    if (box.width === view.width && box.height === view.height && pixelRatio === view.ratio) return;
+    view.ratio = pixelRatio;
     element.width = Math.max(1, Math.round(box.width * pixelRatio));
     element.height = Math.max(1, Math.round(box.height * pixelRatio));
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -191,25 +194,54 @@ export function dot(ctx, x, y, radius, color, alpha = 1) {
 
 /* ---------- text ---------- */
 
+/* On a phone the letters drawn on a canvas are larger: this font has small letters, and a size
+   that reads well on a computer is illegible in the hand. Every size given to the functions
+   below goes through textSize; a figure that keeps room for its texts asks for it too. */
+const phone = window.matchMedia('(max-width: 860px), (max-height: 520px)');
+const SMALLEST_ON_PHONE = 16;   // px
+const SMALLEST = 14;            // px, on any other screen
+
+export function isPhone() {
+  return phone.matches;
+}
+
+export function textSize(size) {
+  return phone.matches ? Math.max(SMALLEST_ON_PHONE, size * 1.2)
+    : Math.max(SMALLEST, size * 1.15);
+}
+
 /* A line of text at (x, y). align: 'left' | 'center' | 'right'; base: the canvas textBaseline. */
 export function label(ctx, text, x, y, options = {}) {
   const {
     size = 14, color = COLOR.ink, align = 'left', base = 'alphabetic', alpha = 0.9, italic = false,
+    exact = false,   // the size as given, on a phone too: for a text already fitted to its place
   } = options;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
-  ctx.font = `${italic ? 'italic ' : ''}${size}px ${TEXT_FONT}`;
+  ctx.font = `${italic ? 'italic ' : ''}${exact ? size : textSize(size)}px ${TEXT_FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = base;
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, exact ? x : insideCanvas(ctx, text, x, align), y);
   ctx.restore();
 }
 
+/* The x at which this text, in the font that ctx has now, is not cut by the left or right edge of
+   the canvas: x itself, or the nearest that will do. Turned or moved drawings keep their x. */
+function insideCanvas(ctx, text, x, align) {
+  const { b, e } = ctx.getTransform();
+  const room = ctx.canvas.clientWidth;
+  if (b !== 0 || e !== 0 || room === 0) return x;
+  const { width } = ctx.measureText(text);
+  if (width > room) return x;
+  const before = { left: 0, center: width / 2, right: width }[align];   // px of text left of x
+  return Math.min(Math.max(x, before), room - width + before);
+}
+
 /* How wide, in pixels, label() draws this text at this size (upright, not italic). */
-export function labelWidth(ctx, text, size = 14) {
+export function labelWidth(ctx, text, size = 14, exact = false) {
   ctx.save();
-  ctx.font = `${size}px ${TEXT_FONT}`;
+  ctx.font = `${exact ? size : textSize(size)}px ${TEXT_FONT}`;
   const { width } = ctx.measureText(text);
   ctx.restore();
   return width;

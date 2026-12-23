@@ -2,78 +2,96 @@
 export default {
   s1h: { es: 'Una cara con barras', en: 'A face with sliders' },
   s1p1: {
-    es: 'En muchos videojuegos te creas un personaje moviendo barras: una para los ojos, otra para la sonrisa, otra para la nariz… Cada barra es un número, y unos pocos números hacen una cara.',
-    en: 'In many video games you make your character by moving sliders: one for the eyes, one for the smile, one for the nose… Each slider is a number, and a few numbers make a face.',
+    es: '¿Te has hecho alguna vez un personaje en un videojuego? Mueves una barra y cambian los ojos, mueves otra y cambia la sonrisa… Pues fíjate: cada barra es un número. O sea, que con unos pocos números ya tienes una cara.',
+    en: 'Ever made your own character in a video game? You move one slider and the eyes change, you move another and the smile changes… Well, look: each slider is a number. So a few numbers already give you a face.',
   },
 
   /* key ideas */
   s1k1: {
-    es: 'Cada barra que puedes mover por separado es una dimensión.',
-    en: 'Each slider you can move on its own is a dimension.',
+    es: 'Cada barra que puedes mover por separado es una dimensión. Nada más.',
+    en: 'Each slider you can move on its own is a dimension. That’s all it is.',
   },
-  s1k2: { es: 'Una cara = un punto de esta caja.', en: 'A face = a point in this box.' },
-  s1k3: { es: 'Un color = 3 números.', en: 'A colour = 3 numbers.' },
-  s1k4: { es: 'Cualquier punto de la caja es una cara.', en: 'Any point in the box is a face.' },
+  s1k2: {
+    es: 'Una cara es un punto de esta caja.',
+    en: 'A face is a point in this box.',
+  },
+  s1k3: {
+    es: 'Un color son 3 números.',
+    en: 'A colour is 3 numbers.',
+  },
+  s1k4: {
+    es: 'Pinches donde pinches de la caja, sale una cara.',
+    en: 'Pick any point in the box and you get a face.',
+  },
 
   /* captions: one per step, and within a step one per thing to do next */
   s1c0: {
-    es: 'Como en un videojuego, esta cara se ajusta con barras. Mueve la de los ojos.',
-    en: 'As in a video game, this face is set with sliders. Move the one for the eyes.',
+    es: 'Una cara de videojuego, con una sola barra. | Mueve la barra de los ojos.',
+    en: 'A video game face, with a single slider. | Move the slider for the eyes.',
   },
   s1c0b: {
-    es: 'Esa barra cambia los ojos y nada más. Pulsa siguiente.',
-    en: 'That slider changes the eyes and nothing else. Press next.',
+    es: 'Cambian los ojos y nada más. | Dale a siguiente.',
+    en: 'The eyes change and nothing else does. | Press next.',
   },
-  s1c1: { es: 'Otra barra: la sonrisa. Muévela.', en: 'Another slider: the smile. Move it.' },
+  s1c1: {
+    es: 'Segunda barra: la sonrisa. Y un mapa con las dos. | Mueve la sonrisa.',
+    en: 'Second slider: the smile. And a map of the two. | Move the smile.',
+  },
   s1c1b: {
-    es: 'En el mapa, los ojos mueven el punto de lado y la sonrisa, arriba y abajo. Arrastra tú el punto.',
-    en: 'On the map, the eyes move the point sideways and the smile moves it up and down. Drag the point yourself.',
+    es: '¿Ves el punto del mapa? Los ojos lo llevan de lado; la sonrisa, arriba y abajo. | Ahora al revés: arrastra tú el punto.',
+    en: 'See the point on the map? The eyes take it sideways, the smile up and down. | Now the other way round: drag the point yourself.',
   },
   s1c1c: {
-    es: 'Dos barras, dos dimensiones: cada punto del mapa es una cara. Pulsa siguiente.',
-    en: 'Two sliders, two dimensions: each point on the map is a face. Press next.',
+    es: 'Dos barras, dos dimensiones. Cada punto del mapa es una cara distinta. | Dale a siguiente.',
+    en: 'Two sliders, two dimensions. Each point on the map is a different face. | Press next.',
   },
   s1c2: {
-    es: 'Una tercera barra, la nariz, y el mapa se hace caja: tres dimensiones. Mueve la nariz.',
-    en: 'A third slider, the nose, and the map becomes a box: three dimensions. Move the nose.',
+    es: 'Tercera barra, la nariz, y el mapa ya no cabe en un plano: es una caja. | Mueve la nariz.',
+    en: 'Third slider, the nose, and the map no longer fits on a flat square: it’s a box. | Move the nose.',
   },
   s1c2b: {
-    es: 'La nariz lleva el punto hacia el fondo de la caja. Arrastra la caja para girarla.',
-    en: 'The nose takes the point towards the back of the box. Drag the box to turn it.',
+    es: 'La nariz lleva el punto hacia el fondo de la caja. | Arrastra la caja para girarla y verlo bien.',
+    en: 'The nose takes the point towards the back of the box. | Drag the box to turn it and see for yourself.',
   },
   s1c2c: {
-    es: 'En cada esquina, una cara extrema: cada barra a tope o a cero. Pulsa siguiente.',
-    en: 'At each corner, a face at the extremes: every slider at one end or the other. Press next.',
+    es: 'En las esquinas viven las caras más exageradas: todas las barras a tope o a cero. | Dale a siguiente.',
+    en: 'The corners are where the most extreme faces live: every slider all the way up or down. | Press next.',
   },
   s1c3: {
-    es: 'Tu pantalla hace lo mismo con los colores: tres barras, rojo, verde y azul. Mueve el rojo.',
-    en: 'Your screen does the same with colours: three sliders, red, green and blue. Move the red.',
+    es: 'Tu pantalla hace justo esto con los colores: tres barras. | Mueve el rojo.',
+    en: 'Your screen does exactly this with colours: three sliders. | Move the red.',
   },
-  s1c3g: { es: 'Ahora el verde.', en: 'Now the green.' },
-  s1c3b: { es: 'Y ahora el azul.', en: 'And now the blue.' },
+  s1c3g: {
+    es: 'Más rojo o menos rojo, y el punto se mueve por el cubo. | Ahora el verde.',
+    en: 'More red or less red, and the point moves through the cube. | Now the green.',
+  },
+  s1c3b: {
+    es: 'Cada color, en su propia dirección. | Te falta el azul.',
+    en: 'Each colour, in its own direction. | Only the blue is left.',
+  },
   s1c3d: {
-    es: 'Tres barras, tres dimensiones: cada color es un punto de este cubo. Pulsa siguiente.',
-    en: 'Three sliders, three dimensions: each colour is a point in this cube. Press next.',
+    es: 'Tres barras, tres dimensiones: cada color es un punto de este cubo. | Dale a siguiente.',
+    en: 'Three sliders, three dimensions: each colour is a point in this cube. | Press next.',
   },
   s1c4: {
-    es: '¿Hay algún punto del cubo que no sea un color? Pruébalo: pulsa 🎲 color al azar.',
-    en: 'Is there a point in the cube that is not a colour? Try it: press 🎲 random colour.',
+    es: '¿Habrá algún punto del cubo que no sea un color? | Pruébalo: dale a 🎲 color al azar.',
+    en: 'Could there be a point in the cube that isn’t a colour? | Try it: press 🎲 random colour.',
   },
   s1c4b: {
-    es: 'Otro punto, otro color. Pulsa otra vez.',
-    en: 'Another point, another colour. Press again.',
+    es: 'Otro punto, otro color. | Dale otra vez.',
+    en: 'Another point, another colour. | Press again.',
   },
   s1c4c: {
-    es: 'Siempre sale un color. ¿Y en la caja de las caras? Pulsa 🎲 cara al azar.',
-    en: 'A colour every time. And in the box of faces? Press 🎲 random face.',
+    es: 'Siempre sale un color. ¿Y en la caja de las caras? | Dale a 🎲 cara al azar.',
+    en: 'You always get a colour. And in the box of faces? | Press 🎲 random face.',
   },
   s1c4d: {
-    es: 'Otro punto, otra cara. Pulsa otra vez.',
-    en: 'Another point, another face. Press again.',
+    es: 'Otro punto, otra cara. | Dale otra vez.',
+    en: 'Another point, another face. | Press again.',
   },
   s1c4e: {
-    es: 'Siempre una cara, siempre un color. Ahora juega: pide más, mueve las barras, gira las cajas.',
-    en: 'Always a face, always a colour. Now play: ask for more, move the sliders, turn the boxes.',
+    es: 'Siempre sale una cara. Quédate con esto, que luego se rompe. | Juega un rato o pasa a la siguiente etapa.',
+    en: 'You always get a face. Remember that, because it’s about to break. | Play for a while, or go to the next stage.',
   },
 
   /* the sliders: the name of each, and of its two ends */

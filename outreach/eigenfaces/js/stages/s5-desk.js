@@ -11,7 +11,7 @@
      zeroAt      where the slider leaves the picture as it is, from 0 to 1 (a tick on the track)
      alpha       how much the tile has faded in, from 0 to 1 */
 import { TAU, clamp } from '../math.js';
-import { COLOR, stroke, fillRect, pencilLine, dot, label, labelWidth, pulseAt } from '../draw.js';
+import { COLOR, stroke, fillRect, pencilLine, dot, label, labelWidth, pulseAt, isPhone } from '../draw.js';
 
 const NAME_ROOM = 20;       // px under the picture for the name
 const SLIDER_ROOM = 26;     // px under the name for the slider or the bar
@@ -21,13 +21,14 @@ const TRACK_REACH = 16;     // px above and below a track where a press grabs th
 const KNOB = 7;             // px, the radius of a knob
 const NAME_SIZE = 13;       // px, the type of a name, made smaller (down to the next) to fit
 const SMALLEST_NAME_SIZE = 10;
+const LEAST_COLUMN = 72;    // px, on a phone, the narrowest tile whose name can be read
 
 /* Where `count` tiles go in a region { x, y, width, height }: in the number of columns (one
    that divides count) that gives the tallest pictures. aspect: the width over the height of a
-   picture. Returns one tile per item:
+   picture. names: the tiles have names, not only numbers, and need the width to read them. Returns one tile per item:
    { x, y, width, height, pictureX, pictureY, pictureHeight, nameY, trackY, trackLeft, trackRight },
    where (pictureX, pictureY) is the middle of the picture. */
-export function layoutDesk(region, count, aspect) {
+export function layoutDesk(region, count, aspect, names = false) {
   let best = null;
   for (let columns = 1; columns <= count; columns++) {
     if (count % columns !== 0) continue;
@@ -36,6 +37,7 @@ export function layoutDesk(region, count, aspect) {
     const height = (region.height - GAP * (rows - 1)) / rows;
     const pictureHeight = Math.min(MOST_PICTURE, height - NAME_ROOM - SLIDER_ROOM,
       (width - 8) / aspect);
+    if (isPhone() && names && columns > 1 && width < LEAST_COLUMN) continue;
     if (!best || pictureHeight > best.pictureHeight) {
       best = { columns, rows, width, height, pictureHeight };
     }

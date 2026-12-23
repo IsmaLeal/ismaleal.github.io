@@ -5,12 +5,15 @@
            An example face is shown alone: it already is a face picture as the computer sees it
    Step 1  your look-alikes: the 5 celebrities nearest your face, with their photos, and a line
            of distance on which every celebrity is a dot; a tap on a dot says who it is
-   Step 2  a chain of look-alikes from you to any celebrity the reader picks: a filmstrip of
+   Step 2  the reader's face with sliders, as the drawn face of stage 1: smile, glasses, beard,
+           open mouth, and how far from the mean face (0 nobody, 1 the reader, more, a
+           caricature). Next to it, who the changed face looks most like
+   Step 3  a chain of look-alikes from you to any celebrity the reader picks: a filmstrip of
            real people, and hop by hop, the two faces of the hop side by side
-   Step 3  something that is not a face: its photo is cut out in the middle, with no eyes to
+   Step 4  something that is not a face: its photo is cut out in the middle, with no eyes to
            look for; rebuilt from eigenfaces it becomes a ghost of a face, and a meter says
            whether it looks like a face
-   Step 4  the honest note, and free play: a new photo, with its look-alikes under those of
+   Step 5  the honest note, and free play: a new photo, with its look-alikes under those of
            the photo before, and the ones in both marked
 
    Nothing here shows again what an earlier stage shows: a face rebuilt from more and more
@@ -23,13 +26,15 @@
 import { clamp } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, fillRect, outlineRect, pencilLine, arrow, dot, label,
-  labelWidth, pulseAt,
+  labelWidth, pulseAt, textSize, isPhone,
 } from '../draw.js';
 import {
   byId, setVisible, setPressed, setHighlighted, pointerPosition, showKeyIdea, createSteps,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
+import { you, lookalikesOf } from '../you.js';
+import { resultCard, keepCard } from './s7-card.js';
 import { findEyes, alignFace, prepareEyes } from '../align.js';
 import {
   drawPicture, fitInside, drawName, drawPerson, faceOfPerson,
@@ -40,16 +45,21 @@ import {
 
 const STEP_PHOTO = 0;
 const STEP_LOOKALIKES = 1;
-const STEP_CHAIN = 2;
-const STEP_OBJECT = 3;
-const STEP_PLAY = 4;
+const STEP_EDIT = 2;
+const STEP_CHAIN = 3;
+const STEP_OBJECT = 4;
+const STEP_PLAY = 5;
 
 const LOOKALIKES = 5;            // how many look-alikes have a card
 // the example faces leave out the faces that stages 2, 3 and 6 start with: none is seen twice
 const SHOWN_EARLIER = ['Jennifer Aniston', 'Tiger Woods', 'Halle Berry'];
+/* The sliders of the reader's face: the named directions of ../faces.js, and `self`. Each goes
+   from -100 to 100; at 100 a direction is added this many times. */
+const EDITS = ['smile', 'glasses', 'beard', 'mouthOpen'];
+const MOST_EDIT = 1.6;
 const DOT_REACH = 16;            // px: a tap this near a dot picks it
 
-/* Step 3: the examples of things that are not faces, by the key of their name. */
+/* Step 4: the examples of things that are not faces, by the key of their name. */
 const OBJECT_EXAMPLES = ['s7mug', 's7upside'];
 /* A picture with less detail than this (see detailOf) is too plain to be a face. The eigenfaces
    rebuild a flat or smoothly shaded picture better than any face (they are made of smooth
@@ -120,13 +130,18 @@ export default function setup() {
   const peopleList = byId('s7people');
   const randomButton = byId('s7random');
   const hopButton = byId('s7hop');
+  const saveButton = byId('s7save');
+  const editReset = byId('s7asis');
+  const editSliders = [...EDITS, 'self'].map((name) => ({
+    name, line: byId(`s7edit${name}l`), slider: byId(`s7edit${name}`),
+  }));
 
   const camera = createCamera();
 
   let faces = null;          // the data, once loaded (see ../faces.js)
   let failed = false;        // the data could not be loaded
   let face = null;           // the face on show; see setFace
-  let earlier = null;        // step 4: the face shown before it, once the reader gives another
+  let earlier = null;        // step 5: the face shown before it, once the reader gives another
   let pendingPhoto = null;   // a photo whose eyes are being looked for
   let finderReady = false;   // the face finder of ../align.js has been downloaded
   let photoCount = 0;        // counts the photos: the eyes found in an older one are dropped
@@ -134,15 +149,17 @@ export default function setup() {
   let eyesMoved = false;     // … since the face was last cut out
   let examples = [];         // the samples of ../faces.js that can be the example face
   let exampleCount = 0;      // example faces shown so far: the next is the one after them
-  let object = null;         // step 3: the thing that is not a face; see setObject
-  let objectExample = 0;     // step 3: the example on show, in OBJECT_EXAMPLES
+  let object = null;         // step 4: the thing that is not a face; see setObject
+  let objectExample = 0;     // step 4: the example on show, in OBJECT_EXAMPLES
   let cameraFor = '';        // what the camera is open for: '', 'face' or 'object'
   let statusKey = '';        // what the status line says, as a key of texts/s7.js
   let tapped = null;         // step 1: the person of the dot tapped last
-  let target = null;         // step 2: the person at the end of the chain
-  let wellKnown = [];        // step 2: people whom the general public knows
-  let hop = 1;               // step 2: the hop on show, from stop hop - 1 to stop hop
-  let walked = false;        // step 2: the reader has reached the last hop of this chain
+  let touchedEdits = new Set();   // step 2: the sliders the reader has moved
+  let edited = null;         // step 2: the changed face { pixels, person }; null: to be made
+  let target = null;         // step 3: the person at the end of the chain
+  let wellKnown = [];        // step 3: people whom the general public knows
+  let hop = 1;               // step 3: the hop on show, from stop hop - 1 to stop hop
+  let walked = false;        // step 3: the reader has reached the last hop of this chain
   let dragging = '';         // what the pointer drags: '', 'left' or 'right' (an eye), 'film'
   let layout = {};           // where the last frame put things, for the pointer
 
@@ -169,8 +186,10 @@ export default function setup() {
     face.normalized = faces.normalized(face.pixels);
     face.coords = faces.coordsOf(face.pixels);
     // the nearest people with a Wikipedia photo: [{ index, person, distance }]
-    face.lookalikes = faces.nearest(face.coords, LOOKALIKES, { wikiOnly: true });
+    face.lookalikes = lookalikesOf(faces, face, LOOKALIKES);
     face.made = {};
+    you.face = face;
+    edited = null;
   }
 
   /* What is worked out from the face once, and kept until the face changes. */
@@ -226,7 +245,8 @@ export default function setup() {
 
   /* Every usable person, nearest first: [{ index, person, distance }]. */
   function everyone() {
-    return made('everyone', () => faces.nearest(face.coords, faces.people.length));
+    return made('everyone', () => faces.nearest(face.coords, faces.people.length)
+      .filter(({ person }) => person !== face.example));
   }
 
   /* The stops of the chain to the target: you, then the people of the chain. Each stop is
@@ -235,6 +255,8 @@ export default function setup() {
     return made(`chain${target.index}`, () => {
       const chain = faces.chain(face.coords, target.index);
       if (!chain) return null;
+      // an example is a person of the cloud: the first hop is not to themselves
+      if (face.example && chain.length > 1 && chain[0] === face.example.index) chain.shift();
       return [
         { person: null, coords: face.coords },
         ...chain.map((index) => {
@@ -249,14 +271,58 @@ export default function setup() {
     return made('residual', () => faces.distanceFromFaceSpace(face.pixels));
   }
 
-  /* Step 4: the indexes of the people who are look-alikes of both the face before and this. */
+  /* Step 5: the indexes of the people who are look-alikes of both the face before and this. */
   function inBoth() {
     if (!earlier) return new Set();
     const before = new Set(earlier.lookalikes.map(({ index }) => index));
     return new Set(face.lookalikes.map(({ index }) => index).filter((index) => before.has(index)));
   }
 
-  /* ---------- step 3: something that is not a face ---------- */
+  /* ---------- step 2: the reader's face with sliders ---------- */
+
+  /* The picture of what a named direction changes (the sum of its eigenfaces). */
+  const changes = new Map();
+  function changeOf(name) {
+    if (!changes.has(name)) {
+      const change = new Float32Array(faces.width * faces.height);
+      faces.directions[name].forEach((amount, k) => {
+        const eigenface = faces.eigenface(k);
+        for (let i = 0; i < change.length; i++) change[i] += amount * eigenface[i];
+      });
+      changes.set(name, change);
+    }
+    return changes.get(name);
+  }
+
+  /* The reader's face as the sliders leave it: its own picture (not one rebuilt from numbers,
+     so it stays sharp) plus the changes. `self` stretches what tells it from the mean face. */
+  function editedFace() {
+    if (edited) return edited;
+    const amounts = Object.fromEntries(editSliders.map(({ name, slider }) => (
+      [name, Number(slider.value) / 100])));
+    const self = 1 + amounts.self;
+    const pixels = face.normalized.map((value, i) => (
+      faces.mean[i] + self * (value - faces.mean[i])));
+    for (const name of EDITS) {
+      if (amounts[name] === 0) continue;
+      const change = changeOf(name);
+      for (let i = 0; i < pixels.length; i++) {
+        pixels[i] += MOST_EDIT * amounts[name] * change[i];
+      }
+    }
+    // at "nobody" there is nothing left to compare
+    const person = self < 0.1 && EDITS.every((name) => amounts[name] === 0) ? null
+      : lookalikesOf(faces, { coords: faces.coordsOf(pixels), example: face.example }, 1)[0].person;
+    edited = { pixels, person };
+    return edited;
+  }
+
+  function resetEdits() {
+    for (const { slider } of editSliders) slider.value = 0;
+    edited = null;
+  }
+
+  /* ---------- step 4: something that is not a face ---------- */
 
   /* Puts on show a photo of something that is not a face, cut out in its middle.
      kind: 'mine' for the reader's photo, or the name key of an example. */
@@ -340,7 +406,7 @@ export default function setup() {
     else useFacePhoto(photo);
   }
 
-  /* ---------- step 2: the chain ---------- */
+  /* ---------- step 3: the chain ---------- */
 
   function setTarget(person) {
     target = person;
@@ -398,6 +464,7 @@ export default function setup() {
     }
     if (!face) return '';
     if (step === STEP_LOOKALIKES) return tapped ? 'next' : 'dot';
+    if (step === STEP_EDIT) return touchedEdits.size > 1 ? 'next' : `edit${touchedEdits.size}`;
     if (step === STEP_CHAIN) {
       if (!target || !chainStops()) return 'target';
       return walked ? 'next' : 'hop';
@@ -412,7 +479,11 @@ export default function setup() {
     setHighlighted(shootButton, action === 'shoot');
     setHighlighted(targetControl, action === 'target');
     setHighlighted(hopButton, action === 'hop');
-    setHighlighted(steps.nextButton, action === 'next');
+    for (const { name, line } of editSliders) {
+      setHighlighted(line, (action === 'edit0' && name === 'beard')
+        || (action === 'edit1' && !touchedEdits.has(name)));
+    }
+    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
     setPressed(cameraButton, cameraFor !== '');
     setVisible(shootButton, camera.isOn());
     for (const button of [cameraButton, uploadButton, exampleButton]) button.disabled = !faces;
@@ -420,9 +491,11 @@ export default function setup() {
     let idea = '';
     if (step === STEP_PHOTO && action === 'next') idea = 's7k0';
     if (step === STEP_LOOKALIKES && face) idea = 's7k1';
+    if (step === STEP_EDIT && touchedEdits.size > 1) idea = 's7kedit';
     if (step === STEP_CHAIN && walked) idea = 's7k2';
     if (step === STEP_OBJECT && object) idea = 's7k3';
-    if (step === STEP_PLAY) idea = 's7k4';
+    if (step === STEP_PLAY && earlier) idea = 's7k4';
+    setVisible(honestNote, step === STEP_PLAY && !earlier);
     if (cameraFor || pendingPhoto) idea = '';
     showKeyIdea(keyIdea, idea);
   }
@@ -458,6 +531,10 @@ export default function setup() {
       text = '';
     } else if (step === STEP_LOOKALIKES) {
       text = t(tapped ? 's7c1b' : 's7c1');
+    } else if (step === STEP_EDIT) {
+      const { person } = editedFace();
+      if (touchedEdits.size === 0) text = t('s7cedit');
+      else text = person ? t('s7cedit2')(person.name) : t('s7ceditnobody');
     } else if (step === STEP_CHAIN) {
       text = chainCaption();
     } else if (step === STEP_OBJECT) {
@@ -489,7 +566,13 @@ export default function setup() {
     for (const control of [targetControl, randomButton, hopButton]) {
       setVisible(control, step === STEP_CHAIN);
     }
-    setVisible(honestNote, step === STEP_PLAY);
+    for (const { line } of editSliders) setVisible(line, step === STEP_EDIT);
+    setVisible(editReset, step === STEP_EDIT);
+    setVisible(saveButton, step === STEP_LOOKALIKES);
+    if (step === STEP_EDIT) {
+      touchedEdits = new Set();
+      resetEdits();
+    }
     // dragging the eyes or along the filmstrip must not scroll the page
     canvas.style.touchAction = step === STEP_PHOTO || step === STEP_CHAIN ? 'none' : '';
     dragging = '';
@@ -749,14 +832,14 @@ export default function setup() {
       seen.y + seen.height / 2, COLOR.ink, 1.4);
   }
 
-  /* ---------- drawing: the cards of the look-alikes (steps 1 and 4) ---------- */
+  /* ---------- drawing: the cards of the look-alikes (steps 1 and 5) ---------- */
 
   function slotWidth() {
     return (view.width - 2 * PAD) / (LOOKALIKES + 1);
   }
 
   function nameSize() {
-    return view.width < 500 ? 10 : 12;
+    return isPhone() ? 15 : 12;
   }
 
   /* The centre of a slot of a row of cards: 0 for the reader, then the look-alikes. */
@@ -781,7 +864,7 @@ export default function setup() {
       }
       centredLabel(`${rank + 1}`, box.x + box.width / 2, box.y - 7, { color: COLOR.a1, alpha: 1 });
       drawName(ctx, person.name, box.x + box.width / 2, box.y + box.height + 4, slotWidth() - 4,
-        { size: nameSize(), color });
+        { size: nameSize(), color, exact: true });
     });
   }
 
@@ -856,7 +939,32 @@ export default function setup() {
     });
   }
 
-  /* ---------- drawing: step 2, the chain ---------- */
+  /* ---------- drawing: step 2, the face with sliders ---------- */
+
+  /* The changed face, large, and at its side who it looks most like now. */
+  function drawEditStep() {
+    const { width, height } = view;
+    const { pixels, person } = editedFace();
+    const top = textSize(13) + 12;
+    const nameRoom = 2 * textSize(14) + 10;
+    const room = height - top - nameRoom;
+    const large = Math.min(room, (width - 2 * PAD - 24) * 0.62 / FACE_SHAPE);
+    const small = large * 0.6;
+    const total = (large + small) * FACE_SHAPE + 24;
+    const middle = top + room / 2;
+    const left = (width - total) / 2;
+    const mine = faceBox(left + large * FACE_SHAPE / 2, middle, large);
+    drawPicture(ctx, pixels, faces, mine.x, mine.y, mine.width, mine.height);
+    centredLabel(face.example ? face.example.name : t('s7you'), mine.x + mine.width / 2,
+      mine.y - 9, { size: 13, color: COLOR.curve });
+    const theirs = faceBox(left + total - small * FACE_SHAPE / 2, middle, small);
+    if (person) drawPerson(ctx, faces, person, theirs.x, theirs.y, theirs.width, theirs.height);
+    if (person) centredLabel('≈', (mine.x + mine.width + theirs.x) / 2, middle + 8, { size: 24 });
+    drawName(ctx, person ? person.name : t('s7nobody'), theirs.x + theirs.width / 2,
+      theirs.y + theirs.height + 6, theirs.width + 30, { size: 14, color: COLOR.a1 });
+  }
+
+  /* ---------- drawing: step 3, the chain ---------- */
 
   /* The face of a stop of the chain in a box: the reader's photo, or the person's photo. */
   function drawStop(stop, box) {
@@ -879,7 +987,7 @@ export default function setup() {
     const frameSlot = (width - 2 * PAD) / count;
     const frameHeight = Math.min((frameSlot - 12) / FACE_SHAPE, 84, height * 0.24);
     const filmTop = 8;
-    const filmNameSize = 10;
+    const filmNameSize = nameSize();
     const centreOf = (index) => PAD + frameSlot * (index + 0.5);
     stops.forEach((stop, index) => {
       const box = faceBox(centreOf(index), filmTop + frameHeight / 2, frameHeight);
@@ -892,7 +1000,7 @@ export default function setup() {
       }
       const name = stop.person ? stop.person.name : t('s7you');
       drawName(ctx, name, centreOf(index), box.y + box.height + 4, frameSlot - 2,
-        { size: filmNameSize, color: onShow ? COLOR.a1 : COLOR.ink });
+        { size: filmNameSize, exact: true, color: onShow ? COLOR.a1 : COLOR.ink });
       if (index > 0) {
         const gapLeft = centreOf(index - 1) + box.width / 2 + 1;
         const gapRight = box.x - 1;
@@ -908,7 +1016,7 @@ export default function setup() {
     };
 
     // below: the two faces of the hop on show, as photos, side by side
-    const pairTop = filmBottom + 30;
+    const pairTop = filmBottom + 34;
     const pairHeight = height - pairTop - 34;
     const half = (width - 2 * PAD) / 2;
     centredLabel(t('s7hopof')(hop, count - 1), width / 2, pairTop - 12,
@@ -922,7 +1030,7 @@ export default function setup() {
     label(ctx, '≈', width / 2, pairTop + pairHeight / 2 + 9, { size: 28, align: 'center' });
   }
 
-  /* ---------- drawing: step 3, something that is not a face ---------- */
+  /* ---------- drawing: step 4, something that is not a face ---------- */
 
   function drawObjectStep() {
     const { width, height } = view;
@@ -1000,19 +1108,22 @@ export default function setup() {
     mark(object.residual, t('s7this'), verdictColor, false);
   }
 
-  /* ---------- drawing: step 4, the look-alikes of two photos ---------- */
+  /* ---------- drawing: step 5, the look-alikes of two photos ---------- */
 
   function drawPlayStep() {
     const { width, height } = view;
     const legendHeight = 22;
+    // a low figure (a phone) keeps no empty place for the row of the next photo
+    const rows = earlier || height > 360 ? 2 : 1;
     const cardHeight = Math.min((slotWidth() - 10) / FACE_SHAPE,
-      (height - legendHeight) / 2 - 2 * nameSize() - 34);
+      (height - legendHeight) / rows - 2 * nameSize() - 34);
     // the two rows, each a card with its rank above and its name below, in the middle
     const rowHeight = cardHeight + 2 * nameSize() + 34;
-    const firstTop = Math.max(22, (height - legendHeight - 2 * rowHeight) / 2 + 22);
+    const firstTop = Math.max(22, (height - legendHeight - rows * rowHeight) / 2 + 22);
     const secondTop = firstTop + rowHeight;
     if (!earlier) {
       drawCards(face, t('s7now'), firstTop, cardHeight);
+      if (rows === 1) return;
       outlineRect(ctx, PAD, secondTop - 8, width - 2 * PAD, cardHeight + 2 * nameSize() + 16,
         { color: COLOR.ink, alpha: 0.4, dash: [6, 5] });
       centredLabel(t('s7nextphoto'), width / 2, secondTop + cardHeight / 2,
@@ -1064,6 +1175,7 @@ export default function setup() {
     }
     if (!face) return;
     if (step === STEP_LOOKALIKES) drawLookalikesStep();
+    else if (step === STEP_EDIT) drawEditStep();
     else if (step === STEP_CHAIN) drawChainStep();
     else if (step === STEP_PLAY) drawPlayStep();
     else if (object) drawObjectStep();
@@ -1107,6 +1219,16 @@ export default function setup() {
     statusKey = '';
     if (photoPurpose() === 'object') showExampleObject();
     else showExampleFace();
+  });
+  for (const { name, slider } of editSliders) {
+    slider.addEventListener('input', () => {
+      edited = null;
+      touchedEdits.add(name);
+    });
+  }
+  editReset.addEventListener('click', resetEdits);
+  saveButton.addEventListener('click', () => {
+    if (faces && face) keepCard(resultCard(faces, face));
   });
   targetInput.addEventListener('input', useTypedTarget);
   targetInput.addEventListener('change', useTypedTarget);

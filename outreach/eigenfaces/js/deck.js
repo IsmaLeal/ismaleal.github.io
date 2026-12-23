@@ -64,7 +64,9 @@ function updateNavigation() {
   });
   dotList.setAttribute('aria-label', t('stages'));
   counter.textContent = `${activeIndex} / ${lastIndex}`;
-  nextButton.hidden = activeIndex === lastIndex;
+  // a stage with steps has its own way on, at its last step: one arrow less to wonder about
+  nextButton.hidden = activeIndex === lastIndex
+    || sections[activeIndex].querySelector('.ctl') !== null;
   nextButton.setAttribute('aria-label', t('nextStage'));
 }
 
@@ -74,8 +76,24 @@ function setActive(index) {
   if (index === activeIndex) return;
   stageAt(activeIndex)?.leave?.();
   activeIndex = index;
+  rememberStage();
   stageAt(activeIndex)?.enter?.();
   updateNavigation();
+}
+
+/* The address of the page keeps the stage (…#s7): reloading, or a link sent to somebody, opens
+   it there. */
+function rememberStage() {
+  try {
+    history.replaceState(null, '', activeIndex > 0 ? `#${sections[activeIndex].id}` : './');
+  } catch (error) {
+    // the browser allows only so many changes of the address in a row: nothing is lost
+  }
+}
+
+function openStageOfAddress() {
+  const asked = sections.find((section) => `#${section.id}` === location.hash);
+  if (asked) asked.scrollIntoView({ behavior: 'instant', block: 'start' });
 }
 
 /* The browser calls the observer whenever a section crosses 0 % or ACTIVE_FRACTION of visibility. */
@@ -95,12 +113,25 @@ function watchSections() {
 
 function onKeyDown(event) {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
-  const inInput = event.target.tagName === 'INPUT';   // Home and End move a slider that has the focus
+  const { tagName, type } = event.target;
+  // the arrows choose in a menu, and in the list under a box where the reader types
+  if (tagName === 'SELECT' || (tagName === 'INPUT' && type === 'text')) return;
+  const inInput = tagName === 'INPUT';   // these keys move a slider that has the focus
   let destination = null;
   if (event.key === 'ArrowDown' || event.key === 'PageDown') destination = activeIndex + 1;
   else if (event.key === 'ArrowUp' || event.key === 'PageUp') destination = activeIndex - 1;
   else if (event.key === 'Home' && !inInput) destination = 0;
   else if (event.key === 'End' && !inInput) destination = sections.length - 1;
+  else if (!inInput && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+    // → and ← go through the steps of the stage
+    const { id } = sections[activeIndex];
+    const button = byId(id + (event.key === 'ArrowRight' ? 'next' : 'prev'));
+    if (button && button.style.display !== 'none') {
+      event.preventDefault();
+      button.click();
+    }
+    return;
+  }
   if (destination === null) return;
   event.preventDefault();
   scrollToSection(destination);
@@ -119,8 +150,14 @@ function startAnimation() {
   function frame(now) {
     const dt = Math.min(LONGEST_FRAME, (now - lastTime) / 1000);
     lastTime = now;
-    for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame);   // first: an error in one stage must not stop the others
+    for (const index of indicesOnScreen) {
+      try {
+        stageAt(index)?.draw?.(dt);
+      } catch (error) {
+        console.error(error);
+      }
+    }
   }
   requestAnimationFrame(frame);
 }
@@ -133,6 +170,7 @@ export function startDeck(stageById) {
   nextButton.addEventListener('click', () => scrollToSection(activeIndex + 1));
   watchSections();
   document.addEventListener('keydown', onKeyDown);
+  deck.addEventListener('nextstage', () => scrollToSection(activeIndex + 1));
 
   onLanguageChange(() => {
     for (const stage of Object.values(stages)) stage.translate?.();
@@ -141,6 +179,7 @@ export function startDeck(stageById) {
   });
   startLanguage();
 
+  openStageOfAddress();
   startAnimation();
   // text drawn before a font has loaded comes out in a fallback font: draw again when the fonts are in
   document.fonts?.ready.then(markAllStale);

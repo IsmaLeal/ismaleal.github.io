@@ -5,7 +5,7 @@
    perspective. Its third direction can be squashed (depth 0): the box is then a square seen
    from the front, the map of the first two numbers. */
 import { clamp } from '../math.js';
-import { COLOR, stroke, penStroke, dot, label } from '../draw.js';
+import { COLOR, stroke, penStroke, dot, label, labelWidth } from '../draw.js';
 
 const EYE_DISTANCE = 3.5;   // the eye is this many sides of the box away from its middle
 /* However the box is turned, no corner falls farther than this many sides from its middle on
@@ -192,6 +192,9 @@ export function drawBox(ctx, box, look) {
   const at = project(box, point);
   dot(ctx, at.x, at.y, 7.5, COLOR.ink);
   dot(ctx, at.x, at.y, 6, look.pointColor);
-  label(ctx, look.pointName, at.x + 11, at.y - 11, { size: 14, color: COLOR.curve, alpha: 1 });
+  // the name at the right of the dot, moved left where the figure would cut it
+  const nameX = Math.min(at.x + 11,
+    ctx.canvas.clientWidth - labelWidth(ctx, look.pointName, 14) - 2);
+  label(ctx, look.pointName, nameX, at.y - 13, { size: 14, color: COLOR.curve, alpha: 1 });
   return at;
 }

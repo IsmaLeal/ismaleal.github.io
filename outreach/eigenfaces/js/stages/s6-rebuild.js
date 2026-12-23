@@ -333,14 +333,14 @@ export default function setup() {
     }
   }
 
-  /* What the reader should do next: 'slider', 'more', 'next', 'card' (drag over the ID card),
+  /* What the reader should do next: 'slider', 'more', 'know', 'next', 'card' (drag over the ID card),
      or '' for nothing in particular. */
   function nextAction(step) {
     if (!faces) return '';
     if (step === STEP_BUILD) return looksAlike() ? 'next' : 'slider';
     if (followsGame()) {
       if (guess.knownAt >= 0) return step === STEP_GUESS ? 'next' : '';
-      return guess.shown === 0 ? 'more' : '';
+      return guess.shown < faces.count ? 'more' : 'know';
     }
     return edited ? '' : 'card';
   }
@@ -351,7 +351,8 @@ export default function setup() {
     const action = nextAction(step);
     setHighlighted(countControl, action === 'slider');
     setHighlighted(moreButton, action === 'more');
-    setHighlighted(steps.nextButton, action === 'next');
+    setHighlighted(knowButton, action === 'know');
+    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
 
     let idea = '';
     if (step === STEP_BUILD && faces && looksAlike()) idea = 's6k';
@@ -376,6 +377,7 @@ export default function setup() {
     setVisible(mysteryButton, playing || answered);
     setVisible(resetButton, playing);
     resetButton.disabled = !edited;
+    resetButton.classList.toggle('unused', !edited);   // a phone leaves it out
     // in free play the reader drags up and down on the ID card: there, a drag must not scroll
     canvas.style.touchAction = playing ? 'none' : '';
   }

@@ -302,7 +302,7 @@ export default function setup() {
     const action = nextAction(step);
     setHighlighted(flipButton, action === 'flip');
     setHighlighted(farButton, action === 'far');
-    setHighlighted(steps.nextButton, action === 'next');
+    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
     flipButton.disabled = !faces;
     labelButton(flipButton, flipStarts[flippingPair()] === null ? 's4flip' : 's4again');
     setPressed(nearButton, playPair === 'near');

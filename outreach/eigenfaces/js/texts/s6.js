@@ -7,75 +7,75 @@ const eigenfacesEs = (count) => (count === 1 ? '1 cara propia' : `${count} caras
 const eigenfacesEn = (count) => (count === 1 ? '1 eigenface' : `${count} eigenfaces`);
 
 export default {
-  s6h: { es: 'Una cara en cien números', en: 'A face in a hundred numbers' },
+  s6h: {
+    es: 'Una cara en cien números',
+    en: 'A face in a hundred numbers',
+  },
   s6p1: {
-    es: 'Una foto de una cara son miles de números, uno por puntito. Para volver a dibujarla, al ordenador le bastan unos cien.',
-    en: 'A photo of a face is thousands of numbers, one per dot. To draw it again, the computer needs only about a hundred.',
+    es: 'Una foto son miles de números. Pero ahora tengo caras propias, y en vez de guardar puntitos puedo guardar cuánto lleva de cada una. ¿Cuántos números me hacen falta? Unos cien.',
+    en: 'A photo is thousands of numbers. But now I have eigenfaces, and instead of storing dots I can store how much of each one it has. How many numbers do I need? About a hundred.',
   },
 
   /* key ideas */
   s6k: {
-    es: 'Una cara ≈ la cara media + un poco de cada cara propia. Esos pocos números son su carné.',
-    en: 'A face ≈ the mean face + a little of each eigenface. Those few numbers are its ID card.',
+    es: 'Una cara es la cara media más un poco de cada cara propia. Esos pocos números son su carné.',
+    en: 'A face is the mean face plus a little of each eigenface. Those few numbers are its ID card.',
   },
   s6k2: {
-    es: 'Unos pocos números bastan para saber quién es.',
+    es: 'Con unos pocos números ya se sabe quién es.',
     en: 'A few numbers are enough to tell who it is.',
   },
 
   /* captions */
   s6c0: {
-    es: (name) => 'La suma, con dibujos: la cara media más un poco de la cara propia 1; '
-      + `la barrita dice cuánto. Al final, para comparar, una foto de ${name}. `
-      + 'Mueve la barra para sumar más caras propias.',
-    en: (name) => 'The sum, drawn out: the mean face plus a little of eigenface 1; '
-      + `the small slider says how much. At the end, to compare, a photo of ${name}. `
-      + 'Move the slider to add more eigenfaces.',
+    es: (name) => `Una suma, con dibujos: cara media más un poco de la cara propia 1. Al final, la foto de ${name} que quiero rehacer. | Mueve la barra y suma más caras propias.`,
+    en: (name) => `A sum, in pictures: the mean face plus a little of eigenface 1. At the end, the photo of ${name} I want to rebuild. | Move the slider and add more eigenfaces.`,
   },
   // level: 0 to 3, how alike the sum and the original are
   s6c0n: {
-    es: (count, level) => `${eigenfacesEs(count)}: `
-      + ['la suma aún no se parece al original. Suma más.', 'la suma ya se parece. Suma más.',
-        'casi igual que el original. Pulsa siguiente.',
-        'igual que el original. Pulsa siguiente.'][level],
-    en: (count, level) => `${eigenfacesEn(count)}: `
-      + ['the sum does not look like the original yet. Add more.',
-        'the sum is starting to look like it. Add more.',
-        'almost the same as the original. Press next.',
-        'the same as the original. Press next.'][level],
+    es: (count, level) => `${eigenfacesEs(count)}. `
+      + ['La suma todavía podría ser cualquiera. | Suma más.', 'Oye, ya se va pareciendo. | Suma más.',
+        'Casi clavada al original. | Dale a siguiente.', 'Clavada al original. | Dale a siguiente.'][level],
+    en: (count, level) => `${eigenfacesEn(count)}. `
+      + ['The sum could still be anyone. | Add more.', 'Hey, it’s starting to look like it. | Add more.',
+        'Almost identical to the original. | Press next.', 'Identical to the original. | Press next.'][level],
   },
   s6c2: {
-    es: 'Adivina quién es. Ahora es la cara media: 0 números. Pulsa +1 número.',
-    en: 'Guess who it is. Right now it is the mean face: 0 numbers. Press +1 number.',
+    es: 'Hay alguien famoso escondido. Empiezo sin saber nada, o sea, con la cara media. | Dale a +1 número y adivina quién es.',
+    en: 'Somebody famous is hiding. I start knowing nothing, so, with the mean face. | Press +1 number and guess who it is.',
   },
   s6c2n: {
-    es: (count) => `${numbersEs(count)}. ¿Sabes ya quién es? Pulsa ¡Lo sé! Si no, +1 número.`,
-    en: (count) => `${numbersEn(count)}. Do you know who it is yet? Press I know! If not, +1 number.`,
+    es: (count) => `${numbersEs(count)} en su carné. ¿Quién es? | Si lo sabes, dale a ¡Lo sé! Si no, +1 número.`,
+    en: (count) => `${numbersEn(count)} on the ID card. Who is it? | If you know, press I know! If not, +1 number.`,
   },
   s6c2all: {
-    es: (count) => `Ya están los ${count} números. Pulsa ¡Lo sé!`,
-    en: (count) => `All ${count} numbers are in. Press I know!`,
+    es: (count) => `Ya están los ${count} números, no hay más. | Dale a ¡Lo sé!`,
+    en: (count) => `All ${count} numbers are in, there are no more. | Press I know!`,
   },
   // computer, you: how many numbers the computer and the reader needed
   s6c2x: {
-    es: (name, computer, you) => `Es ${name}. `
-      + `El ordenador lo supo con ${numbersEs(computer)}; tú, con ${you}.`,
-    en: (name, computer, you) => `It is ${name}. `
-      + `The computer knew with ${numbersEn(computer)}; you, with ${you}.`,
+    es: (name, computer, you) => `¡Es ${name}! El ordenador lo supo con ${numbersEs(computer)}; tú, con ${you}.`,
+    en: (name, computer, you) => `It’s ${name}! The computer knew with ${numbersEn(computer)}; you, with ${you}.`,
   },
-  s6c2next: { es: 'Pulsa siguiente.', en: 'Press next.' },
+  s6c2next: {
+    es: '| Dale a siguiente.',
+    en: '| Press next.',
+  },
   s6c3: {
-    es: 'Ahora juega: arrastra sobre el carné para cambiar sus números, y mira la suma.',
-    en: 'Now play: drag over the ID card to change its numbers, and watch the sum.',
+    es: 'El carné de una cara: una barrita por número. | Arrastra por encima y mira qué le haces a la cara.',
+    en: 'A face’s ID card: one small bar per number. | Drag over it and watch what you do to the face.',
   },
   s6c3b: {
-    es: 'Vuelve al original, prueba otra cara o pide otro misterio.',
-    en: 'Go back to the original, try another face or ask for another mystery.',
+    es: 'Así de fácil es convertirse en otra persona. | Vuelve al original, prueba otra cara o pasa a la siguiente etapa.',
+    en: 'That’s how easy it is to turn into someone else. | Go back to the original, try another face or go to the next stage.',
   },
-  s6c3again: { es: '¿Otro misterio?', en: 'Another mystery?' },
+  s6c3again: {
+    es: '| Pide otro misterio o pasa a la siguiente etapa.',
+    en: '| Ask for another mystery or go to the next stage.',
+  },
   s6nodata: {
-    es: 'No se han podido cargar las caras. Vuelve a esta etapa para probar otra vez.',
-    en: 'The faces could not be loaded. Come back to this stage to try again.',
+    es: 'No se han podido cargar las caras. | Vuelve a esta etapa para probar otra vez.',
+    en: 'The faces could not be loaded. | Come back to this stage to try again.',
   },
 
   /* controls */

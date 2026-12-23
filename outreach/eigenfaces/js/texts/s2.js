@@ -5,8 +5,8 @@
 export default {
   s2h: { es: 'Una foto son muchos números', en: 'A photo is many numbers' },
   s2p1: {
-    es: 'Una foto en blanco y negro está hecha de puntitos, cada uno de un gris. Para el ordenador, cada puntito es un número: lo claro que es.',
-    en: 'A black-and-white photo is made of tiny dots, each one a shade of grey. To a computer, each dot is a number: how light it is.',
+    es: 'Vale, pero tu cara no es un dibujito con tres barras. Es una foto. ¿Y qué es una foto? Puntitos, cada uno de un gris. Para el ordenador, cada puntito es un número: lo claro que es.',
+    en: 'Fine, but your face isn’t a doodle with three sliders. It’s a photo. And what is a photo? Dots, each one a shade of grey. To the computer, each dot is a number: how light it is.',
   },
 
   /* key ideas */
@@ -15,66 +15,72 @@ export default {
     en: 'Each dot of a photo is a dimension.',
   },
   s2k2: {
-    es: 'Una cara = un punto en un espacio de unas 5000 dimensiones.',
-    en: 'A face = a point in a space of about 5,000 dimensions.',
+    es: 'Una cara es un punto en un espacio de unas 5000 dimensiones. Cinco mil.',
+    en: 'A face is a point in a space of about 5,000 dimensions. Five thousand.',
   },
   s2k3: {
-    es: 'La media de dos caras: el punto a medio camino entre ellas.',
-    en: 'The average of two faces: the point halfway between them.',
+    es: 'La media de dos caras: el punto que está justo a medio camino.',
+    en: 'The average of two faces: the point exactly halfway.',
   },
 
   /* captions: one per step, and within a step one per thing to do next */
   s2c0: {
-    es: (name) => `Esta es una foto de ${name}. Acércate con la barra del zoom hasta ver sus puntitos.`,
-    en: (name) => `This is a photo of ${name}. Zoom in with the zoom slider until you see its dots.`,
+    es: (name) => `Una foto de ${name}. Parece una foto normal, ¿no? | Mueve la barra del zoom y acércate.`,
+    en: (name) => `A photo of ${name}. Looks like a normal photo, right? | Move the zoom slider and get closer.`,
   },
   s2c0b: {
-    es: 'Los números van de 0, negro, a 255, blanco. Arrastra la foto para recorrerla.',
-    en: 'The numbers go from 0, black, to 255, white. Drag the photo to move around it.',
+    es: 'Esto es lo que ve el ordenador: 0 es negro, 255 es blanco. | Arrastra la foto para darte una vuelta por ella.',
+    en: 'This is what the computer sees: 0 is black, 255 is white. | Drag the photo to have a look around.',
   },
   s2c0c: {
-    es: 'Toda la foto son números como estos. Pulsa siguiente.',
-    en: 'The whole photo is numbers like these. Press next.',
+    es: 'Toda la foto es así. Números y nada más. | Dale a siguiente.',
+    en: 'The whole photo is like this. Numbers and nothing else. | Press next.',
   },
   s2c1: {
-    es: 'Cada puntito tiene su propia barra. Mueve la del puntito marcado.',
-    en: 'Each dot has a slider of its own. Move the one for the marked dot.',
+    es: 'Cada puntito tiene su propia barra, como los ojos o la nariz de antes. | Mueve la del puntito marcado.',
+    en: 'Each dot has a slider of its own, like the eyes and the nose before. | Move the one for the marked dot.',
   },
   s2c1b: {
-    es: 'Toca otro puntito: también tiene su barra.',
-    en: 'Tap another dot: it has a slider too.',
+    es: 'Solo cambia ese. | Toca otro puntito.',
+    en: 'Only that one changes. | Tap another dot.',
   },
-  s2c1c: { es: 'Ahora mueve su barra.', en: 'Now move its slider.' },
+  s2c1c: {
+    es: 'Este también tiene la suya. | Mueve su barra.',
+    en: 'This one has its own too. | Move its slider.',
+  },
   s2c1d: {
-    es: 'Cada puntito cambia sin tocar los demás. Pulsa siguiente.',
-    en: 'Each dot changes without touching the others. Press next.',
+    es: 'Cada uno cambia sin molestar a los demás. ¿Te suena? Es una dimensión. | Dale a siguiente.',
+    en: 'Each one changes without bothering the others. Ring a bell? It’s a dimension. | Press next.',
   },
   s2c2: {
-    es: 'Ahora aléjate del todo con la barra del zoom.',
-    en: 'Now zoom all the way out with the zoom slider.',
+    es: '¿Y cuántos puntitos hay en total? | Aléjate del todo con la barra del zoom.',
+    en: 'So how many dots are there in total? | Zoom all the way out with the slider.',
   },
   s2c2b: {
-    es: (across, down, total) => `La foto tiene ${across} puntitos de ancho y ${down} de alto: unos ${total} puntitos, unas ${total} dimensiones. Pulsa siguiente.`,
-    en: (across, down, total) => `The photo is ${across} dots wide and ${down} tall: about ${total.toLocaleString('en-US')} dots, about ${total.toLocaleString('en-US')} dimensions. Press next.`,
+    es: (across, down, total) => `${across} de ancho por ${down} de alto: unos ${total} puntitos. O sea, unas ${total} barras. | Dale a siguiente.`,
+    en: (across, down, total) => `${across} across and ${down} down: about ${total.toLocaleString('en-US')} dots. So, about ${total.toLocaleString('en-US')} sliders. | Press next.`,
   },
   s2c3: {
-    es: 'Con tres de sus puntitos, esta cara es un punto de una caja, como la cara con barras. Mueve una barra.',
-    en: 'With three of its dots, this face is a point in a box, like the face with sliders. Move a slider.',
+    es: 'Me quedo con tres puntitos y tengo otra vez una caja: esta foto es un punto de ella. | Mueve una de las tres barras.',
+    en: 'I keep just three dots and I get a box again: this photo is a point in it. | Move one of the three sliders.',
   },
   s2c3b: {
-    es: (total) => `Las demás barras, unas ${total}, también mueven el punto, cada una en su propia dirección: no caben en un dibujo.`,
-    en: (total) => `The other sliders, about ${total.toLocaleString('en-US')} of them, move the point too, each in a direction of its own: they do not fit in a drawing.`,
+    es: (total) => `Las otras ${total} barras también mueven el punto, cada una en su propia dirección. Lo que pasa es que no sé dibujarlas (ni yo ni nadie). | Dale a + otra cara.`,
+    en: (total) => `The other ${total.toLocaleString('en-US')} sliders move the point too, each in its own direction. I just can’t draw them (nobody can). | Press + another face.`,
   },
   s2c4: {
-    es: 'Otra cara es otro punto de la caja. Mueve la barra: el punto va de una cara a la otra.',
-    en: 'Another face is another point in the box. Move the slider: the point goes from one face to the other.',
+    es: 'Otra cara, otro punto. Y entre los dos, un camino. | Mueve la barra para ir de una cara a la otra.',
+    en: 'Another face, another point. And between the two, a path. | Move the slider to go from one face to the other.',
   },
-  s2c4b: { es: 'Ahora deja la barra en la mitad.', en: 'Now leave the slider in the middle.' },
+  s2c4b: {
+    es: 'El punto va de una cara a la otra. | Ahora déjalo justo en la mitad.',
+    en: 'The point goes from one face to the other. | Now leave it right in the middle.',
+  },
   // from, to: the number of dot 1 in each face, in the order of the slider; middle: the number
   // halfway
   s2c4c: {
-    es: (from, to, middle) => `A medio camino está la media de las dos caras: en cada puntito, el número de en medio. Puntito 1: entre ${from} y ${to}, ${middle}.`,
-    en: (from, to, middle) => `Halfway is the average of the two faces: on each dot, the number in the middle. Dot 1: between ${from} and ${to}, ${middle}.`,
+    es: (from, to, middle) => `Esto es la media de las dos: en cada puntito, el número de en medio. En el puntito 1, entre ${from} y ${to}, sale ${middle}. | Pasa a la siguiente etapa.`,
+    en: (from, to, middle) => `This is the average of the two: on each dot, the number in the middle. On dot 1, between ${from} and ${to}, that’s ${middle}. | Go to the next stage.`,
   },
 
   /* the sliders: the name of each, and of its two ends */
