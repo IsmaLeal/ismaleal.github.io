@@ -360,3 +360,7 @@ header nav a {
   border-bottom-left-radius: 0.5rem;
   border-bottom-right-radius: 0.5rem;
 }
+
+/* boxes with a single link (outreach): the link covers the whole box, so a click anywhere on it opens the page */
+.projgrid.whole .proj { position: relative; }
+.projgrid.whole .projlinks a.bottom::after { content: ""; position: absolute; inset: -0.1rem; }
