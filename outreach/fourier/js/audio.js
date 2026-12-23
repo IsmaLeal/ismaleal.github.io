@@ -127,6 +127,50 @@ export function startTone(frequency, harmonicAmplitudes) {
   return tone;
 }
 
+/* Starts a drawing as sound (stage 9): two waves in step, one for each ear, until it is stopped.
+   left, right: each { cosines, sines }, the amplitudes of the harmonics (index 0 is unused).
+   Returns { setWaves, stop }, or null if there is no audio. */
+export function startTwoEars(frequency, left, right) {
+  const context = ensureAudio();
+  if (!context) return null;
+  const ears = context.createChannelMerger(2);
+  const volume = context.createGain();
+  volume.gain.value = 0;
+  ears.connect(volume);
+  volume.connect(masterGain);
+  const startAt = context.currentTime + 0.02;   // both waves are told the same moment
+  const oscillators = [0, 1].map((ear) => {
+    const oscillator = context.createOscillator();
+    oscillator.frequency.value = frequency;
+    oscillator.connect(ears, 0, ear);
+    return oscillator;
+  });
+
+  const sound = {
+    setWaves(newLeft, newRight) {
+      [newLeft, newRight].forEach(({ cosines, sines }, ear) => {
+        // without the normalization, the two waves keep their proportion to each other
+        const wave = context.createPeriodicWave(cosines, sines, { disableNormalization: true });
+        oscillators[ear].setPeriodicWave(wave);
+      });
+    },
+    stop() {
+      volume.gain.setTargetAtTime(0, context.currentTime, FADE_SECONDS);
+      setTimeout(() => {
+        for (const oscillator of oscillators) {
+          try { oscillator.stop(); } catch (error) { /* already stopped */ }
+        }
+      }, 200);
+      playingSounds.delete(sound);
+    },
+  };
+  sound.setWaves(left, right);
+  for (const oscillator of oscillators) oscillator.start(startAt);
+  volume.gain.setTargetAtTime(1, startAt, FADE_SECONDS);
+  playingSounds.add(sound);
+  return sound;
+}
+
 /* Moves an audio parameter from one value to another in a few hundredths of a second: fast
    enough to follow a slider, slow enough not to click, and, unlike setTargetAtTime, it arrives
    exactly. The caller says where the parameter is: browsers disagree on what parameter.value

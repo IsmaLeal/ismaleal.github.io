@@ -92,9 +92,11 @@ const PUSH = 0.4;               // the noise moves a column this far, in spacing
 const COLUMNS = { narrow: 5, wide: 8 };   // few and far apart, so that the arrows can be read
 const DOT_EVERY = 22;           // px between the dots of a column
 const ARROW_FROM = 3;           // px: a column pushed less than this gets no arrow
+const SMALLEST_EAR = 24;           // px per ear unit: a smaller ear is not drawn
 const ARROW_GAP = 16;           // px between the arrows of one column of the shared tube
 const BAR_AREA = 56;            // px at the bottom for the bar of the noise heard
 const GRAPH_AREA = 84;          // px above that bar for the graph of the eardrum over time
+const SMALLEST_ROW = 46;        // px: with rows lower than this, the graph gives them its place
 const GRAPH_SECONDS = 4;        // the graph shows this much of the past
 const TALLEST_ROW = 0.5;        // a row of air takes at most this much of the height of the figure
 const JOIN_AT = 0.56;           // the tubes join this far across the figure
@@ -506,6 +508,7 @@ export default function setup() {
   function drawEarAt(x, top, unit) {
     const swing = EAR_SWING * clamp(heardPush(1), -2, 2);
     const restX = x + unit * 0.45;   // the middle of the eardrum, at rest
+    if (unit < SMALLEST_EAR) return { restX, x: restX, y: top + unit };
     drawEar(ctx, restX, top + unit, unit, swing, { color: COLOR.ink, alpha: 0.85, width: 1.4 });
     return { restX, x: restX + swing * unit, y: top + unit };
   }
@@ -561,6 +564,12 @@ export default function setup() {
 
   /* ---------- drawing: the two figures ---------- */
 
+  /* The height for the graph of the eardrum: none where it would leave the rows of air too
+     low to be read (a small phone, with a long caption). */
+  function graphAreaFor(rowCount, space) {
+    return (space - GRAPH_AREA) / rowCount < SMALLEST_ROW ? 0 : GRAPH_AREA;
+  }
+
   /* Steps 0 and 1: rows of air with the same columns, each row with its name: the noise,
      and from step 1 on, the headphone's wave and both together. The ear is at the last row. */
   function drawRows() {
@@ -571,7 +580,8 @@ export default function setup() {
       rows.push({ name: 'ncrow3', push: heardPush, color: HEARD_COLOR });
     }
     const barArea = rows.length > 1 ? BAR_AREA : 0;
-    const below = barArea + GRAPH_AREA;   // the graph of the eardrum, and under the graph the bar
+    const graphArea = graphAreaFor(rows.length, height - 6 - barArea);
+    const below = barArea + graphArea;   // the graph of the eardrum, and under the graph the bar
     const rowHeight = Math.min(height * TALLEST_ROW, (height - 6 - below) / rows.length);
     const columnsHeight = rowHeight - 42;
     const earUnit = columnsHeight / 1.5;
@@ -590,7 +600,7 @@ export default function setup() {
       }
     });
     const eardrum = drawEarAt(right, 6 + rowHeight * (rows.length - 1) + 26, earUnit);
-    drawEardrumGraph(left, height - below, eardrum);
+    if (graphArea > 0) drawEardrumGraph(left, height - below, eardrum);
     if (rows.length > 1) drawNoiseHeard(left, right, height - BAR_AREA, noiseHeard(drawnCopy, 0));
   }
 
@@ -611,7 +621,8 @@ export default function setup() {
     if (step === STEP_VOICE) tubes.push({ name: 'ncrowvoice', push: voicePush, color: VOICE_COLOR });
 
     const top = 8;
-    const bottom = height - BAR_AREA - GRAPH_AREA - 8;
+    const graphArea = graphAreaFor(tubes.length, height - BAR_AREA - 16);
+    const bottom = height - BAR_AREA - graphArea - 8;
     const tubeHeight = (bottom - top) / tubes.length;
     const earUnit = Math.min(64, (bottom - top) / 1.9);
     const left = 16;
@@ -674,7 +685,7 @@ export default function setup() {
     label(ctx, t(sharedName), right - 2, top + 16, { ...name, color: sharedColor, align: 'right' });
 
     const eardrum = drawEarAt(right, (top + bottom) / 2 - earUnit * 0.75, earUnit);
-    drawEardrumGraph(left, height - BAR_AREA - GRAPH_AREA, eardrum);
+    if (graphArea > 0) drawEardrumGraph(left, height - BAR_AREA - graphArea, eardrum);
     drawNoiseHeard(left, right, height - BAR_AREA, noiseHeard(drawnCopy, delayNow()));
   }
 

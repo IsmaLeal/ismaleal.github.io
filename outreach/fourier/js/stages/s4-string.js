@@ -10,8 +10,8 @@
    "Harmonic n" is the wave with n half waves on the string; its frequency is n times the lowest. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, dot, label, mathLabel,
-  harmonicNameParts, pulseAt,
+  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, dot, label, labelWidth, mathLabel,
+  harmonicNameParts, pulseAt, textSize,
 } from '../draw.js';
 import {
   byId, setVisible, pointerPosition, renderMath, showKeyIdea, createSteps,
@@ -380,7 +380,7 @@ export default function setup() {
     if (action === 'next') return t('s4c2ok')(stringNote);
     if (!lastHeard) return t(action === 'pluck' ? 's4cpluckall' : 's4c1');
     const said = t('s4hear')(lastHeard, noteName(lastHeard * STRING_FREQUENCY), stringNote);
-    return action === 'pluck' ? said + ' ' + t('s4cpluckall') : said;
+    return `${said} ${t(action === 'pluck' ? 's4cpluckall' : 's4ctapmore')}`;
   }
 
   function pluckedCaption(stringNote) {
@@ -744,18 +744,25 @@ export default function setup() {
   function drawPanelText(panel, isOn, strength, titleY, small) {
     const { n, x, y, width, height } = panel;
     const mathSize = small ? 12 : 14;
-    mathLabel(ctx, [['n', 'italic'], [` = ${n}`, 'roman']], x + 8, y + titleY, {
+    const note = noteName(n * STRING_FREQUENCY);
+    const noteX = x + (small ? 40 : 50) * textSize(1) / 1.2;
+    const noteEnd = noteX + labelWidth(ctx, note, 13);
+    const roomy = noteEnd < x + width - 4;   // in a very narrow panel, only the number
+    const title = roomy ? [['n', 'italic'], [` = ${n}`, 'roman']] : [[`${n}`, 'roman']];
+    mathLabel(ctx, title, x + 8, y + titleY, {
       size: mathSize, alpha: isOn ? 0.95 : 0.35,
     });
-    label(ctx, noteName(n * STRING_FREQUENCY), x + (small ? 46 : 58), y + titleY, {
-      size: small ? 12 : 13, color: harmonicColor(n), alpha: isOn ? 0.95 : 0.35,
-    });
-    if (width > 110) {
+    if (roomy) {
+      label(ctx, note, noteX, y + titleY, {
+        size: small ? 12 : 13, color: harmonicColor(n), alpha: isOn ? 0.95 : 0.35,
+      });
+    }
+    if (x + width - 10 - noteEnd > 2.4 * textSize(mathSize)) {   // where there is room for it
       mathLabel(ctx, harmonicNameParts(n), x + width - 10, y + titleY, {
         size: mathSize, align: 'right', alpha: isOn ? 0.8 : 0.3,
       });
     }
-    if (steps.step === STEP_CHOOSE && isOn && height >= 70) {
+    if (steps.step === STEP_CHOOSE && isOn && height >= 100) {
       const parts = [
         ['a', 'italic'], [`${n}`, 'subscript'], [` = ${strength.toFixed(2)}`, 'roman'],
       ];

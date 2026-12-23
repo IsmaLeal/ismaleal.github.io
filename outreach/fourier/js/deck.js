@@ -31,6 +31,9 @@ const ACTIVE_FRACTION = 0.55;
    since the last frame is long; without this limit every animation would jump. */
 const LONGEST_FRAME = 0.05;   // seconds
 
+/* The reader has asked the system for less motion. */
+const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 function stageAt(index) {
   return stages[sections[index].id];
 }
@@ -42,7 +45,8 @@ export function isActive(id) {
 
 function scrollToSection(index) {
   index = clamp(index, 0, sections.length - 1);
-  sections[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const behavior = lessMotion.matches ? 'auto' : 'smooth';
+  sections[index].scrollIntoView({ behavior, block: 'start' });
 }
 
 /* ---------- the dots, the counter and the arrow ---------- */
@@ -63,7 +67,9 @@ function updateNavigation() {
   const lastIndex = sections.length - 1;
   [...dotList.querySelectorAll('button')].forEach((button, index) => {
     button.setAttribute('aria-current', index === activeIndex ? 'true' : 'false');
-    button.setAttribute('aria-label', `${t('stage')} ${index}`);
+    const name = t(sections[index].querySelector('h1, h2 [data-i18n], h2[data-i18n]').dataset.i18n);
+    button.setAttribute('aria-label', `${t('stage')} ${index}: ${name}`);
+    button.title = name;
   });
   dotList.setAttribute('aria-label', t('stages'));
   counter.textContent = `${activeIndex} / ${lastIndex}`;
@@ -80,6 +86,9 @@ function setActive(index) {
   activeIndex = index;
   stageAt(activeIndex)?.enter?.();
   updateNavigation();
+  document.body.dataset.stage = sections[index].id;
+  // the address of the page names the stage, so that a link or a reload comes back to it
+  history.replaceState(null, '', activeIndex === 0 ? window.location.pathname : `#${sections[index].id}`);
 }
 
 /* The browser calls the observer whenever a section crosses 0 % or ACTIVE_FRACTION of visibility. */
@@ -135,6 +144,11 @@ function startAnimation() {
 export function startDeck(stageById) {
   stages = stageById;
   buildDots();
+  document.body.dataset.stage = sections[activeIndex].id;
+  // a tap on the title of a stage brings back its first paragraph, folded away once read
+  for (const section of sections) {
+    section.querySelector('h2')?.addEventListener('click', () => section.classList.toggle('reread'));
+  }
   nextButton.addEventListener('click', () => scrollToSection(activeIndex + 1));
   watchSections();
   document.addEventListener('keydown', onKeyDown);
@@ -145,6 +159,7 @@ export function startDeck(stageById) {
     updateNavigation();
   });
   startLanguage();
+  if (window.location.hash) document.querySelector('.stage:target')?.scrollIntoView({ block: 'start' });
 
   startAnimation();
   // text drawn before a font has loaded comes out in a fallback font: draw again when the fonts are in

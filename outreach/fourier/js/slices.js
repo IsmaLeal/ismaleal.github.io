@@ -3,7 +3,8 @@
    A whole voice changes all the time, so no handful of pure waves can describe it. A slice of
    about 23 ms is short enough for the voice to stay nearly the same in it, and there a few
    pure waves do most of the work. This file does both things stage 6 needs:
-     for the figure   one slice as a list of pure waves, strongest first (sinesOfSlice, sumOfSines)
+     for the figure   the loudest slice (loudestSliceStart), and a slice as a list of pure waves,
+                      strongest first (sinesOfSlice, sumOfSines)
      for the sound    the whole recording rebuilt keeping only the strongest pure waves of every
                       slice (analyseRecording, rebuildRecording)
    and two helpers for figures that show a recording by frequency (barsOfSlice, averagePowers).
@@ -19,6 +20,22 @@ const HALF = SLICE_SAMPLES / 2;      // the fastest wave a slice can hold repeat
 const HOP = SLICE_SAMPLES / 2;       // for the sound, a new slice starts every this many samples
 
 /* ---------- for the figure: one slice ---------- */
+
+/* Where the slice with the most energy starts: where the voice is loudest. */
+export function loudestSliceStart(samples) {
+  let energy = 0;   // of the SLICE_SAMPLES samples that end at i
+  let mostEnergy = -1;
+  let bestStart = 0;
+  for (let i = 0; i < samples.length; i++) {
+    energy += samples[i] * samples[i];
+    if (i >= SLICE_SAMPLES) energy -= samples[i - SLICE_SAMPLES] * samples[i - SLICE_SAMPLES];
+    if (i >= SLICE_SAMPLES - 1 && energy > mostEnergy) {
+      mostEnergy = energy;
+      bestStart = i - SLICE_SAMPLES + 1;
+    }
+  }
+  return bestStart;
+}
 
 /* One slice, cut straight out of the recording, as a sum of pure waves.
    Returns { mean, sines }, where sines is a list, strongest first, of

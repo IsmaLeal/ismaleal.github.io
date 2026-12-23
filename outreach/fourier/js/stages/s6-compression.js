@@ -31,7 +31,8 @@ import {
   RECORDING_SECONDS, recordVoice, isRecording, stopRecording, getRecording, hasVoice,
 } from '../recording.js';
 import {
-  SLICE_SAMPLES, sinesOfSlice, sumOfSines, analyseRecording, rebuildRecording, barsOfSlice,
+  SLICE_SAMPLES, loudestSliceStart, sinesOfSlice, sumOfSines, analyseRecording, rebuildRecording,
+  barsOfSlice,
 } from '../slices.js';
 import { isActive } from '../deck.js';
 
@@ -55,6 +56,7 @@ const GESTURE_STARTS = 6;          // px a pointer must move before a drag count
 const UNITY_HEIGHT = 0.7;          // the tallest bar, as recorded, takes this much of the desk
 /* A figure too short for the desk under the piece (a phone held sideways) puts them side by side. */
 const SMALLEST_DESK = 80;          // px: a desk under the piece is never shorter than this
+const SMALLEST_GRID = 40;          // px: the grid of numbers of step 4 is never lower than this
 const PIECE_SHARE = 0.4;           // side by side, the piece takes this much of the width
 
 const LEGEND_HEIGHT = 16;          // px above the piece for "original" and "sum"
@@ -137,7 +139,7 @@ export default function setup() {
   let everChose = false;      // has the reader chosen a bar?
   let levelsTouched = false;  // has the reader raised or lowered a bar?
   let choseHigh = false;      // has the reader pressed "choose high"?
-  let loweredHigh = false;    // …and then raised or lowered those bars?
+  let loweredHigh = false;    // …and then lowered those bars?
   let mix = null;             // the whole recording with the bars applied
   let dragging = '';          // what the pointer drags: '', 'piece' or 'desk'
   let deskDrag = null;        // while the pointer is down on the desk; see onPointerDown
@@ -145,23 +147,6 @@ export default function setup() {
   let tipShown = false;       // the status line shows the gestures of the desk (see showStatus)
 
   /* ---------- the recording and the piece on show ---------- */
-
-  /* The start of the piece with the most energy: where the voice is loudest. */
-  function loudestPieceStart() {
-    const { samples } = recording;
-    let energy = 0;   // of the SLICE_SAMPLES samples that end at i
-    let mostEnergy = -1;
-    let bestStart = 0;
-    for (let i = 0; i < samples.length; i++) {
-      energy += samples[i] * samples[i];
-      if (i >= SLICE_SAMPLES) energy -= samples[i - SLICE_SAMPLES] * samples[i - SLICE_SAMPLES];
-      if (i >= SLICE_SAMPLES - 1 && energy > mostEnergy) {
-        mostEnergy = energy;
-        bestStart = i - SLICE_SAMPLES + 1;
-      }
-    }
-    return bestStart;
-  }
 
   /* Puts on show the piece that starts at this sample, split into its pure waves. */
   function choosePiece(start) {
@@ -225,7 +210,7 @@ export default function setup() {
     setUpDesk();
     heard.rebuiltCount = 0;   // nothing of this recording has been heard yet
     heard.original = false;
-    choosePiece(loudestPieceStart());
+    choosePiece(loudestSliceStart(recording.samples));
   }
 
   function setWaveCount(count) {
@@ -255,7 +240,7 @@ export default function setup() {
   function moveChosenBars(amount) {
     for (const bar of chosenBars) barGains[bar] = clamp(barGains[bar] + amount, 0, MOST_GAIN);
     levelsTouched = true;
-    if (choseHigh) loweredHigh = true;
+    if (choseHigh && amount < 0) loweredHigh = true;
     mix = null;   // it was made with the old bars
     updateSum();
   }
@@ -489,7 +474,7 @@ export default function setup() {
     if (live) {
       text = t('s6crec');
     } else if (step === STEP_PIECE) {
-      text = t('s6c0');
+      text = t(hasVoice() ? 's6c0' : 's6c0ex');
     } else if (step === STEP_ADD) {
       text = wavesTouched ? likenessCaption() : t('s6c1');
     } else if (step === STEP_HEAR) {
@@ -502,7 +487,7 @@ export default function setup() {
     } else {
       const action = nextAction(STEP_PLAY);
       if (action === 'level') text = t(choseHigh ? 's6c5down' : 's6c5b');
-      else text = t({ choose: 's6c5', high: 's6c5n', '': 'godown' }[action]);
+      else text = t({ choose: 's6c5', high: 's6c5n', '': 's6c5end' }[action]);
     }
     steps.say(text);
   }
@@ -613,7 +598,7 @@ export default function setup() {
     const pieceTop = overviewBottom + 22;
     // the piece and the desk span the whole width, unless the figure is too short (see below)
     const layout = {
-      left, right, overviewTop, overviewBottom, pieceTop,
+      left, right, overviewTop, overviewBottom, pieceTop, pieceShown: true,
       pieceLeft: left, pieceRight: right, deskLeft: left, deskRight: right,
     };
 
@@ -626,6 +611,10 @@ export default function setup() {
 
     if (step === STEP_COUNT) {   // below the piece: the grid of numbers, with a line above and below
       layout.gridTop = belowPiece + 24;
+      if (height - 24 - layout.gridTop < SMALLEST_GRID) {   // no room for both: the grid alone
+        layout.pieceShown = false;
+        layout.gridTop = pieceTop + 24;
+      }
       layout.gridBottom = Math.min(height - 24, layout.gridTop + height * 0.3);
       return layout;
     }
@@ -637,7 +626,7 @@ export default function setup() {
         layout.pieceRight = split - 14;
         layout.deskLeft = split + 14;
         layout.pieceBottom = layout.deskBottom;
-        layout.deskTop = pieceTop + 14;
+        layout.deskTop = pieceTop + LEGEND_HEIGHT + 16;   // under the legend, which is wider than the piece
       }
       return layout;
     }
@@ -831,7 +820,9 @@ export default function setup() {
     }
     label(ctx, t('lownotes'), left, deskBottom + 16, { size: 12, alpha: 0.8 });
     label(ctx, t('highnotes'), right, deskBottom + 16, { size: 12, align: 'right', alpha: 0.8 });
-    if (levelsTouched) {
+    const taken = Math.max(labelWidth(ctx, t('lownotes'), 12), labelWidth(ctx, t('highnotes'), 12));
+    const room = right - left - 2 * taken - 16;
+    if (levelsTouched && labelWidth(ctx, t('asrecorded'), 12) < room) {
       label(ctx, t('asrecorded'), (left + right) / 2, deskBottom + 16, {
         size: 12, align: 'center', alpha: 0.85,
       });
@@ -940,7 +931,7 @@ export default function setup() {
     const layout = computeLayout();
     lastLayout = layout;
     drawOverview(layout);
-    drawPiece(layout);
+    if (layout.pieceShown) drawPiece(layout);
     if (step === STEP_ADD || step === STEP_NUMBERS) drawRows(layout);
     if (step === STEP_PLAY) drawDesk(layout);
     if (step === STEP_COUNT) drawNumberGrid(layout);

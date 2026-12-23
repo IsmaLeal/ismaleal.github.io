@@ -218,7 +218,8 @@ export default function setup() {
   /* ---------- start ---------- */
 
   renderMath(byId('s5eq'),
-    `p(t) = \\sum_{n=1}^{8} a_n \\sin(2\\pi\\, n f_1 t), \\qquad f_1 = ${FUNDAMENTAL}\\ \\mathrm{Hz}`);
+    `\\begin{gathered} p(t) = \\sum_{n=1}^{8} a_n \\sin(2\\pi\\, n f_1 t) \\\\ `
+    + `f_1 = ${FUNDAMENTAL}\\ \\mathrm{Hz} \\end{gathered}`);
   showGuidance();
 
   return {

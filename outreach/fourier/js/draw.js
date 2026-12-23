@@ -191,25 +191,58 @@ export function dot(ctx, x, y, radius, color, alpha = 1) {
 
 /* ---------- text ---------- */
 
+/* Every text on a canvas is this much larger than the size asked for, and larger still on a
+   phone, held either way. The same screens as in ../fourier.css. */
+const SCREEN_TEXT = 1.3;
+const PHONE_TEXT = 1.35;
+const SMALLEST_TEXT = 12;   // px
+const phoneScreen = window.matchMedia('(max-width: 860px), (max-height: 520px)');
+
+/* The size in px at which label() and mathLabel() draw a text of this size on this screen. */
+export function textSize(size) {
+  return size * (phoneScreen.matches ? PHONE_TEXT : SCREEN_TEXT);
+}
+
+/* Draws the text with an outline in the colour of the paper, so that it reads over a curve. */
+function inkText(ctx, text, x, y, size) {
+  ctx.strokeStyle = COLOR.bg;
+  ctx.lineWidth = size * 0.28;
+  ctx.lineJoin = 'round';
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+}
+
 /* A line of text at (x, y). align: 'left' | 'center' | 'right'; base: the canvas textBaseline. */
 export function label(ctx, text, x, y, options = {}) {
   const {
-    size = 14, color = COLOR.ink, align = 'left', base = 'alphabetic', alpha = 0.9, italic = false,
+    size: askedSize = 14, color = COLOR.ink, align = 'left', base = 'alphabetic', alpha = 0.9, italic = false,
   } = options;
+  let size = textSize(askedSize);
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
-  ctx.font = `${italic ? 'italic ' : ''}${size}px ${TEXT_FONT}`;
+  const fontAt = (pixels) => `${italic ? 'italic ' : ''}${pixels}px ${TEXT_FONT}`;
+  ctx.font = fontAt(size);
+  // a text that would run past the edge of the canvas gets smaller until it fits
+  const canvasWidth = ctx.canvas.width / ctx.getTransform().a;
+  const { width } = ctx.measureText(text);
+  let room = canvasWidth - x;
+  if (align === 'right') room = x;
+  if (align === 'center') room = 2 * Math.min(x, canvasWidth - x);
+  if (width > room && room > 0) {
+    size = Math.max(SMALLEST_TEXT, size * room / width);
+    ctx.font = fontAt(size);
+  }
   ctx.textAlign = align;
   ctx.textBaseline = base;
-  ctx.fillText(text, x, y);
+  inkText(ctx, text, x, y, size);
   ctx.restore();
 }
 
 /* How wide, in pixels, label() draws this text at this size (upright, not italic). */
 export function labelWidth(ctx, text, size = 14) {
   ctx.save();
-  ctx.font = `${size}px ${TEXT_FONT}`;
+  ctx.font = `${textSize(size)}px ${TEXT_FONT}`;
   const { width } = ctx.measureText(text);
   ctx.restore();
   return width;
@@ -219,7 +252,8 @@ export function labelWidth(ctx, text, size = 14) {
    'italic' for a variable, 'roman' for digits and signs, 'subscript' for an index.
    Example: [['f', 'italic'], ['1', 'subscript']] draws f₁. */
 export function mathLabel(ctx, parts, x, y, options = {}) {
-  const { size = 15, color = COLOR.ink, align = 'left', alpha = 0.95 } = options;
+  const { size: askedSize = 15, color = COLOR.ink, align = 'left', alpha = 0.95 } = options;
+  const size = textSize(askedSize);
   const fontOf = (kind) => {
     if (kind === 'italic') return `italic ${size}px ${MATH_ITALIC_FONT}`;
     if (kind === 'subscript') return `${size * 0.7}px ${MATH_ROMAN_FONT}`;
@@ -242,7 +276,7 @@ export function mathLabel(ctx, parts, x, y, options = {}) {
 
   for (const [text, kind] of parts) {
     ctx.font = fontOf(kind);
-    ctx.fillText(text, penX, kind === 'subscript' ? y + size * 0.22 : y);
+    inkText(ctx, text, penX, kind === 'subscript' ? y + size * 0.22 : y, size);
     penX += ctx.measureText(text).width;
   }
   ctx.restore();

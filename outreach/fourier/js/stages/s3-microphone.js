@@ -11,10 +11,10 @@
    "listen", then a tap on the graph; in slow motion the slider, then the box on the whole
    recording, then the arrow to the next stage. The side options (the example, record again,
    pause, sound) are quiet, and the last three come in only when their step has been done. */
-import { TAU, clamp } from '../math.js';
+import { TAU, clamp, smoothStep } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, outlineRect, penCurve, pencilLine, arrow, dot, label, axes,
-  directionLabels, pulseAt,
+  directionLabels, pulseAt, textSize,
 } from '../draw.js';
 import {
   byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps,
@@ -603,7 +603,11 @@ export default function setup() {
     const left = 24;
     const right = width - 40;
     const airTop = 36;
-    const airHeight = Math.max(36, height * 0.24);
+    // the air fills the figure until the graph needs the room under it
+    let shrunk = 1;
+    if (steps.step === 0) shrunk = 0;
+    if (steps.step === 1) shrunk = smoothStep(steps.seconds / 0.9);
+    const airHeight = Math.max(36, height * (0.7 - 0.46 * shrunk));
 
     // the pure note of steps 0 to 2: a sine that travels along the air
     const wavelength = (right - left) * 0.45;
@@ -708,8 +712,8 @@ export default function setup() {
     ctx.arc(microphoneX, airTop - 16, 9, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
     ctx.restore();
-    label(ctx, t('micro'), microphoneX - 14, airTop - 12, {
-      size: 12, align: 'right', color: COLOR.a1, alpha: 0.85,
+    label(ctx, t('micro'), microphoneX + 14, airTop - 12, {
+      size: 12, color: COLOR.a1, alpha: 0.85,
     });
 
     pencilLine(ctx, microphoneX, airTop, microphoneX, airTop + airHeight, COLOR.ink, 0.5);
@@ -842,8 +846,9 @@ export default function setup() {
     stroke(ctx, { color: COLOR.a1, alpha: 0.35 + 0.5 * pulse, width: 1.6 }, () => {
       ctx.arc(tapX, zeroY, 14 + 5 * pulse, 0, TAU);
     });
-    label(ctx, t('tapme'), clamp(tapX, left + 40, right - 40), zeroY - graph.height * 1.05, {
-      size: 14, color: COLOR.a1, align: 'center', alpha: 0.95,
+    const atRight = tapX > (left + right) / 2;   // the words go to the side with more room
+    label(ctx, t('tapme'), tapX + (atRight ? -26 : 26), zeroY + textSize(16), {
+      size: 14, color: COLOR.a1, align: atRight ? 'right' : 'left', alpha: 0.95,
     });
   }
 
@@ -924,8 +929,8 @@ export default function setup() {
      and the note, as in stage 2), and what the slowed sound does to that frequency.
      frequency: of the wave, in Hz; null where the wave does not repeat. */
   function drawSlowMotionNotes(layout, top, frequency) {
-    const x = layout.microphoneX + 12;
-    const options = { size: 12, color: COLOR.a2, alpha: 0.95 };
+    const x = view.width - 4;
+    const options = { size: 12, color: COLOR.a2, align: 'right', alpha: 0.95 };
     const lines = [];
     if (frequency) {
       lines.push(t('period')(Math.round(frequency), noteName(frequency)));
@@ -935,7 +940,7 @@ export default function setup() {
     } else if (soundWanted && frequency && slowdown > 1) {
       lines.push(t('heardat')(Math.round(frequency / slowdown)));
     }
-    lines.forEach((line, i) => label(ctx, line, x, top + 16 * i, options));
+    lines.forEach((line, i) => label(ctx, line, x, top + textSize(15) * i, options));
   }
 
   /* Step 4, below: the stretch in the box, slowed down. The newest point is under the
@@ -970,7 +975,7 @@ export default function setup() {
     // the bracket is drawn only where it can be seen: not too narrow, not wider than the curve
     const periodShows = periodPixels >= SMALLEST_BRACKET && periodPixels <= microphoneX - left;
     if (periodShows) drawPeriodBracket(layout, notesTop, periodPixels);
-    drawSlowMotionNotes(layout, notesTop + 4, periodShows ? 1 / period : null);
+    drawSlowMotionNotes(layout, notesTop + textSize(14), periodShows ? 1 / period : null);
   }
 
   function draw(dt) {

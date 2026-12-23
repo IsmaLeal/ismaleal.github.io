@@ -15,6 +15,7 @@
      recording.js      the voice recording that stages 3 and 6 make and use, and the microphone
      slices.js         a recording cut into short pieces, each a sum of pure waves (stage 6)
      ear.js            the drawing of the middle ear (stages 1 and 7)
+     arrows.js         a drawing as a sum of turning arrows (stage 9)
 
    Each stage file exports one function that sets the stage up and returns a stage object
    (see the top of deck.js for what a stage object is).
@@ -30,7 +31,10 @@ import setupString from './stages/s4-string.js';
 import setupTimbre from './stages/s5-timbre.js';
 import setupCompression from './stages/s6-compression.js';
 import setupCancelling from './stages/s7-cancelling.js';
-import setupVideo from './stages/s8-video.js';
+import setupPapers from './stages/s8-papers.js';
+import setupArrows from './stages/s9-arrows.js';
+import setupSmell from './stages/s10-smell.js';
+import setupVideo from './stages/s11-video.js';
 
 startDeck({
   s0: setupTitle(),
@@ -41,5 +45,8 @@ startDeck({
   s5: setupTimbre(),
   s6: setupCompression(),
   s7: setupCancelling(),
-  s8: setupVideo(),
+  s8: setupPapers(),
+  s9: setupArrows(),
+  s10: setupSmell(),
+  s11: setupVideo(),
 });

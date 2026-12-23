@@ -1,7 +1,7 @@
 /* The page's elements: finding them, showing and hiding them, which control leads,
    and the back / next controls of a stage that is told step by step. */
 import { clamp } from './math.js';
-import { setText } from './i18n.js';
+import { setText, writeText } from './i18n.js';
 
 export function byId(id) {
   return document.getElementById(id);
@@ -59,13 +59,15 @@ export function renderMath(element, latex) {
 }
 
 /* The key idea of a moment, big in the text column (class .key in fourier.css).
-   The text with this key fades in; an empty key hides the element. */
+   The text with this key fades in; an empty key hides the element.
+   It also marks the stage as "told" (see createSteps). */
 export function showKeyIdea(element, key) {
   const shownKey = element.dataset.i18n || '';
   if (shownKey === (key || '')) return;
   element.classList.remove('on');
   setText(element, key);
   if (key) {
+    element.closest('.stage').classList.add('told');   // by now the first paragraph has been read
     // The class goes back on two frames later: the browser has to draw the element once
     // without it, or there is no change to animate and the text appears with no fade.
     requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add('on')));
@@ -74,16 +76,20 @@ export function showKeyIdea(element, key) {
 
 /* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
    ← back (id + 'prev') and next → (id + 'next').
+   From the second step on, the stage has the class "told": its first paragraph, read already,
+   steps back (../fourier.css). A tap on the title brings it back (deck.js) until the step changes.
 
    Returns an object with:
      step             the current step, from 0 to lastStep
      seconds          time since the step began; the stage adds to it in its draw()
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
-     say(text)        writes the caption
+     say(text)        writes the caption (see writeText in i18n.js)
      lead(control)    makes that control the lead of the stage; null for none (see createLead) */
 export function createSteps(id, lastStep, onStep) {
+  const stage = byId(id);
   const caption = byId(id + 'cap');
+  let said = '';   // the text of the caption now
   const steps = {
     step: 0,
     seconds: 0,
@@ -99,11 +105,15 @@ export function createSteps(id, lastStep, onStep) {
     setVisible(steps.backButton, steps.step > 0);
     setVisible(steps.nextButton, steps.step < lastStep);
     steps.nextButton.disabled = false;
+    stage.classList.toggle('told', steps.step > 0);
+    stage.classList.remove('reread');
     onStep(steps.step, previousStep);
   };
 
   steps.say = (text) => {
-    if (caption.textContent !== text) caption.textContent = text;
+    if (said === text) return;
+    said = text;
+    writeText(caption, text);
   };
 
   steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1));

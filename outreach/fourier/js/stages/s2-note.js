@@ -4,7 +4,7 @@
    What leads: first "listen", then the slider, then the arrow to the next stage. */
 import { TAU } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, penCurve, pencilLine, arrow, dot, label, mathLabel, axes,
+  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, mathLabel, axes,
   directionLabels,
 } from '../draw.js';
 import { byId, renderMath, setPressed, setVisible, showKeyIdea, createLead } from '../dom.js';
@@ -13,12 +13,15 @@ import { startTone } from '../audio.js';
 import { makeAirParticles, NARROW_SCREEN } from '../physics.js';
 
 const SPEED_OF_SOUND = 343;        // m/s, in air
-const LOWEST_FREQUENCY = 5;       // Hz, at the left end of the slider
-const SLIDER_OCTAVES = 13;          // the slider spans 110 Hz to 1760 Hz
+const LOWEST_FREQUENCY = 5;        // Hz, at the left end of the slider
+const SLIDER_OCTAVES = 13;         // the slider spans 5 Hz to 40 960 Hz: more than an ear can hear
+const LOWEST_HEARD = 20;           // Hz: about what a young ear can hear, from here…
+const HIGHEST_HEARD = 20000;       // …to here
 const SLIDER_MAX = 1000;           // the value of the slider at its right end (see index.html)
 const CONCERT_A = 440;             // Hz
 const METRES_SHOWN = 3;            // length of air the figure shows
 const SLOW_MOTION_RATE = 0.5;      // Hz: how fast 440 Hz is drawn in slow motion
+const FINEST_WAVE = 9;             // px: a shorter wave is drawn as a band
 const MARGIN = 24;                 // px, left and right of the figure
 
 export default function setup() {
@@ -45,10 +48,15 @@ export default function setup() {
 
   /* ---------- controls ---------- */
 
-  /* The slider is exponential, one octave per quarter of its length, and it catches at 440 Hz. */
+  /* The slider is exponential, and it catches at 440 Hz. */
   function frequencyFromSlider() {
     const value = LOWEST_FREQUENCY * Math.pow(2, SLIDER_OCTAVES * slider.value / SLIDER_MAX);
     return Math.abs(value - CONCERT_A) < 3 ? CONCERT_A : value;
+  }
+
+  /* Where the slider sits for this frequency. */
+  function sliderAt(hertz) {
+    return Math.round(SLIDER_MAX * Math.log2(hertz / LOWEST_FREQUENCY) / SLIDER_OCTAVES);
   }
 
   function showFrequency() {
@@ -57,7 +65,7 @@ export default function setup() {
     frequencyReadout.textContent = `${hertz} Hz · ${noteName(frequency)}`;
     renderMath(equation, `\\begin{gathered} f = ${hertz}\\ \\mathrm{Hz} \\\\ `
       + `\\lambda = \\dfrac{c}{f} = \\dfrac{343\\ \\mathrm{m/s}}{${hertz}\\ \\mathrm{Hz}} `
-      + `= ${wavelength.toFixed(2)}\\ \\mathrm{m} \\end{gathered}`);
+      + `= ${wavelength.toFixed(wavelength < 0.1 ? 3 : 2)}\\ \\mathrm{m} \\end{gathered}`);
   }
 
   function showListenButton() {
@@ -144,12 +152,13 @@ export default function setup() {
   }
 
   /* Displacement against position: the same wave as in the air, as a curve. */
-  function drawGraph(layout, sine) {
+  function drawGraph(layout, wavelengthPixels, sine) {
     const { left, right, graphY, graphHeight } = layout;
     axes(ctx, left, graphY, right + 6, graphHeight * 1.25, graphHeight * 1.15, t('position'), null);
     directionLabels(ctx, left, graphY, graphHeight * 1.25, graphHeight * 1.15);
     const curveY = (x) => graphY - graphHeight * sine(x);
-    penCurve(ctx, left, right, curveY, COLOR.curve, 3.6);
+    if (wavelengthPixels >= FINEST_WAVE) penCurve(ctx, left, right, curveY, COLOR.curve, 3.6);
+    else fillRect(ctx, left, graphY - graphHeight, right - left, 2 * graphHeight, COLOR.curve, 0.45);
   }
 
   /* One wavelength, marked on the graph with two pencil lines and λ between them.
@@ -206,18 +215,23 @@ export default function setup() {
 
     drawAir(layout, amplitude, sine);
     drawScaleBar(layout);
-    if (atRealSpeed) {
-      label(ctx, t('realon'), right, scaleY + 16, {
+    let remark = atRealSpeed ? 'realon' : '';
+    if (frequency < LOWEST_HEARD) remark = 'toolow';
+    if (frequency > HIGHEST_HEARD) remark = 'toohigh';
+    if (remark) {
+      label(ctx, t(remark), right, scaleY + 16, {
         size: 13, align: 'right', color: COLOR.a1, alpha: 0.9, italic: true,
       });
     }
-    drawGraph(layout, sine);
-    if (!atRealSpeed) drawWavelengthMark(layout, wavelengthPixels, waveNumber);
+    drawGraph(layout, wavelengthPixels, sine);
+    if (!atRealSpeed && wavelengthPixels >= FINEST_WAVE) {
+      drawWavelengthMark(layout, wavelengthPixels, waveNumber);
+    }
   }
 
   /* ---------- start ---------- */
 
-  slider.value = 500;   // 440 Hz; a reload can restore the slider where the reader left it
+  slider.value = sliderAt(CONCERT_A);  // a reload can restore the slider where the reader left it
   showFrequency();
   showGuidance();
 

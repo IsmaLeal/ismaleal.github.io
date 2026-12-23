@@ -265,15 +265,26 @@ export default function setup() {
      (right); the graph in what is left below. */
   function computeLayout(width, height) {
     const airTop = AIR_TOP;
-    const airHeight = height * 0.4;
+    // the air fills the figure until the graph needs the room under it
+    let shrunk = 1;
+    if (steps.step === STEP.VIBRATING) shrunk = 0;
+    if (steps.step === STEP.AT_REST) shrunk = smoothStep(steps.seconds / 0.9);
+    const airHeight = height * (0.78 - 0.38 * shrunk);
     const count = width < NARROW_SCREEN ? 5 : MAX_COLUMNS;
     const earUnit = Math.min(airHeight / 1.5, 0.14 * width);   // px per ear unit
 
     // The air spans [left, right]. To the right of it there must be room for the largest swing
     // of the air, then the ear (1.08 ear units wide), then a margin: `right` solves that.
-    const left = Math.max(70, 20 + 0.06 * width);
-    const right = (width - 16 - 1.08 * earUnit + WAVE_AMPLITUDE * left / count)
+    // While the throat and the ear are not drawn, the columns spread over their places too.
+    let spread = 1;
+    if (steps.step === STEP.VIBRATING || steps.step === STEP.MOVING) spread = 0;
+    if (steps.step === STEP.AT_REST) spread = smoothStep(steps.seconds / 0.9);
+    if (steps.step === STEP.CURVE) spread = 1 - smoothStep(steps.seconds / 1.2);
+    const besideThroat = Math.max(70, 20 + 0.06 * width);
+    const beforeEar = (width - 16 - 1.08 * earUnit + WAVE_AMPLITUDE * besideThroat / count)
       / (1 + WAVE_AMPLITUDE / count);
+    const left = besideThroat + spread * (38 - besideThroat);
+    const right = beforeEar + spread * (width - 40 - beforeEar);
     const spacing = (right - left) / count;
     const columnXs = [];
     for (let column = 0; column < count; column++) columnXs.push(left + (column + 0.5) * spacing);
@@ -341,7 +352,7 @@ export default function setup() {
      Both move with the air next to them. */
   function drawVoiceAndEar(strength) {
     const { left, right, airTop, airHeight, earUnit, amplitude } = layout;
-    const labelY = airTop + airHeight + 16;
+    const labelY = Math.min(airTop + airHeight + 16, view.height - 6);
 
     const cordX = left - 16 + strength * airShift(left);
     stroke(ctx, { alpha: strength, color: COLOR.a1, width: 3, cap: 'round' }, () => {

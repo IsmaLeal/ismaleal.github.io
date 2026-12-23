@@ -1,4 +1,4 @@
-/* Stage 8 · the video.
+/* Stage 11 · the video.
    index.html holds the YouTube ID of the video in <div id="video" data-youtube="…">.
    While the ID is empty, the "video coming soon" text of index.html stays;
    with an ID, the player replaces it. */

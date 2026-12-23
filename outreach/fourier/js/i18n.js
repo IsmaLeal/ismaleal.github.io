@@ -1,7 +1,8 @@
 /* Language ("i18n" is the usual short name for internationalization):
    which language is shown, and putting the texts of texts.js on the page.
 
-   The rule: an element with data-i18n="key" always shows TEXTS[key] in the current language. */
+   The rule: an element with data-i18n="key" always shows TEXTS[key] in the current language,
+   and one with data-i18n-label="key" has it as its aria-label. */
 import { TEXTS } from './texts.js';
 
 const LANGUAGES = ['es', 'en'];
@@ -21,12 +22,24 @@ export function t(key) {
   return TEXTS[key]?.[language];
 }
 
+/* Writes a text in an element. What comes after a line break, in a caption, is what the reader
+   has to do now: it goes on a line of its own, highlighted (class .do in ../fourier.css). */
+export function writeText(element, text) {
+  const [shown, ...toDo] = text.split('\n').map((part) => part.trim());
+  element.textContent = shown;
+  if (toDo.length === 0) return;
+  const line = document.createElement('span');
+  line.className = 'do';
+  line.textContent = toDo.join(' ');
+  element.append(' ', line);
+}
+
 /* Shows the text with this key in an element, now and after every change of language.
    An empty key empties the element. */
 export function setText(element, key) {
   if (key) {
     element.dataset.i18n = key;
-    element.textContent = t(key);
+    writeText(element, t(key));
   } else {
     delete element.dataset.i18n;
     element.textContent = '';
@@ -50,7 +63,10 @@ function showLanguage() {
   document.documentElement.lang = language;
   for (const element of document.querySelectorAll('[data-i18n]')) {
     const text = t(element.dataset.i18n);
-    if (typeof text === 'string') element.textContent = text;
+    if (typeof text === 'string') writeText(element, text);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-label]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nLabel));
   }
   for (const button of document.querySelectorAll('.lang button')) {
     button.setAttribute('aria-pressed', button.dataset.lang === language ? 'true' : 'false');
