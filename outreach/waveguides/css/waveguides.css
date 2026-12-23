@@ -67,6 +67,7 @@ body { font-size: 1.1rem; }
   border: 1px solid var(--ink); border-radius: 0.35rem; padding: 0.3rem 0.7rem; width: 9.5rem;
 }
 .ctl input[type="text"]:focus { outline: none; border-color: var(--curve); }
+.stage .ctl button.scale { border-color: var(--curve); color: var(--curve); }      /* from one size to the other (stage 6) */
 
 /* ---------- the optional maths ----------
    The button that opens them takes the place of "next" on the last step of a stage (createSteps in js/dom.js):
@@ -177,7 +178,10 @@ body { font-size: 1.1rem; }
   .go { order: 4; }
   .stage .mhead { order: 4; font-size: 1.25rem; }
   .stage .do { order: 5; font-size: 1.08rem; padding: 0.35rem 0.8rem 0.45rem; }
-  .stage .fig .cv { order: 6; flex: none; height: clamp(12rem, 47dvh, 36rem); position: sticky; top: 0; z-index: 5; background: var(--bg); border-radius: 0; margin: 0 -0.4rem; }
+  /* the figure is as tall as this when the words of the step fit under it; when they do not, it gives them
+     up to a third of its height, if with that nothing has to be scrolled (js/sim.js keeps its world meanwhile);
+     if even so they do not fit (class "long", js/main.js), it keeps its height and the words are scrolled */
+  .stage .fig .cv { order: 6; flex: 0 1 auto; height: clamp(12rem, 47dvh, 36rem); min-height: clamp(11rem, 31dvh, 36rem); position: sticky; top: 0; z-index: 5; background: var(--bg); border-radius: 0; margin: 0 -0.4rem; }
   .do b { display: inline; margin-right: 0.5rem; }
   .stage .wire { order: 7; }
   .stage .ctl.run { order: 8; gap: 0.45rem; }
@@ -190,16 +194,23 @@ body { font-size: 1.1rem; }
   .stage .ctl.nav button { min-width: 0; padding: 0.35rem 0.65rem; white-space: nowrap; }
   /* the word is typed over the figure, and what arrives is seen under it */
   .stage#s5 .ctl.run { order: 5; }
-  .stage#s5 .cv { height: clamp(10rem, 33dvh, 24rem); }
-  .stage#s3 .cv { height: clamp(11rem, 36dvh, 26rem); }          /* a straight thread: wide, not tall */
-  .stage#s6 .cv { height: clamp(11rem, 42dvh, 34rem); }
-  .stage.extra .cv { height: clamp(11rem, 38dvh, 32rem); }
+  .stage#s5 .cv { height: clamp(10rem, 33dvh, 24rem); min-height: clamp(9rem, 25dvh, 24rem); }
+  .stage#s3 .cv { height: clamp(11rem, 36dvh, 26rem); min-height: clamp(9rem, 26dvh, 26rem); }          /* a straight thread: wide, not tall */
+  .stage#s6 .cv { height: clamp(11rem, 42dvh, 34rem); min-height: clamp(11rem, 33dvh, 34rem); }
+  .stage.extra .cv { height: clamp(11rem, 38dvh, 32rem); min-height: clamp(10rem, 28dvh, 32rem); }
+  .stage.long .fig .cv { flex-shrink: 0; }
+  /* there are more words under the screen: they fade at its bottom edge, over the buttons that stay there */
+  .stage.more .ctl.nav::before, .stage.more:not(.steps)::after {
+    content: ""; height: 2.6rem; background: linear-gradient(rgba(0, 33, 71, 0), var(--bg)); pointer-events: none;
+  }
+  .stage.more .ctl.nav::before { position: absolute; left: 0; right: 0; bottom: 100%; }
+  .stage.more:not(.steps)::after { position: sticky; bottom: 0; order: 20; flex: none; margin-top: -2.6rem; z-index: 6; }
   .stage:has(.chart:not([hidden])) .see { order: 9; }   /* a chart is explained before its conclusion */
   .stage .ctl.nav .val { white-space: nowrap; }
   .stage#s7 h2 { order: 0; }
   .stage#s7 p { order: 3; }
   .stage#s7 .do { order: 1; }
-  .stage#s7 .cv { order: 2; height: 34dvh; }
+  .stage#s7 .cv { order: 2; height: 34dvh; min-height: 34dvh; }
   .stage#s7 .note { order: 4; }
   .stage .fx p { font-size: 1.05rem; }
   .results th, .results td { padding-right: 0.55rem; }

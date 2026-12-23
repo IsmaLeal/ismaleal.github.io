@@ -4,6 +4,8 @@ import { lessMotion } from "./dom.js";
 import { FieldView } from "./view.js";
 
 const BUDGET = 10;                // milliseconds of computing per frame
+// a phone held upright, where a figure gives some of its height to the text when the text grows (waveguides.css)
+const upright = window.matchMedia("(max-width: 860px) and (min-height: 501px)");
 
 export class Sim {
   /* make(aspect): builds the world (scenes.js) for a canvas of that shape; it is built when the canvas is
@@ -31,8 +33,15 @@ export class Sim {
     const h = this.canvas.clientHeight * this.part;
     if (!w || h < 20) return false;
     const aspect = Math.max(0.5, Math.min(6, w / h));
-    if (!this.scene || Math.abs(Math.log(aspect / this.aspect)) > 0.15) {
+    const change = this.scene ? Math.log(aspect / this.aspect) : 0;
+    // a figure that changes its height while it runs, on a phone held upright, keeps its world, drawn a little
+    // smaller: the text under it has changed, often because of what the reader has just done, and that is no
+    // moment to start again. When it is set going (play: its stage or its step comes on screen), and for the
+    // moment that the page takes to settle after that, the world is made to fit
+    const kept = upright.matches && w === this.wide && performance.now() > (this.fitUntil || 0) && Math.abs(change) < 0.5;
+    if (!this.scene || (Math.abs(change) > 0.15 && !kept)) {
       this.aspect = aspect;
+      this.wide = w;
       this.scene = this.make(aspect);
       this.view.setScene(this.scene);
       this.begin();
@@ -69,6 +78,7 @@ export class Sim {
   }
 
   play() {
+    this.fitUntil = performance.now() + 500;
     if (this.running) return;
     this.running = true;
     let most = this.speed;         // steps per sixtieth of a second that this machine can do

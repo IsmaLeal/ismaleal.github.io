@@ -5,7 +5,8 @@
    sNc… what is on the screen, sNk… the key idea, once it is done; sNnote small print; mN… the optional maths.
    Where the numbers come from: Ismael Leal, "EM Waveguides", final-year project, King's College London
    (2023), ../../resources/pdf/em_waveguides.pdf ("the report"). Points read off a figure of the report say so
-   on the page. The numbers that this page measures by itself are called yours, or your browser's. */
+   on the page. The numbers that this page measures by itself are called yours, or your browser's. The ones
+   that it works out with a formula and does not simulate (stage 6 at real size, js/bendloss.js) say so. */
 export const T = {
   es: {
     title: "Cómo viaja la luz por un hilo que se dobla",
@@ -161,7 +162,7 @@ export const T = {
     s4c1last: "Del último pulso ha llegado un {p} %.",
     s4k1: "Lo que manda es la curva más cerrada: ahí es donde se va la luz.",
     s4c2: "Lo que medí en mi trabajo, en salmón: cuánta luz llega al otro lado (en vertical) según el radio de la curva (en horizontal). Con 50 µm llegaba un 50,85 %. Con 500 µm, que es medio milímetro, un 69,40 %.",
-    s4c2yours: "En verde, lo que acabas de medir tú. No sale lo mismo, porque la simulación de esta página es otra (otras casillas, otro pulso, otros bordes), pero la historia sí: curva cerrada, luz perdida.",
+    s4c2yours: "En verde, lo que acabas de medir tú. Sale más alto que en mi trabajo, y la simulación de esta página es otra (otras casillas, otro pulso, otros bordes). La historia sí es la misma: curva cerrada, luz perdida.",
     s4k2: "Un radio de medio milímetro es una burrada, y aun así pasa casi el 70 %. Una fibra de verdad se dobla en curvas de centímetros, y ahí, siguiendo esta tendencia, llega casi toda.",
     s4note: "Hilo de un solo modo, con núcleo de 3,00 µm.",
     s4note2: "Los puntos de 20, 100 y 200 µm están leídos de la figura 4.9 del informe; los de 50 y 500 µm vienen de su texto (sección 4.4).",
@@ -193,9 +194,11 @@ export const T = {
     s6h: "Tu laboratorio",
     s6p: "Se acabó el guion. Aquí el vidrio lo pones tú.",
     s6d: "Dibuja un hilo de un trazo, con el dedo o el ratón, y al soltar entra la luz. O prueba los ejemplos de abajo.",
-    s6dmore: "Dibuja otro hilo muy pegado al primero, o que lo cruce. Cuando te canses, baja con la flecha ↓.",
+    s6dmore: "Dibuja otro hilo pegado al primero, o que lo cruce. Y luego dale al botón «a escala real».",
     s6c0: "Un tablero de plástico vacío, esperando tu hilo.",
     s6c1: "Tu hilo de vidrio, con luz entrando por la punta donde empezaste. El número del final es cuánta luz llega.",
+    s6c1size: "Ojo al tamaño: el tablero entero mide {w} µm de ancho, más o menos una décima de milímetro, y la curva más cerrada de tu primer hilo tiene unos {r} µm de radio.",
+    s6c1flat: "Ojo al tamaño: el tablero entero mide {w} µm de ancho, más o menos una décima de milímetro.",
     s6short: "Ese trazo es muy corto. Prueba con uno más largo.",
     s6pair: "Dos hilos que no se tocan. ¿Te acuerdas de que la onda asomaba un poco fuera del vidrio? Pues si hay otro hilo pegado, la luz se cuela en él.",
     s6split: "Un hilo que se parte en dos. La luz también: la mitad de lo que llega va por cada lado.",
@@ -206,6 +209,24 @@ export const T = {
     s6clear: "borrar",
     s6k: "Con vidrio y la forma adecuada puedes guiar la luz, partirla o hacerla saltar de un hilo a otro.",
     s6note: "Esta parte no está en mi trabajo, la he hecho para la página. Los números los mide tu navegador.",
+    // s6 at real size. Its numbers: js/bendloss.js (the formula, and how it was checked) and js/real.js
+    aria6real: "Un tablero a tamaño real: dibuja un hilo con el dedo. Una lupa enseña la simulación de la luz por dentro, y una barra, la luz que queda",
+    s6breal: "a escala real →",
+    s6bmicro: "← ampliado",
+    s6rd: "Dibuja un hilo con las curvas más cerradas que te salgan. ¿Consigues que se escape algo de luz?",
+    s6rdmore: "Prueba con más curvas, o con un nudo. Cuando te canses, baja con la flecha ↓.",
+    s6rc: "El tablero, ahora a tamaño real: la barra de abajo es 1 cm (más o menos: un navegador no sabe cuánto mide tu pantalla). El hilo de verdad sería unas {px} veces más fino que un píxel, así que va dibujado {fat} veces más gordo. La lupa sí es la simulación, en un tramo recto: con {zoom} aumentos una curva así casi no se nota.",
+    s6rc1: "La curva más cerrada de este hilo tiene más o menos {r} de radio. Para que se escape luz haría falta una de menos de {r1} mm: el puntito de la esquina, que es el tablero de antes entero, donde las curvas eran de centésimas de milímetro. Luz perdida en las curvas, según la cuenta: {loss}.",
+    s6rc1far: "Este hilo no tiene ninguna curva de menos de {far} de radio. Para que se escape luz haría falta una de menos de {r1} mm: el puntito de la esquina, que es el tablero de antes entero, donde las curvas eran de centésimas de milímetro. Luz perdida en las curvas, según la cuenta: {loss}.",
+    s6rnone: "menos de una millonésima",
+    s6rk: "A escala real no hay quien doble el hilo tanto como para que pierda luz.",
+    s6rnote: "Simulado: lo de la lupa. Calculado con una fórmula, no simulado: la luz perdida en las curvas (la fórmula y la simulación de esta página coinciden, con un 25 % de margen, entre 20 y 80 µm de radio). Dibujado: el hilo y el punto de luz. No cuenta lo que el vidrio absorbe ni sus rugosidades, así que no es la pérdida total de una fibra.",
+    s6rradius: "radio ≈ {r}",
+    s6rgauge: "luz que queda (cálculo)",
+    s6rglass: "lupa ×{z}",
+    s6rcm: "1 cm",
+    s6rdot: "tablero de antes",
+    s6rfat: "hilo ×{fat} más gordo",
 
     // s7 · the end
     aria7: "Simulación: un pulso de luz recorre un hilo con una curva muy cerrada",
@@ -217,7 +238,7 @@ export const T = {
     s7pdf: "informe",
     s7code: "código",
     end: "Trabajo de fin de grado de Ismael Leal, dirigido por el Dr. Francisco Rodríguez Fortuño. King's College London, 2023.",
-    source: "La simulación de esta página usa casillas más grandes que la del trabajo (12 por longitud de onda), un pulso más corto y otros bordes que absorben la luz, así que sus números no son los del informe. Cuando cito un número de mi trabajo, lo digo.",
+    source: "La simulación de esta página usa casillas más grandes que la del trabajo (12 por longitud de onda), un pulso más corto y otros bordes que absorben la luz. Sus números no son los del informe: cuando cito un número de mi trabajo, lo digo.",
   },
 
   en: {
@@ -369,7 +390,7 @@ export const T = {
     s4c1last: "Of the last pulse, {p} % arrived.",
     s4k1: "The tightest bend is what counts: that is where the light goes.",
     s4c2: "What I measured in my project, in salmon: how much light reaches the other side (upwards) for each radius of the bend (sideways). With 50 µm, 50.85 % arrived. With 500 µm, which is half a millimetre, 69.40 %.",
-    s4c2yours: "In green, what you have just measured. It isn't the same, because the simulation on this page is a different one (other cells, another pulse, other edges), but the story is: tight bend, lost light.",
+    s4c2yours: "In green, what you have just measured. It comes out higher than in my project, and the simulation on this page is a different one (other cells, another pulse, other edges). The story is the same: tight bend, lost light.",
     s4k2: "A radius of half a millimetre is brutal, and still almost 70 % gets through. A real fibre bends in curves of centimetres, and there, following this trend, almost all of it does.",
     s4note: "A single-mode thread, with a 3.00 µm core.",
     s4note2: "The points at 20, 100 and 200 µm are read off figure 4.9 of the report; those at 50 and 500 µm come from its text (section 4.4).",
@@ -399,9 +420,11 @@ export const T = {
     s6h: "Your laboratory",
     s6p: "No more script. Here you put the glass.",
     s6d: "Draw a thread in one stroke, with your finger or the mouse, and light goes in when you let go. Or try the examples below.",
-    s6dmore: "Draw another thread very close to the first, or across it. When you've had enough, take the arrow ↓ down.",
+    s6dmore: "Draw another thread right next to the first, or across it. Then press the “at real size” button.",
     s6c0: "An empty board of plastic, waiting for your thread.",
     s6c1: "Your glass thread, with light going in at the end where you started. The number at the other end is how much light arrives.",
+    s6c1size: "Mind the size: the whole board is {w} µm wide, about a tenth of a millimetre, and the tightest bend of your first thread has a radius of about {r} µm.",
+    s6c1flat: "Mind the size: the whole board is {w} µm wide, about a tenth of a millimetre.",
     s6short: "That stroke is very short. Try a longer one.",
     s6pair: "Two threads that don't touch. Remember how the wave peeked a little out of the glass? Well, if there is another thread right next to it, the light sneaks into it.",
     s6split: "A thread that splits in two. So does the light: half of what arrives goes each way.",
@@ -412,6 +435,23 @@ export const T = {
     s6clear: "clear",
     s6k: "With glass and the right shape you can guide light, split it, or make it hop from one thread to another.",
     s6note: "This part isn't in my project, I made it for this page. The numbers are measured by your browser.",
+    aria6real: "A board at real size: draw a thread with your finger. A magnifying glass shows the simulation of the light inside, and a bar the light that is left",
+    s6breal: "at real size →",
+    s6bmicro: "← enlarged",
+    s6rd: "Draw a thread with the tightest bends you can manage. Can you make any light escape?",
+    s6rdmore: "Try more bends, or a knot. When you've had enough, take the arrow ↓ down.",
+    s6rc: "The board, now at real size: the bar at the bottom is 1 cm (roughly: a browser doesn't know how big your screen is). The real thread would be some {px} times thinner than a pixel, so it is drawn {fat} times thicker. The magnifying glass is the simulation, on a straight piece: at {zoom} times, a bend like this hardly shows.",
+    s6rc1: "The tightest bend of this thread has a radius of about {r}. For light to escape it would take one under {r1} mm: the little dot in the corner, which is the whole board from before, where the bends were hundredths of a millimetre. Light lost in the bends, by the sum: {loss}.",
+    s6rc1far: "This thread has no bend with a radius under {far}. For light to escape it would take one under {r1} mm: the little dot in the corner, which is the whole board from before, where the bends were hundredths of a millimetre. Light lost in the bends, by the sum: {loss}.",
+    s6rnone: "less than a millionth",
+    s6rk: "At real size nobody can bend the thread enough for it to lose light.",
+    s6rnote: "Simulated: the magnifying glass. Worked out with a formula, not simulated: the light lost in the bends (the formula and the simulation on this page agree, to within 25 %, between 20 and 80 µm of radius). Drawn: the thread and the dot of light. It leaves out what the glass absorbs and its roughness, so it is not the total loss of a fibre.",
+    s6rradius: "radius ≈ {r}",
+    s6rgauge: "light left (worked out)",
+    s6rglass: "×{z} glass",
+    s6rcm: "1 cm",
+    s6rdot: "the board from before",
+    s6rfat: "thread ×{fat} thicker",
 
     aria7: "Simulation: a pulse of light goes along a thread with a very tight bend",
     s7h: "What I take with me",
@@ -422,6 +462,6 @@ export const T = {
     s7pdf: "report",
     s7code: "code",
     end: "Final-year project by Ismael Leal, supervised by Dr Francisco Rodríguez Fortuño. King's College London, 2023.",
-    source: "The simulation on this page uses bigger cells than the project's (12 per wavelength), a shorter pulse and other edges that absorb the light, so its numbers are not those of the report. When I quote a number from my project, I say so.",
+    source: "The simulation on this page uses bigger cells than the project's (12 per wavelength), a shorter pulse and other edges that absorb the light. Its numbers are not those of the report: when I quote a number from my project, I say so.",
   },
 };

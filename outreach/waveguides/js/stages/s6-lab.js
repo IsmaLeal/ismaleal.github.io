@@ -1,19 +1,33 @@
-/* Stage 6 · the reader lays the glass: threads drawn with a finger, or one of three examples (scenes.js, lab).
-   Light goes in at the start of the first thread, a pulse after another, and a number at the end of every
-   thread says how much of the last pulse has come to it. */
-import { askFor, byId, percent, say, setHighlighted, setPressed, showKeyIdea, tr } from "../dom.js";
-import { CURVE, label } from "../draw.js";
-import { smooth } from "../paths.js";
-import { follow, lab } from "../scenes.js";
+/* Stage 6 · the reader lays the glass, at two sizes.
+   Enlarged (the first): threads drawn with a finger, or one of three examples (scenes.js, lab), on a board a
+   tenth of a millimetre wide, where the whole field is simulated. Light goes in at the start of the first
+   thread, a pulse after another, and a number at the end of every thread says how much of the last pulse has
+   come to it.
+   At real size (real.js): the board is as big as it is on the screen, with one thread; the light lost in its
+   bends is worked out (bendloss.js), and a magnifying glass shows the simulation inside the thread. */
+import { askFor, byId, numberText, percent, say, setHighlighted, setPressed, showKeyIdea, small, tr } from "../dom.js";
+import { radiusThatLoses } from "../bendloss.js";
+import { CURVE, INK, label } from "../draw.js";
+import { smooth, tightest } from "../paths.js";
+import { FAR, FAT, lengthText, PIXEL, RealBoard, ZOOM } from "../real.js";
+import { follow, lab, MICRON } from "../scenes.js";
 import { Sim } from "../sim.js";
 
 const SHORT = 60;                         // cells: a stroke shorter than this has no room for a pulse
 const MOST = 6;                           // threads at a time
 const SIGMA = 11;                         // the pulse here, shorter than elsewhere: it starts inside the picture
+const BAR = 20;                           // µm: the length of the bar that says how big the board is
+// a thread that the reader finds at real size before drawing one: a wave and a loop, as fractions of the board
+const READY = Array.from({ length: 80 }, (_, n) => {
+  const u = n / 79;
+  return [0.08 + 0.84 * u - 0.1 * Math.sin(2 * Math.PI * u), 0.42 - 0.17 * Math.sin(2 * Math.PI * u) - 0.1 * Math.sin(4 * Math.PI * u)];
+});
 
 export default function setup() {
   const examples = byId("s6").querySelectorAll("[data-example]");
   const canvas = byId("c6");
+  const toggle = byId("s6scale");
+  let real = false;                       // at real size, or enlarged
   let example = "pair";                   // the example on the board, or null
   let strokes = [];                       // the reader's threads, as fractions of the picture
   let drawing = null;                     // the stroke under the finger, in cells
@@ -22,6 +36,10 @@ export default function setup() {
   let light = null;
   let ended = false;
   let wait = null;
+  let active = false;
+  let measured = false;                   // a pulse has got to the end of a thread of the reader's, enlarged
+  let arrived = false;                    // a pulse has got to the end of the thread at real size
+  let own = false;                        // the thread at real size is the reader's, not the one that was ready
 
   const sim = new Sim(canvas, lab, {
     speed: 5,
@@ -30,8 +48,21 @@ export default function setup() {
       if (!light || ended || scene.grid.time < 260 || (light.inside() > 0.012 && scene.grid.time < 4000)) return;
       ended = true;
       wait = setTimeout(() => { shine(sim.scene); }, 1600);
+      if (strokes.length && !measured) { measured = true; write(); }
     },
     overlay(ctx, view, { scene }) {
+      // how big this is
+      const right = Math.min(view.w, view.x(scene.crop.i1)) - 14;
+      const bottom = Math.min(view.h, view.y(scene.crop.j1)) - 16;
+      const long = BAR * MICRON * view.scale;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(right - long, bottom); ctx.lineTo(right, bottom);
+      ctx.moveTo(right - long, bottom - 5); ctx.lineTo(right - long, bottom + 5);
+      ctx.moveTo(right, bottom - 5); ctx.lineTo(right, bottom + 5);
+      ctx.stroke();
+      label(ctx, `${BAR} µm`, right - long - 8, bottom, { size: 14, align: "right" });
       if (light) {
         scene.ends.forEach((e, n) => {
           // inside the picture, a little after the end of the thread
@@ -48,6 +79,20 @@ export default function setup() {
       ctx.beginPath();
       for (const [x, y] of drawing) ctx.lineTo(view.x(x), view.y(y));
       ctx.stroke();
+    },
+  });
+
+  const board = new RealBoard(byId("c6real"), {
+    onStroke(isShort) {
+      short = isShort;
+      if (!isShort) { own = true; arrived = false; }
+      write();
+    },
+    onEnd() {
+      if (arrived) return;
+      arrived = true;
+      if (own) setHighlighted(byId("next"), true);
+      write();
     },
   });
 
@@ -98,7 +143,7 @@ export default function setup() {
       const even = [line[0]];
       for (const p of line) if (Math.hypot(p[0] - even.at(-1)[0], p[1] - even.at(-1)[1]) >= 4) even.push(p);
       strokes.push(smooth(even, 30).map(([x, y]) => [(x - i0) / width, (y - j0) / height]));
-      if (!drawn) { drawn = true; setHighlighted(byId("next"), true); }
+      if (!drawn) { drawn = true; setHighlighted(toggle, true); }
       lay(sim.scene);
     }
     write();
@@ -115,25 +160,90 @@ export default function setup() {
     });
   }
   byId("s6clear").addEventListener("click", () => {
-    example = null;
-    strokes = [];
     short = false;
-    if (sim.scene) { lay(sim.scene); sim.draw(); }
+    if (real) {
+      board.setStroke(null);
+      own = false;
+      arrived = false;
+      board.draw();
+    } else {
+      example = null;
+      strokes = [];
+      if (sim.scene) { lay(sim.scene); sim.draw(); }
+    }
     write();
   });
 
+  /* From one size to the other. At real size the board starts with the thread that the reader had drawn (the
+     one with the light), or with one that is ready. */
+  toggle.addEventListener("click", () => {
+    real = !real;
+    short = false;
+    setHighlighted(toggle, false);
+    byId("s6micro").hidden = real;
+    byId("s6real").hidden = !real;
+    if (real) {
+      if (sim.scene) board.before = sim.scene.width / MICRON;
+      own = strokes.length > 0;
+      arrived = false;
+      // the same drawing, as many pixels wide as it was
+      const w = board.canvas.clientWidth;
+      const h = board.canvas.clientHeight;
+      const { width, height } = sim.scene || { width: w, height: h };
+      const k = Math.min(w / width, h / height);
+      board.setStroke(own
+        ? strokes[0].map(([x, y]) => [w / 2 + (x - 0.5) * width * k, h / 2 + (y - 0.5) * height * k])
+        : READY.map(([x, y]) => [x * w, y * h]));
+    }
+    run();
+    write();
+  });
+
+  function run() {
+    if (active && !real) sim.play(); else { clearTimeout(wait); sim.pause(); }
+    if (active && real) board.play(); else board.pause();
+    if (real) board.draw(); else sim.draw();
+  }
+
+  function writeReal() {
+    const result = board.result();
+    askFor("s6", tr(short ? "s6short" : own && arrived ? "s6rdmore" : "s6rd"));
+    const values = { px: Math.round(PIXEL / 3 / 10) * 10, fat: FAT, zoom: ZOOM, far: lengthText(FAR) };
+    if (result && arrived) {
+      const lost = 1 - result.part;
+      values.r1 = numberText(radiusThatLoses(0.01) / 1000, 1);
+      values.loss = lost < 1e-6 ? tr("s6rnone") : `${numberText(100 * lost, lost < 1e-3 ? 4 : 1)} %`;
+      values.r = lengthText(result.radius);
+      say(byId("s6see"), tr(result.radius === Infinity ? "s6rc1far" : "s6rc1", values));
+    } else {
+      say(byId("s6see"), tr("s6rc", values));
+    }
+    say(byId("s6note"), tr("s6rnote"));
+    showKeyIdea(byId("s6key"), own && arrived ? tr("s6rk") : "");
+  }
+
   function write() {
-    for (const b of examples) setPressed(b, b.dataset.example === example);
+    for (const b of examples) { setPressed(b, b.dataset.example === example); b.hidden = real; }
+    say(toggle, tr(real ? "s6bmicro" : "s6breal"));
+    if (real) { writeReal(); return; }
     askFor("s6", tr(short ? "s6short" : strokes.length ? "s6dmore" : "s6d"));
-    say(byId("s6see"), tr(example ? `s6${example}` : strokes.length ? "s6c1" : "s6c0"));
+    let see = tr(example ? `s6${example}` : strokes.length ? "s6c1" : "s6c0");
+    if (strokes.length && sim.scene) {
+      const w = Math.round(sim.scene.width / MICRON);
+      const r = tightest(sim.scene.paths[0]).r / MICRON;
+      const size = tr(r < 300 ? "s6c1size" : "s6c1flat", { w, r: Math.round(r) });
+      // on a phone, once a pulse has been seen through, how big this is takes the place of the explanation
+      see = small.matches && measured ? size : `${see} ${size}`;
+    }
+    say(byId("s6see"), see);
     say(byId("s6note"), tr("s6note"));
     showKeyIdea(byId("s6key"), drawn ? tr("s6k") : "");
   }
 
   return {
-    enter() { if (ended && sim.scene) shine(sim.scene); sim.play(); write(); },
-    leave() { clearTimeout(wait); sim.pause(); },
-    translate() { write(); sim.draw(); },
-    redraw() { sim.draw(); },
+    enter() { active = true; if (ended && sim.scene) shine(sim.scene); run(); write(); },
+    leave() { active = false; run(); },
+    translate() { write(); if (real) board.draw(); else sim.draw(); },
+    redraw() { if (real) board.draw(); else sim.draw(); },
   };
 }

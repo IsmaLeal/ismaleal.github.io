@@ -5,7 +5,8 @@
    (the line that a thread follows), scenes.js (the threads, the border and the pond that the simulation runs
    on), painter.js and view.js (the field drawn, on the graphics card or without it), sim.js (a simulation
    that runs while its stage is on screen), bender.js (a thread that the reader bends, stages 4 and 5), rays.js
-   (rays at a border, stage 1), yee.js (the cells of the grid, stage 2), spectrum.js (the modes counted, stage
+   (rays at a border, stage 1), bendloss.js (the light that a bend lets out, worked out) and real.js (the board at
+   real size, stage 6), yee.js (the cells of the grid, stage 2), spectrum.js (the modes counted, stage
    3), chart.js (the charts of the results), draw.js (arrows, words, handles), dom.js (elements, language,
    steps, formulas), texts.js (the words, and where every number comes from).
    A stage script exports a function that returns { enter, leave, translate, redraw }: enter and leave when
@@ -99,9 +100,34 @@ function bindPage() {
       stage.classList.remove("fresh");
       stage.scrollTop = 0;
       stage.querySelector(".txt").scrollTop = 0;
+      // its figure has another size now: it starts as when the stage comes on screen
+      if (stage.id === `s${active}`) stages[active].enter();
     });
   }
   small.addEventListener("change", () => { for (const stage of stages) stage.translate(); });
+
+  // On a phone held upright the figure gives some of its height to the words of the step, if with that they all
+  // fit on the screen (waveguides.css). If they do not fit even so (class "long"), the figure keeps its height
+  // and the words are scrolled, and while there are words under the screen they fade at its bottom edge (class
+  // "more").
+  const upright = window.matchMedia("(max-width: 860px) and (min-height: 501px)");
+  for (const stage of document.querySelectorAll(".stage")) {
+    let asked = false;
+    const measure = () => {
+      asked = false;
+      stage.classList.remove("long");
+      if (upright.matches && stage.scrollHeight - stage.clientHeight > 4) stage.classList.add("long");
+      stage.classList.toggle("more", upright.matches && stage.scrollHeight - stage.clientHeight - stage.scrollTop > 12);
+    };
+    // once per frame at most, after whatever has changed the words
+    const mark = () => { if (!asked) { asked = true; requestAnimationFrame(measure); } };
+    stage.addEventListener("scroll", mark, { passive: true });
+    new MutationObserver(mark).observe(stage, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+    new ResizeObserver(mark).observe(stage);
+    stage.addEventListener("click", mark);
+    upright.addEventListener("change", mark);
+    document.fonts.ready.then(mark, () => {});
+  }
 
   // on a phone held sideways the figure needs its whole column: what to do, the formulas and the table go
   // with the text

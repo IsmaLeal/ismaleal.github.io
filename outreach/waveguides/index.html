@@ -234,7 +234,8 @@
     </div>
   </section>
 
-  <!-- s6: the reader draws the glass -->
+  <!-- s6: the reader draws the glass: enlarged, with the whole field simulated (c6), or at real size, with the
+       loss in the bends worked out and the simulation in a magnifying glass (c6real) -->
   <section class="stage" id="s6" aria-labelledby="s6h">
     <div class="txt">
       <h2 id="s6h"><span class="num">6</span><span data-i18n="s6h"></span></h2>
@@ -245,12 +246,14 @@
     </div>
     <div class="fig">
       <p class="do"><b data-i18n="doLabel"></b><span id="s6do" aria-live="polite"></span></p>
-      <div class="cv"><canvas id="c6" class="drag draw" role="img" data-i18n-label="aria6" aria-label="" tabindex="0"></canvas></div>
+      <div class="cv" id="s6micro"><canvas id="c6" class="drag draw" role="img" data-i18n-label="aria6" aria-label="" tabindex="0"></canvas></div>
+      <div class="cv" id="s6real" hidden><canvas id="c6real" class="drag draw" role="img" data-i18n-label="aria6real" aria-label="" tabindex="0"></canvas></div>
       <div class="ctl run">
         <button type="button" data-example="pair" data-i18n="s6bpair"></button>
         <button type="button" data-example="split" data-i18n="s6bsplit"></button>
         <button type="button" data-example="cross" data-i18n="s6bcross"></button>
         <button type="button" id="s6clear" data-i18n="s6clear"></button>
+        <button type="button" class="scale" id="s6scale"></button>
       </div>
     </div>
   </section>
