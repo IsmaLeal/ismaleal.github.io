@@ -37,7 +37,7 @@ export default function setup() {
   const key = byId('s2key');
   const showButton = byId('s2show');
   const lead = createLead('s2');
-  const told = createFold('s2');
+  createFold('s2');
 
   let star = [...START];
   let trail = [[...START]];    // every place the star has painted
@@ -174,7 +174,6 @@ export default function setup() {
   });
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
-      if (grabbed) told(true);      // not before: the figure must not change size under the finger
       grabbed = null;
     });
   }

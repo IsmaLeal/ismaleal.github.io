@@ -547,21 +547,23 @@ export function createVoyage(view, box, stars) {
      items: { id, x, y, gap, lines: [{ text, size, color }] }; taken: rectangles already in use. */
   function placeLabels(items, taken, alpha) {
     const SIDES = [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+    // beside the point. The distance between the stars, that nobody takes for a name, also a line or two farther
+    const PLACES = [0, 24, 48].flatMap((farther) => SIDES.map(([x, y]) => [x, y, big(farther)]));
     const edges = [frame.x - 6, frame.y - 10, frame.x + frame.width + 6, frame.y + frame.height + 6];
     for (const item of items) {
       const width = Math.max(...item.lines.map(({ text, size }) => labelWidth(ctx, text, size))) + 6;
       const height = item.lines.reduce((sum, { size }) => sum + big(1.2 * size), 0);
       let best = null;
-      SIDES.forEach(([toX, toY], index) => {
-        let middleX = item.x + toX * (item.gap + width / 2);
+      PLACES.slice(0, item.id === 'between' ? PLACES.length : SIDES.length).forEach(([toX, toY, farther], index) => {
+        let middleX = item.x + toX * (item.gap + farther + width / 2);
         // a long label over a point near the edge moves in, and is read whole
         if (toY !== 0 && item.x > edges[0] && item.x < edges[2]) {
           middleX = Math.max(edges[0] + width / 2, Math.min(edges[2] - width / 2, middleX));
         }
-        const middleY = item.y + toY * (item.gap + height / 2);
+        const middleY = item.y + toY * (item.gap + farther + height / 2);
         const rect = [middleX - width / 2, middleY - height / 2, middleX + width / 2, middleY + height / 2];
         let cost = 0.03 * index * width * height;
-        for (const other of taken) cost += 6 * rectsOverlap(rect, other);
+        for (const other of taken) cost += 20 * rectsOverlap(rect, other);
         cost += 40 * (width * height - rectsOverlap(rect, edges));
         if (spots.get(item.id) === index) cost -= 0.4 * width * height;
         if (!best || cost < best.cost) best = { cost, rect, index };

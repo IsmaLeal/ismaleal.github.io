@@ -173,10 +173,10 @@ summary {
 }
 
 /* ---------- the first paragraph of a stage, once read ----------
-   It says what the stage is about; from the second step on, the eyes belong to the figure and
+   It says what the stage is about; from the first touch on, the eyes belong to the figure and
    to the key idea. On a computer the paragraph only steps back. On a phone, or on any screen
    held upright, it folds away, the figure grows into its room, and a tap on the title (▾)
-   brings it back. createSteps in js/dom.js puts on the classes "told" and "reread". */
+   brings it back. createFold in js/dom.js puts on the classes "told" and "reread". */
 .stage .txt > p:not(.key):not(.note) {
   transition: opacity 0.6s ease;
 }
@@ -507,6 +507,39 @@ summary {
   flex: 1;
   min-width: 6rem;
   height: 2.5rem;   /* a finger finds it */
+}
+
+/* ---------- stage 3 ----------
+   The figure says what it shows by itself, so the line over it is not used. Where the text is over
+   the figure, or beside it with little room, the key idea is not shown apart: the caption says it
+   (STACKED in js/stages/s3-why.js has the same list of screens). */
+#s3 .seeing {
+  display: none;
+}
+
+@media (orientation: portrait), (max-width: 860px), (max-height: 520px) {
+  #s3 .key {
+    display: none;
+  }
+}
+
+/* under a finger, on a screen of any width, the knob of its slider is large enough to grab, and a
+   finger that lands beside the knob moves the slider and nothing else */
+#s3angle {
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  #s3angle::-webkit-slider-thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: -0.59rem;
+  }
+
+  #s3angle::-moz-range-thumb {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
 }
 
 /* ---------- the sliders of stages 3 and 7 ---------- */
@@ -845,9 +878,67 @@ summary {
     opacity: 0.85;
   }
 
-  /* one thing at a time: first the paragraph, and once it folds away, what the figure shows */
-  .stage:not(.told):not(#s1) .seeing {
+  /* One thing at a time: first the paragraph; once it has gone, what the figure shows; and once
+     that has been read, only what is new (createFold in js/dom.js). The title goes too: its
+     number stays in the corner, and a tap on it brings title and paragraph back. */
+  .stage:not(.told) .seeing,
+  .stage.reread .seeing,
+  .stage .seeing.read {
     display: none;
+  }
+
+  /* a step's next button takes no room until there is something to go on to */
+  .stage:not(#s3) .ctl button[id$="next"]:disabled {
+    display: none;
+  }
+
+  /* in stage 3 it is not seen either, but keeps its room: there the figure does not move when a
+     step has been done */
+  #s3 .ctl button[id$="next"]:disabled {
+    visibility: hidden;
+  }
+
+  .stage.told:not(.reread) {
+    --corner: 2.5rem;       /* what the number takes from the first line */
+  }
+
+  .stage.told:not(.reread) .txt {
+    position: relative;
+    overflow: visible;
+  }
+
+  .stage.told:not(.reread) h2 {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    margin: 0;
+    padding: 0 0.5rem 0.5rem 0;
+    white-space: nowrap;
+  }
+
+  /* the way back is at the top of the screen already */
+  #s7 .txt > p.note {
+    display: none;
+  }
+
+  .stage.told:not(.reread) h2 .num {
+    margin-right: 0;
+  }
+
+  .stage.told:not(.reread) h2 > span:not(.num) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stage.told:not(.reread) .txt > .key,
+  .stage.told:not(.reread) .txt > .skybar,
+  .stage.told:not(.reread) .txt > .note,
+  .stage.told:not(.reread) .seeing {
+    margin-left: var(--corner);
   }
 }
 
@@ -948,10 +1039,6 @@ summary {
     display: none;
   }
 
-  .stage .seeing {
-    display: none;
-  }
-
   .stage .txt > p {
     font-size: 1.02rem;
     line-height: 1.3;
@@ -962,8 +1049,37 @@ summary {
     font-size: 1.12rem;
   }
 
+  /* with less to read, more room for the figure */
+  @media (min-width: 761px) {
+    body:not(.fullsky) .stage.told:not(.title):not(.reread) {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.32fr);
+    }
+  }
+
+  /* the number stays in sight when the rest of the column needs all the height */
+  body:not(.fullsky) .stage.told:not(.title):not(.reread) .txt {
+    overflow: visible;
+  }
+
+  /* the key idea and what the figure shows do not fit together: the idea wins */
+  .stage .txt:has(> .key[data-i18n]) + .fig > .seeing {
+    display: none;
+  }
+
+  #s7:not(.told) .note {
+    display: none;
+  }
+
+  #s7 .ctl {
+    flex-wrap: nowrap;
+  }
+
+  #s7 .ctl button {
+    white-space: nowrap;
+  }
+
   body:not([data-stage="0"]) .next-stage {
-    left: 25vw;
+    left: 21vw;
     bottom: 0.15rem;
   }
 
@@ -1009,10 +1125,6 @@ summary {
     line-height: 1.28;
   }
 
-  .stage .seeing {
-    display: none;
-  }
-
   .stage .caption {
     font-size: 1.02rem;
     line-height: 1.28;
@@ -1024,5 +1136,10 @@ summary {
   .stage .ctl button {
     padding-left: 0.55rem;
     padding-right: 0.55rem;
+    font-size: 0.95rem;
+  }
+
+  #s7hourl > span:first-child {
+    display: none;
   }
 }

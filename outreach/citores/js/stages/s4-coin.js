@@ -11,7 +11,7 @@
 import { CALM, clamp, mix, smoothStep } from '../math.js';
 import { byId, createSteps, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
 import { COLOR, THEM, YOU, openCanvas, clear, dot as drawDot, stroke, touchMark } from '../draw.js';
-import { setText, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createPairView } from '../pairview.js';
 import { createHundred, drawScissors } from '../hundred.js';
@@ -162,7 +162,7 @@ export default function setup() {
     else if (stars && step === SLIDE && !moved) steps.lead(sliderLine);
     else steps.lead();
     showKeyIdea(key, keyIdea());
-    setText(byId('s4see'), step >= COUNT ? 's4seeDots' : 's4seePair');
+    steps.see(step >= COUNT ? 's4seeDots' : 's4seePair');
     const isWatching = (step <= SECOND && !asking) || (step === TOSS && isTossing()) || (step === COUNT && counting);
     steps.say(caption(), Boolean(stars) && !done && !isWatching);
   }

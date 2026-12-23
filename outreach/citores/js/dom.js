@@ -57,22 +57,69 @@ export function say(element, text, isAsking = false) {
   element.classList.toggle('ask', isAsking);
 }
 
-/* The first paragraph of a stage steps back once it has been read (class "told"; citores.css). A tap
-   on the title brings it back. Returns told(isRead). */
+/* What has been read goes away, so that on a phone the figure has the screen (citores.css; on a
+   computer the paragraph only steps back, and the line stays).
+     - The first paragraph of a stage goes with the first thing the reader does in the stage, and
+       does not come back by itself (class "told" on the stage). A tap on the title brings it back
+       until the next thing the reader does (class "reread").
+     - The line that says what the figure shows (.seeing) comes when the paragraph has gone, stays
+       until the next thing the reader does, and does not come back either (class "read" on the
+       line). A text is read once in the whole page: stages 1 and 5 share one.
+
+   createFold(id) gives an object with
+     tell()      the paragraph has been read
+     see(key)    the line that says what the figure shows
+     turnPage()  the line has been read */
+const readKeys = new Set();
+
 export function createFold(id) {
   const stage = byId(id);
-  stage.querySelector('h2').addEventListener('click', () => stage.classList.toggle('reread'));
-  return (isRead) => {
-    if (stage.classList.contains('told') === isRead) return;
-    stage.classList.toggle('told', isRead);
-    stage.classList.remove('reread');
+  const line = stage.querySelector('.seeing');
+  const isTold = () => stage.classList.contains('told');
+  const show = () => line.classList.toggle('read', readKeys.has(line.dataset.i18n));
+
+  const fold = {
+    tell() {
+      stage.classList.add('told');
+      stage.classList.remove('reread');
+    },
+    see(key) {
+      if (line.dataset.i18n === key) return;
+      fold.turnPage();
+      setText(line, key);
+      show();
+    },
+    turnPage() {
+      if (isTold() && line.dataset.i18n) readKeys.add(line.dataset.i18n);
+      show();
+    },
   };
+
+  stage.querySelector('h2').addEventListener('click', () => {
+    if (isTold()) stage.classList.toggle('reread');
+  });
+  /* Something done in the stage. On the figure it counts when the finger leaves it, and on a button
+     or a slider when they have answered: nothing moves from under the finger. */
+  let before;       // the line as it was before the stage answered: one that has just come is not read yet
+  function onDone(event, places) {
+    if (!event.target.closest(places)) return;
+    if (line.dataset.i18n === before) fold.turnPage();
+    fold.tell();
+  }
+  for (const type of ['pointerup', 'click', 'change']) {
+    stage.addEventListener(type, () => {
+      before = line.dataset.i18n;
+    }, true);
+  }
+  stage.addEventListener('pointerup', (event) => onDone(event, 'canvas, .cv'));
+  stage.addEventListener('click', (event) => onDone(event, '.ctl button'));
+  stage.addEventListener('change', (event) => onDone(event, '.ctl input'));
+  return fold;
 }
 
 /* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
    ← back (id + 'prev') and next → (id + 'next').
-   From the second step on, the stage has the class "told": its first paragraph, read already,
-   steps back (citores.css). A tap on the title brings it back until the step changes.
+   What has been read goes away as the reader moves on (see createFold).
 
    Returns an object with:
      step             the current step, from 0 to lastStep
@@ -80,17 +127,16 @@ export function createFold(id) {
      goTo(step)       changes step and calls onStep(step, previousStep)
      say(text, isAsking)   writes the caption (see say)
      lead(control)    makes that control the lead of the stage (see createLead)
-     fold(isRead)     the first paragraph steps back before the second step (see createFold) */
+     see(key)         the line that says what the figure shows (see createFold) */
 export function createSteps(id, lastStep, onStep) {
-  const stage = byId(id);
   const caption = byId(id + 'cap');
-  const told = createFold(id);
+  const fold = createFold(id);
   const steps = {
     step: 0,
     backButton: byId(id + 'prev'),
     nextButton: byId(id + 'next'),
     lead: createLead(id),
-    fold: told,
+    see: fold.see,
   };
 
   steps.goTo = (step) => {
@@ -98,8 +144,10 @@ export function createSteps(id, lastStep, onStep) {
     steps.step = clamp(step, 0, lastStep);
     setVisible(steps.backButton, steps.step > 0);
     setVisible(steps.nextButton, steps.step < lastStep);
-    told(steps.step > 0);
-    stage.classList.remove('reread');
+    if (steps.step !== previousStep) {
+      fold.turnPage();
+      fold.tell();
+    }
     onStep(steps.step, previousStep);
   };
 

@@ -33,7 +33,7 @@ export default function setup() {
   const slider = byId('s7hour');
   const hereButton = byId('s7here');
   const lead = createLead('s7');
-  const told = createFold('s7');
+  createFold('s7');
   const placer = createLabelPlacer();
 
   let stars = null;
@@ -117,7 +117,6 @@ export default function setup() {
     byId('s7time').textContent = clock();
     hereButton.style.display = navigator.geolocation && state !== 'yours' ? '' : 'none';
     lead();
-    told(measured);
     say(byId('s7cap'), caption(), Boolean(stars) && picks.length < 2);
   }
 

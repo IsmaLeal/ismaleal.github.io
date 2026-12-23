@@ -5,7 +5,7 @@
    the view follow where the phone points (phone-sky.js). */
 import { byId, say, createFold, createLead, setVisible } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
-import { setText, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createConstellations, loadConstellations } from '../constellations.js';
 import { createSearch } from '../search.js';
@@ -60,9 +60,13 @@ export default function setup() {
   let sky = 0;
   let figures = [];            // the constellations, once they have arrived
   let found = '';              // the one found by its name, until another sky is asked for
+  let strayed = false;         // the view has gone to a star found by its name: no sky of the list any more
   let guess = null;
   let right = 0;
   let played = 0;
+  let hadPicks = 0;            // stars touched at the last update
+  let knowsDrop = false;       // told already: how to let go of a star
+  let knowsAim = false;        // told already: what the sky behind the phone is
   let aiming = 'off';          // see onState in phone-sky.js
   const isFollowing = () => ['on', 'flat', 'noNorth'].includes(aiming);
   const isAiming = () => isFollowing() || aiming === 'asking' || aiming === 'noSensor';
@@ -86,6 +90,7 @@ export default function setup() {
     stopAiming();
     if (voyage.picks.length === 2) voyage.pickUp();
     voyage.suggested = null;
+    strayed = true;
     voyage.pick(star);
     voyage.constellations?.follow();
     voyage.lookAt(voyage.picks, false, AROUND_STAR);
@@ -93,6 +98,8 @@ export default function setup() {
   }
 
   function showFound(id) {
+    fold.turnPage();
+    fold.tell();
     if (typeof id === 'number') {
       showStar(id);
       return;
@@ -101,6 +108,7 @@ export default function setup() {
     const pieces = figures.filter((figure) => figure.id === id);
     if (pieces.length === 0) return;     // the lines have not arrived
     found = id;
+    strayed = false;
     voyage.pickUp();
     voyage.suggested = null;
     voyage.named = pieces.flatMap((figure) => [...figure.stars]).filter(stars.name);
@@ -111,6 +119,7 @@ export default function setup() {
 
   function showSky(cut) {
     found = '';
+    strayed = false;
     search.clear();
     voyage.named = SKIES[sky].stars.map(stars.find);
     voyage.constellations?.prefer(SKIES[sky].leader);
@@ -136,12 +145,12 @@ export default function setup() {
     if (voyage.place === 'returning') return t('returning');
     if (voyage.place === 'space') return verdict();
     if (voyage.picks.length === 2) return t('who')(stars.angle(...voyage.picks));
-    if (voyage.picks.length === 1) return t('s5c1')(stars.name(voyage.picks[0]) || t('nameless'));
-    if (aiming !== 'off') {
+    if (voyage.picks.length === 1) return t(knowsDrop ? 's5c1again' : 's5c1')(stars.name(voyage.picks[0]) || t('nameless'));
+    if (aiming !== 'off' && !(aiming === 'on' && knowsAim)) {
       const guessed = isFollowing() && !phone.knowsPlace() ? ` ${t('s5aimGuessed')}` : '';
       return t(`s5aim_${aiming}`) + guessed;
     }
-    return voyage.wandered ? t('s5cAny') : t('s5c0')(found ? t('constellationNames')[found] : t(SKIES[sky].name));
+    return voyage.wandered || strayed || (played > 0 && !found) ? t('s5cAny') : t('s5c0')(found ? t('constellationNames')[found] : t(SKIES[sky].name));
   }
 
   function update() {
@@ -161,11 +170,13 @@ export default function setup() {
     if (asking) lead(themButton, meButton);
     else if (told) lead(homeButton);
     else lead();
-    setText(byId('s5see'), voyage && !onGround ? 'seeSpace' : 's5see');
+    fold.see(voyage && !onGround ? 'seeSpace' : 's5see');
     say(captionElement, caption(), onGround);
     // with the sky alone on the screen the caption shows only once there is something going on
     byId('s5').classList.toggle('quiet', !voyage || (aiming === 'off' && voyage.place === 'ground' && voyage.picks.length === 0));
-    fold(Boolean(voyage) && (played > 0 || voyage.wandered || voyage.picks.length > 0 || aiming !== 'off'));
+    if (played > 0 || (voyage && hadPicks > voyage.picks.length)) knowsDrop = true;
+    hadPicks = voyage?.picks.length ?? 0;
+    if (hadPicks > 0 && aiming === 'on') knowsAim = true;
     statusElement.textContent = played > 0 ? t('s5score')(right, played) : '';
   }
 

@@ -4,7 +4,7 @@
      step 1   Vega and Altair look farther apart: they are the neighbours */
 import { byId, createSteps, setVisible, showKeyIdea } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
-import { setText, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createVoyage } from '../voyage.js';
 
@@ -68,10 +68,9 @@ export default function setup() {
     if (asking) steps.lead(themButton, meButton);
     else if (told && !last) steps.lead(steps.nextButton);
     else steps.lead();
-    steps.fold(steps.step > 0 || guess !== null);
     if (told && last) finished = true;
     showKeyIdea(key, told ? `s1k${steps.step}` : '');
-    setText(byId('s1see'), voyage && voyage.place !== 'ground' ? 'seeSpace' : 's1see');
+    steps.see(voyage && voyage.place !== 'ground' ? 'seeSpace' : 's1see');
     steps.say(caption(), Boolean(voyage) && voyage.place === 'ground');
   }
 

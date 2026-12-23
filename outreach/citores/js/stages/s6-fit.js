@@ -13,7 +13,7 @@ import { byId, createSteps, pointerPosition, setVisible, showKeyIdea } from '../
 import {
   COLOR, THEM, YOU, big, openCanvas, clear, dot as drawDot, label, labelWidth, lyingPerson, stroke,
 } from '../draw.js';
-import { setText, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import { loadStars, TINTS } from '../stars.js';
 import { createCrowd } from '../crowd.js';
 import { createLabelPlacer } from '../constellations.js';
@@ -101,7 +101,7 @@ export default function setup() {
     else if (canJoin) steps.lead(joinButton);
     else steps.lead();
     showKeyIdea(key, done ? `s6k${step}` : '');
-    setText(byId('s6see'), `s6see${step}`);
+    steps.see(`s6see${step}`);
     steps.say(caption(), guessing || canAdd || canJoin);
   }
 
