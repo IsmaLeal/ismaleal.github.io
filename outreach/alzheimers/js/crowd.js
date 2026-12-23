@@ -5,14 +5,13 @@
 import { concColour, CHANGE, css, INK, SPREAD } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { createLoop } from "./loop.js";
-import { atMost, arrow, prepare, text } from "./vessel.js";
+import { atMost, arrow, prepare, text, wordSize } from "./vessel.js";
 
 const SPEED = 1;             // room widths per second (each room is 1 x 1)
 const FORGETS = 3;           // times per second that a dot takes a new direction
 const GAP = 0.6;             // of the height of the wall
 const HANDFUL = 60;
 const MOST = 240;
-const WINDOW = 2;            // seconds: the crossings that the arrows count
 const LOPSIDED = 0.3;        // the rooms differ by more than this part of the dots: they are uneven
 const EVEN = 0.1;            // and by less than this: as good as even
 const TRAIL = 70;            // how many of its last places the followed dot shows
@@ -41,9 +40,7 @@ export class Crowd {
   clear() {
     this.dots = [{ x: 0.5, y: 0.5, way: 0.6 }];
     this.trail = [];
-    this.crossings = [];       // [time, +1 to the right or -1 to the left]
-    this.net = 0;              // the net crossing, smoothed: the green arrow
-    this.time = 0;
+    this.lead = 0;             // how many more there are on the left, smoothed: the green arrow
     this.state = "idle";
   }
 
@@ -79,7 +76,6 @@ export class Crowd {
   }
 
   move(seconds) {
-    this.time += seconds;
     for (const dot of this.dots) {
       if (Math.random() < FORGETS * seconds) dot.way = Math.random() * 2 * Math.PI;
       const x = dot.x + SPEED * seconds * Math.cos(dot.way);
@@ -88,14 +84,10 @@ export class Crowd {
       if (y < 0 || y > 1) dot.way = -dot.way;
       else dot.y = y;
       if (x < 0 || x > 2 || (crosses && Math.abs(dot.y - 0.5) > GAP / 2)) dot.way = Math.PI - dot.way;
-      else {
-        dot.x = x;
-        if (crosses) this.crossings.push([this.time, x > 1 ? 1 : -1]);
-      }
+      else dot.x = x;
     }
-    while (this.crossings.length && this.crossings[0][0] < this.time - WINDOW) this.crossings.shift();
-    const net = this.crossings.reduce((sum, [, way]) => sum + way, 0);
-    this.net += (net - this.net) * Math.min(1, 2.5 * seconds);
+    const [left, right] = this.counts();
+    this.lead += (left - right - this.lead) * Math.min(1, 6 * seconds);
     this.trail.push([this.dots[0].x, this.dots[0].y]);
     if (this.trail.length > TRAIL) this.trail.shift();
     this.judge();
@@ -118,8 +110,9 @@ export class Crowd {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const head = 30;                                   // the counts over the rooms
-    const foot = 84;                                   // the arrows under them
+    const line = wordSize(18);
+    const head = 28 + 2.2 * line;                      // over the rooms: the counts, and their subtraction
+    const foot = 6;
     const side = Math.max(60, Math.min((w - 12) / 2, h - head - foot, atMost(330)));
     const x = w / 2 - side;
     const y = head + Math.max(0, (h - head - foot - side) / 2);
@@ -131,7 +124,7 @@ export class Crowd {
       const share = count / (HANDFUL * 2);
       ctx.fillStyle = css(concColour(share), alone ? 0.06 : 0.08 + 0.2 * Math.min(1, share));
       ctx.fillRect(x + k * side, y, side, side);
-      if (!alone) text(ctx, String(count), x + (k + 0.5) * side, y - 15, { size: 21, colour: concColour(share) });
+      if (!alone) text(ctx, String(count), x + (k + 0.5) * side, y - 15, { size: 21 });
     });
     ctx.strokeStyle = css(INK, 0.6);
     ctx.lineWidth = 1.8;
@@ -168,18 +161,11 @@ export class Crowd {
     ctx.fill();
     if (alone) return;
 
-    // how many have just crossed each way, and in green what is left of it: the difference
+    // between the two counts, their subtraction, and an arrow as long as what is left of it
+    const [more, less] = [Math.max(...counts), Math.min(...counts)];
     const middle = x + side;
-    const right = this.crossings.filter(([, way]) => way > 0).length;
-    const left = this.crossings.length - right;
-    const reach = (count) => Math.min(1, count / 45) * (side - 44);
-    const row = y + side + 24;
-    arrow(ctx, middle + 5, row, middle + 5 + reach(right), row, INK, 2.5);
-    arrow(ctx, middle - 5, row, middle - 5 - reach(left), row, INK, 2.5);
-    text(ctx, String(right), middle + 14 + reach(right), row, { size: 18, align: "left" });
-    text(ctx, String(left), middle - 14 - reach(left), row, { size: 18, align: "right" });
-    if (Math.abs(this.net) < 1) return;
-    const net = Math.sign(this.net) * reach(Math.abs(this.net));
-    arrow(ctx, middle, row + 32, middle + net, row + 32, SPREAD, 5);
+    text(ctx, `${more} − ${less} = ${more - less}`, middle, y - 15 - 1.5 * line, { size: 18, colour: SPREAD });
+    const half = (this.lead / this.dots.length) * (side / 2 - 1.6 * line);
+    arrow(ctx, middle - half, y - 15, middle + half, y - 15, SPREAD, 5);
   }
 }
