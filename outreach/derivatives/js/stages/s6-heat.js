@@ -52,7 +52,7 @@ const ENOUGH_HOURS = 2;         // how much of each curve the reader must draw b
 const ENOUGH_KM = 0.8;
 const CAR_AT = 0.5;             // km: where the car stands while it is held still
 const TASK = { hour: DAWN + 0.6, place: 0.25, near: 0.5, hours: 1.5, km: 0.4 };   // the task: where it starts, how near the mark counts (°C), and how far both must have gone
-const PIECE = 26;               // px: half the length of the straight piece on a curve
+const PIECE = 0.3;              // of the width of a graph: half the length of the straight line that touches a curve
 const MOMENTS = ['drive', 'hour', 'place', 'names', 'task'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
@@ -360,23 +360,31 @@ export default function setup() {
         }
       });
     };
-    if (from('names')) curve(range[0], range[1], 1);
+    if (from('names')) curve(range[0], range[1], 0.5);      // paler: the line that touches it is the thing to look at
     else if (drawn) curve(drawn[0], drawn[1], 1);
     if (!from('names') && !drawn) return;
     const x = box.px(at), y = box.py(value(at));
     if (from('names')) {
-      // the straight piece: as steep as the curve at the point
+      // the straight line that touches the curve at the point: long, and brighter than the curve
       const rise = slope(at) * (box.py(1) - box.py(0)) / (box.px(range[0] + 1) - box.px(range[0]));
       const long = Math.hypot(1, rise);
-      stroke(ctx, { color: COLOR.ink, width: 3.2, cap: 'round' }, () => {
-        ctx.moveTo(x - PIECE / long, y - PIECE * rise / long);
-        ctx.lineTo(x + PIECE / long, y + PIECE * rise / long);
+      // as long as fits between the two sides of the graph
+      const half = clamp(PIECE * (box.right - box.left), 34, 120);
+      const back = Math.min(half, (x - box.left) * long + 14), on = Math.min(half, (box.right - x) * long + 14);
+      stroke(ctx, { color: COLOR.ink, width: 4.5, cap: 'round' }, () => {
+        ctx.moveTo(x - back / long, y - back * rise / long);
+        ctx.lineTo(x + on / long, y + on * rise / long);
       });
-      // its name; lit while its thing is the one that moves, dim and with the padlock of the other while it is held still
+      // the name of its slope, on the line: over the point, on the side where the curve is not
+      // lit while its thing is the one that moves, dim and with the padlock of the other while it is held still
       const lit = lastMoved === what, held = name() === 'names' && lastMoved !== null && !lit;
       const size = lit ? 21 : 17, alpha = held ? 0.45 : 1;
-      // written in one line over the graph, where no curve passes
-      const middle = (box.left + box.right) / 2, nameY = box.top - 9;
+      const away = 14 + 0.6 * big(size);
+      const wide = 1.6 * big(size);
+      // over the middle of the line as drawn, which at an end of the graph is not the point
+      const along = (on - back) / 2;
+      const middle = clamp(x + (along + away * rise) / long, box.left + wide, box.right - wide - (held ? 26 : 0));
+      const nameY = Math.max(y + (along * rise - away) / long, box.top - 14);
       const options = { size, italic: true, alpha, base: 'middle' };
       label(ctx, '∂T/', middle, nameY, { ...options, align: 'right' });
       label(ctx, `∂${letter}`, middle + 1, nameY, { ...options, color });
