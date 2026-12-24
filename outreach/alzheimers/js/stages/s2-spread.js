@@ -129,8 +129,10 @@ export default function setup(world) {
     if (steps.extra) return;       // the maths write their own texts
     tell(caption, tr(`s2c${step}${shown}`, {
       a: numberText(cloud.reached[0] || 0, 1), b: numberText(cloud.reached[1] || 0, 1), c: numberText(cloud.reached[2] || 0, 1),
-    }) || tr("s2c1held"));
-    showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
+    }) || (step === CROWD ? "" : tr("s2c1held")));
+    // that of the two rooms is there only while they are even, and then always, also on a phone
+    showKeyIdea(key, (step === CROWD ? shown === "even" : done.has(step)) ? tr(`s2k${step}`) : "");
+    if (step === CROWD) key.classList.remove("seen");
     showKeyIdea(byId("s2lesson"), step === CROWD && evened ? tr("s2lesson") : "");
     sayNote(byId("s2note"), step === CROWD ? "" : tr(`s2note${step}`) || tr("s2note"));
     let readout = "";
