@@ -1,7 +1,9 @@
 /* Stage 1 · the reader seeds a region, and the protein spreads along the connections: the model without
    clearance, which comes in the last stage, so that the colours get to the end of their scale.
    First only words: what to try. The button under them brings the brain (class "asking" of the
-   section, until then), with a dare and, until the first seed, a line under the brain, where the name of the region goes later. */
+   section, until then), with a dare and, until the first seed, a line under the brain, where the name of the region goes later.
+   Beside the dare, a small button shows its answer: the brainstem, which is joined to both sides alike. With a seed,
+   another one under the brain empties it. */
 import { hideCard, showCard } from "../card.js";
 import { byId, language, say, setGuided, setHighlighted } from "../dom.js";
 import { regionName } from "../names.js";
@@ -17,18 +19,21 @@ const FULL = 0.5;                  // from here on a region is seen as full
 
 export default function setup(world) {
   const { regions } = world;
+  const STEM = regions.findIndex((r) => r.name === "Brain-Stem");
   let seed = null;
+  let shown = false;               // the answer to the dare has been asked for, and the brain has not been turned since
   let active = false;
   let done = false;                // the reader has seen the whole brain fill up, or has tried a second region
 
   const brain = world.brain("c1", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
-    onTurn: hideCard,
+    onTurn() { hideCard(); shown = false; },
     onTap(i, x, y, touch) {
       if (i === null) { hideCard(); return; }
       if (seed !== null) done = true;
       seed = i;
       brain.selected = i;
+      brain.marked = [];
       timeline.start(true);
       translate();
       showCard(regions[i], x, y, { touch });
@@ -50,9 +55,31 @@ export default function setup(world) {
     byId("s1play").disabled = seed === null;
     byId("s1slide").disabled = seed === null;
     byId("s1cap").hidden = seed !== null;
+    byId("s1empty").hidden = seed === null;
     byId("s1read").hidden = seed === null;
     timeline.refresh();
   }
+
+  byId("s1empty").addEventListener("click", () => {
+    seed = null;
+    brain.selected = null;
+    hideCard();
+    timeline.goTo(0);
+    translate();
+  });
+  /* The answer to the dare: a ring on the brainstem, and its name, once the brain is back in its first view. */
+  byId("s1reveal").addEventListener("click", () => {
+    hideCard();
+    shown = true;
+    brain.marked = [STEM];
+    brain.resetZoom(() => {
+      if (!active || !shown) return;
+      brain.draw();
+      const { left, top } = brain.canvas.getBoundingClientRect();
+      const [x, y] = brain.screen[STEM];
+      showCard(regions[STEM], left + x, top + y, { touch: true });
+    });
+  });
 
   byId("s1go").addEventListener("click", () => {
     byId("s1").classList.remove("asking");
@@ -64,7 +91,7 @@ export default function setup(world) {
   return {
     brain,
     enter() { active = true; setGuided(byId("s1").classList.contains("asking")); timeline.refresh(); },
-    leave() { active = false; timeline.pause(); },
+    leave() { active = false; hideCard(); timeline.pause(); },
     translate,
   };
 }

@@ -302,11 +302,14 @@ export class Brain {
     this.zoomAt(this.width / 2, this.height / 2, factor);
   }
 
-  /* Back to the first view: the turn, the zoom and the position. */
-  resetZoom() {
+  /* Back to the first view: the turn, the zoom and the position; and then after(). */
+  resetZoom(after = null) {
     // the short way round
     const yaw = this.yaw + Math.atan2(Math.sin(YAW - this.yaw), Math.cos(YAW - this.yaw));
-    this.flyTo({ yaw, pitch: PITCH, zoom: 1, panX: 0, panY: 0 }, FLIGHT_MS, () => { this.yaw = YAW; });
+    this.flyTo({ yaw, pitch: PITCH, zoom: 1, panX: 0, panY: 0 }, FLIGHT_MS, () => {
+      this.yaw = YAW;
+      if (after) after();
+    });
   }
 
   /* Come into the first view with a slow turn, once. */

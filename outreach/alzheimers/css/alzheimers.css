@@ -45,6 +45,20 @@ body { font-size: 1rem; }
 .stage.asking .txt, .stage.asking .fig { display: none; }
 /* then the brain, with the dare beside it; until the first seed, a line under the brain says what to do */
 .stage#s1 .dare { font-size: 1.3rem; line-height: 1.35; }
+/* small and grey, beside the dare: its answer */
+.stage .quiet {
+  position: relative; font: inherit; font-size: 0.8em; line-height: 1.2; padding: 0.1rem 0.55rem 0.2rem; vertical-align: baseline; white-space: nowrap;
+  color: rgba(244, 239, 230, 0.6); background: none; border: 1px solid rgba(244, 239, 230, 0.35); border-radius: 0.4rem; cursor: pointer;
+}
+.stage .quiet::before { content: ""; position: absolute; inset: -0.6rem -0.5rem; }      /* room for a finger */
+.stage .quiet:hover, .stage .quiet:focus-visible { color: var(--ink); border-color: var(--ink); outline: none; }
+/* under the brain, on its figure: the protein goes */
+.stage .empty {
+  position: absolute; left: 50%; bottom: 0.1rem; z-index: 2; transform: translateX(-50%); min-height: 2.4rem; padding: 0.25rem 1.1rem 0.35rem;
+  font: inherit; font-size: 1rem; color: var(--a1); background: rgba(0, 33, 71, 0.8); border: 1px solid var(--a1); border-radius: 0.4rem; cursor: pointer;
+}
+.stage .empty[hidden] { display: none; }
+.stage .empty:hover, .stage .empty:focus-visible { color: var(--bg); background: var(--a1); outline: none; }
 .stage .fig .notyet { align-self: flex-start; min-height: 0; margin: 0; }
 .stage .fig .notyet .do { margin: 0; }
 .stage .intro p { font-size: 1.2rem; margin-bottom: 1rem; }
@@ -387,6 +401,7 @@ body { font-size: 1rem; }
   .stage .fig .cv:has(.zoom):has(.scale:not([hidden])) { min-height: 11rem; }
   .stage .fig .cv:has(.zoom):has(.scale:not([hidden])) canvas { top: 1.1rem; height: calc(100% - 4rem); }
   .zoom { flex-direction: row; gap: 0; top: auto; bottom: 0; right: 0; }
+  .stage .empty { bottom: 3.2rem; min-height: 44px; }      /* over that row */
   .edges { top: auto; bottom: 0; left: 0; }
   .edges button { padding: 0.3rem 0.5rem; }
   /* the first switch has three sides and a line of its own, over the figure */
@@ -650,6 +665,7 @@ body { font-size: 1rem; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .stage#s1 .dare { font-size: 1rem; }
+  .stage .empty { left: auto; right: 0; transform: none; }      /* at the corner: the brain has all the height */
   /* the seed: its line is under the dare and not under the brain, which has the height */
   .stage#s1:not(.asking) { grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.3rem 1.2rem; }
   .stage#s1:not(.asking) .fig { display: contents; }

@@ -83,7 +83,7 @@ export const T = {
     aria3dish: "Un plato grande donde la gota se reparte y se multiplica, y dos pequeños: uno donde solo se multiplica y otro donde solo se reparte. Con Intro dejas caer la gota",
     aria3brain: "Cerebro sembrado en dos regiones: lo que hace cada parte del modelo",
 
-    s2h: "Repartirse: todo se iguala",
+    s2h: "Difusión: repartir iguala",
     s2p: "La proteína mal plegada hace que otras se plieguen mal, pero no sólo se multiplican así: también se mueven por el cerebro. Eso lo llamamos difusión, y es el concepto de que todo se reparte hasta el equilibrio. Te lo explico fácil.",
     s2c1idle: "En vez de contar puntos, vamos a mirar un nivel. Cada vaso es una región del cerebro, el nivel es cuánta proteína mal plegada tiene, y el tubo es la fibra que las une. | Arrastra el nivel de un vaso y suelta.",
     s2c1held: " | Suelta cuando quieras.",
@@ -127,6 +127,7 @@ export const T = {
     // the steps with crowds of dots (crowd.js, cloud.js, meetings.js), the dishes (dishes.js), and the first words of stage 1
     s1intro: "Toca una región y verás lo que pasaría en mi modelo si una proteína mal plegada apareciera ahí. Prueba sembrando el Alzheimer en distintas zonas del cerebro.",
     s1dare: "Reto: ¿consigues encontrar alguna zona inicial que haga que el Alzheimer se esparza igual de rápido por ambos hemisferios?",
+    s1reveal: "desvelar",
     s1go: "Prueba",
     s2c0idle: "Una molécula sola se mueve aleatoriamente. | Toca un compartimento para añadir 100 partículas ahí.",
     s2c0flow: " | Espera a que se igualen.",
@@ -296,7 +297,7 @@ export const T = {
     aria3dish: "A large dish where the drop spreads and multiplies, and two small ones: one where it only multiplies and one where it only spreads. With Enter you let the drop fall",
     aria3brain: "Brain seeded in two regions: what each part of the model does",
 
-    s2h: "Spreading: it evens out",
+    s2h: "Diffusion: spreading evens out",
     s2p: "The misfolded protein makes others misfold, but they do not only multiply that way: they also move through the brain. We call that diffusion, and it is the idea that everything spreads out until it reaches equilibrium. Let me explain it the easy way.",
     s2c1idle: "Instead of counting dots, let’s look at a level. Each glass is a region of the brain, the level is how much misfolded protein it has, and the pipe is the fibre that joins them. | Drag the level of a glass and let go.",
     s2c1held: " | Let go whenever you like.",
@@ -340,6 +341,7 @@ export const T = {
     // the steps with crowds of dots (crowd.js, cloud.js, meetings.js), the dishes (dishes.js), and the first words of stage 1
     s1intro: "Tap a region and you will see what would happen in my model if a misfolded protein turned up there. Try seeding Alzheimer’s in different parts of the brain.",
     s1dare: "A challenge: can you find a starting point that makes Alzheimer’s spread equally fast through both hemispheres?",
+    s1reveal: "reveal",
     s1go: "Try it",
     s2c0idle: "A molecule alone moves at random. | Tap a compartment to add 100 particles there.",
     s2c0flow: " | Wait until they even out.",
