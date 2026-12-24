@@ -450,6 +450,8 @@
   color: var(--a1);
   font-weight: 700;
   margin-top: 0.5rem;
+  padding-left: 1.75em;            /* a second line begins under the words, not under the finger */
+  text-indent: -1.75em;
 }
 
 /* a finger that taps, twice and a pause (the drawing: "touch app", Material Icons, Apache License 2.0) */

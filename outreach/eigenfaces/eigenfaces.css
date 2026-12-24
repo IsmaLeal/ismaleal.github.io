@@ -524,7 +524,7 @@
 
   .stage .txt p:not(.key),
   .stage p.credits {
-    font-size: 1.22rem;
+    font-size: 1.15rem;       /* larger, the box of the first words covers the figure */
     line-height: 1.38;
     margin-bottom: 0.5rem;
   }
@@ -1304,5 +1304,12 @@
   .key {
     font-size: 1.3rem;
     margin-top: 0.8rem;
+  }
+}
+
+/* on a computer the first words of a stage are as large as those of the other pages */
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 521px) {
+  .stage:not(.title):not(.end) .said > p:not(.key):not(.note) {
+    font-size: 1.2rem;
   }
 }

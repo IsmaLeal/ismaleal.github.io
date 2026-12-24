@@ -199,7 +199,7 @@ export function dot(ctx, x, y, radius, color, alpha = 1) {
    below goes through textSize; a figure that keeps room for its texts asks for it too. */
 const phone = window.matchMedia('(max-width: 860px), (max-height: 520px)');
 const SMALLEST_ON_PHONE = 16;   // px
-const SMALLEST = 14;            // px, on any other screen
+const SMALLEST = 16;            // px, on any other screen
 
 export function isPhone() {
   return phone.matches;
@@ -207,7 +207,7 @@ export function isPhone() {
 
 export function textSize(size) {
   return phone.matches ? Math.max(SMALLEST_ON_PHONE, size * 1.2)
-    : Math.max(SMALLEST, size * 1.15);
+    : Math.max(SMALLEST, size * 1.2);
 }
 
 /* A line of text at (x, y). align: 'left' | 'center' | 'right'; base: the canvas textBaseline. */
