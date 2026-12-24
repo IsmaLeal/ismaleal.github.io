@@ -26,11 +26,16 @@ export default function setup(world) {
   const seen = new Set();          // the combinations of the switches already watched to their verdict
   let toyDone = false;
   let toyState = "idle";
+  let fills = 0;                   // how many times the glass has filled up
   let verdict = false;             // the run of the switches has shown what it had to show
   let active = false;
 
   const growth = new Growth(byId("c3toy"), (state) => {
-    if (state === "full" && toyState !== "held") { toyDone = true; steps.ready(); }
+    if (state === "full" && toyState !== "held") {
+      toyDone = true;
+      if (toyState !== "full") fills += 1;
+      steps.ready();
+    }
     toyState = state;
     if (steps.step === ONE) write();
   });
@@ -161,7 +166,7 @@ export default function setup(world) {
       say(byId("s3dDval"), numberText(dishes.D, 1));
       say(byId("s3dAval"), numberText(dishes.alpha, 1));
     } else if (step === ONE) {
-      tell(caption, tr(`s3c1${toyState}`));
+      tell(caption, tr(toyState === "full" && fills > 1 ? "s3c1fullAgain" : `s3c1${toyState}`));
       showKeyIdea(key, toyDone ? tr("s3k1") : "");
     } else {
       tell(caption, switchesText());
