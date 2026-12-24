@@ -3,7 +3,7 @@
    dot and its number), the electric field on its edges (arrows: Ex on the horizontal ones, Ey on the vertical
    ones). The two halves of a step take turns: first every dot is worked out from the four arrows around it,
    then every arrow from the two dots beside it. A tap puts field in a cell. */
-import { A2, arrow, bigger, fit, INK, label, text } from "./draw.js";
+import { A2, arrow, bigger, fit, INK, label, onComputer, text } from "./draw.js";
 import { numberText } from "./dom.js";
 import { Grid } from "./fdtd.js";
 
@@ -30,7 +30,9 @@ export class YeeCells {
     const foot = 34 * bigger();
     const least = 50 * bigger();
     const cols = Math.max(3, Math.min(9, Math.floor((w - 16) / least)));
-    const rows = Math.max(2, Math.min(6, Math.floor((h - foot - 12) / least)));
+    // on a computer, as many rows as the height takes with cells as wide as they can be
+    const [most, side] = onComputer() ? [12, (w - 16) / cols] : [6, least];
+    const rows = Math.max(2, Math.min(most, Math.floor((h - foot - 12) / side)));
     const s = Math.min((w - 16) / cols, (h - foot - 12) / rows);
     if (!this.grid || this.cols !== cols || this.rows !== rows) {
       this.cols = cols;

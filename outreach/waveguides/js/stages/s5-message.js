@@ -4,7 +4,7 @@
    takes it for a 1 if it is at least BAR of the energy of a pulse. */
 import { Bender } from "../bender.js";
 import { askFor, byId, say, setHighlighted, showKeyIdea, small, tr } from "../dom.js";
-import { A3 } from "../draw.js";
+import { A3, onComputer } from "../draw.js";
 import { PULSE } from "../scenes.js";
 
 const BAR = 0.4;
@@ -26,7 +26,7 @@ export default function setup() {
   let over = false;                       // the whole word has arrived: it stays there until the reader does something
   let result = null;                      // what happened to the last word: told instead of the explanation
 
-  const bender = new Bender(byId("c5"), [[0.5, 0.36]], {
+  const bender = new Bender(byId("c5"), [[0.5, onComputer() ? 0.44 : 0.36]], {
     speed: 12,
     onStart: begin,
     onFrame: frame,
@@ -132,6 +132,7 @@ export default function setup() {
     // on a phone the explanation is not said again after the first word
     if (small.matches && result) words = tr(...result);
     say(byId("s5see"), words);
+    if (result) byId("s5").classList.add("told");        // the first words are no longer the news (waveguides.css)
     say(byId("s5note"), tr("s5note"));
     askFor("s5", tr(broken ? "doneStage" : "s5d"), broken);
     showKeyIdea(key, broken ? tr("s5k") : "");

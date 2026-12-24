@@ -7,7 +7,7 @@ import { drawChart } from "../chart.js";
 import {
   byId, createParts, createSteps, numberText, percent, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, small, tr,
 } from "../dom.js";
-import { A1, A2, A3, gauge, label, pencil } from "../draw.js";
+import { A1, A2, A3, gauge, label, onComputer, pencil } from "../draw.js";
 import { bend, follow, MICRON, PULSE } from "../scenes.js";
 import { Sim } from "../sim.js";
 
@@ -114,7 +114,8 @@ export default function setup() {
     if (bender.touched && least < 0.2) steps.ready(1);
     write();
   });
-  const bender = new Bender(byId("c4rig"), [[0.34, 0.33], [0.66, 0.33]], {
+  const high = onComputer() ? 0.41 : 0.33;                      // a little under the thread's own height (scenes.js, rig)
+  const bender = new Bender(byId("c4rig"), [[0.34, high], [0.66, high]], {
     speed: 6,
     onStart: (s) => { own.start(s); write(); },
     onFrame: own.frame,

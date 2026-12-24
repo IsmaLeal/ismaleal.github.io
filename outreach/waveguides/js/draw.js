@@ -8,6 +8,10 @@ export const A3 = "#E1AFED";
 export const BG = "#002147";
 export const FONT = "\"Berenis ADF Pro\", Georgia, serif";
 
+/* A window of a computer: a figure has the whole height at the right of the words (waveguides.css, "a computer"). */
+const computer = window.matchMedia("(min-width: 861px) and (min-height: 501px)");
+export const onComputer = () => computer.matches;
+
 /* The canvas at the size of its box, sharp on every screen; returns its context and its size in CSS pixels. */
 export function fit(canvas) {
   const dpr = window.devicePixelRatio || 1;

@@ -226,6 +226,7 @@ export default function setup() {
   function write() {
     for (const b of examples) { setPressed(b, b.dataset.example === example); b.hidden = real; }
     say(toggle, tr(real ? "s6bmicro" : "s6breal"));
+    if (real || example !== "pair") byId("s6").classList.add("told");   // the first words are no longer the news (waveguides.css)
     if (real) { writeReal(); return; }
     askFor("s6", tr(short ? "s6short" : strokes.length ? "s6dmore" : "s6d"));
     let see = tr(example ? `s6${example}` : strokes.length ? "s6c1" : "s6c0");

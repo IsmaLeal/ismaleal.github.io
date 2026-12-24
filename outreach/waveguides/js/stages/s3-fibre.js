@@ -3,7 +3,7 @@
    After the last step, for the reader who asks for them, the maths: a mode as a zigzag ray (zigzag.js); and the
    modes counted with a Fourier transform (spectrum.js), beside the results of the report (section 4.3). */
 import { byId, createParts, createSteps, numberText, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
-import { A1, A2, A3, label } from "../draw.js";
+import { A1, A2, A3, label, onComputer } from "../draw.js";
 import { coreHeight, guidedModes, N_CORE } from "../fdtd.js";
 import { LAMBDA, lamp, MICRON, modeShape, straight, W } from "../scenes.js";
 import { Sim } from "../sim.js";
@@ -12,7 +12,7 @@ import { Zigzag } from "../zigzag.js";
 
 const LAST = 1;
 const MATHS = 2;
-const FIELD = 0.42;                       // of the canvas of the last step: the thread; under it, the peaks
+const FIELD = onComputer() ? 0.3 : 0.42;  // of the canvas of the last step: the thread; under it, the peaks
 // The angles of the modes, and the effective indices of theory and simulation (sections 4.3.1 and 4.3.2).
 const REPORT = [[71.26, 1.47, 1.46, 0.68], [78.48, 1.52, 1.52, 0.13], [67.44, 1.43, 1.36, 4.9]];
 const COLOURS = [A1, A2, A3];
@@ -26,7 +26,7 @@ export default function setup() {
   let asked = false;                      // the pulse on its way is one that the reader has asked for
 
   const sim = new Sim(byId("c3sim"), (aspect) => straight(count, aspect), {
-    speed: 4,
+    speed: onComputer() ? 2.7 : 4,        // seen from closer (scenes.js, straight), it would go faster on the screen
     onStart: ({ scene }) => { clearTimeout(wait); scene.launch(); },
     onFrame(s) {
       // the pulse has left the picture: another one, after a rest
@@ -39,13 +39,14 @@ export default function setup() {
     overlay(ctx, view, { scene }) {
       const { h, middle, crop } = scene;
       const [top, bottom] = [view.y(middle - h / 2), view.y(middle + h / 2)];
-      label(ctx, tr("s1bottom"), 12, top - 24, { size: 15 });
+      const [first, gap, reach] = onComputer() ? [44, 80, 36] : [30, 46, 24];        // of the shapes, in step 1
+      const beside = steps.step === 1 && onComputer();
+      label(ctx, tr("s1bottom"), beside ? first + gap * (scene.modes.length - 1) + reach + 14 : 12, top - 24, { size: 15 });
       if (steps.step === 0) { label(ctx, tr("s1top"), 12, (top + bottom) / 2, { size: 15 }); return; }
       // the shape of each mode across the core, beside the way in
       ctx.save();
-      const reach = 24;
       scene.modes.forEach((mode, n) => {
-        const x = 30 + 46 * n;
+        const x = first + gap * n;
         ctx.strokeStyle = "rgba(244, 239, 230, 0.35)";
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(x, top - 14); ctx.lineTo(x, bottom + 14); ctx.stroke();

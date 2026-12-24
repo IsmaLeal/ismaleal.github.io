@@ -1,7 +1,7 @@
 /* Stage 3, optional maths: a mode drawn as a ray that bounces between the two walls of the core (figure 4.2
    of the report). The ray meets the walls at the angle θ of the mode; its arrow k splits into kx, along the
    fibre, and ky, across it. */
-import { A1, A3, arrow, CURVE, fit, INK, pencil, text } from "./draw.js";
+import { A1, A3, arrow, CURVE, fit, INK, onComputer, pencil, text } from "./draw.js";
 
 export class Zigzag {
   constructor(canvas) {
@@ -14,7 +14,7 @@ export class Zigzag {
     const { ctx, w, h } = fit(this.canvas);
     if (w === 0 || h < 40) return;                  // no room: the ray below would never cross the figure
     // low enough for a whole crossing to fit in the width
-    const H = Math.min(h * 0.58, 210, w * 0.23);
+    const H = Math.min(h * 0.58, onComputer() ? Infinity : 210, w * 0.23);
     const top = (h - H) / 2;
     const a = (this.angle * Math.PI) / 180;
     ctx.fillStyle = "rgba(14, 52, 98, 0.9)";

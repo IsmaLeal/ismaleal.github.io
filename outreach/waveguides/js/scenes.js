@@ -4,6 +4,7 @@
    Every world is made for the shape (aspect = width / height) of the canvas that shows it. What the picture
    shows is its crop: the sponge at the edges, and the place where a pulse is put, stay out of sight. */
 import { coreHeight, frequencyFor, Grid, groupIndex, guidedModes, N_CLAD, N_CORE } from "./fdtd.js";
+import { onComputer } from "./draw.js";
 import { at, evenly, lengths, spline, tightest } from "./paths.js";
 
 export const LAMBDA = 12;                 // cells per wavelength in the core (the report uses 30, S in 2.3.2)
@@ -186,7 +187,7 @@ function arcDown(cx, cy, r) {
    3.00 µm for one, 5.97 µm for two). The pulse is made of all of them. */
 export function straight(count, aspect) {
   const h = coreHeight(LAMBDA, count);
-  const width = 30 * LAMBDA;
+  const width = (onComputer() ? 20 : 30) * LAMBDA;              // a figure as high as it is wide: seen from closer
   const height = Math.max(h + 5 * LAMBDA, Math.min(24 * LAMBDA, width / aspect));
   // the core for m modes is, to the letter, the limit where one more would begin: a hair less, and it does not
   const modes = guidedModes(h * 0.999, W).slice(0, count).map((mode, n) => ({ mode, amp: [1, 0.9, 0.8][n] }));
@@ -242,7 +243,7 @@ export function rig(aspect, beads) {
   const width = height * aspect;
   const scene = thread({ width, height, left: 8 * PULSE });
   const { i0, j0, i1 } = scene.crop;
-  const y = j0 + 0.26 * height;
+  const y = j0 + (onComputer() ? 0.34 : 0.26) * height;         // a high figure: the thread is nearer to its middle
   scene.beads = beads;
   scene.bead = (n) => [i0 + beads[n][0] * width, j0 + beads[n][1] * height];
   scene.shape = () => {
