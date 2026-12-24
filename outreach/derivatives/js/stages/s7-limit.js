@@ -51,11 +51,17 @@ export default function setup() {
   const tiny = () => step === TINY;
   const canGoOn = () => (name() === 'shrink' ? tiny() : name() !== 'time');
   const secant = () => (f(POINT + step) - f(POINT)) / step;
+  /* The size of the words of the graph: large where there is room. */
+  const words = () => (view.width > 700 ? 23 : 15);
+  const formula = () => (view.width > 700 ? 30 : 23);      // the size of the formula at most
+  const room = () => big(WORDS) * formula() / 23;           // the formula takes 3.4 of these over the graph
+  const heights = () => [`f(${letter}₀)`, `f(${letter}₀ + Δ${letter})`];
 
   /* The box of the graph: under the room for the formula, and over that for the words of the axis. */
   function layout() {
-    const left = big(14) + 14, right = view.width - big(14) - 10;
-    const top = 3.4 * big(WORDS) + 14, bottom = view.height - big(14) - 2 * KNOB - 6;
+    // at the left, room for the words of the two heights; under the graph, for those of the two marks
+    const left = textWidth(ctx, heights()[1], words()) + 16, right = view.width - big(words()) - 10;
+    const top = 3.4 * room() + 14, bottom = view.height - big(words()) - 2 * KNOB - 8;
     const [x0, x1] = RANGE.x, [y0, y1] = RANGE.y;
     return {
       left, right, top, bottom,
@@ -131,9 +137,9 @@ export default function setup() {
       });
     }
     label(ctx, letter, box.right + 3, box.bottom, {
-      size: lit ? 17 : 14, color: lit ? GUESS : COLOR.ink, base: 'middle', italic: true, alpha: lit ? 1 : 0.75,
+      size: words() + (lit ? 3 : 0), color: lit ? GUESS : COLOR.ink, base: 'middle', italic: true, alpha: lit ? 1 : 0.85,
     });
-    label(ctx, `f(${letter})`, box.left + 6, box.top + 2, { size: 14, base: 'top', italic: true, alpha: 0.75 });
+    label(ctx, `f(${letter})`, box.left + 8, box.top + 2, { size: words(), base: 'top', italic: true, alpha: 0.85 });
   }
 
   function drawCurve(box) {
@@ -145,12 +151,13 @@ export default function setup() {
     });
   }
 
-  /* The point x₀ with its mark on the axis; from the step on, the second point, the step along
+  /* The point x₀ with its mark on the axis and its height on the other axis; from the step on, the second point, the step along
      the axis and its knob; from the triangle on, the triangle and the straight line. */
   function drawPoints(box) {
     const ax = box.px(POINT), ay = box.py(f(POINT));
     const bx = box.px(POINT + step), by = box.py(f(POINT + step));
-    const words = { size: 14, align: 'center', base: 'top', italic: true, alpha: 1 };
+    const size = words();
+    const mark = { size, align: 'center', base: 'top', italic: true, alpha: 1 };
     if (from('triangle')) {
       // the straight line through the two points, across the graph
       ctx.save();
@@ -171,22 +178,29 @@ export default function setup() {
         ctx.moveTo(bx, ay);
         ctx.lineTo(bx, by);
       });
-      if (bx - ax > 2.2 * big(14)) label(ctx, `Δ${letter}`, (ax + bx) / 2, ay + 5, words);
+      if (bx - ax > 2.2 * big(size)) label(ctx, `Δ${letter}`, (ax + bx) / 2, ay + 5, mark);
     }
     stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.5, dash: [4, 4] }, () => {
-      ctx.moveTo(ax, ay);
+      // from each point down to its mark, and across to its height
+      ctx.moveTo(box.left, ay);
+      ctx.lineTo(ax, ay);
       ctx.lineTo(ax, box.bottom);
       if (from('step')) {
-        ctx.moveTo(bx, Math.max(ay, by));
+        ctx.moveTo(box.left, by);
+        ctx.lineTo(bx, by);
         ctx.lineTo(bx, box.bottom);
       }
     });
+    const height = { size, align: 'right', base: 'middle', italic: true, alpha: 1 };
+    const apart = ay - by > 1.15 * big(size);      // room for the words of the second height
+    label(ctx, heights()[0], box.left - 7, ay, height);
+    if (from('step') && apart) label(ctx, heights()[1], box.left - 7, by, height);
     dot(ctx, ax, ay, 5.5, COLOR.ink);
-    const far = bx - ax > 3.6 * big(14);       // room for the words of the second mark
-    label(ctx, `${letter}₀`, from('step') && !far ? ax - 4 : ax, box.bottom + KNOB + 4, { ...words, align: from('step') && !far ? 'right' : 'center' });
+    const far = bx - ax > 3.6 * big(size);       // room for the words of the second mark
+    label(ctx, `${letter}₀`, from('step') && !far ? ax - 4 : ax, box.bottom + KNOB + 4, { ...mark, align: from('step') && !far ? 'right' : 'center' });
     if (!from('step')) return;
     dot(ctx, bx, by, 5.5, COLOR.ink);
-    if (far) label(ctx, `${letter}₀ + Δ${letter}`, bx, box.bottom + KNOB + 4, words);
+    if (far) label(ctx, `${letter}₀ + Δ${letter}`, bx, box.bottom + KNOB + 4, mark);
     if (!from('shrink')) {
       dot(ctx, bx, box.bottom, 4, COLOR.ink);
       return;
@@ -211,7 +225,7 @@ export default function setup() {
      curve, the straight line and the triangle. It stands at the top left, where the curve is low. */
   function drawLens(box) {
     const radius = clamp(0.17 * Math.min(box.right - box.left, box.bottom - box.top), 44, 84);
-    const centreX = box.left + radius + 14, centreY = box.top + radius + 1.6 * big(14);
+    const centreX = box.left + radius + 14, centreY = box.top + radius + 1.6 * big(words());
     const ax = box.px(POINT), ay = box.py(f(POINT));
     stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7 }, () => {
       const reach = Math.hypot(ax - centreX, ay - centreY);
@@ -254,7 +268,7 @@ export default function setup() {
   /* The formula over the graph: the fraction; from the limit on, "lim" before it and the
      derivative with its letters before that. As large as fits in the width of the canvas. */
   function drawFormula(box) {
-    const y = 1.7 * big(WORDS) + 4;
+    const y = 1.7 * room() + 4;
     const withLimit = from('limit');
     const value = `= ${t('decimals')(withLimit ? SLOPE : secant())}`;
     /* Draws it, or only measures it: returns the x where it ends. */
@@ -293,7 +307,7 @@ export default function setup() {
       word(value);
       return x - gap;
     };
-    let size = 23;
+    let size = formula();
     while (size > 10 && write(size, false) > box.right) size -= 0.5;
     write(size, true);
   }
