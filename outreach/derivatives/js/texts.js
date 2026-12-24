@@ -1,0 +1,73 @@
+/* Every word on the page, in Spanish (es) and English (en). To change a sentence, change it here
+   and nowhere else.
+
+   Where a text appears:
+     an element of index.html with data-i18n="key" shows the text with that key;
+     the scripts ask for the others with t('key').
+   A text that contains a number is a function that builds the sentence.
+
+   Names of the keys of a stage N:  sNh its title · the rest, the one sentence of each moment. */
+
+/* A distance given in km, in the unit in which it reads best: "60 km", "1.7 km", "71 m", "2 cm". */
+function distance(km) {
+  if (km >= 10) return `${Math.round(km)} km`;
+  if (km >= 1) return `${Math.round(10 * km) / 10} km`;
+  if (km >= 0.001) return `${Math.round(1000 * km)} m`;
+  return `${Math.round(100000 * km)} cm`;
+}
+const withComma = (text) => text.replace('.', ',');
+
+export const TEXTS = {
+
+  /* ---------- The whole page ---------- */
+  title: { es: 'Derivadas', en: 'Derivatives' },
+  home: { es: '← mi lienzo científico-artístico', en: '← my scientific-artistic canvas' },
+  stages: { es: 'Etapas', en: 'Stages' },
+  stage: { es: 'etapa', en: 'stage' },
+  nextStage: { es: 'siguiente etapa', en: 'next stage' },
+  arrowNext: { es: '↓ siguiente', en: '↓ next' },
+
+  /* ---------- What several stages use ---------- */
+  go: { es: '▶', en: '▶' },
+  now: { es: 'ahora', en: 'now' },
+  distance: { es: (km) => withComma(distance(km)), en: distance },
+
+  /* ---------- 1 · Rule of three ---------- */
+  s1h: { es: 'Regla de tres', en: 'Rule of three' },
+  s1parked: { es: 'Este coche va siempre igual de rápido.', en: 'This car always goes equally fast.' },
+  s1ask: {
+    es: (time) => `Arrastra el coche hasta donde estará a las ${time}.`,
+    en: (time) => `Drag the car to where it will be at ${time}.`,
+  },
+  s1hit: { es: 'Predecir es alargar la recta.', en: 'To predict is to extend the line.' },
+  s1miss: { es: 'La recta sigue recta.', en: 'The line stays straight.' },
+  again: { es: 'otra vez', en: 'again' },
+
+  /* ---------- 2 · The rule fails ---------- */
+  s2h: { es: 'La regla falla', en: 'The rule fails' },
+  s2start: { es: 'Este coche cambia de velocidad.', en: 'This car changes speed.' },
+  s2now: {
+    es: (speed) => `Ahora va a ${speed} km/h.`,
+    en: (speed) => `Right now it goes at ${speed} km/h.`,
+  },
+  hour: { es: '1 hora', en: '1 hour' },
+  minute: { es: '1 minuto', en: '1 minute' },
+  second: { es: '1 segundo', en: '1 second' },
+  s2rule: {
+    es: (speed, time, km) => `A ${speed} km/h, en ${time}: ${withComma(distance(km))}.`,
+    en: (speed, time, km) => `At ${speed} km/h, in ${time}: ${distance(km)}.`,
+  },
+  s2miss: {
+    es: (km) => `Fallo: ${withComma(distance(km))}.`,
+    en: (km) => `Miss: ${distance(km)}.`,
+  },
+
+  /* ---------- 3 · Small steps ---------- */
+  s3h: { es: 'Pasos pequeños', en: 'Small steps' },
+  s3step: { es: '+1 paso', en: '+1 step' },
+  s3size: { es: 'tamaño del paso', en: 'size of the step' },
+  s3build: { es: 'Cada paso, una regla de tres.', en: 'Each step, one rule of three.' },
+  s3ready: { es: '¿Y el viaje de verdad?', en: 'And the real trip?' },
+  s3gap: { es: 'Haz los pasos más pequeños.', en: 'Make the steps smaller.' },
+  s3smooth: { es: 'Muchas reglas de tres pequeñas siguen la curva.', en: 'Many small rules of three follow the curve.' },
+};

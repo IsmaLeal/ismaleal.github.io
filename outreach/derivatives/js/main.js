@@ -1,0 +1,30 @@
+/* derivatives · where the page starts. Plain ES modules, no build step.
+
+   A map of the project:
+     ../index.html      the structure of the page: one <section class="stage" id="sN"> per stage
+     ../derivatives.css the styles of this page only (../../outreach.css has the shared ones)
+     texts.js           every word on the page, in Spanish and English
+     stages/sN-….js     the figure and the controls of stage N
+     plot.js            the road and, beside it, the graph of the car's position against t
+     car.js             the car: how it moves when its speed changes, its drawing, its speedometer
+     deck.js            moving between stages, and the animation loop
+     draw.js            drawing on a canvas: palette, strokes, labels
+     dom.js             the page's elements, and which control leads
+     i18n.js            the language shown
+     math.js            small numeric helpers
+
+   deck.js, dom.js, draw.js, i18n.js and math.js started as copies of those of ../../citores/js.
+
+   Each stage file exports one function that sets the stage up and returns a stage object
+   (see the top of deck.js for what a stage object is). A new stage is a section in index.html,
+   a file in stages/ and a line here. */
+import { startDeck } from './deck.js';
+import setupRule from './stages/s1-rule.js';
+import setupFails from './stages/s2-fails.js';
+import setupSteps from './stages/s3-steps.js';
+
+startDeck({
+  s1: setupRule(),
+  s2: setupFails(),
+  s3: setupSteps(),
+});
