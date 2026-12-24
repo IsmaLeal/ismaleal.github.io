@@ -25,21 +25,31 @@
     stages[Math.max(0, current(stages) - 1)].scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  /* Beside the arrow to the next stage, at its left; at its right if there is no room. While that
-     arrow is hidden, on the last stage, this one stays where it was. */
+  /* Beside the arrow to the next stage, at its left; at its right if there is no room; over it if
+     that arrow is in the corner of an upright screen, where the buttons of the stage are at its left. A page moves
+     its arrow from one stage to another without saying so: the place is looked at on every frame.
+     On the last stage that arrow is hidden, and this one stays where it was. On another stage where
+     the page hides it, the room at the bottom is taken by something else: this one hides too, and
+     the dots are the way back. */
+  let placed = "";
   function place() {
-    const onFirst = current(stagesShown()) <= 0;
-    previous.style.display = onFirst ? "none" : "";
+    requestAnimationFrame(place);
+    const stages = stagesShown();
+    const index = current(stages);
     const box = next.getBoundingClientRect();
-    if (box.width === 0 || onFirst) return;
-    const width = previous.getBoundingClientRect().width;
-    const left = box.left - width - 4 >= 4 ? box.left - width - 4 : box.right + 4;
+    const shown = index > 0 && (box.width > 0 || index === stages.length - 1);
+    const width = previous.getBoundingClientRect().width || 48;
+    const inCorner = box.right > window.innerWidth - 12 && window.innerHeight > window.innerWidth;
+    const left = inCorner ? box.left : box.left - width - 6 >= 4 ? box.left - width - 6 : box.right + 6;
+    const top = inCorner ? box.top - box.height - 6 : box.top;
+    const state = `${shown}|${box.width > 0 ? [left, top, box.height] : ""}`;
+    if (state === placed) return;
+    placed = state;
+    previous.style.display = shown ? "" : "none";
+    if (box.width === 0) return;
     previous.style.left = `${left}px`;
-    previous.style.top = `${box.top}px`;
+    previous.style.top = `${top}px`;
     previous.style.height = `${box.height}px`;
   }
-  deck.addEventListener("scroll", place, { passive: true });
-  new ResizeObserver(place).observe(next);
-  new ResizeObserver(place).observe(document.documentElement);
   place();
 })();
