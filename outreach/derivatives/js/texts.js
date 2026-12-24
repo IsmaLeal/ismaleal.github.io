@@ -222,7 +222,10 @@ export const TEXTS = {
 
   /* ---------- 8 · A hill ---------- */
   s8h: { es: '¿Y si el suelo cambia en dos direcciones?', en: 'What if the ground changes in two directions?' },
-  s8hill0: { es: 'Estoy en una colina. Arrástrame, o gira la colina.', en: 'I am on a hill. Drag me, or turn the hill.' },
+  s8hill0: {
+    es: (touch) => `Estoy en una colina. Muéveme con ${touch ? 'la palanca' : 'las flechas del teclado'}. Arrastra para girar la colina.`,
+    en: (touch) => `I am on a hill. Move me with the ${touch ? 'stick' : 'arrow keys'}. Drag to turn the hill.`,
+  },
   s8hill: {
     es: 'Mi altura cambia si voy hacia x, y también si voy hacia y.',
     en: 'My height changes if I go along x, and also if I go along y.',

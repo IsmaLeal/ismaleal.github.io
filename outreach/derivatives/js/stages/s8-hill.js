@@ -1,7 +1,8 @@
 /* Stage 8 · the ground changes in two directions. A hill, whose height h depends on x and on y,
-   seen from a camera that the reader turns: a drag that starts on the point moves the point over
-   the hill, a drag that starts anywhere else turns the camera. One thing more at each press of
-   "go on":
+   seen from a camera that the reader turns with a drag. The reader moves the point over the hill
+   with the arrows of the keyboard or, on a screen that is touched, with a stick drawn in a
+   corner: up is away from the reader, right is to the right, as the camera sees the hill. One
+   thing more at each press of "go on":
      hill     the hill and the point
      close    the camera goes very close to the point, and there the flat sheet that touches the
               hill comes: so close, the hill is as flat as the sheet
@@ -15,7 +16,8 @@
      arrow    on the sheet, the arrow that the two slopes give: it points where the climb is steepest
      fog      the hill is hidden; the reader follows the arrow to the top, and the way is drawn
      top      the hill is back, with the way on it: at the top the sheet is flat
-   While the hill is cut the camera is still, and a drag moves the point along the cut.
+   While the hill is cut the camera is still, and the point moves along the cut only: with the
+   arrows or the stick to the left and to the right, or with a drag.
 
    The colours: what is of x in REAL, as in stage 6; what is of y in ALONG_Y; the arrow in GUESS. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
@@ -35,13 +37,16 @@ const SHEET_UPPER = '#E6ECF5', SHEET_LOWER = '#5B6B8C';      // the two faces of
 const SHEET = 0.15;             // half the side of the flat sheet, on the ground
 const START = [0.3, 0.22];      // where the point is at first
 const LOST = [0.12, 0.85];      // where the point is when the fog comes
-const ENOUGH = 0.3;             // how far the reader must drag the point before going on
+const ENOUGH = 0.3;             // how far the reader must move the point before going on
 const REACHED = 0.05;           // this near the top, the point is at the top
 const WORDS = 17;
 const MOMENTS = ['hill', 'close', 'plane', 'cutX', 'lineX', 'cutY', 'slopes', 'arrow', 'fog', 'top'];
 const YAW = -0.5, PITCH = 0.5;  // the camera at first: turned a little, looking a little from above
 const LOWEST = 0.2, HIGHEST = 1.3;      // how far from above the camera may look
-const POINT_REACH = 44;         // px: a drag that starts this near the point moves the point
+const TOUCH = window.matchMedia?.('(pointer: coarse)').matches ?? false;      // a screen that is touched: the stick
+const STICK = 36;               // px: how far the stick goes from its middle
+const SPEED = 0.32;             // how much of the side of the ground the point goes in a second, at most
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const CLOSE = 14;               // how many times larger the hill is seen from very close
 const CLOSE_SECONDS = 1.6;      // the camera going very close to the point, or back
 const CUT_SECONDS = 1.3;        // the camera going to the side of a cut, or back
@@ -71,8 +76,11 @@ export default function setup() {
 
   let moment = 0;               // index in MOMENTS
   let [x, y] = START;           // where the point is, on the ground
-  let dragged = 0;              // how far the reader has dragged the point, on the ground
-  let grabbed = null;           // { what: 'point' | 'camera', at: where the finger was last }, while dragging
+  let dragged = 0;              // how far the reader has moved the point, on the ground
+  let grabbed = null;           // { what: 'point' | 'camera' | 'stick', at: where the finger was last }, while dragging
+  let stick = [0, 0];           // where the stick is held, each way from -1 to 1 (down and right are positive)
+  const pressed = new Set();    // the arrows of the keyboard held down
+  let active = false;           // is this stage the one on screen?
   let yaw = YAW, pitch = PITCH; // where the reader has put the camera
   let cutAlong = 'x';           // the direction of the cut being made or undone
   let nearing = 0;              // how far the camera is on its way to very close to the point, from 0 to 1
@@ -89,7 +97,11 @@ export default function setup() {
      place of the ground at a height, for the camera as it is now. */
   function layout() {
     const left = 14, right = view.width - 14;
-    const top = 3 * big(WORDS) + 12, bottom = view.height - big(WORDS) - 8;
+    const top = 3 * big(WORDS) + 12, floor = view.height - big(WORDS) - 8;
+    // the stick, or the drawing of the arrows: in the bottom left corner; under the scene where the canvas is tall
+    const upright = floor - top > 1.2 * (right - left);
+    const control = upright ? [left + (right - left) / 2, floor - STICK - 6] : [left + STICK + 14, floor - STICK - 6];
+    const bottom = upright ? floor - 2 * STICK - 22 : floor;
     const wide = right - left, high = bottom - top;
     const cut = smoothStep(cutting);
     // the camera: where the reader put it, or on its way to the side of the cut
@@ -114,7 +126,7 @@ export default function setup() {
     const middleX = mix(pointX, centreX, near), middleY = mix(pointY, top + high / 2, near);
     const steep = tall / size;      // how much a whole height of the hill is, beside the side of the ground
     return {
-      right, cut, near, closer, size: size * closer, canvas: [view.width, view.height],
+      right, cut, near, closer, control, size: size * closer, canvas: [view.width, view.height],
       /* How far from the camera a place at a height is: larger is farther. What is higher is
          nearer to a camera that looks from above. */
       away: (gx, gy, height) => ((gx - 0.5) * sin + (gy - 0.5) * cos) * Math.cos(above) - steep * height * Math.sin(above),
@@ -132,7 +144,7 @@ export default function setup() {
   function update() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
-    say(line, 's8' + (name() === 'hill' && dragged === 0 ? 'hill0' : name()));
+    say(line, 's8' + (name() === 'hill' && dragged === 0 ? 'hill0' : name()), TOUCH);
   }
 
   nextButton.addEventListener('click', () => {
@@ -164,14 +176,22 @@ export default function setup() {
     if (first || before !== canGoOn() || name() === 'top') update();
   }
 
-  /* ---------- dragging the point, and turning the camera ---------- */
+  /* ---------- moving the point, and turning the camera ---------- */
 
+  /* Where the stick is held, for a finger at this place of the canvas. */
+  function holdStick(at) {
+    const [centreX, centreY] = layout().control;
+    const far = Math.hypot(at[0] - centreX, at[1] - centreY) / STICK;
+    stick = [(at[0] - centreX) / STICK / Math.max(1, far), (at[1] - centreY) / STICK / Math.max(1, far)];
+  }
   element.addEventListener('pointerdown', (event) => {
     const at = pointerPosition(element, event);
-    const [px, py] = layout().at(x, y, hillAt(x, y).height);
-    // at a cut every drag moves the point; otherwise only one that starts on the point
-    const what = wanted() !== null || cutting > 0 || Math.hypot(at[0] - px, at[1] - py) < POINT_REACH ? 'point' : 'camera';
+    const [centreX, centreY] = layout().control;
+    // on the stick, the stick; at a cut every other drag moves the point; otherwise it turns the camera
+    const what = TOUCH && Math.hypot(at[0] - centreX, at[1] - centreY) < STICK + 18 ? 'stick'
+      : wanted() !== null || cutting > 0 ? 'point' : 'camera';
     grabbed = { what, at };
+    if (what === 'stick') holdStick(at);
     element.setPointerCapture?.(event.pointerId);
   });
   element.addEventListener('pointermove', (event) => {
@@ -179,21 +199,60 @@ export default function setup() {
     const now = pointerPosition(element, event);
     const moveX = now[0] - grabbed.at[0], moveY = now[1] - grabbed.at[1];
     grabbed.at = now;
-    if (grabbed.what === 'camera') {
+    if (grabbed.what === 'stick') {
+      holdStick(now);
+    } else if (grabbed.what === 'camera') {
       yaw += 0.008 * moveX;
       pitch = clamp(pitch + 0.006 * moveY, LOWEST, HIGHEST);
-    } else if (cutting > 0) {
+    } else if (cutting === 1) {
       // along the cut only, and only once the camera is at its side
-      if (cutting < 1) return;
       const along = moveX / layout().size;
       movePoint(cutAlong === 'x' ? along : 0, cutAlong === 'y' ? along : 0);
-    } else {
-      movePoint(...layout().onGround(moveX, moveY));
     }
   });
+  /* The arrows of the keyboard move the point while this stage is on screen; they do not go on
+     to the page, which would change of stage with the arrows up and down. */
+  window.addEventListener('keydown', (event) => {
+    if (!active || !(event.key in ARROWS) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.tagName === 'INPUT') return;
+    pressed.add(event.key);
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  window.addEventListener('keyup', (event) => pressed.delete(event.key));
+  window.addEventListener('blur', () => pressed.clear());
+
+  /* Which way the reader pushes, each way from -1 to 1: the stick, or the arrows held. */
+  function pushed() {
+    let [pushX, pushY] = stick;
+    for (const key of pressed) {
+      pushX += ARROWS[key][0];
+      pushY += ARROWS[key][1];
+    }
+    const strength = Math.hypot(pushX, pushY);
+    return strength > 1 ? [pushX / strength, pushY / strength] : [pushX, pushY];
+  }
+
+  /* The point goes the way the reader pushes, as the camera sees the hill; at a cut, along the
+     cut; from very close, as fast on the canvas as from far. */
+  function follow(dt, { onGround, closer }) {
+    const [pushX, pushY] = pushed();
+    const strength = Math.hypot(pushX, pushY);
+    if (strength < 0.05 || name() === 'top') return;
+    const far = strength * SPEED * dt / closer;
+    if (cutting > 0) {
+      if (cutting === 1) movePoint(cutAlong === 'x' ? pushX * SPEED * dt : 0, cutAlong === 'y' ? pushX * SPEED * dt : 0);
+      return;
+    }
+    const [wayX, wayY] = onGround(pushX, pushY);
+    const long = Math.hypot(wayX, wayY);
+    movePoint(far * wayX / long, far * wayY / long);
+  }
+
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
       grabbed = null;
+      stick = [0, 0];      // let go, the stick goes back to its middle
     });
   }
 
@@ -406,11 +465,50 @@ export default function setup() {
     }
     dot(ctx, px, py, 7, COLOR.ink);
     dot(ctx, px, py, 4.5, COLOR.bg);
-    if (dragged > 0) return;
+  }
+
+  /* In its corner: the stick, on a screen that is touched; otherwise the four arrows of the
+     keyboard, the ones held lit. A ring pulses around it until the reader has moved the point. */
+  function drawControl({ control: [centreX, centreY] }) {
+    if (name() === 'top') return;
     const beat = pulseAt(time);
-    stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
-      ctx.arc(px, py, 14 + 6 * beat, 0, TAU);
-    });
+    if (TOUCH) {
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = COLOR.bg;
+      ctx.beginPath();
+      ctx.arc(centreX, centreY, STICK + 8, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.7 }, () => ctx.arc(centreX, centreY, STICK + 8, 0, TAU));
+      dot(ctx, centreX + STICK * stick[0], centreY + STICK * stick[1], 17, COLOR.ink);
+      if (dragged === 0) {
+        stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => ctx.arc(centreX, centreY, STICK + 13 + 6 * beat, 0, TAU));
+      }
+      return;
+    }
+    const key = 24, gap = 4;
+    for (const [name_, [wayX, wayY]] of Object.entries(ARROWS)) {
+      // the arrow up over the arrow down, the other two at its sides
+      const midX = centreX + wayX * (key + gap), midY = centreY + (wayY < 0 ? -(key + gap) / 2 : (key + gap) / 2);
+      const held = pressed.has(name_);
+      ctx.save();
+      ctx.globalAlpha = held ? 1 : 0.85;
+      ctx.fillStyle = held ? COLOR.ink : COLOR.bg;
+      ctx.beginPath();
+      ctx.roundRect(midX - key / 2, midY - key / 2, key, key, 5);
+      ctx.fill();
+      ctx.restore();
+      stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.8 }, () => ctx.roundRect(midX - key / 2, midY - key / 2, key, key, 5));
+      stroke(ctx, { color: held ? COLOR.bg : COLOR.ink, width: 2, cap: 'round', join: 'round' }, () => {
+        path([[midX - 4 * wayX - 5 * wayY, midY - 4 * wayY - 5 * wayX], [midX + 4 * wayX, midY + 4 * wayY], [midX - 4 * wayX + 5 * wayY, midY - 4 * wayY + 5 * wayX]]);
+      });
+    }
+    if (dragged === 0) {
+      stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
+        ctx.roundRect(centreX - 1.5 * key - gap - 7 - 3 * beat, centreY - key - gap / 2 - 7 - 3 * beat, 3 * key + 2 * gap + 14 + 6 * beat, 2 * key + gap + 14 + 6 * beat, 9);
+      });
+    }
   }
 
   /* Over the scene: the two slopes of the sheet as partial derivatives, as large as fits. */
@@ -454,6 +552,7 @@ export default function setup() {
       cutting = Math.max(0, cutting - dt / CUT_SECONDS);
     }
     nearing = clamp(nearing + (name() === 'close' ? 1 : -1) * dt / CLOSE_SECONDS, 0, 1);
+    follow(dt, layout());
     clear(view);
     const where = layout();
     drawGround(where);
@@ -461,6 +560,7 @@ export default function setup() {
     drawHill(where, name() === 'fog');
     if (name() !== 'fog') drawWay(where);
     drawPoint(where);
+    drawControl(where);
     if (from('lineX')) drawFormula(where);
   }
 
@@ -468,6 +568,13 @@ export default function setup() {
   return {
     draw,
     translate: update,
+    enter: () => {
+      active = true;
+    },
+    leave: () => {
+      active = false;
+      pressed.clear();
+    },
     done: () => name() === 'top',
     guided: () => name() !== 'top',
   };
