@@ -122,11 +122,17 @@ export class NumberMatrix {
     this.flight += 1;
     const flight = this.flight;
     this.draw();                   // the side, of a canvas that may have just come
-    const zoom = Math.max(1, Math.min(NEAREST, (READ * this.n) / this.side));
-    const side = this.side * zoom;
-    const from = { zoom: this.zoom, x: this.panX, y: this.panY };
-    const to = { zoom, x: side * (0.5 - (j + 0.5) / this.n), y: side * (0.5 - (i + 0.5) / this.n) };
-    const land = () => { this.zoom = to.zoom; this.panX = to.x; this.panY = to.y; this.settle(); if (then) then(); };
+    // Where the view ends, with the moves in sides of the whole matrix. It is asked for at every picture: on a
+    // phone the words over the matrix change with the step, and the canvas gets another size on the way.
+    const goal = () => {
+      const zoom = Math.max(1, Math.min(NEAREST, (READ * this.n) / this.side));
+      const most = (zoom - 1) / 2;
+      const inside = (k) => Math.max(-most, Math.min(most, zoom * (0.5 - (k + 0.5) / this.n)));
+      return { zoom, x: inside(j), y: inside(i) };
+    };
+    const from = { zoom: this.zoom, x: this.panX / this.side, y: this.panY / this.side };
+    const put = (zoom, x, y) => { this.zoom = zoom; this.panX = x * this.side; this.panY = y * this.side; };
+    const land = () => { const to = goal(); put(to.zoom, to.x, to.y); this.settle(); if (then) then(); };
     if (lessMotion()) { land(); return; }
     const start = performance.now();
     const tick = (now) => {
@@ -134,9 +140,11 @@ export class NumberMatrix {
       const f = Math.min(1, (now - start) / ms);
       if (f === 1) { land(); return; }
       const s = ease(f);
-      this.zoom = from.zoom * (to.zoom / from.zoom) ** s;
-      this.panX = from.x + (to.x - from.x) * s;
-      this.panY = from.y + (to.y - from.y) * s;
+      const to = goal();
+      const zoom = from.zoom * (to.zoom / from.zoom) ** s;
+      // the view moves as the zoom grows, not as the time goes: otherwise it runs ahead and leaves the matrix
+      const way = Math.abs(to.zoom / from.zoom - 1) > 0.01 ? (zoom - from.zoom) / (to.zoom - from.zoom) : s;
+      put(zoom, from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way);
       this.draw();
       requestAnimationFrame(tick);
     };
