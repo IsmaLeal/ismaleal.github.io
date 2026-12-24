@@ -35,6 +35,8 @@ export default function setup(world) {
       l: new Float64Array(regions.length).fill(l),
       start: l, time: 0, seconds: 0,
     };
+    small.startBrain(SEED_BRAAK_I);
+    small.track(now.c, now.l);
     brain.marked = SEED_BRAAK_I;
     brain.show(now.c, { smooth: true });
     loop.start();
@@ -52,9 +54,11 @@ export default function setup(world) {
     for (let owed = Math.max(1, Math.round(units / DT)); owed > 0; owed -= 1) {
       fullStep(L, volumes, now);
       now.time += DT;
+      small.track(now.c, now.l);
       if (over()) break;
     }
     brain.show(now.c, { phase: now.seconds * 0.8 });
+    small.draw();
     if (!over()) return true;
     const count = reached(now.c);
     last = count === 0 ? "none" : count === regions.length ? "all" : "two";
@@ -99,6 +103,7 @@ export default function setup(world) {
   function write() {
     const { step } = steps;
     const { state } = step === BRAIN ? small : plane;
+    if (state === "held") return;       // the words stay as they are: the map must not move under the finger
     let told = state;
     if (step === TRAILS && state === "rest" && !plane.bothEnds) told = "one";
     if (step === BRAIN && state === "rest") told = last;

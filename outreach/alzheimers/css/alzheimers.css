@@ -410,6 +410,7 @@ body { font-size: 1rem; }
   .stage .pair:not(.graph) { display: contents; }
   .stage .pair .cv { flex: 1 1 13rem; height: auto; order: 2; }
   .stage .pair .cv.chart { flex-basis: 14rem; min-height: 8.5rem; max-height: none; }
+  .stage#s5 .pair .cv.chart { min-height: 13.5rem; }       /* the reader touches this map: the words under it can wait */
   /* told step by step: the key idea comes when the step is over, over the figure, where it is seen */
   .stage.steps .txt .key { order: 1; margin: 0; }
   /* the way on is always at hand */
