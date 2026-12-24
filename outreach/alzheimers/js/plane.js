@@ -4,11 +4,11 @@
    two colours is seen; two points almost together, one on each side of the border; and the same small drop again and
    again, with the glass that it falls into beside the map. The trails are those of the model for one region (region.js), run beforehand; the points go along them at
    about the same pace everywhere, not at the pace of the model. */
-import { CHANGE, concColour, css, GROWTH, INK, ROOM } from "./colour.js";
+import { CHANGE, css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { drawDrain, drawDropAt } from "./drain.js";
 import { createLoop } from "./loop.js";
-import { BEST, borderAt, endOf, fallsIll, ILL, LCRIT, lightOf, openingOf, stepRegion } from "./region.js";
+import { BEST, borderAt, endOf, ILL, LCRIT, openingOf, stepRegion } from "./region.js";
 import { atMost, drawGlass, glassWidth, prepare, text } from "./vessel.js";
 
 export const [POINT, TRAILS, RAIN, TWINS, STAIRS, BRAIN] = [0, 1, 2, 3, 4, 5];
@@ -21,7 +21,6 @@ const DRAW = 1.6;                  // seconds that the border takes to be drawn
 const APART = 0.014;               // each twin from the border
 const DROP = 0.1;
 const SLOWER = 0.6;                // of that pace, while the glass is seen beside its point
-const STRIDE = 0.012;              // of the map, between two places of the trail of a region of the brain
 const ARRIVE = 0.9;                // seconds that the glass of the scene before takes to its place beside the map
 const JUMP = 0.45;                 // seconds that a drop takes to fall into the glass, and then to lift the point
 const colourOf = (ill) => (ill ? GROWTH : ROOM);
@@ -37,7 +36,7 @@ function trailOf(c, l) {
     points.push(now);
     last = now;
   }
-  const ill = fallsIll(c, l);
+  const ill = endOf(now) !== "clean";
   points.push(ill ? [ILL.c, ILL.l] : [0, now[1]]);
   return { points, ill };
 }
@@ -45,11 +44,12 @@ function trailOf(c, l) {
 export class Plane {
   /* onChange(state, info), after every change. The states: "idle", "moved" (the first scene), "held" (the
      point is in the hand), "run", "low" (the twins
-     have next to nothing left), "rest". onPick(c, l): in the scene of the brain, the reader has chosen a point. */
-  constructor(canvas, onChange, onPick = null) {
+     have next to nothing left), "rest". onBrain(c, begins): in the scene of the brain, the protein of the point that
+     travels now, on every frame; begins: it has just been let go. */
+  constructor(canvas, onChange, onBrain = null) {
     this.canvas = canvas;
     this.onChange = onChange;
-    this.onPick = onPick;
+    this.onBrain = onBrain;
     this.layer = document.createElement("canvas");       // the trails that are already there
     this.beside = 1;                                     // how much of the glass is there, beside the map
     this.loop = createLoop((seconds) => this.move(seconds));
@@ -64,14 +64,12 @@ export class Plane {
     if ((scene !== TRAILS && scene !== RAIN && scene !== TWINS) || !this.point || (scene === TRAILS && this.point.c < 0.02)) this.point = { c: 0.42, l: 0.55 };
     this.from = null;                                    // the glass that comes from another drawing: see comeFrom
     this.clock = 0;                                      // seconds that the glass has lived
-    this.brain = null;                                   // the trails of the regions: see startBrain
     this.runs = [];                                      // { trail, at, wait, plain }: at, how far along it
     this.time = 0;
     this.travel = 0;
     this.border = scene > RAIN ? 1 : 0;                  // how much of it is drawn
     this.stairs = { c: 0, l: 1.4, drops: 0, jump: null };          // jump: from -1, the drop falls; from 0 to 1, the point goes up
     if (scene === STAIRS) this.point = { c: this.stairs.c, l: this.stairs.l };
-    this.marks = [];                                     // { c, l, colour }: the brains already seen
     if (scene > RAIN) this.runs = this.rain().map((run) => ({ ...run, at: Infinity, wait: 0 }));
     this.old = this.runs.length;                         // the runs of the rain, which stay behind the rest
     this.fresh = true;                                   // the layer has to be painted again
@@ -150,23 +148,6 @@ export class Plane {
     this.loop.start();
   }
 
-  /* The whole brain begins at the chosen point: a trail for each region. */
-  startBrain(seeds) {
-    this.brain = { seeds, paths: null };
-  }
-
-  /* Where every region is now. */
-  track(c, l) {
-    const { brain } = this;
-    if (!brain) return;
-    if (!brain.paths) brain.paths = Array.from(c, (own, i) => [[own, l[i]]]);
-    brain.paths.forEach((path, i) => {
-      const [c0, l0] = path[path.length - 1];
-      if (Math.hypot((c[i] - c0) / TOP, (l[i] - l0) / BEST) > STRIDE) path.push([c[i], l[i]]);
-    });
-    brain.now = [c, l];
-  }
-
   /* The reader touches the map there. */
   touch({ c, l }) {
     if (this.scene === POINT) {
@@ -192,21 +173,14 @@ export class Plane {
       this.stairs.jump = -1;
       this.change("run");
     } else {
-      this.chosen = { c, l };
+      // there is one brain: a point still on its way gives it up to the new one
+      if (this.state === "run") this.runs.pop();
+      const trail = trailOf(Math.max(0.006, c), l);
+      this.runs.push({ trail, at: 0, wait: 0 });
       this.change("run");
-      if (this.onPick) this.onPick(c, l);
+      this.onBrain(trail.points[0][0], true);
     }
     this.loop.start();
-  }
-
-  /* The brain that began at the chosen point has got to its end. */
-  mark(colour) {
-    if (!this.chosen) return;
-    const { paths, seeds } = this.brain || {};
-    this.marks.push({ ...this.chosen, colour, trails: paths ? seeds.map((i) => paths[i]) : [] });
-    this.chosen = null;
-    this.change("rest");
-    this.draw();
   }
 
   change(state) {
@@ -216,8 +190,13 @@ export class Plane {
 
   /* What the reader has seen of the points let go one by one: both ends, or not. */
   get bothEnds() {
-    const over = this.runs.filter(({ trail, at }) => at >= trail.points.length - 1);
+    const over = this.runs.slice(this.old).filter(({ trail, at }) => at >= trail.points.length - 1);
     return new Set(over.map(({ trail }) => trail.ill)).size > 1;
+  }
+
+  /* How this last point ends. */
+  get lastIll() {
+    return this.runs[this.runs.length - 1].trail.ill;
   }
 
   /* How many points have been let go one by one, if all of them have ended ill; if not, 0. */
@@ -253,6 +232,7 @@ export class Plane {
       const [c, l] = placeOn(this.runs[this.runs.length - 1]);
       this.point = { c, l };
     }
+    if (this.scene === BRAIN && this.state === "run") this.onBrain(placeOn(this.runs[this.runs.length - 1])[0], false);
     if (this.scene === STAIRS && this.stairs.jump !== null) going = this.climb(seconds);
     if (this.scene === STAIRS) this.point = this.onStairs;                      // and its glass goes with it
     if (this.scene === RAIN && this.state === "run" && !going) {
@@ -263,7 +243,7 @@ export class Plane {
       const twins = this.runs.slice(this.old);
       if (twins.every(({ trail, at }) => trail.points[Math.floor(at)][0] < 0.02)) this.change("low");
     }
-    if (!going && (this.state === "run" || this.state === "low") && this.scene !== BRAIN) {
+    if (!going && (this.state === "run" || this.state === "low")) {
       const { drops, c } = this.stairs;
       this.change(this.scene === STAIRS && c < 0.05 ? `clean${Math.min(2, drops)}` : "rest");
     }
@@ -338,7 +318,7 @@ export class Plane {
     this.drawLayer(ctx, w, h, at);
     if (this.border > 0) this.drawBorder(ctx, at);
     if (this.scene === POINT || this.beside > 0.01) this.drawGlass(ctx, at, left, aside, long);
-    if (this.scene === TRAILS || this.scene === TWINS || this.scene === STAIRS) {
+    if (this.scene === TRAILS || this.scene === TWINS || this.scene === STAIRS || this.scene === BRAIN) {
       for (const run of this.runs.slice(this.old)) this.drawRun(ctx, run, at);
     }
     if (this.scene === TWINS && this.state === "idle") {
@@ -346,10 +326,7 @@ export class Plane {
     }
     if (this.scene === STAIRS) this.drawStairs(ctx, at);
     if (this.scene === RAIN && this.state === "idle") dot(ctx, at([this.point.c, this.point.l]), 9, INK, true);
-    this.drawBrain(ctx, at);
-    for (const { c, l, colour } of this.marks) dot(ctx, at([c, l]), 7, colour);
     if (this.scene === BRAIN && this.state === "idle") dot(ctx, at([0.2, 0.1]), 7, INK, true);
-    if (this.chosen) dot(ctx, at([this.chosen.c, this.chosen.l]), 7, INK, true);
     if (this.aimed && this.canvas.matches(":focus-visible")) dot(ctx, at([this.point.c, this.point.l]), 5, CHANGE);
   }
 
@@ -425,44 +402,6 @@ export class Plane {
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();
-  }
-
-  /* The regions of the brain, each on its way: the two that begin with protein, thick, and the others, thin, that
-     leave the foot of the map when the protein gets to them. Of the brains before, only those two are left. */
-  drawBrain(ctx, at) {
-    const line = (path, last) => {
-      path.forEach((p, k) => (k ? ctx.lineTo(...at(p)) : ctx.moveTo(...at(p))));
-      if (last) ctx.lineTo(...at(last));
-    };
-    ctx.lineJoin = "round";
-    for (const { colour, trails } of this.marks) {
-      ctx.beginPath();
-      for (const path of trails) line(path);
-      ctx.strokeStyle = css(colour, 0.75);
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-    }
-    const { paths, seeds, now } = this.brain || {};
-    if (!paths) return;
-    const place = (i) => [now[0][i], now[1][i]];
-    ctx.beginPath();
-    paths.forEach((path, i) => { if (!seeds.includes(i)) line(path, place(i)); });
-    ctx.strokeStyle = css(INK, 0.3);
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    if (this.chosen) {
-      ctx.beginPath();
-      for (const i of seeds) line(paths[i], place(i));
-      ctx.strokeStyle = css(INK, 0.95);
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
-    }
-    paths.forEach((_, i) => {                        // in the colours of the brain
-      ctx.fillStyle = css(concColour(lightOf(place(i)[0])));
-      ctx.beginPath();
-      ctx.arc(...at(place(i)), seeds.includes(i) ? 5 : 3, 0, Math.PI * 2);
-      ctx.fill();
-    });
   }
 
   /* One point and the way it has come. Its colour is known when it gets to its end. */
