@@ -266,14 +266,19 @@ export const TEXTS = {
   /* ---------- 9 · An arrow at every place ---------- */
   s9h: { es: '¿Y si en cada lugar hay una flecha?', en: 'What if there is an arrow at every place?' },
   s9hill0: {
-    es: 'Una colina vista desde arriba. En cada lugar, una flecha señala hacia donde más se sube. Toca para soltar una bola.',
-    en: 'A hill seen from above. At every place an arrow points to where the climb is steepest. Tap to drop a ball.',
+    es: 'La colina vista desde arriba, sin niebla. En cada lugar hay una flecha. Toca un lugar para ponerme ahí.',
+    en: 'The hill seen from above, without fog. At every place there is an arrow. Tap a place to put me there.',
   },
   s9hill: {
-    es: 'Cada paso es una regla de tres: la bola sigue la flecha que tiene debajo.',
-    en: 'Each step is a rule of three: the ball follows the arrow under it.',
+    es: 'La flecha es una velocidad: dice hacia dónde ir, y cómo de rápido. Pulsa «un paso».',
+    en: 'The arrow is a speed: it says where to go, and how fast. Press "one step".',
   },
-  s9flow: { es: 'Con pasos muy pequeños, la bola fluye. Pulsa ▶.', en: 'With very small steps, the ball flows. Press ▶.' },
+  s9many: {
+    es: 'Ahora desde varios lugares a la vez. Toca más lugares, y pulsa «un paso».',
+    en: 'Now from several places at once. Tap more places, and press "one step".',
+  },
+  s9flow: { es: 'Con pasos muy pequeños, el camino fluye. Pulsa ▶.', en: 'With very small steps, the way flows. Press ▶.' },
+  s9bare: { es: 'La colina se va. Las flechas se quedan, y bastan para moverse.', en: 'The hill goes. The arrows stay, and they are enough to move.' },
   s9comb: {
     es: 'Ahora las flechas las pones tú. Péinalas con el dedo, y toca para soltar bolas.',
     en: 'Now the arrows are yours. Comb them with your finger, and tap to drop balls.',
@@ -348,8 +353,8 @@ export const TEXTS = {
     en: 'The ball is the field: further right, more hares; further up, more foxes. Move it.',
   },
   s9hares3: {
-    es: 'Las flechas son su regla: las liebres crían, los zorros se las comen, y sin liebres los zorros mueren. Pulsa ▶.',
-    en: 'The arrows are its rule: hares breed, foxes eat them, and without hares the foxes die. Press ▶.',
+    es: 'Las flechas son su regla: las liebres crían si son bastantes, los zorros se las comen, y sin liebres los zorros mueren. Pulsa ▶.',
+    en: 'The arrows are its rule: hares breed if there are enough of them, foxes eat them, and without hares the foxes die. Press ▶.',
   },
   s9heart1: {
     es: 'Un corazón. En cada instante tiene una tensión y un cansancio.',
@@ -363,11 +368,136 @@ export const TEXTS = {
     es: 'Las flechas son su regla: la tensión se dispara sola, el cansancio la apaga, y el corazón descansa. Pulsa ▶.',
     en: 'The arrows are its rule: the tension shoots up by itself, the tiredness puts it out, and the heart rests. Press ▶.',
   },
+  s9pendulum4: {
+    es: 'Suelta la bola en el aro. Poco ángulo, y el péndulo quieto. Pulsa ▶.',
+    en: 'Let the ball go in the ring. A small angle, and the pendulum still. Press ▶.',
+  },
+  s9pendulum5: {
+    es: 'Ahora más a la derecha. Misma altura: sigue quieto. Solo hay más ángulo. Pulsa ▶.',
+    en: 'Now further right. Same height: still not moving. Only the angle is larger. Press ▶.',
+  },
+  s9pendulum6: {
+    es: 'Ahora hacia arriba. El ángulo del principio, pero con velocidad. Pulsa ▶.',
+    en: 'Now upwards. The angle of the beginning, but with speed. Press ▶.',
+  },
+  s9pendulum7: {
+    es: 'Más arriba todavía: mucha velocidad. Pulsa ▶.',
+    en: 'Higher still: a lot of speed. Press ▶.',
+  },
+  s9planets4: {
+    es: 'Suelta la bola en el aro. El planeta está cerca del sol, y no se aleja. Pulsa ▶.',
+    en: 'Let the ball go in the ring. The planet is near the sun, and not moving away. Press ▶.',
+  },
+  s9planets5: {
+    es: 'Ahora más a la derecha. Misma altura: no se aleja. Solo está más lejos. Pulsa ▶.',
+    en: 'Now further right. Same height: not moving away. It is only farther. Press ▶.',
+  },
+  s9planets6: {
+    es: 'Ahora hacia arriba. Igual de lejos, pero se aleja despacio. Pulsa ▶.',
+    en: 'Now upwards. As far, but moving away slowly. Press ▶.',
+  },
+  s9planets7: {
+    es: 'Más arriba todavía: se aleja deprisa. Pulsa ▶.',
+    en: 'Higher still: moving away fast. Press ▶.',
+  },
+  s9epidemic4: {
+    es: 'Suelta la bola en el aro. Hay pocos sanos y pocos enfermos. Pulsa ▶.',
+    en: 'Let the ball go in the ring. Few are healthy and few are ill. Press ▶.',
+  },
+  s9epidemic5: {
+    es: 'Ahora más a la derecha. Misma altura: pocos enfermos. Solo hay más sanos. Pulsa ▶.',
+    en: 'Now further right. Same height: few are ill. Only more are healthy. Press ▶.',
+  },
+  s9epidemic6: {
+    es: 'Ahora hacia arriba. Los sanos del principio, pero más enfermos. Pulsa ▶.',
+    en: 'Now upwards. The healthy of the beginning, but more are ill. Press ▶.',
+  },
+  s9epidemic7: {
+    es: 'Más arriba todavía: muchos enfermos. Pulsa ▶.',
+    en: 'Higher still: many are ill. Press ▶.',
+  },
+  s9spring4: {
+    es: 'Suelta la bola en el aro. El muelle está poco estirado, y el peso quieto. Pulsa ▶.',
+    en: 'Let the ball go in the ring. The spring is stretched a little, and the weight is still. Press ▶.',
+  },
+  s9spring5: {
+    es: 'Ahora más a la derecha. Misma altura: el peso quieto. Solo está más estirado. Pulsa ▶.',
+    en: 'Now further right. Same height: the weight still. Only the spring is stretched more. Press ▶.',
+  },
+  s9spring6: {
+    es: 'Ahora hacia arriba. Estirado como al principio, pero el peso va deprisa. Pulsa ▶.',
+    en: 'Now upwards. Stretched as at the beginning, but the weight moves fast. Press ▶.',
+  },
+  s9spring7: {
+    es: 'Más arriba todavía: el peso va muy deprisa. Pulsa ▶.',
+    en: 'Higher still: the weight moves very fast. Press ▶.',
+  },
+  s9skydiver4: {
+    es: 'Suelta la bola en el aro. Estoy muy alto, y todavía no caigo. Pulsa ▶.',
+    en: 'Let the ball go in the ring. I am very high, and not falling yet. Press ▶.',
+  },
+  s9skydiver5: {
+    es: 'Ahora más a la derecha. Misma altura. Solo cambia la velocidad: caigo muy deprisa. Pulsa ▶.',
+    en: 'Now further right. Same height. Only the speed changes: I fall very fast. Press ▶.',
+  },
+  s9skydiver6: {
+    es: 'Ahora hacia abajo. Todavía no caigo, como al principio, pero estoy menos alto. Pulsa ▶.',
+    en: 'Now downwards. Not falling yet, as at the beginning, but I am less high. Press ▶.',
+  },
+  s9skydiver7: {
+    es: 'Más abajo todavía: estoy casi en el suelo. Pulsa ▶.',
+    en: 'Lower still: I am almost on the ground. Press ▶.',
+  },
+  s9hares4: {
+    es: 'Suelta la bola en el aro. Hay muy pocas liebres y pocos zorros. Pulsa ▶.',
+    en: 'Let the ball go in the ring. There are very few hares and few foxes. Press ▶.',
+  },
+  s9hares5: {
+    es: 'Ahora más a la derecha. Misma altura: pocos zorros. Solo hay más liebres. Pulsa ▶.',
+    en: 'Now further right. Same height: few foxes. There are only more hares. Press ▶.',
+  },
+  s9hares6: {
+    es: 'Ahora hacia arriba. Las mismas liebres, pero más zorros. Pulsa ▶.',
+    en: 'Now upwards. As many hares, but more foxes. Press ▶.',
+  },
+  s9hares7: {
+    es: 'Más arriba todavía: muchos zorros. Pulsa ▶.',
+    en: 'Higher still: many foxes. Press ▶.',
+  },
+  s9heart4: {
+    es: 'Suelta la bola en el aro. Poca tensión y poco cansancio. Pulsa ▶.',
+    en: 'Let the ball go in the ring. Little tension and little tiredness. Press ▶.',
+  },
+  s9heart5: {
+    es: 'Ahora más a la derecha. Misma altura: poco cansancio. Solo hay más tensión. Pulsa ▶.',
+    en: 'Now further right. Same height: little tiredness. There is only more tension. Press ▶.',
+  },
+  s9heart6: {
+    es: 'Ahora hacia arriba. La misma tensión, pero más cansancio. Pulsa ▶.',
+    en: 'Now upwards. The same tension, but more tiredness. Press ▶.',
+  },
+  s9heart7: {
+    es: 'Más arriba todavía: mucho cansancio. Pulsa ▶.',
+    en: 'Higher still: a lot of tiredness. Press ▶.',
+  },
   s9end: {
     es: 'El mundo no sabe a dónde va. Solo sabe cómo cambia a corto plazo. A infinitamente corto plazo. Eso es una ecuación diferencial.',
     en: 'The world does not know where it is going. It only knows how it changes in the short run. In the infinitely short run. That is a differential equation.',
   },
   s9step: { es: 'un paso', en: 'one step' },
+  s9swings: { es: 'va y vuelve', en: 'back and forth' },
+  s9turns: { es: 'da vueltas', en: 'round and round' },
+  s9returns: { es: 'vuelve', en: 'comes back' },
+  s9escapes: { es: 'se escapa', en: 'escapes' },
+  s9fades: { es: 'se apaga', en: 'dies out' },
+  s9grows: { es: 'crece', en: 'grows' },
+  s9faster: { es: 'acelera', en: 'speeds up' },
+  s9slower: { es: 'frena', en: 'slows down' },
+  s9rests: { es: 'aquí se para', en: 'it stops here' },
+  s9breaks: { es: 'el muelle se rompe', en: 'the spring breaks' },
+  s9die: { es: 'todos mueren', en: 'all die' },
+  s9live: { es: 'viven juntos', en: 'they live together' },
+  s9loop: { es: 'siempre acaba en este lazo', en: 'it always ends on this loop' },
   s9angle: { es: 'ángulo', en: 'angle' },
   s9speed: { es: 'velocidad', en: 'speed' },
   s9far: { es: 'distancia al sol', en: 'distance to the sun' },

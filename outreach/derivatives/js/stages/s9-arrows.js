@@ -1,31 +1,43 @@
 /* Stage 9 · an arrow at every place. A square sheet with a little arrow at every place: the
    arrow says how whatever is there changes. A ball left on the sheet follows the arrow under it.
    One thing more at each press of "go on":
-     hill     the arrows of a hill seen from above (each points to where the climb is steepest);
-              the reader taps to drop balls, and each press of "one step" moves every ball one
-              rule of three along its arrow
-     flow     a button starts and stops the balls flowing: very many very small steps
-     comb     the arrows lie flat, and the reader combs them with a finger; a tap drops a ball
+     hill     the hill of stage 8 seen from above, without fog, with an arrow at every place (each
+              points to where the climb is steepest). The reader taps a place to put there the one
+              who climbed in stage 8, drawn as there; each press of "one step" moves it one rule of
+              three along the arrow under it. The arrow is drawn as long as that step is
+     many     the reader taps more places: several start at once, each with its own way
+     flow     a button starts and stops them flowing: very many very small steps
+     bare     the hill goes from under the arrows, which stay, and the flow goes on
+     comb     the arrows lie flat, and the reader combs them with a finger; a tap drops a ball: from
+              here on, what follows the arrows is a ball
      world    seven things of the world, one button each: a pendulum, a planet, an epidemic, a
               weight on a spring, somebody who falls, hares and foxes, a heart. Each comes in three
               steps, one per press of "go on": the thing alone, with the two numbers that say how
               it is; the sheet with one ball, which is the thing (the reader puts the ball anywhere,
-              and the thing follows); the arrows, and the button that makes the ball flow
+              and the thing follows); the arrows, and the button that makes the ball flow. With the
+              arrows comes a dashed mark, with a word or two: the line that parts the sheet in two
+              kinds of life of the thing (the pendulum that goes back and forth from the one that
+              goes round), or the place or loop where every ball ends. Then four tries: a ring
+              on the sheet says where to let the ball go, the sentence says what that place means
+              for the thing, and the reader starts the flow; the ways of the tries before stay, faint.
+              The first two tries are on one line from left to right, the last two on one line up
+              or down: that line is drawn, and the name of its side of the sheet is lit
      end      once three of them are seen whole: the last sentence. The seven are still there
    Nothing moves unless the reader has pressed the button that starts the flow. */
 import { TAU, clamp } from '../math.js';
 import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
-import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke } from '../draw.js';
+import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 import { createTrail } from '../scenes/trail.js';
 import { hillAt } from './s8-hill.js';
 
-const MOMENTS = ['hill', 'flow', 'comb', 'world', 'end'];
+const MOMENTS = ['hill', 'many', 'flow', 'bare', 'comb', 'world', 'end'];
 const VIOLET = '#E1AFED';       // --a3 of ../../outreach.css
 const BALL_COLORS = [REAL, GUESS, COLOR.ink, VIOLET];
 const LOW = [0, 33, 71], HIGH = [70, 104, 150];      // the hill from above: low and high ground
 const SHADES = 28;              // squares of ground each way
-const STEP_SECONDS = 0.45;      // how long one step of "one step" follows its arrow
+const FADE_SECONDS = 1.2;       // how long the hill takes to go from under the arrows, once the reader has gone on
+const MANY = 3;                 // starts at once the reader must have before going on
 const SMALL = 0.008;            // seconds: the longest step while the balls flow
 const STEPS_ENOUGH = 3;         // steps the reader must take before going on
 const COMB_NODES = 25;          // the arrows the reader combs are kept at this many places each way
@@ -34,6 +46,7 @@ const COMB_SPEED = 0.22;        // sides of the sheet per second: how fast a bal
 const COMB_ENOUGH = 0.5;        // sides of the sheet the reader must comb before going on
 const TAP = 8;                  // px: a finger that moves less than this has tapped
 const MOST_BALLS = 40;
+const HEAD = 50;                // px at the top of the drawing kept for the button to go on
 const TRAIL = 700;              // places kept of the way of a ball
 const APART = 0.004;            // of the side: a ball that has moved this far adds a place to its way
 
@@ -41,6 +54,8 @@ const APART = 0.004;            // of the side: a ball that has moved this far a
    Each rule gives how fast a ball at (x, y) of the sheet moves, in sides of the sheet per second.
    x goes from 0 at the left to 1 at the right, y from 0 at the bottom to 1 at the top. */
 const CATCH = 3.2, HEAL = 0.8;                 // the epidemic: S' = −B S I, I' = B S I − G I
+const FEW = 0.15, LIVE = [0.7, 0.4];              // hares and foxes
+const SNAP = 0.9;                              // the spring: where on the sheet it breaks
 const NEAR = 0.55, SPAN = 2;                   // the planet: its distance to the sun goes from NEAR to NEAR + SPAN
 const RULES = {
   /* The hill: uphill, as fast as the hill is steep. */
@@ -80,10 +95,11 @@ const RULES = {
     triangle: true,
   },
   /* A weight on a spring: x is how far the spring is stretched, s, y the speed of the weight, v.
-     s' = v, v' = −s − 0.25 v: the spring pulls back, friction slows. */
+     s' = v, v' = −s − 0.25 v: the spring pulls back, friction slows. Stretched as far as SNAP of
+     the sheet, the spring breaks. */
   spring: {
     axes: ['s9stretch', 's9speed'],
-    start: [0.88, 0.5],
+    start: [0.8, 0.5],
     flow: (x, y) => {
       const stretch = (x - 0.5) * 2, speed = (y - 0.5) * 3;
       return [1.5 * speed / 2, 1.5 * (-stretch - 0.25 * speed) / 3];
@@ -100,15 +116,14 @@ const RULES = {
       return y <= 0 ? [0, 0] : [0.5 * (1 - speed * speed) / 2, -0.14 * speed];
     },
   },
-  /* Hares and foxes: x is how many hares there are, H, y how many foxes, F.
-     H' = H (1 − F), F' = 0.8 F (H − 1). */
+  /* Hares and foxes: x is how many hares there are, H (1 is all that the field can feed), y how
+     many foxes, F. H' = 4 H (H − FEW)(1 − H) − 1.65 H F: fewer hares than FEW do not find each
+     other and die out. F' = F (2 H − 1.4). Either both die out, or they come to live together
+     with LIVE[0] hares and LIVE[1] foxes. */
   hares: {
     axes: ['s9hares', 's9foxes'],
     start: [0.55, 0.2],
-    flow: (x, y) => {
-      const hares = 3 * x, foxes = 3 * y;
-      return [0.55 * hares * (1 - foxes) / 3, 0.55 * 0.8 * foxes * (hares - 1) / 3];
-    },
+    flow: (x, y) => [1.5 * (4 * x * (x - FEW) * (1 - x) - 1.65 * x * y), 1.5 * y * (2 * x - 1.4)],
   },
   /* A heart, as one cell of it (the model of FitzHugh and Nagumo): x is its tension, v, y its
      tiredness, w. v' = v − v³/3 − w + 0.5, w' = 0.08 (v + 0.7 − 0.8 w). It beats by itself. */
@@ -121,9 +136,99 @@ const RULES = {
     },
   },
 };
+/* ---------- the marks ----------
+   What parts the sheet of each thing, or where its balls end: dashed lines, points, and words. */
+const SAMPLES = 80;
+const curve = (y, from = 0, to = 1) => [...Array(SAMPLES + 1).keys()].map((i) => {
+  const x = from + (to - from) * i / SAMPLES;
+  return [x, y(x)];
+});
+/* The loop on which a ball that follows these arrows ends, if it ends on one. */
+function loopOf(flow, start) {
+  let [x, y] = start;
+  const each = 0.004;
+  const step = () => {
+    const [fastX, fastY] = flow(x, y);
+    const [midX, midY] = flow(x + fastX * each / 2, y + fastY * each / 2);
+    x += midX * each;
+    y += midY * each;
+  };
+  for (let i = 0; i < 60000; i++) step();
+  const first = [x, y], loop = [first];
+  let away = false;
+  for (let i = 0; i < 60000; i++) {
+    step();
+    const far = Math.hypot(x - first[0], y - first[1]);
+    if (far > 0.1) away = true;
+    if (away && far < 0.008) break;
+    const last = loop[loop.length - 1];
+    if (Math.hypot(x - last[0], y - last[1]) > 0.006) loop.push([x, y]);
+  }
+  loop.push(first);
+  return loop;
+}
+// the pendulum with just enough to stand upright: turning = ±2 cos(angle / 2)
+const upright = (sign) => curve((x) => 0.5 + sign * 2 * Math.cos((x - 0.5) * TAU / 2) / 6);
+// the planet with just enough to never come back: v = ±√(2/r − 1/r²)
+const leaves = (sign) => curve((x) => {
+  const far = NEAR + SPAN * x;
+  return 0.5 + sign * Math.sqrt(2 / far - 1 / far ** 2) / 2.4;
+});
+/* The way that ends at this place, followed back in time until it leaves the sheet. */
+function wayBack(flow, [x, y]) {
+  const each = 0.003, way = [[x, y]];
+  for (let i = 0; i < 40000 && x >= 0 && x <= 1 && y >= 0 && y <= 1; i++) {
+    const [fastX, fastY] = flow(x, y);
+    const [midX, midY] = flow(x - fastX * each / 2, y - fastY * each / 2);
+    x -= midX * each;
+    y -= midY * each;
+    const last = way[way.length - 1];
+    if (Math.hypot(x - last[0], y - last[1]) > 0.006) way.push([x, y]);
+  }
+  return way;
+}
+const heartLoop = loopOf(RULES.heart.flow, RULES.heart.start);
+const heartTop = heartLoop.reduce((top, place) => (place[1] > top[1] ? place : top));
+const MARKS = {
+  pendulum: { lines: [upright(1), upright(-1)], words: [['s9swings', 0.5, 0.6], ['s9turns', 0.5, 0.93], ['s9turns', 0.5, 0.07]] },
+  planets: { lines: [leaves(1), leaves(-1)], words: [['s9returns', 0.72, 0.64], ['s9escapes', 0.74, 0.95], ['s9escapes', 0.74, 0.05]] },
+  // with fewer healthy people than HEAL / CATCH of everybody, each day there are fewer ill
+  epidemic: { lines: [[[HEAL / CATCH, 0], [HEAL / CATCH, 1 - HEAL / CATCH]]], words: [['s9fades', HEAL / CATCH / 2, 0.36], ['s9grows', 0.45, 0.36]] },
+  // the spring breaks at SNAP; the way that just reaches SNAP parts the weights that break it from the others
+  spring: {
+    lines: [[[SNAP, 0], [SNAP, 1]], wayBack(RULES.spring.flow, [SNAP, 0.5])],
+    points: [[0.5, 0.5]],
+    words: [['s9rests', 0.5, 0.6], ['s9breaks', 0.3, 0.94]],
+  },
+  // at v = 1 the air holds as much as the weight pulls
+  skydiver: { lines: [[[0.5, 0], [0.5, 1]]], words: [['s9faster', 0.25, 0.5], ['s9slower', 0.75, 0.5]] },
+  // the way that ends with exactly FEW hares and no fox parts the fields that die out from the others
+  hares: {
+    lines: [wayBack(RULES.hares.flow, [FEW + 1e-4, 1e-3])],
+    points: [LIVE],
+    words: [['s9die', 0.2, 0.92], ['s9live', LIVE[0], LIVE[1] + 0.1]],
+  },
+  heart: { lines: [heartLoop], words: [['s9loop', 0.5, Math.min(0.95, heartTop[1] + 0.08)]] },
+};
+
 const WORLD = ['pendulum', 'planets', 'epidemic', 'spring', 'skydiver', 'hares', 'heart'];
 const SEEN_ENOUGH = 3;          // things of the world seen whole before the last sentence
-const STEPS = 3;                // the steps of each thing: the thing, the ball, the arrows
+const ARROWS = 2;               // the step at which the arrows come
+/* The places the reader is asked to let the ball go from, one after another: two on one line from
+   left to right (only what the horizontal side means changes), then two on one line up or down
+   from one of those (only what the vertical side means changes). */
+const TRIES = {
+  pendulum: [[0.6, 0.5], [0.92, 0.5], [0.6, 0.75], [0.6, 0.95]],
+  planets: [[0.225, 0.5], [0.7, 0.5], [0.7, 0.6], [0.7, 0.9]],
+  epidemic: [[0.2, 0.03], [0.95, 0.03], [0.2, 0.3], [0.2, 0.7]],
+  spring: [[0.6, 0.5], [0.86, 0.5], [0.6, 0.7], [0.6, 0.95]],
+  skydiver: [[0.03, 0.95], [0.95, 0.95], [0.03, 0.5], [0.03, 0.15]],
+  hares: [[0.08, 0.1], [0.3, 0.1], [0.3, 0.4], [0.3, 0.85]],
+  heart: [[0.15, 0.2], [0.85, 0.2], [0.85, 0.5], [0.85, 0.9]],
+};
+const ACROSS = 2;               // the tries that go from left to right
+const STEPS = 7;                // the steps of each thing: the thing, the ball, the arrows, four tries
+const NEAR_ENOUGH = 0.12;       // of the side: a ball let go this near the ring goes to the ring
 const FIELD = 36;               // the most hares, and the most foxes, drawn in the field
 // where each hare and each fox of the field is, in radii of the frame: always the same, and scattered
 const scatter = (seed) => (Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1) * 1.7 - 0.85;
@@ -154,21 +259,34 @@ export default function setup() {
   let shown = 0;                // the step of the thing of the world: 0 the thing, 1 the ball, 2 the arrows
   const seen = new Set();       // the things of the world seen whole
   let closing = false;          // is the last sentence on?
+  let placed = false;           // in a try: is the ball where the ring says?
+  let tried = false;            // in a try: has the reader started the flow from there?
+  let past = [];                // the ways of the tries before: { way, color }
   let finger = null;            // { at, from, moved }: a finger on the sheet
   let around = 0;               // the angle of the planet around its sun
   let orbit = createTrail(260);
   let time = 0;
+  let fade = 0;                 // how far the hill has gone from under the arrows: 0 to 1
+  let stepsMany = 0;            // presses of "one step" with several starts
 
   const name = () => MOMENTS[moment];
   const from = (other) => moment >= MOMENTS.indexOf(other);
   const canGoOn = () => (name() === 'hill' ? steps >= STEPS_ENOUGH
+    : name() === 'many' ? balls.length >= MANY && stepsMany >= 1
     : name() === 'flow' ? flowed
+    : name() === 'bare' ? true
       : name() === 'comb' ? combed >= COMB_ENOUGH && dropped > 0
-        : from('world') ? shown < STEPS - 1 || (name() === 'world' && seen.size >= SEEN_ENOUGH) : false);
+        : !from('world') ? false
+          : shown < ARROWS ? true
+            : shown === ARROWS ? flowed
+              : tried && (shown < STEPS - 1 || (name() === 'world' && seen.size >= SEEN_ENOUGH)));
+  const target = () => (from('world') && shown > ARROWS ? TRIES[rule][shown - ARROWS - 1] : null);
+  // the side of the sheet that the tries now change: 'x' or 'y'
+  const changing = () => (target() ? (shown - ARROWS - 1 < ACROSS ? 'x' : 'y') : null);
 
   function update() {
-    setVisible(stepButton, name() === 'hill');
-    setVisible(playButton, from('flow') && (!from('world') || shown === STEPS - 1));
+    setVisible(stepButton, name() === 'hill' || name() === 'many');
+    setVisible(playButton, from('flow') && (!from('world') || shown >= ARROWS));
     for (const key of WORLD) {
       setVisible(ruleButtons[key], from('world'));
       ruleButtons[key].setAttribute('aria-pressed', rule === key ? 'true' : 'false');
@@ -177,8 +295,10 @@ export default function setup() {
     playButton.textContent = flowing ? '❚❚' : '▶';
     lead(canGoOn() ? nextButton
       : name() === 'hill' && balls.length > 0 ? stepButton
+        : name() === 'many' && balls.length >= MANY ? stepButton
         : name() === 'flow' ? playButton
-          : from('world') && !flowing && !flowed ? playButton : undefined);
+          : from('world') && shown === ARROWS && !flowed ? playButton
+            : target() && placed && !tried ? playButton : undefined);
     say(line, 's9' + (closing ? 'end' : from('world') ? rule + (shown + 1) : name() === 'hill' && dropped === 0 ? 'hill0' : name()));
   }
 
@@ -235,7 +355,8 @@ export default function setup() {
       ball.x -= Math.floor(ball.x);
       ball.way.push(null, [ball.x, ball.y]);
     }
-    ball.x = clamp(ball.x, 0, 1);
+    // a planet may go farther than the sheet shows, and come back
+    ball.x = clamp(ball.x, 0, rule === 'planets' ? 9 : 1);
     ball.y = clamp(ball.y, 0, 1);
     if (RULES[rule]?.triangle && ball.x + ball.y > 1) {
       const over = (ball.x + ball.y - 1) / 2;
@@ -264,7 +385,7 @@ export default function setup() {
     const count = Math.ceil(seconds / SMALL), each = seconds / count;
     for (const ball of balls) {
       if (finger?.ball === ball) continue;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count && !ball.gone; i++) {
         const [fastX, fastY] = flow(ball.x, ball.y);
         const [midX, midY] = flow(ball.x + fastX * each / 2, ball.y + fastY * each / 2);
         const at = [ball.x, ball.y];
@@ -272,6 +393,8 @@ export default function setup() {
         ball.y += midY * each;
         keepOn(ball);
         if (rule === 'planets') around += 1.3 * each / (NEAR + SPAN * at[0]) ** 2;
+        // a weight that stretches the spring as far as SNAP breaks it
+        if (rule === 'spring' && ball.x >= SNAP) ball.gone = true;
         const last = ball.way[ball.way.length - 1];
         if (last === null || Math.hypot(ball.x - last[0], ball.y - last[1]) > APART) {
           ball.way.push([ball.x, ball.y]);
@@ -289,6 +412,9 @@ export default function setup() {
     flowing = false;
     flowed = false;
     closing = false;
+    placed = false;
+    tried = false;
+    past = [];
     balls = [];
     drop(...RULES[key].start);
     around = 0;
@@ -299,13 +425,15 @@ export default function setup() {
 
   stepButton.addEventListener('click', () => {
     if (balls.length === 0) return;
-    for (const ball of balls) stepBall(ball, STEP_SECONDS, true);
+    for (const ball of balls) stepBall(ball, hillStep(layout().side), true);
     steps++;
+    if (name() === 'many') stepsMany++;
     update();
   });
   playButton.addEventListener('click', () => {
     flowing = !flowing;
     flowed = true;
+    if (placed) tried = true;
     update();
   });
   for (const key of WORLD) {
@@ -319,7 +447,16 @@ export default function setup() {
     if (from('world') && shown < STEPS - 1) {
       // the next step of the thing of the world
       shown++;
-      if (shown === STEPS - 1) seen.add(rule);
+      if (shown === ARROWS) seen.add(rule);
+      if (shown > ARROWS) {
+        // a try: the way so far stays, faint; the ball waits, in another colour, for the reader
+        past.push({ way: [...balls[0].way, [balls[0].x, balls[0].y]], color: balls[0].color });
+        balls[0].way = [[balls[0].x, balls[0].y]];
+        balls[0].color = BALL_COLORS[(shown - ARROWS) % BALL_COLORS.length];
+        flowing = false;
+        placed = false;
+        tried = false;
+      }
       update();
       return;
     }
@@ -354,6 +491,8 @@ export default function setup() {
     ball.y = y;
     keepOn(ball);
     ball.way = [[ball.x, ball.y]];
+    ball.gone = false;
+    around = 0;                 // the planet always starts at the same side of its sun
     orbit = createTrail(260);
   }
   element.addEventListener('pointermove', (event) => {
@@ -371,9 +510,23 @@ export default function setup() {
   });
   element.addEventListener('pointerup', () => {
     if (finger === null) return;
-    // a tap leaves a ball
+    // a tap leaves a ball; on the hill, at first, it puts the one who climbs there
     if (!finger.ball && finger.moved <= TAP) {
+      if (name() === 'hill') {
+        balls = [];
+        dropped = 0;
+      }
       drop(...layout().onSheet(...finger.from));
+      update();
+    }
+    const goal = target();
+    if (finger.ball && goal) {
+      // in a try: a ball let go near the ring goes to the ring, and waits for the reader to start the flow
+      placed = Math.hypot(finger.ball.x - goal[0], finger.ball.y - goal[1]) <= NEAR_ENOUGH;
+      if (placed) {
+        putBall(goal);
+        flowing = false;
+      }
       update();
     }
     finger = null;
@@ -388,23 +541,30 @@ export default function setup() {
      it (above it, on a canvas taller than wide). */
   function layout() {
     const edge = 12, words = from('world') ? big(13) + 10 : 0;
+    const height = view.height - HEAD;      // under the button to go on
+    // beside the sheet, the drawing of the thing has the left half; a third on a narrow canvas, where the sheet needs the room
+    const beside = (view.width < 700 ? 0.32 : 0.5) * view.width;
     let side, left, top, frame = null;
     if (!from('world')) {
-      side = Math.min(view.width - 2 * edge, view.height - 2 * edge);
+      side = Math.min(view.width - 2 * edge, height - 2 * edge);
       left = (view.width - side) / 2;
-      top = (view.height - side) / 2;
-    } else if (view.width > 1.2 * view.height) {
-      side = Math.min(view.height - 2 * edge - words, view.width / 2 - words - edge);
-      left = view.width / 2 + words + (view.width / 2 - words - edge - side) / 2;
-      top = (view.height - words - side) / 2;
-      frame = { x: view.width / 4, y: view.height / 2, radius: Math.min(view.width / 4, view.height / 2) - edge };
+      top = (height - side) / 2;
+    } else if (Math.min(height - 2 * edge - words, view.width - beside - words - edge)
+      >= Math.min(view.width - 2 * edge - words, 0.66 * height - edge - words)) {
+      // beside the sheet or above it: whichever leaves the larger sheet
+      side = Math.min(height - 2 * edge - words, view.width - beside - words - edge);
+      left = beside + words + (view.width - beside - words - edge - side) / 2;
+      top = (height - words - side) / 2;
+      frame = { x: beside / 2, y: height / 2, radius: Math.min(beside / 2, height / 2) - edge };
     } else {
-      const above = 0.34 * view.height;
-      side = Math.min(view.width - 2 * edge - words, view.height - above - edge - words);
+      const above = 0.34 * height;
+      side = Math.min(view.width - 2 * edge - words, height - above - edge - words);
       left = words + (view.width - words - side) / 2;
-      top = above + (view.height - above - words - side) / 2;
+      top = above + (height - above - words - side) / 2;
       frame = { x: view.width / 2, y: above / 2, radius: Math.min(view.width / 2, above / 2) - edge };
     }
+    top += HEAD;
+    if (frame) frame.y += HEAD;
     return {
       side, left, top, frame,
       at: (x, y) => [left + side * x, top + side * (1 - y)],
@@ -412,9 +572,29 @@ export default function setup() {
     };
   }
 
+  /* How many arrows the sheet has each way. */
+  const arrowsAcross = (side) => (side > 430 ? 17 : 13);
+  /* How long one step on the hill follows its arrow, in seconds: so long that the longest step is
+     the room between two arrows. The arrows of the hill are drawn as long as that step is. */
+  const fastestOnHill = {};
+  function hillStep(side) {
+    const count = arrowsAcross(side);
+    if (!fastestOnHill[count]) {
+      let fastest = 1e-9;
+      for (let j = 0; j < count; j++) {
+        for (let i = 0; i < count; i++) fastest = Math.max(fastest, Math.hypot(...RULES.hill.flow((i + 0.5) / count, (j + 0.5) / count)));
+      }
+      fastestOnHill[count] = fastest;
+    }
+    return 0.92 / (count * fastestOnHill[count]);
+  }
+
   /* The ground of the hill seen from above: lighter where it is higher. */
   function drawGround({ side, left, top }) {
+    if (fade >= 1) return;
     const each = side / SHADES;
+    ctx.save();
+    ctx.globalAlpha = 1 - fade;
     for (let j = 0; j < SHADES; j++) {
       for (let i = 0; i < SHADES; i++) {
         const { height } = hillAt((i + 0.5) / SHADES, (j + 0.5) / SHADES);
@@ -422,6 +602,7 @@ export default function setup() {
         ctx.fillRect(left + i * each - 0.5, top + side - (j + 1) * each - 0.5, each + 1, each + 1);
       }
     }
+    ctx.restore();
   }
 
   function drawSheet({ side, left, top, at }, withArrows) {
@@ -435,7 +616,7 @@ export default function setup() {
       } else ctx.rect(left, top, side, side);
     });
     // the arrows: the fastest one is as long as the room between two of them
-    const count = side > 430 ? 17 : 13, room = side / count;
+    const count = arrowsAcross(side), room = side / count;
     const arrows = [];
     let fastest = 1e-9;
     for (let j = 0; j < count; j++) {
@@ -451,7 +632,8 @@ export default function setup() {
     if (rule === 'comb') fastest = COMB_SPEED;
     for (const [x, y, fastX, fastY, fast] of withArrows ? arrows : []) {
       const [px, py] = at(x, y);
-      const long = 0.92 * room * Math.sqrt(Math.min(1, fast / fastest));
+      // on the hill an arrow is as long as the step along it
+      const long = rule === 'hill' ? fast * hillStep(side) * side : 0.92 * room * Math.sqrt(Math.min(1, fast / fastest));
       if (long < 2.5) {
         dot(ctx, px, py, 1.1, 'rgba(244, 239, 230, 0.45)');
         continue;
@@ -469,16 +651,76 @@ export default function setup() {
     // what the two sides of the sheet are
     const axes = RULES[rule]?.axes;
     if (axes) {
-      label(ctx, t(axes[0]) + ' →', left + side / 2, top + side + 6, { size: 13, align: 'center', base: 'top', alpha: 0.8 });
+      const lit = changing();
+      label(ctx, t(axes[0]) + ' →', left + side / 2, top + side + 6, { size: 13, align: 'center', base: 'top', alpha: lit === 'x' ? 1 : 0.8, color: lit === 'x' ? GUESS : COLOR.ink });
       ctx.save();
       ctx.translate(left - 6, top + side / 2);
       ctx.rotate(-TAU / 4);
-      label(ctx, t(axes[1]) + ' →', 0, 0, { size: 13, align: 'center', base: 'bottom', alpha: 0.8 });
+      label(ctx, t(axes[1]) + ' →', 0, 0, { size: 13, align: 'center', base: 'bottom', alpha: lit === 'y' ? 1 : 0.8, color: lit === 'y' ? GUESS : COLOR.ink });
       ctx.restore();
     }
   }
 
+  /* The marks of the thing of the world: dashed lines, points and their words. */
+  function drawMarks({ at, side }) {
+    const size = 13 * clamp(side / 20 / big(13), 0.72, 1);      // smaller words on a small sheet
+    const { lines = [], points = [], words = [] } = MARKS[rule] ?? {};
+    for (const places of lines) {
+      stroke(ctx, { color: VIOLET, width: 2.4, alpha: 0.95, dash: [7, 5], join: 'round' }, () => {
+        places.forEach((place, i) => (i ? ctx.lineTo(...at(...place)) : ctx.moveTo(...at(...place))));
+      });
+    }
+    for (const place of points) {
+      stroke(ctx, { color: VIOLET, width: 2.4, alpha: 0.95 }, () => ctx.arc(...at(...place), 9, 0, TAU));
+      dot(ctx, ...at(...place), 3, VIOLET);
+    }
+    for (const [key, x, y] of words) {
+      const [px, py] = at(x, y), wide = textWidth(ctx, t(key), size) + 8, tall = big(size) + 4;
+      ctx.save();
+      ctx.globalAlpha = 0.82;
+      ctx.fillStyle = COLOR.bg;
+      ctx.fillRect(px - wide / 2, py - tall / 2, wide, tall);
+      ctx.restore();
+      label(ctx, t(key), px, py, { size, color: VIOLET, align: 'center', base: 'middle', alpha: 1 });
+    }
+  }
+
   function drawBalls({ at }) {
+    // the line of the tries, and where each try before began
+    const goal = target(), [left, low] = at(0, 0), [right, high] = at(1, 1);
+    if (goal) {
+      stroke(ctx, { color: GUESS, width: 2, alpha: 0.75 }, () => {
+        if (changing() === 'x') {
+          ctx.moveTo(left, at(...goal)[1]);
+          ctx.lineTo(right, at(...goal)[1]);
+        } else {
+          ctx.moveTo(at(...goal)[0], low);
+          ctx.lineTo(at(...goal)[0], high);
+        }
+      });
+    }
+    for (const { way, color } of past) {
+      stroke(ctx, { color, width: 1.8, alpha: 0.4, join: 'round', cap: 'round' }, () => {
+        let pen = false;
+        for (const place of way) {
+          if (place === null) pen = false;
+          else if (pen) ctx.lineTo(...at(...place));
+          else {
+            ctx.moveTo(...at(...place));
+            pen = true;
+          }
+        }
+      });
+    }
+    for (const { way, color } of past.slice(1)) {
+      dot(ctx, ...at(...way[0]), 5, COLOR.bg);
+      dot(ctx, ...at(...way[0]), 3.5, color);
+    }
+    // where the reader is asked to let the ball go
+    if (goal && !placed) {
+      const beat = pulseAt(time);
+      stroke(ctx, { color: GUESS, width: 2.6, alpha: 1 - 0.45 * beat }, () => ctx.arc(...at(...goal), 12 + 6 * beat, 0, TAU));
+    }
     for (const ball of balls) {
       stroke(ctx, { color: ball.color, width: 2.2, alpha: 0.9, join: 'round', cap: 'round' }, () => {
         let pen = false;
@@ -493,10 +735,17 @@ export default function setup() {
         if (pen) ctx.lineTo(...at(ball.x, ball.y));
       });
       // while the reader steps, each step is a straight link with its joints
-      if (name() === 'hill') for (const place of ball.way) dot(ctx, ...at(...place), 3, ball.color);
+      if (name() === 'hill' || name() === 'many') for (const place of ball.way) dot(ctx, ...at(...place), 3, ball.color);
     }
     for (const ball of balls) {
       const [px, py] = at(ball.x, ball.y);
+      if (rule === 'hill') {
+        // the one who climbs, as in stage 8
+        dot(ctx, px, py, 8.5, COLOR.bg);
+        dot(ctx, px, py, 7, COLOR.ink);
+        dot(ctx, px, py, 4.5, COLOR.bg);
+        continue;
+      }
       dot(ctx, px, py, 7.5, COLOR.bg);
       dot(ctx, px, py, 6, ball.color);
     }
@@ -535,7 +784,8 @@ export default function setup() {
         ctx.lineTo(x + 0.9 * radius, y + half);
       });
       stroke(ctx, { color: COLOR.ink, width: 1.8, alpha: 0.85, join: 'round' }, () => {
-        const turns = 9, end = weight - half;
+        // broken, the spring hangs short from the wall
+        const turns = 9, end = ball.gone ? wall + 0.3 * radius : weight - half;
         ctx.moveTo(wall, y);
         for (let i = 0; i < 2 * turns; i++) ctx.lineTo(wall + (end - wall) * (i + 0.5) / (2 * turns), y + (i % 2 ? 0.07 : -0.07) * radius);
         ctx.lineTo(end, y);
@@ -590,11 +840,13 @@ export default function setup() {
 
   function draw(dt) {
     time += dt;
-    if (flowing && (!from('world') || shown === STEPS - 1)) flowFor(dt);
+    if (from('bare')) fade = Math.min(1, fade + dt / FADE_SECONDS);
+    if (flowing && (!from('world') || shown >= ARROWS)) flowFor(dt);
     clear(view);
     const where = layout();
     if (!from('world') || shown > 0) {
-      drawSheet(where, !from('world') || shown === STEPS - 1);
+      drawSheet(where, !from('world') || shown >= ARROWS);
+      if (from('world') && shown >= ARROWS) drawMarks(where);
       drawBalls(where);
     }
     if (where.frame) drawThing(where);
