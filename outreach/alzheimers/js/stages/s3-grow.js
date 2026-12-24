@@ -166,6 +166,7 @@ export default function setup(world) {
     } else {
       tell(caption, switchesText());
       showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
+      showKeyIdea(byId("s3lesson"), seen.has("both") ? tr("s3lesson5") : "");
       sayNote(byId("s3note"), "");
     }
     const next = nextSwitch();

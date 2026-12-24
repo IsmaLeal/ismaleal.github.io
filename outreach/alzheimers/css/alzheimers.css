@@ -81,7 +81,7 @@ body { font-size: 1rem; }
   padding: 0.7rem 1.1rem 0.8rem; margin: 0.5rem 0; opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease, transform 0.7s ease;
 }
 .stage .fig .lesson.on { opacity: 1; transform: none; transition-delay: 2.5s; }
-.stage .fig .cv:not([hidden]):is(:has(#c2cloud), :has(#c3meet)) ~ .lesson.on { transition-delay: 0.8s; }      /* READ in js/cloud.js */
+.stage .fig .cv:not([hidden]):is(:has(#c2cloud), :has(#c3meet), :has(#c3)) ~ .lesson.on { transition-delay: 0.8s; }      /* READ in js/cloud.js */
 .stage .fig .lesson:empty { display: none; }
 .stage .txt .hintline { color: var(--a2); }
 .stage .txt .region { font-size: 0.95rem; opacity: 0.85; min-height: 1.5em; }
