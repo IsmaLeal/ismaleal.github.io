@@ -139,6 +139,26 @@ body { font-size: 1rem; }
 @media (max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) { .edges .unseen .tip { display: none; } }
 @media (prefers-reduced-motion: reduce) { .edges .unseen .dot { animation: none; box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.3); } }
 .edges button { white-space: nowrap; }
+/* over the picture of the matrix, until the reader has put a finger on a matrix (js/stages/s0-brain.js): a ring
+   goes from one corner towards the other and back, and under it, what to do */
+.drag {
+  position: absolute; left: 32%; top: 36%; z-index: 2; margin: 0; pointer-events: none; opacity: 0;
+  animation: drag-path 3.4s ease-in-out 1.9s infinite alternate, drag-in 0.5s ease 1.9s forwards;
+}
+.drag .ring {
+  display: block; width: 1.5rem; height: 1.5rem; margin: -0.75rem 0 0 -0.75rem; border-radius: 50%;
+  border: 2px solid var(--a1); background: rgba(254, 172, 158, 0.28); box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.16);
+}
+.stage .drag .say {
+  position: absolute; left: 0; top: 1.15rem; transform: translateX(-50%); white-space: nowrap; padding: 0.1rem 0.5rem 0.15rem;
+  font-size: 0.85rem; line-height: 1.25; color: var(--a1); background: rgba(0, 33, 71, 0.82); border-radius: 0.4rem;
+}
+.drag .say.touch { display: none; }
+@media (pointer: coarse) { .drag .say.touch { display: block; } .drag .say.mouse { display: none; } }
+@keyframes drag-path { from { left: 32%; top: 36%; } to { left: 58%; top: 62%; } }
+@keyframes drag-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .drag { left: 50%; top: 50%; animation: drag-in 0.01s 1.9s forwards; } }
+
 /* the matrix stage has little room for its brain: the switch of the other stages decides there too */
 #sm .edges { display: none; }
 

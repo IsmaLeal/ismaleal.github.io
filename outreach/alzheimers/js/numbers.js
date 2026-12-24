@@ -1,7 +1,8 @@
 /* The matrix of the weights as anybody knows a matrix: a square of numbers between two brackets. All of them
    are there, so whole they are tiny: it opens close to its first corner, where they can be read, and goes away
    until the 83 x 83 fit. Then it is brought near with the wheel, two fingers, or the buttons (zoomBy, whole),
-   and moved by hand. A tap chooses a number: this.row, this.column. */
+   and moved by two fingers, or by the mouse. A tap chooses a number, and so does a finger that goes over the
+   numbers, one after another, as on the picture of the matrix (matrix.js): this.row, this.column. */
 import { css, INK } from "./colour.js";
 import { language, lessMotion, numberText } from "./dom.js";
 import { prepare } from "./vessel.js";
@@ -164,6 +165,9 @@ export class NumberMatrix {
         this.panX += now.at[0] - before.at[0];
         this.panY += now.at[1] - before.at[1];
         if (before.gap > 0) this.zoomAt(...now.at, now.gap / before.gap);
+      } else if (event.pointerType === "touch" || this.zoom === 1) {
+        // one finger goes over the numbers and chooses them; the mouse too while the whole matrix shows
+        this.pick(...local(event.clientX, event.clientY));
       } else {
         this.panX += dx;
         this.panY += dy;
@@ -186,7 +190,7 @@ export class NumberMatrix {
   pick(px, py) {
     const { x, y, cell } = this.box();
     const [i, j] = [Math.floor((py - y) / cell), Math.floor((px - x) / cell)];
-    if (i < 0 || j < 0 || i >= this.n || j >= this.n) return;
+    if (i < 0 || j < 0 || i >= this.n || j >= this.n || (i === this.row && j === this.column)) return;
     this.row = i;
     this.column = j;
     this.draw();

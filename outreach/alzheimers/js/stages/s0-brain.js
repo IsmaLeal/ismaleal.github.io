@@ -131,6 +131,8 @@ export default function setup(world) {
     view.column = column;
     view.draw();
   }
+  // the ring that goes over the picture of the matrix, "drag your finger": until a finger is on a matrix
+  for (const id of ["c0mat", "c0num"]) byId(id).addEventListener("pointerdown", () => { byId("s0drag").hidden = true; });
   for (const b of byId("s0numbers").querySelectorAll("button")) {
     b.addEventListener("click", () => {
       if (b.dataset.nzoom === "whole") numbers.whole();
