@@ -132,12 +132,14 @@ export default function setup(world) {
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
     ring.focus = matrix.row;
+    ring.partner = null;           // a row of the picture: every fibre of its region
     ring.draw();
     choose(numbers, matrix.row, matrix.column);
   });
   const numbers = new NumberMatrix(byId("c0num"), A, () => {
     hideCard();
     ring.focus = numbers.row;
+    ring.partner = numbers.column; // a number: the one fibre between its two regions
     ring.draw();
     choose(matrix, numbers.row, numbers.column);
   });

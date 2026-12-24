@@ -2,7 +2,7 @@
    fibre goes with its two regions. Drawn on a canvas that lies over the brain of the optional stage: it
    begins exactly where the brain draws its regions (Brain.screen) and its fibres, bent or straight
    (edges.js), so that nothing jumps. In the ring every fibre is a straight line. A tap on a node of the
-   ring lights its fibres. */
+   ring lights its fibres (focus); with a partner, only the fibre between the two is lit. */
 import { css, INK } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { edges } from "./edges.js";
@@ -34,6 +34,7 @@ export class Ring {
     this.goal = 0;
     this.flight = 0;           // counts the flights: one that is overtaken stops
     this.focus = null;
+    this.partner = null;       // with a focus: the node at the other end of the only fibre that is lit
     this.nodes = [];
     canvas.addEventListener("pointerdown", (event) => {
       const box = canvas.getBoundingClientRect();
@@ -41,6 +42,7 @@ export class Ring {
       const far = this.nodes.map(([nx, ny]) => Math.hypot(nx - x, ny - y));
       const i = far.indexOf(Math.min(...far));
       this.focus = far[i] < REACH ? i : null;
+      this.partner = null;
       this.draw();
       this.onTap(this.focus, event.clientX, event.clientY, event.pointerType !== "mouse");
     });
@@ -50,6 +52,7 @@ export class Ring {
   go(loose) {
     this.goal = loose ? 1 : 0;
     this.focus = null;
+    this.partner = null;
     this.flight += 1;
     const flight = this.flight;
     if (lessMotion()) { this.s = this.goal; this.draw(); this.onArrive(); return; }
@@ -71,6 +74,7 @@ export class Ring {
     this.s = 0;
     this.goal = 0;
     this.focus = null;
+    this.partner = null;
     this.draw();
   }
 
@@ -100,7 +104,9 @@ export class Ring {
         ctx.beginPath();
         fibres.curves.forEach((curve, k) => {
           const { i, j } = curve;
-          const mine = this.focus !== null && (i === this.focus || j === this.focus);
+          const mine = this.focus !== null && (this.partner === null
+            ? i === this.focus || j === this.focus
+            : (i === this.focus && j === this.partner) || (j === this.focus && i === this.partner));
           if (mine !== lit || Math.min(SHADES - 1, Math.floor(curve.strength * SHADES)) !== shade) return;
           if ((k < fibres.mainCount) !== main) return;
           const bend = simple ? place(curve.bend) : between(brain.screen[i], brain.screen[j], 0.5);
@@ -109,21 +115,22 @@ export class Ring {
           ctx.quadraticCurveTo(...control, ...this.nodes[j]);
         });
         const faint = this.focus !== null && !lit;
-        ctx.strokeStyle = css(lit ? LIT : INK, ((0.05 + 0.34 * strength) * (faint ? 0.3 : 1) + (lit ? 0.35 : 0)) * (main ? 1 : late));
-        ctx.lineWidth = 0.5 + 1.7 * strength;
+        const alone = lit && this.partner !== null;      // the only fibre lit: seen however weak it is
+        ctx.strokeStyle = css(lit ? LIT : INK, alone ? 0.95 : ((0.05 + 0.34 * strength) * (faint ? 0.3 : 1) + (lit ? 0.35 : 0)) * (main ? 1 : late));
+        ctx.lineWidth = alone ? 2 + 1.7 * strength : 0.5 + 1.7 * strength;
         ctx.stroke();
       }
     };
     draw(false, false);
     draw(false, true);
     if (this.focus !== null) { draw(true, false); draw(true, true); }
-    const lit = this.focus === null ? null : fibres.around(this.focus);
+    const lit = this.focus === null ? null : this.partner === null ? fibres.around(this.focus) : new Set([this.focus, this.partner]);
     const size = Math.max(2.6, Math.min(5.5, radius / 34));
     this.nodes.forEach(([x, y], i) => {
       const r = size * (1 + (1 - s) * (brain.sizes[i] - 1));
       ctx.fillStyle = css(INK, lit && !lit.has(i) ? 0.35 : 0.95);
       ctx.beginPath();
-      ctx.arc(x, y, i === this.focus ? r * 1.6 : r, 0, Math.PI * 2);
+      ctx.arc(x, y, i === this.focus || (this.focus !== null && i === this.partner) ? r * 1.6 : r, 0, Math.PI * 2);
       ctx.fill();
     });
   }
