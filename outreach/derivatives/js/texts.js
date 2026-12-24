@@ -34,7 +34,7 @@ export const TEXTS = {
 
   /* ---------- 0 · The title ---------- */
   s0line: {
-    es: 'Las ecuaciones diferenciales hacen el papel de Dios en el cristianismo: lo rigen todo.',
+    es: 'Entender una derivada es entender el mundo.',
     en: 'Differential equations play the role God plays in Christianity: they govern everything.',
   },
   s0hint: { es: 'toca la flecha ↓', en: 'tap the arrow ↓' },
