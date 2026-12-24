@@ -223,10 +223,11 @@ export class Dishes {
     if (graph) this.drawAmount(ctx, graph);
   }
 
-  drawDish(ctx, d) {
+  /* painted: whether the picture of the dish is already that of its levels. */
+  drawDish(ctx, d, painted = false) {
     const dish = this.dishes[d];
     const { x, y, r } = this.places[d];
-    this.paint(d);
+    if (!painted) this.paint(d);
     ctx.save();
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);

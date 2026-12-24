@@ -73,6 +73,7 @@ body { font-size: 1rem; }
   opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease, transform 0.7s ease;
 }
 .stage .txt .key.on { opacity: 1; transform: none; }
+.stage .txt .key.waiting { opacity: 0; }
 .stage .txt .key:empty { display: none; }
 /* what a step was for, on a colour of its own between the figure and the buttons: it cannot be missed. Its place
    is there from the start, and it comes a little after the key idea, which is read first */

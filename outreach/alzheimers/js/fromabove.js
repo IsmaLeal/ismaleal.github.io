@@ -1,16 +1,20 @@
-/* Stage 2 · how the 83 glasses of many.js become a dish, in one movement: the eye goes up until it looks at the
-   glasses from above, where each one is a disc with the colour of its level; the rows close into a round; and every
-   disc splits into smaller and smaller ones, until they are too many to tell apart. The levels do not change
-   meanwhile: the protein stays where the reader left it. */
+/* Stage 2 · how the 83 glasses of many.js become a dish, in one movement of the eye, without a stop: while it goes up
+   until it looks at the glasses from above, where each one is a disc with the colour of its level, it goes away from
+   them, so that they get smaller and more and more of them come into sight, until they are too many to tell apart.
+   The protein does not wait for them to pass: it stays around the place where the reader left it. */
 import { concColour, css, INK, mix } from "./colour.js";
 
 const PAGE = [0, 33, 71];          // the colour behind the drawing
-const TILT = [0, 1.8];             // seconds: from when to when each part of the movement lasts
-const GATHER = [1.4, 3];
-const SPLITS = [[3, 3.8], [3.8, 4.5], [4.5, 5.1]];
-const FADE = [4.7, 5.8];           // the discs give way to the dish
-export const WHOLE = FADE[1];
-const FULL = 0.46;                 // the radius of a disc, in distances to the next one
+export const WHOLE = 5;            // seconds that it all takes
+// from when to when each part lasts, in seconds: all of them overlap, so that nothing ever stands still
+const RISE = [0, 3];               // from the side to from above
+const AWAY = [0.3, 5];             // the glasses get smaller
+const GATHER = [0.3, 3.4];         // the protein goes to its place in the dish
+const MORE = [0.6, 2.2];           // the new glasses come out
+const FADE = [2.9, 4.9];           // the glasses give way to the dish
+const ACROSS = 22;                 // glasses in the radius of the dish at the end
+const FULL = 0.48;                 // the radius of a glass at the end, in distances to the next one
+const ROUND = 0.55;                // how far the protein of a glass reaches in the dish, in distances between glasses
 
 /* How much of a part has gone by, from 0 to 1, slow at both ends. */
 function part([from, to], time) {
@@ -20,48 +24,52 @@ function part([from, to], time) {
 
 const between = (a, b, s) => a + (b - a) * s;
 
-/* From the square of side 2 to the disc of radius 1, and back. */
-const toDisc = (u, v) => [u * Math.sqrt(1 - (v * v) / 2), v * Math.sqrt(1 - (u * u) / 2)];
-function toSquare(x, y) {
-  const half = (a, b) => {
-    const c = 2 + a * a - b * b;
-    const d = 2 * Math.SQRT2 * a;
-    return (Math.sqrt(Math.max(0, c + d)) - Math.sqrt(Math.max(0, c - d))) / 2;
-  };
-  return [half(x, y), half(y, x)];
-}
-
-/* The level at (u, v) of the square, between the glasses; the places of the last row without a glass take the level
-   of the one over them. */
-function fieldOf(levels, columns) {
-  const rows = Math.ceil(levels.length / columns);
+/* The levels between the glasses, at the place (i, j) counted in glasses from the first one: `own` goes in straight
+   lines from each glass to the next, and `soft` is round. */
+function fieldsOf(levels, columns) {
   const of = (i, j) => {
     const k = j * columns + i;
-    return levels[k < levels.length ? k : k - columns];
+    return i >= 0 && i < columns && j >= 0 && k < levels.length ? levels[k] : 0;      // there is nothing around them
   };
-  const place = (s, count) => {
-    const at = Math.max(0, Math.min(count - 1, ((s + 1) / 2) * count - 0.5));
-    const first = Math.min(count - 2, Math.floor(at));
-    return [first, at - first];
-  };
-  return (u, v) => {
-    const [i, a] = place(u, columns);
-    const [j, b] = place(v, rows);
-    return between(between(of(i, j), of(i + 1, j), a), between(of(i, j + 1), of(i + 1, j + 1), a), b);
+  return {
+    own(i, j) {
+      const [a, b] = [Math.floor(i), Math.floor(j)];
+      return between(between(of(a, b), of(a + 1, b), i - a), between(of(a, b + 1), of(a + 1, b + 1), i - a), j - b);
+    },
+    /* tall: the distance between two rows, in distances between two columns. */
+    soft(i, j, tall) {
+      const reach = 2 * (ROUND * Math.sqrt(tall)) ** 2;
+      const [a, b] = [Math.round(i), Math.round(j)];
+      let [sum, all] = [0, 0];
+      for (let n = b - 2; n <= b + 2; n += 1) {
+        for (let m = a - 2; m <= a + 2; m += 1) {
+          const weight = Math.exp(-((m - i) ** 2 + ((n - j) * tall) ** 2) / reach);
+          sum += weight * of(m, n);
+          all += weight;
+        }
+      }
+      return all ? sum / all : 0;
+    },
   };
 }
 
+/* How much smaller the 83 glasses are in the dish, so that all of them fit in it. */
+const fitOf = ({ wide, high, columns }, count, r) => (2 * r) / Math.hypot(columns * wide, Math.ceil(count / columns) * high);
+
 /* The level of the dish at (x, y) from its centre, in radii. */
-export function levelsOfDish(levels, columns) {
-  const field = fieldOf(levels, columns);
-  return (x, y) => field(...toSquare(x, y));
+export function levelsOfDish(levels, rows) {
+  const { wide, high, columns } = rows;
+  const { soft } = fieldsOf(levels, columns);
+  const count = Math.ceil(levels.length / columns);
+  const reach = 1 / fitOf(rows, levels.length, 1);
+  return (x, y) => soft((x * reach) / wide + (columns - 1) / 2, (y * reach) / high + (count - 1) / 2, high / wide);
 }
 
 /* The colour of a level seen from above, as in the dish (dishes.js), without anything showing through. */
 const seen = (level) => mix(PAGE, concColour(level), Math.min(1, 0.25 + 6 * level));
 
 /* A glass around (x, y), as wide as 2 r and h high, looked at from the side (up = 0) to from above (up = 1). */
-function drawTilted(ctx, x, y, r, h, level, up) {
+function drawTilted(ctx, x, y, r, h, level, up, edge) {
   const angle = (up * Math.PI) / 2;
   const [tall, open] = [h * Math.cos(angle), r * Math.sin(angle)];
   const [top, foot] = [y - tall / 2, y + tall / 2];
@@ -75,7 +83,6 @@ function drawTilted(ctx, x, y, r, h, level, up) {
     ctx.ellipse(x, Math.max(from, foot - round * (1 - up)), r, Math.max(0.01, round), 0, Math.PI, 0, true);
     ctx.lineTo(x + r, from);
   };
-  const colour = seen(level);
   body(top);
   ctx.fillStyle = css(mix(PAGE, concColour(level), Math.min(0.4, 0.8 * Math.sqrt(level)) * (1 - up)));
   ctx.fill();
@@ -86,9 +93,9 @@ function drawTilted(ctx, x, y, r, h, level, up) {
   }
   ctx.beginPath();
   ctx.ellipse(x, surface, r, Math.max(0.01, open), 0, 0, Math.PI * 2);
-  ctx.fillStyle = css(colour, up);
+  ctx.fillStyle = css(seen(level), up);
   ctx.fill();
-  ctx.strokeStyle = css(mix(PAGE, INK, 0.55));
+  ctx.strokeStyle = css(mix(PAGE, INK, edge));
   ctx.lineWidth = 1.3;
   body(top);
   ctx.stroke();
@@ -98,78 +105,103 @@ function drawTilted(ctx, x, y, r, h, level, up) {
   ctx.stroke();
 }
 
-/* One moment of the movement. rows: { x0, y0, wide, high, columns, r, h }, where the glasses stand (many.js); dish:
-   { x, y, r }; drawDish(): the dish itself. */
+/* From above there are more than a thousand glasses, and each one is a copy of one of these discs, of radius r, in a
+   row: one for each shade of the scale, with more of them among the low levels, where the colour changes fastest. */
+const SHADES = 40;
+const shadeOf = (level) => Math.round(Math.sqrt(Math.max(0, Math.min(1, level))) * (SHADES - 1));
+let sheet = null;
+function paintDiscs(r, edge) {
+  sheet = sheet || document.createElement("canvas");
+  const dpr = window.devicePixelRatio || 1;
+  const side = Math.ceil(2 * (r + 1.5) * dpr);
+  sheet.width = side * SHADES;
+  sheet.height = side;
+  const ctx = sheet.getContext("2d");
+  const scale = side / (2 * (r + 1.5));
+  ctx.lineWidth = 1.3 * scale;
+  for (let n = 0; n < SHADES; n += 1) {
+    ctx.beginPath();
+    ctx.arc((n + 0.5) * side, side / 2, r * scale, 0, Math.PI * 2);
+    ctx.fillStyle = css(seen((n / (SHADES - 1)) ** 2));
+    ctx.fill();
+    ctx.strokeStyle = css(mix(PAGE, INK, edge), Math.min(1, edge / 0.1));
+    ctx.stroke();
+  }
+  return sheet;
+}
+
+/* One moment of the movement. rows: { x0, y0, wide, high, columns, r, h }, where the glasses stood (many.js); dish:
+   { x, y, r }; drawPipes(), where the glasses stood; drawDish(): the dish itself. */
 export function drawFromAbove(ctx, time, levels, rows, dish, drawPipes, drawDish) {
   const { x0, y0, wide, high, columns } = rows;
   const count = Math.ceil(levels.length / columns);
-  const up = part(TILT, time);
-  const round = part(GATHER, time);
-  const field = fieldOf(levels, columns);
-  const at = (u, v) => {
-    const [x, y] = toDisc(u, v);
-    return [
-      between(x0 + ((u + 1) / 2) * columns * wide, dish.x + dish.r * x, round),
-      between(y0 + ((v + 1) / 2) * count * high, dish.y + dish.r * y, round),
-    ];
-  };
+  const up = part(RISE, time);
+  const away = part(AWAY, time);
+  const gather = part(GATHER, time);
+  const more = part(MORE, time);
+  const fade = part(FADE, time);
+  const { own, soft } = fieldsOf(levels, columns);
+
+  // the protein: its middle, and its size compared with that on the glasses
+  const [cx, cy] = [x0 + (columns * wide) / 2, y0 + (count * high) / 2];
+  const size = fitOf(rows, levels.length, dish.r) ** gather;
+  const [mx, my] = [between(cx, dish.x, gather), between(cy, dish.y, gather)];
+  // the glasses: they get smaller around the fullest one, which stays with its protein
+  const fullest = levels.indexOf(Math.max(...levels));
+  const [fi, fj] = [fullest % columns, Math.floor(fullest / columns)];
+  const [ax, ay] = [x0 + (fi + 0.5) * wide, y0 + (fj + 0.5) * high];
+  const [px, py] = [mx + size * (ax - cx), my + size * (ay - cy)];
+  const small = (dish.r / ACROSS / wide) ** away;
+  const flat = (wide / high) ** away;                      // the rows end as close as the columns
+  const [dx, dy] = [wide * small, high * small * flat];
+  const r = between(rows.r, FULL * wide, away) * small;
+  const edge = 0.55 * Math.max(0, Math.min(1, (r - 1.5) / 6));
+
+  if (fade > 0) {
+    ctx.save();
+    ctx.globalAlpha = fade;
+    drawDish();
+    ctx.restore();
+  }
+  if (fade === 1) return;
+  ctx.save();
+  ctx.globalAlpha = 1 - fade;
   if (up < 1) {
     ctx.save();
-    ctx.globalAlpha = 1 - up;
+    ctx.globalAlpha *= 1 - up;
+    ctx.translate(px, py);
+    ctx.scale(small, small * flat);
+    ctx.translate(-ax, -ay);
     drawPipes();
     ctx.restore();
   }
-  const middle = (i, n) => (2 * (i + 0.5)) / n - 1;
-  const size = (n, m) => FULL * 2 * dish.r / Math.max(n, m);
-  if (time < SPLITS[0][0]) {
-    for (let k = 0; k < columns * count; k += 1) {
-      const [u, v] = [middle(k % columns, columns), middle(Math.floor(k / columns), count)];
-      const [x, y] = at(u, v);
-      const missing = k >= levels.length;            // the last row is not whole: the rest of it comes with the round
-      const r = between(rows.r, size(columns, count), round) * (missing ? round : 1);
-      if (r < 0.1) continue;
-      ctx.save();
-      drawTilted(ctx, x, y, r, rows.h, field(u, v), up);
-      ctx.restore();
-    }
-    return;
-  }
-  const gone = part(FADE, time);
-  if (gone < 1) {
-    // the longer side of the places splits alone until they are about square
-    let [n, m] = [columns, count];
-    let split = 0;
-    const next = () => [n > 1.5 * m ? n : 2 * n, m > 1.5 * n ? m : 2 * m];
-    while (split < SPLITS.length - 1 && time >= SPLITS[split][1]) { [n, m] = next(); split += 1; }
-    const [n2, m2] = next();
-    const apart = part(SPLITS[split], time);
-    const r = between(size(n, m), size(n2, m2), apart);
-    const edge = split === 0 ? 0.55 * (1 - apart) : 0;
-    ctx.save();
-    ctx.globalAlpha = 1 - gone;
-    ctx.lineWidth = 1.3;
-    for (let j = 0; j < m2; j += 1) {
-      const v0 = middle(Math.floor((j * m) / m2), m);
-      const v = middle(j, m2);
-      for (let i = 0; i < n2; i += 1) {
-        const u0 = middle(Math.floor((i * n) / n2), n);
-        const u = middle(i, n2);
-        const [x, y] = at(between(u0, u, apart), between(v0, v, apart));
-        const colour = seen(between(field(u0, v0), field(u, v), apart));
-        ctx.fillStyle = css(colour);
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-        if (!edge) continue;
-        ctx.strokeStyle = css(mix(colour, INK, edge));
-        ctx.stroke();
+  const discs = up < 1 ? null : paintDiscs(r, edge);
+  const rim = Math.max(12, dish.r * 0.12);                 // near the edge of the dish the glasses are smaller
+  const first = (at, middle, step) => Math.floor((middle - dish.r - at) / step);
+  const last = (at, middle, step) => Math.ceil((middle + dish.r - at) / step);
+  const [i0, i1] = [Math.min(-fi, first(px, dish.x, dx)), Math.max(columns - 1 - fi, last(px, dish.x, dx))];
+  const [j0, j1] = [Math.min(-fj, first(py, dish.y, dy)), Math.max(count - 1 - fj, last(py, dish.y, dy))];
+  for (let j = j0; j <= j1; j += 1) {
+    for (let i = i0; i <= i1; i += 1) {
+      const [x, y] = [px + i * dx, py + j * dy];
+      const inside = Math.max(0, Math.min(1, (dish.r - Math.hypot(x - dish.x, y - dish.y)) / rim));
+      const [a, b] = [i + fi, j + fj];
+      const first83 = a >= 0 && a < columns && b >= 0 && b * columns + a < levels.length;
+      const much = first83 ? between(1, inside, away) : inside * more;
+      if (much * r < 0.2) continue;
+      // the place of this glass among the 83, for the protein
+      const [u, v] = [(((x - mx) / size + cx) - x0) / wide - 0.5, (((y - my) / size + cy) - y0) / high - 0.5];
+      const level = between(own(u, v), soft(u, v, high / wide), gather);
+      if (up < 1) {
+        ctx.save();
+        drawTilted(ctx, x, y, r * much, rows.h * small * flat * much, level, up, edge);
+        ctx.restore();
+        continue;
       }
+      const side = 2 * (r + 1.5) * much;
+      const cut = discs.height;
+      ctx.drawImage(discs, shadeOf(level) * cut, 0, cut, cut, x - side / 2, y - side / 2, side, side);
     }
-    ctx.restore();
   }
-  if (!gone) return;
-  ctx.save();
-  ctx.globalAlpha = gone;
-  drawDish();
   ctx.restore();
 }

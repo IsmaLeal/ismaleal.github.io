@@ -112,8 +112,16 @@ export class Many {
     if (dish && focused) this.dish.canvas.focus({ preventScroll: true });
   }
 
+  /* Where the canvas is in its stage: the words over it change when the glasses begin to turn, and it moves. */
+  corner() {
+    const [canvas, stage] = [this.canvas, this.canvas.closest(".stage")].map((e) => e.getBoundingClientRect());
+    return [canvas.left - stage.left, canvas.top - stage.top];
+  }
+
   turn() {
-    this.dish.pour(levelsOfDish(this.levels, this.columns));
+    this.dish.pour(levelsOfDish(this.levels, this.rows));
+    this.dish.paint(0);
+    this.stood = this.corner();
     this.state = "turn";
     this.time = lessMotion() ? WHOLE : 0;
   }
@@ -213,12 +221,19 @@ export class Many {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    this.layout(w, h);
+    if (this.state !== "turn") this.layout(w, h);
     const { glasses, levels } = this;
     if (this.state === "turn") {
       this.dish.placeOne(w, h);
-      const pipes = () => this.drawPipes(ctx, 1);
-      drawFromAbove(ctx, this.time, levels, this.rows, this.dish.places[0], pipes, () => this.dish.drawDish(ctx, 0));
+      // the glasses begin where the reader saw them last
+      const [left, top] = this.corner();
+      const [x, y] = [this.stood[0] - left, this.stood[1] - top];
+      const rows = { ...this.rows, x0: this.rows.x0 + x, y0: this.rows.y0 + y };
+      const place = this.dish.places[0];
+      drawFromAbove(ctx, this.time, levels, rows, place, () => {
+        ctx.translate(x, y);
+        this.drawPipes(ctx, 1);
+      }, () => this.dish.drawDish(ctx, 0, true));
       return;
     }
     const faint = this.large ? 1 - 0.55 * this.large.much : 1;      // the rest, behind the one that is held

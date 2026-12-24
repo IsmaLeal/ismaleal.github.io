@@ -16,6 +16,7 @@ const UNITS = 30;                  // of the model's time: by then the 83 region
 const SECONDS = 7.5;
 const DROPS = 0.03;                // how far a drop travels along its fibre in one step of the model
 const VERDICT = 12;                // of the model's time: long enough to see what one rule alone does
+const NONE = [];
 
 export default function setup(world) {
   const { regions } = world;
@@ -103,6 +104,7 @@ export default function setup(world) {
       on.grow = false;
       on.spread = false;
       jump(() => timeline.goTo(0));
+      if (active) brain.leaveFrom(SEED_BRAAK_I);     // which two regions the words are about
     }
     write();
   });
@@ -122,7 +124,10 @@ export default function setup(world) {
 
   function switchesText() {
     const state = which();
-    if (state === "none") return tr("s3c3none");
+    if (state === "none") {
+      if (seen.has("both") || !seen.has("grow")) return tr("s3c3none");
+      return tr(seen.has("spread") ? "s3c3noneBoth" : "s3c3noneSpread");
+    }
     if (!verdict) return tr(state === "both" ? "s3c3bothRun" : "s3c3run");
     if (state === "grow" && !seen.has("spread")) return tr("s3c3growNext");
     if (state === "spread" && !seen.has("both")) return tr("s3c3spreadNext");
@@ -163,6 +168,9 @@ export default function setup(world) {
       showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
       showKeyIdea(byId("s3lesson"), seen.has("both") ? tr("s3lesson5") : "");
     }
+    // the two regions are marked until the protein leaves them
+    const marked = which() === "both" ? NONE : SEED_BRAAK_I;
+    if (step === SWITCHES && marked !== brain.marked) { brain.marked = marked; brain.requestDraw(); }
     const next = nextSwitch();
     for (const name of ["grow", "spread"]) {
       setPressed(byId(`s3${name}`), on[name]);

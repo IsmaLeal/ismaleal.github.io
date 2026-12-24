@@ -6,7 +6,7 @@
    fibres are drawn with the 2D canvas.
    It draws when something changes: show() for the protein, draw() or requestDraw() for the rest. Only
    the short transitions (a change of data, the way back to the first view) ask for more frames. */
-import { concColour, css, INK } from "./colour.js";
+import { concColour, css, GROWTH, INK } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { edges } from "./edges.js";
 
@@ -19,6 +19,8 @@ const HALF_HEIGHT = 29;
 const MEAN_VOLUME = 7600;  // of a region, in the units of regions.json: a point of the usual size
 const FADE_MS = 380;       // a change of data
 const FLIGHT_MS = 600;     // the way to another view
+const LEAVE_MS = 5200;     // the way back from a few regions seen from close
+const CLOSE = 3;           // and how much larger they are seen, at most
 // A finger covers what it touches: it may move further than a mouse within a tap, and reach further.
 const TAP_MOVE = { mouse: 5, touch: 12 };
 const TAP_REACH = { mouse: 22, touch: 34 };
@@ -124,6 +126,7 @@ export class Brain {
     this.phase = 0;         // how far the drops on the fibres have travelled
     this.focus = null;      // the region whose fibres stand out, or null
     this.partner = null;    // with a focus: the region at the other end of the one fibre lit over the rest
+    this.marked = [];       // the regions with a ring of their own, in the colour of the protein
     this.selected = null;   // index of a region to ring, or null
     this.hover = null;      // index of the region under the mouse, or null
     this.width = 0;
@@ -313,7 +316,25 @@ export class Brain {
     this.flyTo({ yaw: YAW }, 2600);
   }
 
-  flyTo(to, ms, after = null) {
+  /* From close to these regions, with all of them in sight, back to the first view: the eye stays with them for a
+     moment, and then goes away slowly. */
+  leaveFrom(indices) {
+    if (lessMotion() || this.canvas.clientWidth === 0) return;
+    this.flight = null;
+    Object.assign(this, { yaw: YAW, pitch: PITCH, zoom: 1, panX: 0, panY: 0 });
+    this.resize();
+    this.project();
+    const [xs, ys] = [0, 1].map((k) => indices.map((i) => this.screen[i][k]));
+    const middle = (v) => (Math.min(...v) + Math.max(...v)) / 2;
+    const wide = Math.max(...xs) - Math.min(...xs);
+    const high = Math.max(...ys) - Math.min(...ys);
+    this.zoom = Math.max(1, Math.min(CLOSE, (0.5 * this.width) / wide, (0.5 * this.height) / high));
+    this.panX = (this.width / 2 - middle(xs)) * this.zoom;
+    this.panY = (this.height / 2 - middle(ys)) * this.zoom;
+    this.flyTo({ zoom: 1, panX: 0, panY: 0 }, LEAVE_MS, null, (s) => ease(Math.max(0, (s - 0.3) / 0.7)));
+  }
+
+  flyTo(to, ms, after = null, pace = (s) => 1 - (1 - s) ** 3) {
     if (lessMotion()) {
       Object.assign(this, to);
       if (after) after();
@@ -321,7 +342,7 @@ export class Brain {
       return;
     }
     const from = Object.fromEntries(Object.keys(to).map((key) => [key, this[key]]));
-    this.flight = { from, to, ms, after, start: performance.now() };
+    this.flight = { from, to, ms, after, pace, start: performance.now() };
     this.requestDraw();
   }
 
@@ -356,9 +377,9 @@ export class Brain {
       if (s === 1) this.fade = null;
     }
     if (this.flight) {
-      const { from, to, ms, after, start } = this.flight;
+      const { from, to, ms, after, pace, start } = this.flight;
       const s = Math.min(1, Math.max(0, (now - start) / ms));
-      for (const key of Object.keys(to)) this[key] = from[key] + (to[key] - from[key]) * (1 - (1 - s) ** 3);
+      for (const key of Object.keys(to)) this[key] = from[key] + (to[key] - from[key]) * pace(s);
       if (s === 1) {
         this.flight = null;
         if (after) after();
@@ -540,6 +561,15 @@ export class Brain {
         ctx.arc(x, y, r + base * 0.9, 0, Math.PI * 2);
         ctx.stroke();
       }
+    }
+    // over all the rest, since they may be at the far side
+    for (const i of this.marked) {
+      const [x, y] = this.screen[i];
+      ctx.strokeStyle = css(GROWTH);
+      ctx.lineWidth = Math.max(2.5, base * 0.5);
+      ctx.beginPath();
+      ctx.arc(x, y, base * 2.9, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
 }
