@@ -1195,3 +1195,163 @@ summary {
     padding-right: 0.2rem;
   }
 }
+
+/* the bar of stage 4 fits between its two words */
+@media (max-width: 860px) and (orientation: portrait), (max-height: 520px) {
+  #s4 .ctl #s4anglel {
+    min-width: 0;
+    gap: 0.4rem;
+    padding: 0 0.3rem;
+  }
+
+  #s4 .ctl #s4angle {
+    min-width: 3rem;
+    width: 3rem;
+  }
+}
+
+/* Stage 5 on a phone, with the page around it or the sky alone: one row of buttons too. To let go of the
+   stars is a cross there; its name is still read aloud. */
+@media (max-width: 860px) and (orientation: portrait), (max-height: 520px) {
+  #s5 .ctl {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+  }
+
+  #s5 .ctl button {
+    flex: 0 1 auto;
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    white-space: nowrap;
+  }
+
+  #s5 .ctl #s5drop {
+    flex: none;
+    width: 2.6rem;
+    padding: 0;
+    font-size: 0;
+  }
+
+  #s5 .ctl #s5drop::before {
+    content: "✕";
+    font-size: 1.05rem;
+  }
+
+  /* where the data come from: a sheet over the figure, that scrolls if it is longer than the room */
+  #s7 details[open] {
+    position: relative;
+    z-index: 5;
+  }
+
+  #s7 details[open] .credits {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 48dvh;
+    margin: 0.3rem 0 0;
+    padding: 0.5rem 0.7rem;
+    overflow-y: auto;
+    border: 1px solid var(--a2);
+    border-radius: 0.4rem;
+    background: var(--bg);
+  }
+
+  #s7:has(details[open]) .txt {
+    overflow: visible;
+  }
+}
+
+/* the search stays below the languages once the title has gone */
+@media (max-width: 860px) and (orientation: portrait) {
+  body:not(.fullsky) #s5.told:not(.reread) .skybar {
+    margin-top: 0.65rem;
+  }
+}
+
+@media (max-width: 350px) and (orientation: portrait) {
+  .home {
+    font-size: 0.76rem;
+  }
+
+  #s5 .ctl {
+    gap: 0.45rem;
+    font-size: 0.93rem;
+  }
+
+  #s5 .ctl button {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  #s5 .ctl #s5drop {
+    width: 2.2rem;
+  }
+}
+
+/* the hour and "my sky" side by side on the narrowest phones */
+@media (max-width: 860px) and (orientation: portrait) {
+  #s7 .ctl #s7hourl {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #s7 .ctl #s7hour {
+    flex: 1 1 0;
+    min-width: 3rem;
+    width: 3rem;
+  }
+}
+
+/* narrow phones: the row of stages 4 and 5 ends where the words do, clear of the dots */
+@media (min-width: 351px) and (max-width: 400px) and (orientation: portrait) {
+  #s4 .ctl,
+  #s5 .ctl {
+    gap: 0.45rem;
+    font-size: 0.97rem;
+  }
+
+  #s4 .ctl button,
+  #s5 .ctl button {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+
+  #s4 .ctl #s4prev,
+  #s5 .ctl #s5drop {
+    width: 2.3rem;
+  }
+}
+
+@media (max-width: 860px) and (orientation: portrait), (max-height: 520px) {
+  #s7 details[open] {
+    opacity: 1;
+  }
+}
+
+/* sideways the sheet takes the whole column, over the words and the controls, while it is open */
+@media (orientation: landscape) and (max-height: 520px) {
+  #s7 details[open] .credits {
+    max-height: calc(100dvh - 5.2rem);
+  }
+}
+
+@media (max-width: 350px) and (orientation: portrait) {
+  #s4 .ctl,
+  #s5 .ctl {
+    gap: 0.35rem;
+    font-size: 0.87rem;
+  }
+
+  #s4 .ctl #s4prev,
+  #s5 .ctl #s5drop {
+    width: 2.1rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #s5 .ctl {
+    gap: 0.45rem;
+    font-size: 0.95rem;
+  }
+}

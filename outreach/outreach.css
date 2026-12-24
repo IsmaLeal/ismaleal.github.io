@@ -78,9 +78,13 @@ a:hover { color: var(--a1); }
 .next-stage:hover, .next-stage:focus-visible { color: var(--curve); opacity: 1; outline: none; }
 .next-stage[hidden] { display: none; }
 
-/* ---------- stages ---------- */
+/* ---------- stages ----------
+   --bar: what the buttons or the bar of the phone itself cover at the bottom of the page, when the browser
+   draws the page under them. Nothing of a stage goes there. */
+:root { --bar: env(safe-area-inset-bottom, 0px); }
+.next-stage, .counter { margin-bottom: var(--bar); }
 .deck {
-  height: 100%;
+  height: calc(100% - var(--bar));
   overflow-y: auto;
   scroll-snap-type: y mandatory;
   overscroll-behavior: contain;
@@ -89,7 +93,7 @@ a:hover { color: var(--a1); }
 .deck::-webkit-scrollbar { display: none; }
 
 .stage {
-  height: 100vh; height: 100dvh;
+  height: 100vh; height: calc(100dvh - var(--bar));
   scroll-snap-align: start;
   scroll-snap-stop: always;
   display: grid;

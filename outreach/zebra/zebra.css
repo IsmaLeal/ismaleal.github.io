@@ -1533,3 +1533,71 @@ body.full .deck {
     animation: none;
   }
 }
+
+/* ---------- short screens ----------
+   A phone held sideways: every control of the panel of stage 2 is in sight without scrolling, two by two, with
+   the name of each one over its bar. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #s2.full:not(.reading) .more {
+    max-height: calc(100% - 7rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 0.9rem;
+    padding: 0.2rem 0.6rem 0.3rem;
+    font-size: 0.78rem;
+  }
+
+  #s2.full .more label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-self: end;
+    line-height: 1.05;
+  }
+
+  #s2.full .more input {
+    height: 1.35rem;
+  }
+
+  /* the maths beside the fifth bar, the other two buttons under them */
+  #s2.full .more .buttons {
+    display: contents;
+  }
+
+  #s2.full .more .buttons button {
+    min-height: 1.9rem;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  #s2.full .more .buttons #s2look,
+  #s2.full .more .buttons #s2reset {
+    order: 1;
+    margin-top: 0.3rem;
+  }
+}
+
+/* the lowest ones: the paragraphs fit whole */
+@media (orientation: landscape) and (max-height: 350px) {
+  .stage:not(.title) h2 {
+    margin-bottom: 0.15rem;
+    font-size: 1.2rem;
+  }
+
+  .stage:not(.title) .txt > p,
+  .stage .guide p {
+    font-size: 0.95rem;
+    line-height: 1.22;
+  }
+
+  .stage:not(.title) .txt > p {
+    margin-top: 0.2rem;
+    margin-bottom: 0.2rem;
+  }
+}
+
+/* the narrowest phones: the way back ends before the languages */
+@media (max-width: 350px) {
+  .home {
+    font-size: 0.76rem;
+  }
+}
