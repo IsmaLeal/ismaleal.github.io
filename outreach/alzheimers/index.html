@@ -62,6 +62,11 @@
           <!-- until the reader has put a finger on one of the two matrices: a ring that goes over this one, and what to do -->
           <p class="drag" id="s0drag" aria-hidden="true"><span class="ring"></span><span class="say touch" data-i18n="s0dragTouch"></span><span class="say mouse" data-i18n="s0dragMouse"></span></p>
         </div>
+        <!-- in the guided steps: an arrow from the point the reader tapped to its row in the matrix of numbers -->
+        <div class="rowlink" id="s0link" aria-hidden="true" hidden>
+          <svg><line></line><polygon></polygon></svg>
+          <p data-i18n="s0row"></p>
+        </div>
         <div class="cv chart" id="s0numbers" hidden>
           <canvas id="c0num" role="img" data-i18n-label="arianum" aria-label="La misma matriz, con sus números"></canvas>
           <div class="nzoom" role="group">

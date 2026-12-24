@@ -10,7 +10,8 @@
    The first time, the graph and the matrices do not come all at once: the reader is led (`tour`), and nothing
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
    fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
-   is a region, with its fibres. 3: the graph again and the matrix of numbers, close to the row of that point;
+   is a region, with its fibres. 3: the graph again and the whole matrix of numbers, with an arrow from that
+   point to its row. 4: the matrix of numbers close to the row of that point;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
    4: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
    point to tap go on with the button #s0go. */
@@ -169,13 +170,50 @@ export default function setup(world) {
   function beacon() {
     const node = tour && ring.s === 1 && mark !== null ? ring.nodes[mark] : null;
     byId("s0beacon").hidden = !node;
+    link();
     if (!node) return;
     byId("s0beacon").style.left = `${ring.canvas.offsetLeft + node[0]}px`;
     byId("s0beacon").style.top = `${ring.canvas.offsetTop + node[1]}px`;
   }
+  /* The arrow from the point the reader tapped to its row in the whole matrix of numbers, and its words. */
+  function link() {
+    const el = byId("s0link");
+    el.hidden = !(tour === 3 && ring.s === 1);
+    if (el.hidden) return;
+    numbers.draw();
+    const box = numbers.box();
+    const P = pair.getBoundingClientRect();
+    const R = ring.canvas.getBoundingClientRect();
+    const N = numbers.canvas.getBoundingClientRect();
+    const node = [R.left - P.left + ring.nodes[picked][0], R.top - P.top + ring.nodes[picked][1]];
+    const rowY = N.top - P.top + box.y + (picked + 0.5) * box.cell;
+    const left = N.left - P.left + box.x;
+    const beside = N.left > R.right - 10;        // the matrix is beside the graph, not under it
+    const end = beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(left + box.side - 12, node[0])), rowY - 5];
+    const far = Math.hypot(end[0] - node[0], end[1] - node[1]) || 1;
+    const dir = [(end[0] - node[0]) / far, (end[1] - node[1]) / far];
+    const from = [node[0] + dir[0] * 13, node[1] + dir[1] * 13];          // out of the circle on the point
+    const neck = [end[0] - dir[0] * 11, end[1] - dir[1] * 11];
+    const line = el.querySelector("line");
+    line.setAttribute("x1", from[0]); line.setAttribute("y1", from[1]);
+    line.setAttribute("x2", neck[0]); line.setAttribute("y2", neck[1]);
+    el.querySelector("polygon").setAttribute("points", [
+      end, [neck[0] - dir[1] * 6, neck[1] + dir[0] * 6], [neck[0] + dir[1] * 6, neck[1] - dir[0] * 6],
+    ].map((p) => p.join(",")).join(" "));
+    const words = el.querySelector("p");
+    // beside the arrow, not over it: off its middle, across it, by as much as the box of the words needs,
+    // to the side where the middle of the figure is
+    const mid = [(from[0] + end[0]) / 2, (from[1] + end[1]) / 2];
+    const inward = (P.width / 2 - mid[0]) * -dir[1] + (P.height / 2 - mid[1]) * dir[0] >= 0 ? 1 : -1;
+    const across = [-dir[1] * inward, dir[0] * inward];
+    const off = (Math.abs(across[0]) * words.offsetWidth + Math.abs(across[1]) * words.offsetHeight) / 2 + 8;
+    const half = words.offsetWidth / 2 + 4;
+    words.style.left = `${Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off))}px`;
+    words.style.top = `${mid[1] + across[1] * off}px`;
+  }
   /* The first visit goes on to its step `to`; after the last one, everything is there and answers. */
   function step(to) {
-    tour = to > 4 ? 0 : to;
+    tour = to > 5 ? 0 : to;
     mark = null;
     hideCard();
     if (tour === 2) {              // the regions go back into the brain: the point is one of them
@@ -184,7 +222,7 @@ export default function setup(world) {
       brain.selected = picked;
       brain.draw();
       ring.go(false, true);
-    } else if (tour === 3) {       // the graph again, and beside it the numbers, close to the row of that point
+    } else if (tour === 3) {       // the graph again, and beside it all the numbers, with the row of that point lit
       brain.focus = null;
       brain.selected = null;
       pair.classList.replace("lone", "duo");
@@ -192,13 +230,21 @@ export default function setup(world) {
       brain.draw();                // at its new size
       pair.classList.add("loose");
       few = degree.reduce((best, d, i) => (i !== picked && d > 0 && (best < 0 || d < degree[best]) ? i : best), -1);
-      ring.only = few;
-      mark = few;
+      ring.only = -1;
+      mark = picked;
       ring.go(true, true);
+      numbers.stop();
+      numbers.zoom = 1;
+      numbers.panX = 0;
+      numbers.panY = 0;
       numbers.row = picked;
       numbers.column = null;
+      numbers.settle();
+    } else if (tour === 4) {       // close to that row; and another point to tap
+      ring.only = few;
+      mark = few;
       numbers.lookAt(picked, strongest(picked));
-    } else if (tour === 4) {       // the row of the point of few fibres
+    } else if (tour === 5) {       // the row of the point of few fibres
       ring.only = -1;
       numbers.row = few;
       numbers.column = null;
@@ -217,7 +263,7 @@ export default function setup(world) {
     beacon();
     stage.translate();
   }
-  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 4) step(tour + 1); });
+  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 3 || tour === 5) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
     ring.focus = matrix.row;
@@ -293,12 +339,13 @@ export default function setup(world) {
     translate() {
       numbers.draw();
       writeTips();
-      byId("s0go").hidden = !(graph && (tour === 2 || tour === 4));
+      byId("s0go").hidden = !(graph && (tour === 2 || tour === 3 || tour === 5));
+      byId("s0cap").hidden = graph && tour === 3;          // the words of that step are beside its arrow
       if (graph) {
         // every word of the graph is to be read: with no key, a phone keeps the first part of the caption too
         delete byId("s0cap").dataset.i18n;
         const node = tour === 2 ? picked : few;
-        tell(byId("s0cap"), tr(tour ? `s0t${tour}` : "s0t5", { name: regionName(regions[node], language()), n: degree[node] }));
+        tell(byId("s0cap"), tr(["s0t5", "s0t1", "s0t2", "s0t2", "s0t3", "s0t4"][tour], { name: regionName(regions[node], language()), n: degree[node] }));
       } else {
         byId("s0cap").dataset.i18n = "s0hint";
         const [see, todo] = tr("s0hint").split(" | ");

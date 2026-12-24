@@ -267,8 +267,14 @@ export class NumberMatrix {
     }
     const { x, y, side, cell } = this.box();
     if (this.row !== null) {
-      ctx.fillStyle = css(INK, 0.16);
-      ctx.fillRect(x, y + this.row * cell, side, cell);
+      if (this.column === null) {  // a row chosen whole: seen also when the whole matrix is small
+        const tall = Math.max(cell, 4);
+        ctx.fillStyle = css(LIT, 0.5);
+        ctx.fillRect(x, y + (this.row + 0.5) * cell - tall / 2, side, tall);
+      } else {
+        ctx.fillStyle = css(INK, 0.16);
+        ctx.fillRect(x, y + this.row * cell, side, cell);
+      }
     }
     if (this.row !== null && this.column !== null) {       // a row may be chosen whole, with no number in it
       ctx.fillStyle = css(LIT, 0.3);
