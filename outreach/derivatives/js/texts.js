@@ -107,8 +107,8 @@ export const TEXTS = {
   /* ---------- 3 · Small steps ---------- */
   s3h: { es: 'De regla de 3 en regla de 3...', en: 'From rule of 3 to rule of 3...' },
   s3line: {
-    es: '¿Y si parto el tiempo cada vez más, concatenando muchas reglas de 3?',
-    en: 'What if I split the time more and more, chaining many rules of 3?',
+    es: 'Partamos el tiempo concatenando muchas reglas de 3.',
+    en: 'Let us split the time by chaining many rules of 3.',
   },
   s3one: { es: 'Usar 1 regla de 3', en: 'Use 1 rule of 3' },
   s3ask: {
