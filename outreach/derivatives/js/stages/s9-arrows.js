@@ -2,8 +2,8 @@
    arrow says how whatever is there changes. A ball left on the sheet follows the arrow under it.
    One thing more at each press of "go on":
      hill     the hill of stage 8 seen from above, without fog, with an arrow at every place (each
-              points to where the climb is steepest). The reader taps a place to put there the one
-              who climbed in stage 8, drawn as there; each press of "one step" moves it one rule of
+              points to where the climb is steepest). The reader taps a place to put there the car
+              of the page, seen from above and turned the way its arrow points; each press of "one step" moves it one rule of
               three along the arrow under it. The arrow is drawn as long as that step is
      many     the reader taps more places: several start at once, each with its own way
      flow     a button starts and stops them flowing: very many very small steps
@@ -30,6 +30,7 @@ import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke
 import { t } from '../i18n.js';
 import { createTrail } from '../scenes/trail.js';
 import { hillAt } from './s8-hill.js';
+import { drawCar } from '../car.js';
 
 const MOMENTS = ['hill', 'many', 'flow', 'bare', 'comb', 'world', 'end'];
 const VIOLET = '#E1AFED';       // --a3 of ../../outreach.css
@@ -190,7 +191,7 @@ function wayBack(flow, [x, y]) {
 const heartLoop = loopOf(RULES.heart.flow, RULES.heart.start);
 const heartTop = heartLoop.reduce((top, place) => (place[1] > top[1] ? place : top));
 const MARKS = {
-  pendulum: { lines: [upright(1), upright(-1)], words: [['s9swings', 0.5, 0.6], ['s9turns', 0.5, 0.93], ['s9turns', 0.5, 0.07]] },
+  pendulum: { lines: [upright(1), upright(-1)], words: [['s9swings', 0.5, 0.6], ['s9turnsRight', 0.5, 0.93], ['s9turnsLeft', 0.5, 0.07]] },
   planets: { lines: [leaves(1), leaves(-1)], words: [['s9returns', 0.72, 0.64], ['s9escapes', 0.74, 0.95], ['s9escapes', 0.74, 0.05]] },
   // with fewer healthy people than HEAL / CATCH of everybody, each day there are fewer ill
   epidemic: { lines: [[[HEAL / CATCH, 0], [HEAL / CATCH, 1 - HEAL / CATCH]]], words: [['s9fades', HEAL / CATCH / 2, 0.36], ['s9grows', 0.45, 0.36]] },
@@ -208,7 +209,12 @@ const MARKS = {
     points: [LIVE],
     words: [['s9die', 0.2, 0.92], ['s9live', LIVE[0], LIVE[1] + 0.1]],
   },
-  heart: { lines: [heartLoop], words: [['s9loop', 0.5, Math.min(0.95, heartTop[1] + 0.08)]] },
+  // the one place where the heart cell would stay still: tension −0.805, tiredness −0.131; the least push takes it away
+  heart: {
+    lines: [heartLoop],
+    points: [[0.5 - 0.805 / 5, (1 - 0.131) / 3.5]],
+    words: [['s9loop', 0.5, Math.min(0.95, heartTop[1] + 0.08)], ['s9calm', 0.5 - 0.805 / 5, (1 - 0.131) / 3.5 - 0.09]],
+  },
 };
 
 const WORLD = ['pendulum', 'planets', 'epidemic', 'spring', 'skydiver', 'hares', 'heart'];
@@ -280,6 +286,8 @@ export default function setup() {
           : shown < ARROWS ? true
             : shown === ARROWS ? flowed
               : tried && (shown < STEPS - 1 || (name() === 'world' && seen.size >= SEEN_ENOUGH)));
+  /* The thing of the world after this one that the reader has not seen yet, if any. */
+  const nextUnseen = () => [...WORLD.slice(WORLD.indexOf(rule) + 1), ...WORLD].find((key) => !seen.has(key));
   const target = () => (from('world') && shown > ARROWS ? TRIES[rule][shown - ARROWS - 1] : null);
   // the side of the sheet that the tries now change: 'x' or 'y'
   const changing = () => (target() ? (shown - ARROWS - 1 < ACROSS ? 'x' : 'y') : null);
@@ -298,7 +306,8 @@ export default function setup() {
         : name() === 'many' && balls.length >= MANY ? stepButton
         : name() === 'flow' ? playButton
           : from('world') && shown === ARROWS && !flowed ? playButton
-            : target() && placed && !tried ? playButton : undefined);
+            : target() && placed && !tried ? playButton
+              : from('world') && shown === STEPS - 1 && tried ? ruleButtons[nextUnseen()] : undefined);
     say(line, 's9' + (closing ? 'end' : from('world') ? rule + (shown + 1) : name() === 'hill' && dropped === 0 ? 'hill0' : name()));
   }
 
@@ -740,10 +749,16 @@ export default function setup() {
     for (const ball of balls) {
       const [px, py] = at(ball.x, ball.y);
       if (rule === 'hill') {
-        // the one who climbs, as in stage 8
-        dot(ctx, px, py, 8.5, COLOR.bg);
-        dot(ctx, px, py, 7, COLOR.ink);
-        dot(ctx, px, py, 4.5, COLOR.bg);
+        // the car of the page, seen from above, turned the way its arrow points; where there is
+        // no arrow (at the top) it keeps the way it had
+        const [fastX, fastY] = flow(ball.x, ball.y);
+        if (Math.hypot(fastX, fastY) > 1e-3) ball.heading = Math.atan2(fastX, fastY);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ball.heading ?? 0);
+        ctx.scale(0.8, 0.8);
+        drawCar(ctx, 0, 0, ball.color);
+        ctx.restore();
         continue;
       }
       dot(ctx, px, py, 7.5, COLOR.bg);

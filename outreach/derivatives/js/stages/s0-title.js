@@ -3,7 +3,9 @@
    Each one is a differential equation stepped in
    time (js/scenes/), and each answers to the reader's finger. A row of buttons, one per scene,
    says which one is on and takes the reader to any other; after that, or after a touch of a scene,
-   the scenes no longer change by themselves.
+   the scenes no longer change by themselves. Over each scene, until the reader has touched that
+   scene, a grey mark shows what a finger does there: a ring that blinks where to touch, or a dot
+   that slides the way to drag.
 
    A scene is an object with:
      name             the key of its one word in texts.js
@@ -22,7 +24,7 @@
 import { byId, pointerPosition } from '../dom.js';
 import { setText } from '../i18n.js';
 import { CALM, TAU } from '../math.js';
-import { GUESS, clear, openCanvas, pulseAt, stroke } from '../draw.js';
+import { clear, dot, openCanvas, pulseAt, stroke } from '../draw.js';
 import { TICK } from '../scenes/time.js';
 import { createPlanets } from '../scenes/planets.js';
 import { createPendulum } from '../scenes/pendulum.js';
@@ -35,7 +37,19 @@ import { createGravity } from '../scenes/gravity.js';
 const STAY = 13;             // seconds a scene is shown
 const FADE = 1.4;            // seconds a scene takes to come out of the dark, and to go back
 const FADE_CHOSEN = 0.3;     // the same, when the reader has asked for another scene
-const RING = [0.5, -0.5];    // where the ring that says "touch" is, in radii of the frame from its middle
+const GREY = 'rgba(244, 239, 230, 0.6)';
+const SLIDE = 2.2;           // seconds one slide of the dot that says "drag" takes, with its rest
+/* What a finger does in each scene, by the name of the scene: a touch at a place, or a drag from
+   one place to another. Places are in radii of the frame from its middle. */
+const GESTURES = {
+  planets: { drag: [[0.4, -0.5], [0.72, -0.22]] },       // throws a planet
+  pendulum: { drag: [[0.1, 0.5], [0.55, 0.15]] },        // takes the weights
+  waves: { drag: [[-0.4, -0.3], [0.4, -0.12]] },         // leaves a wake
+  butterfly: { tap: [0.5, -0.5] },                       // drops a handful of points
+  epidemic: { tap: [0.4, -0.3] },                        // makes somebody ill
+  quantum: { tap: [-0.6, -0.2] },                        // sets a particle off
+  gravity: { drag: [[0.6, -0.5], [0.6, 0.35]] },         // is a third star
+};
 const CLEARED = 0.9;         // the fraction of a scene taken away where the words are
 const CLEARED_EDGE = 70;     // px over which that ends
 
@@ -64,7 +78,7 @@ export default function setup() {
   let light = CALM ? 1 : 0;  // 0: the scene is in the dark · 1: it shows
   let shown = 0;             // seconds the scene has been on screen
   let finger = null;         // the id of the pointer that is down
-  let touched = CALM;        // has the reader touched a scene? (with less motion, the scenes are still)
+  const touched = new Set(); // the indices of the scenes the reader has touched
   let seconds = 0;
   let owed = 0;              // seconds not yet ticked
 
@@ -108,7 +122,7 @@ export default function setup() {
     element.addEventListener('pointerdown', (event) => {
       if (finger !== null) return;
       finger = event.pointerId;
-      touched = true;
+      touched.add(showing);
       byThemselves = false;
       if (event.pointerType === 'mouse') element.setPointerCapture(finger);
       scenes[showing].press(...pointerPosition(element, event));
@@ -163,12 +177,34 @@ export default function setup() {
     ctx.restore();
   }
 
-  /* A ring that pulses, until the reader's first touch: the scenes can be touched. */
-  function drawRing() {
-    const beat = pulseAt(seconds);
-    stroke(ctx, { color: GUESS, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
-      ctx.arc(frame.x + RING[0] * frame.radius, frame.y + RING[1] * frame.radius, 11 + 5 * beat, 0, TAU);
+  /* The grey mark of the scene on screen: what a finger does there. */
+  function drawGesture() {
+    const gesture = GESTURES[scenes[showing].name];
+    if (!gesture) return;
+    const place = ([x, y]) => [frame.x + x * frame.radius, frame.y + y * frame.radius];
+    if (gesture.tap) {
+      // a ring that blinks around the place to touch
+      const beat = pulseAt(seconds);
+      const [x, y] = place(gesture.tap);
+      stroke(ctx, { color: GREY, width: 2, alpha: 1 - 0.6 * beat }, () => ctx.arc(x, y, 11 + 6 * beat, 0, TAU));
+      dot(ctx, x, y, 4, GREY);
+      return;
+    }
+    // a dot that slides from one place to the other, leaves its way behind, rests, and starts again
+    const [from, to] = gesture.drag.map(place);
+    const part = (seconds % SLIDE) / SLIDE, gone = Math.min(1, part / 0.65);
+    const eased = gone * gone * (3 - 2 * gone);
+    const at = [from[0] + (to[0] - from[0]) * eased, from[1] + (to[1] - from[1]) * eased];
+    const fading = part < 0.65 ? 1 : 1 - (part - 0.65) / 0.35;
+    stroke(ctx, { color: GREY, width: 2, alpha: 0.7 * fading, cap: 'round', dash: [2, 6] }, () => {
+      ctx.moveTo(...from);
+      ctx.lineTo(...at);
     });
+    stroke(ctx, { color: GREY, width: 2, alpha: fading }, () => ctx.arc(...at, 11, 0, TAU));
+    ctx.save();
+    ctx.globalAlpha = fading;
+    dot(ctx, ...at, 4, GREY);
+    ctx.restore();
   }
 
   function draw(dt) {
@@ -183,7 +219,7 @@ export default function setup() {
 
     clear(view);
     scenes[showing].draw(ctx);
-    if (!touched) drawRing();
+    if (!CALM && !touched.has(showing)) drawGesture();
     clearUnderWords();
     element.style.opacity = light;
   }

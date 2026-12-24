@@ -55,7 +55,6 @@ export const TEXTS = {
     es: 'Entender una derivada es entender el mundo.',
     en: 'To understand a derivative is to understand the world.',
   },
-  s0hint: { es: 'toca la flecha ↓', en: 'tap the arrow ↓' },
   // the button of each scene under the title
   planets: { es: 'planetas', en: 'planets' },
   pendulum: { es: 'péndulo', en: 'pendulum' },
@@ -266,22 +265,22 @@ export const TEXTS = {
   /* ---------- 9 · An arrow at every place ---------- */
   s9h: { es: '¿Y si en cada lugar hay una flecha?', en: 'What if there is an arrow at every place?' },
   s9hill0: {
-    es: 'La colina vista desde arriba, sin niebla. En cada lugar hay una flecha. Toca un lugar para ponerme ahí.',
-    en: 'The hill seen from above, without fog. At every place there is an arrow. Tap a place to put me there.',
+    es: 'La colina vista desde arriba. En cada lugar hay una flecha. Toca un lugar para ponerme ahí.',
+    en: 'The hill seen from above. At every place there is an arrow. Tap a place to put me there.',
   },
   s9hill: {
     es: 'La flecha es una velocidad: dice hacia dónde ir, y cómo de rápido. Pulsa «un paso».',
     en: 'The arrow is a speed: it says where to go, and how fast. Press "one step".',
   },
   s9many: {
-    es: 'Ahora desde varios lugares a la vez. Toca más lugares, y pulsa «un paso».',
-    en: 'Now from several places at once. Tap more places, and press "one step".',
+    es: 'Ahora pon más coches. Toca más lugares, y pulsa «un paso».',
+    en: 'Now put more cars. Tap more places, and press "one step".',
   },
   s9flow: { es: 'Con pasos muy pequeños, el camino fluye. Pulsa ▶.', en: 'With very small steps, the way flows. Press ▶.' },
   s9bare: { es: 'La colina se va. Las flechas se quedan, y bastan para moverse.', en: 'The hill goes. The arrows stay, and they are enough to move.' },
   s9comb: {
-    es: 'Ahora las flechas las pones tú. Péinalas con el dedo, y toca para soltar bolas.',
-    en: 'Now the arrows are yours. Comb them with your finger, and tap to drop balls.',
+    es: 'Ahora las flechas las pones tú. Péinalas con el dedo, también en círculo, y toca para soltar bolas.',
+    en: 'Now the arrows are yours. Comb them with your finger, in a circle too, and tap to drop balls.',
   },
   // each thing of the world in three steps: what it is and its two numbers; the ball; the arrows
   s9pendulum1: {
@@ -486,7 +485,9 @@ export const TEXTS = {
   },
   s9step: { es: 'un paso', en: 'one step' },
   s9swings: { es: 'va y vuelve', en: 'back and forth' },
-  s9turns: { es: 'da vueltas', en: 'round and round' },
+  s9turnsRight: { es: 'da vueltas hacia un lado', en: 'round and round one way' },
+  s9turnsLeft: { es: 'da vueltas hacia el otro', en: 'round and round the other way' },
+  s9calm: { es: 'en calma: un toque, y late', en: 'at rest: one push, and it beats' },
   s9returns: { es: 'vuelve', en: 'comes back' },
   s9escapes: { es: 'se escapa', en: 'escapes' },
   s9fades: { es: 'se apaga', en: 'dies out' },
