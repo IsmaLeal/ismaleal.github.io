@@ -5,15 +5,16 @@
    The moments, one after another with the button "go on":
      time     the car stands still and the reader moves the sun: 1 h → 2 °C
      space    the sun stands still and the reader moves the car: 1 km → −6 °C
-     tiny     the two rules of three with their letters, dT over dt and dT over dx, and under
-              each, small, its fraction of numbers
-     partial  the d written ∂ and its name, and the line of the sun and the ground lit
+     tiny     the two rules of three become two fractions of numbers, and those become dT over
+              dt and dT over dx, with the fractions of numbers small under them
+     partial  each d becomes ∂, with its name, and the line of the sun and the ground light up
      both     the sun and the car are back at the start and both are free; beside the thermometer,
               from the mark of the start, a bar for the part of the change that comes from the
               time and, hanging from its end, a bar for the part that comes from the place: the
               end of the second is at the level of the thermometer
-     total    the whole change written as one equation, dT = ∂T/∂t dt + ∂T/∂x dx, large, and
-              under it, small, the same with the numbers of this trip
+     total    the whole change written as one equation, dT = ∂T/∂t dt + ∂T/∂x dx, large and in
+              the middle; the two bars slide from the thermometer to under their two terms; under
+              them, small, the same equation with the numbers of this trip
      surface  the temperature at every place and every hour, drawn as a sheet over the two axes
               x and t; the point of the car on it, and through the point the line of the sheet
               along t and the line along x: the two slopes are the two partial derivatives
@@ -22,7 +23,7 @@
    written is exactly what the numbers beside it give.
 
    What is of time is drawn in the colour GUESS, what is of space in the colour REAL. */
-import { TAU, clamp, mix } from '../math.js';
+import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { positionAt, speedAt } from '../car.js';
@@ -48,6 +49,10 @@ const ENOUGH_KM = 0.5;
 const STEP = 0.1;               // the sun moves by this many hours, and the car by this many km
 const WORDS = 17;
 const SMALL = 13;               // the size of the small row of numbers under the equation
+const PART = 12;                // the size of the numbers of the two parts, under their terms
+const TINY_SECONDS = 3.6;       // the rules of three becoming fractions and then letters
+const PARTIAL_SECONDS = 1.4;    // each d becoming ∂
+const SLIDE_SECONDS = 1.3;      // the bars going under their terms
 const MOMENTS = ['time', 'space', 'tiny', 'partial', 'both', 'total', 'surface'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
@@ -69,19 +74,24 @@ export default function setup() {
   let sunMoved = false, carMoved = false;
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
   let time = 0;
+  let since = 0;                // seconds since this moment began
+  let wasReady = false;         // could the reader go on, at the last frame?
+  let barBoxes = [];            // where the two bars are beside the thermometer: [x, y, width, height] each
+  let termBoxes = [];           // where the two bars go under their terms of the equation
 
   const name = () => MOMENTS[moment];
   const last = () => moment === MOMENTS.length - 1;
   const withBars = () => name() === 'both' || name() === 'total';
   const canGoOn = () => (name() === 'time' ? hour - DAWN >= ENOUGH_HOURS
-    : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? hour > DAWN && place > 0 : !last());
+    : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? hour > DAWN && place > 0
+      : name() === 'tiny' ? since >= TINY_SECONDS : name() === 'partial' ? since >= PARTIAL_SECONDS : !last());
   const snap = (value) => Math.round(value / STEP) * STEP;
 
   /* Where everything goes: the corner for the words at the top, under it the line of the sun,
      and under that the mountain. */
   function layout() {
     const plot = placePlot(view, RANGE);
-    const sunY = plot.top + 3 * big(WORDS) + 10 + SUN + 6 + 1.4 * big(SMALL);      // room for the small row
+    const sunY = plot.top + 3 * big(WORDS) + 10 + SUN + 6 + 1.4 * big(SMALL) + 1.5 * big(PART);      // room for the two small rows
     const peak = sunY + SUN + 16;      // the height on the canvas of 100 m
     return {
       plot, sunY,
@@ -99,6 +109,7 @@ export default function setup() {
 
   nextButton.addEventListener('click', () => {
     moment = Math.min(MOMENTS.length - 1, moment + 1);
+    since = 0;
     if (name() === 'both') {      // back at the start: dawn, at the foot of the road
       hour = DAWN;
       place = 0;
@@ -172,7 +183,8 @@ export default function setup() {
   /* The ground with its letter x, and the line of the sun with its letter t; lit, once the
      derivatives are named after them. */
   function drawAxes({ plot, px, sunY }) {
-    const lit = moment >= MOMENTS.indexOf('partial');
+    // lit once each d has become ∂
+    const lit = moment > MOMENTS.indexOf('partial') || (name() === 'partial' && since >= PARTIAL_SECONDS / 2);
     const beat = pulseAt(time);
     const style = (color) => (lit ? { color, width: 4, alpha: 0.9 - 0.4 * beat, cap: 'round' } : { color: COLOR.ink, width: 1.2, alpha: 0.6 });
     stroke(ctx, style(REAL), () => {
@@ -253,7 +265,7 @@ export default function setup() {
       ctx.roundRect(left, top, wide, high, 8);
     });
     // the tube and its bulb
-    const tubeX = left + 0.7 * wide;
+    const tubeX = left + 0.74 * wide;
     const tubeTop = top + 0.12 * high, tubeBottom = top + 0.76 * high;
     const bulb = 8;
     const levelOf = (value) => mix(tubeBottom, tubeTop, clamp((value - COLDEST) / (WARMEST - COLDEST), 0, 1));
@@ -271,7 +283,7 @@ export default function setup() {
 
     const fromTime = WARMING * (hour - DAWN), fromPlace = COOLING * place;
     const start = levelOf(AT_DAWN), middle = levelOf(AT_DAWN + fromTime), end = levelOf(degrees);
-    const timeX = left + 0.3 * wide, placeX = left + 0.5 * wide, thick = 0.11 * wide;
+    const timeX = left + 0.4 * wide, placeX = left + 0.56 * wide, thick = 0.11 * wide;
     const numbers = { size: 11.5, align: 'center', alpha: 1 };
     // the mark of the start, across to the tube, with its temperature
     stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7 }, () => {
@@ -279,6 +291,7 @@ export default function setup() {
       ctx.lineTo(tubeX, start);
     });
     label(ctx, t('degrees')(AT_DAWN).replace(' °C', ''), left + 0.06 * wide, start + 3, { size: 10.5, base: 'top', alpha: 0.9 });
+    label(ctx, t('s6start'), left + 0.06 * wide, start - 4, { size: 9, alpha: 0.9 });
     /* A bar from one level to another; nothing yet: an empty outline. */
     const bar = (x, from, to, color, text, above) => {
       if (Math.abs(to - from) < 0.5) {
@@ -295,6 +308,10 @@ export default function setup() {
     };
     bar(timeX, start, middle, GUESS, t('change')(fromTime).replace(' °C', ''), true);
     bar(placeX, middle, end, REAL, t('change')(fromPlace).replace(' °C', ''), false);
+    barBoxes = [
+      [timeX - thick / 2, Math.min(start, middle), thick, Math.abs(middle - start)],
+      [placeX - thick / 2, Math.min(middle, end), thick, Math.abs(end - middle)],
+    ];
     // from the end of one bar to the start of the next, and from the end of the last to the tube
     stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.6, dash: [3, 3] }, () => {
       ctx.moveTo(timeX, middle);
@@ -304,7 +321,7 @@ export default function setup() {
     });
     if (name() !== 'total' || Math.abs(end - start) < 0.5) return;
     // at the right of the tube: the whole change, from the mark of the start to the level
-    const edge = tubeX + 0.14 * wide;
+    const edge = tubeX + 0.12 * wide;
     stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.9 }, () => {
       ctx.moveTo(edge - 4, start);
       ctx.lineTo(edge, start);
@@ -329,9 +346,119 @@ export default function setup() {
     return width;
   }
 
-  /* The corner at the top: the rule of three of what the reader is moving; then the two
-     fractions, step by step. */
-  function drawCorner({ plot }) {
+  /* Hides what has just been drawn in the corner, by this much, from 0 to 1: one thing goes
+     and the next comes. */
+  function veil({ sunY }, amount) {
+    if (amount <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, amount);
+    ctx.fillStyle = COLOR.bg;
+    ctx.fillRect(0, 0, view.width, sunY - SUN - 9);
+    ctx.restore();
+  }
+
+  /* The two derivatives side by side with their values, written with this letter (d or ∂); or,
+     with no letter, the two fractions of numbers. As large as fits in the width of the graph.
+     With `under`, the fraction of numbers of each is written small under it. */
+  function drawPair({ plot }, letter, under = false) {
+    const y = plot.top + 1.5 * big(WORDS);
+    const pieces = [
+      { top: `${t('whole')(WARMING)} °C`, bottom: '1 h', axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
+      { top: `${t('whole')(COOLING)} °C`, bottom: '1 km', axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
+    ];
+    /* Draws the two, or only measures them: returns the x where they end. */
+    const write = (size, paint) => {
+      let x = plot.left + 10;
+      for (const piece of pieces) {
+        if (paint && under) {
+          label(ctx, `${piece.top} / ${piece.bottom}`, x, plot.top + 3 * big(WORDS) + 6 + 0.7 * big(SMALL), { size: SMALL, color: piece.color, base: 'middle', alpha: 1 });
+        }
+        if (letter === null) {
+          x += fraction(x, y, size, piece.top, piece.bottom, piece.color, false, paint) + 2.2 * big(size);
+        } else {
+          x += fraction(x, y, size, `${letter}T`, `${letter}${piece.axis}`, piece.color, true, paint);
+          const value = `= ${piece.value}`;
+          if (paint) label(ctx, value, x + 0.35 * big(size), y, { size, base: 'middle', alpha: 1 });
+          x += 0.35 * big(size) + textWidth(ctx, value, size) + 1.1 * big(size);
+        }
+      }
+      return x - (letter === null ? 2.2 : 1.1) * big(size);
+    };
+    let size = under ? 19 : 25;      // smaller with a row of numbers under it
+    while (size > 12 && write(size, false) > plot.right) size -= 1;
+    write(size, true);
+  }
+
+  /* The whole change as one equation, large and in the middle of the graph; under each of its
+     two terms, the place its bar slides to, with the number of that part; and under those,
+     small, the same equation with the numbers of the trip since dawn at the foot of the road. */
+  function drawEquation({ plot }) {
+    const y = plot.top + 1.5 * big(WORDS);
+    const terms = [];
+    /* Draws it from this x, or only measures it: returns the x where it ends. */
+    const write = (size, from, paint) => {
+      let x = from;
+      const word = (text, color = COLOR.ink) => {
+        if (paint) label(ctx, text, x, y, { size, color, base: 'middle', italic: true, alpha: 1 });
+        x += textWidth(ctx, text, size) + 0.3 * big(size);
+      };
+      word('dT');
+      word('=');
+      for (const [axis, color] of [['t', GUESS], ['x', REAL]]) {
+        const start = x;
+        x += fraction(x, y, size, '∂T', `∂${axis}`, color, true, paint) + 0.2 * big(size);
+        word(`d${axis}`, color);
+        if (paint) terms.push([start, x - 0.3 * big(size)]);
+        if (axis === 't') word('+');
+      }
+      return x - 0.3 * big(size);
+    };
+    let size = 19;      // no larger: under it go the bars
+    while (size > 12 && write(size, 0, false) > plot.right - plot.left - 10) size -= 1;
+    const width = write(size, 0, false);
+    write(size, plot.left + (plot.right - plot.left - width) / 2, true);
+
+    const barY = plot.top + 3 * big(WORDS) + 3;
+    termBoxes = terms.map(([start, end]) => [start, barY, end - start, 4]);
+    if (since >= SLIDE_SECONDS) {
+      const parts = [[WARMING * (hour - DAWN), GUESS], [COOLING * place, REAL]];
+      parts.forEach(([degrees, color], index) => {
+        const [start, end] = terms[index];
+        label(ctx, t('change')(degrees), (start + end) / 2, barY + 7, { size: PART, color, align: 'center', base: 'top', alpha: 1 });
+      });
+    }
+    const numbers = [
+      { text: `${t('s6trip')} ${t('change')(temperature(hour, place) - AT_DAWN)} =`, color: COLOR.ink },
+      { text: `${t('whole')(WARMING)} °C/h · ${t('amount')(hour - DAWN, 'h')}`, color: GUESS },
+      { text: `${COOLING < 0 ? '−' : '+'} ${Math.abs(COOLING)} °C/km · ${t('amount')(place, 'km')}`, color: REAL },
+    ];
+    let small = SMALL;
+    const gap = () => 0.35 * big(small);
+    const rowWidth = () => numbers.reduce((sum, { text }) => sum + textWidth(ctx, text, small) + gap(), -gap());
+    while (small > 9 && rowWidth() > view.width - 16) small -= 0.5;
+    let x = clamp(plot.left + (plot.right - plot.left - rowWidth()) / 2, 8, Math.max(8, view.width - 8 - rowWidth()));
+    for (const { text, color } of numbers) {
+      label(ctx, text, x, barY + 7 + 1.5 * big(PART) + 0.5 * big(SMALL), { size: small, color, base: 'middle', alpha: 1 });
+      x += textWidth(ctx, text, small) + gap();
+    }
+  }
+
+  /* The two bars on their way from the thermometer to under their terms of the equation. */
+  function drawSlide() {
+    const u = smoothStep(since / SLIDE_SECONDS);
+    [GUESS, REAL].forEach((color, index) => {
+      const from = barBoxes[index], to = termBoxes[index];
+      if (!from || !to) return;
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.fillRect(mix(from[0], to[0], u), mix(from[1], to[1], u), mix(from[2], to[2], u), mix(from[3], to[3], u));
+      ctx.restore();
+    });
+  }
+
+  /* The corner at the top, moment by moment. */
+  function drawCorner(where) {
+    const { plot } = where;
     if (name() === 'time' || name() === 'space') {
       const ofTime = name() === 'time';
       const span = ofTime ? hour - DAWN : place;
@@ -342,71 +469,31 @@ export default function setup() {
         { from: t('amount')(span, unit), to: t('change')(rate * span), color: COLOR.ink },
         { from: `1 ${unit}`, to: `${t('whole')(rate)} °C`, color: ofTime ? GUESS : REAL },
       ]);
-      return;
-    }
-    const y = plot.top + 1.5 * big(WORDS);
-    if (name() === 'total') {
-      /* The whole change as one equation; draws it, or only measures it: returns the x where it ends. */
-      const write = (size, paint) => {
-        let x = plot.left + 10;
-        const word = (text, color = COLOR.ink) => {
-          if (paint) label(ctx, text, x, y, { size, color, base: 'middle', italic: true, alpha: 1 });
-          x += textWidth(ctx, text, size) + 0.3 * big(size);
-        };
-        word('dT');
-        word('=');
-        x += fraction(x, y, size, '∂T', '∂t', GUESS, true, paint) + 0.2 * big(size);
-        word('dt', GUESS);
-        word('+');
-        x += fraction(x, y, size, '∂T', '∂x', REAL, true, paint) + 0.2 * big(size);
-        word('dx', REAL);
-        return x;
-      };
-      let size = 25;
-      while (size > 12 && write(size, false) > plot.right) size -= 1;
-      write(size, true);
-      /* Under it, small: the same equation with the numbers of the trip since dawn at the foot
-         of the road. */
-      const numbers = [
-        { text: `${t('s6trip')} ${t('change')(temperature(hour, place) - AT_DAWN)} =`, color: COLOR.ink },
-        { text: `${t('whole')(WARMING)} °C/h · ${t('amount')(hour - DAWN, 'h')}`, color: GUESS },
-        { text: `${COOLING < 0 ? '−' : '+'} ${Math.abs(COOLING)} °C/km · ${t('amount')(place, 'km')}`, color: REAL },
-      ];
-      let small = SMALL;
-      const gap = () => 0.35 * big(small);
-      const width = () => numbers.reduce((sum, { text }) => sum + textWidth(ctx, text, small) + gap(), -gap());
-      while (small > 9 && width() > plot.right - 8) small -= 0.5;
-      let x = Math.max(8, Math.min(plot.left + 10, plot.right - width()));
-      for (const { text, color } of numbers) {
-        label(ctx, text, x, plot.top + 3 * big(WORDS) + 6 + 0.7 * big(SMALL), { size: small, color, base: 'middle', alpha: 1 });
-        x += textWidth(ctx, text, small) + gap();
+    } else if (name() === 'tiny') {
+      // the two rules of three; then the two fractions of numbers; then the letters
+      const u = since / TINY_SECONDS;
+      if (u < 0.3) {
+        drawRuleOfThree(ctx, plot, [
+          { from: '1 h', to: `${t('whole')(WARMING)} °C`, color: GUESS },
+          { from: '1 km', to: `${t('whole')(COOLING)} °C`, color: REAL },
+        ]);
+        veil(where, (u - 0.2) / 0.1);
+      } else if (u < 0.7) {
+        drawPair(where, null);
+        veil(where, u < 0.5 ? 1 - (u - 0.3) / 0.1 : (u - 0.6) / 0.1);
+      } else {
+        drawPair(where, 'd', true);
+        veil(where, 1 - (u - 0.7) / 0.1);
       }
-      return;
+    } else if (name() === 'partial') {
+      const u = since / PARTIAL_SECONDS;
+      drawPair(where, u < 0.5 ? 'd' : '∂');
+      veil(where, u < 0.5 ? (u - 0.25) / 0.25 : 1 - (u - 0.5) / 0.25);
+    } else if (name() === 'total') {
+      drawEquation(where);
+    } else {
+      drawPair(where, '∂');
     }
-    const letter = name() === 'tiny' ? 'd' : '∂';      // ∂ also at the sheet
-    const pieces = [
-      { numbers: `${t('whole')(WARMING)} °C / 1 h`, axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
-      { numbers: `${t('whole')(COOLING)} °C / 1 km`, axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
-    ];
-    /* Draws the two, or only measures them: returns the x where they end. At "tiny", under
-       each, small, the fraction of numbers it comes from. */
-    const write = (size, paint) => {
-      let x = plot.left + 10;
-      for (const piece of pieces) {
-        if (paint && name() === 'tiny') {
-          label(ctx, piece.numbers, x, plot.top + 3 * big(WORDS) + 6 + 0.7 * big(SMALL), { size: SMALL, color: piece.color, base: 'middle', alpha: 1 });
-        }
-        x += fraction(x, y, size, `${letter}T`, `${letter}${piece.axis}`, piece.color, true, paint);
-        const value = `= ${piece.value}`;
-        if (paint) label(ctx, value, x + 0.35 * big(size), y, { size, base: 'middle', alpha: 1 });
-        x += 0.35 * big(size) + textWidth(ctx, value, size) + 1.1 * big(size);
-      }
-      return x - 1.1 * big(size);
-    };
-    // as large as fits in the width of the graph
-    let size = 25;
-    while (size > 12 && write(size, false) > plot.right) size -= 1;
-    write(size, true);
   }
 
   /* The temperature at every place and every hour, as a sheet seen from the side and a little
@@ -473,6 +560,11 @@ export default function setup() {
 
   function draw(dt) {
     time += dt;
+    since += dt;
+    if (canGoOn() !== wasReady) {      // a change that came with the time: the button appears
+      wasReady = canGoOn();
+      update();
+    }
     clear(view);
     const where = layout();
     if (name() === 'surface') {
@@ -487,6 +579,7 @@ export default function setup() {
     drawCorner(where);
     drawSun(where);
     drawCar(where);
+    if (name() === 'total') drawSlide();
     if (name() !== 'both') return;
     // what the reader has not moved from the start yet has a ring
     stroke(ctx, { color: COLOR.ink, width: 2.2, alpha: 0.95 }, () => {

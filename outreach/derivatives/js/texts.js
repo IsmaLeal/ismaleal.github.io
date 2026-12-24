@@ -190,6 +190,7 @@ export const TEXTS = {
     en: 'A small piece of temperature is the sum of its two parts. Here the slopes never change, so the whole trip adds up the same way.',
   },
   s6trip: { es: 'este viaje:', en: 'this trip:' },
+  s6start: { es: 'inicio', en: 'start' },
   s6surface: {
     es: 'Esta es mi temperatura en cada sitio y a cada hora. Cada derivada parcial es su pendiente en una dirección.',
     en: 'This is my temperature at every place and every hour. Each partial derivative is its slope in one direction.',
