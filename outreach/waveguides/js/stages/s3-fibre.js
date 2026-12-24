@@ -2,7 +2,7 @@
    each mode drawn on the left.
    After the last step, for the reader who asks for them, the maths: a mode as a zigzag ray (zigzag.js); and the
    modes counted with a Fourier transform (spectrum.js), beside the results of the report (section 4.3). */
-import { byId, createSteps, numberText, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
+import { byId, createParts, createSteps, numberText, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
 import { A1, A2, A3, label } from "../draw.js";
 import { coreHeight, guidedModes, N_CORE } from "../fdtd.js";
 import { LAMBDA, lamp, MICRON, modeShape, straight, W } from "../scenes.js";
@@ -174,6 +174,21 @@ export default function setup() {
     say(see, tr(step === 0 ? "s3c0" : `s3c1${"abc"[count - 1]}`));
     showKeyIdea(key, steps.done.has(step) ? tr(`s3k${step}`) : "");
   }
+
+  createParts(steps,
+    () => ({ tried: [...tried], count, pick: [...picks].findIndex((b) => b.getAttribute("aria-pressed") === "true"), lit }),
+    (was) => {
+      tried.clear();
+      for (const m of was.tried) tried.add(m);
+      choose(was.count);
+      asked = false;
+      sim.restart();
+      picks.forEach((b, n) => setPressed(b, n === was.pick));
+      zigzag.angle = REPORT[was.pick][0];
+      lit = was.lit;
+      for (const b of lamps) setPressed(b, Number(b.dataset.lamp) === lit);
+      bright.use(bright.make);
+    });
 
   steps.goTo(0);
   return {

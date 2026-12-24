@@ -142,7 +142,8 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     else askFor(id, task || tr(last ? "readStage" : "readStep"));
   };
 
-  back.addEventListener("click", () => steps.goTo(steps.step - 1));
+  steps.back = () => steps.goTo(steps.step - 1);        // createParts gives a stage another one
+  back.addEventListener("click", () => steps.back());
   next.addEventListener("click", () => steps.goTo(steps.step + 1));
   if (maths) {
     // the button that was pressed goes away: the keyboard goes on from the one that takes its place
@@ -150,6 +151,25 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     close.addEventListener("click", () => { steps.goTo(lastStep); maths.focus(); });
   }
   return steps;
+}
+
+/* Makes "back" of a stage told step by step (createSteps) lead to the step before as the stage was when the
+   reader first got to that step. To be called before the first steps.goTo.
+   snapshot(): the state of the stage, as a value of its own; restore(state): puts the stage back in it. */
+export function createParts(steps, snapshot, restore) {
+  const first = [];                            // the stage as it was when each step was first reached
+  const goTo = steps.goTo;
+  steps.goTo = (step) => {
+    goTo(step);
+    first[steps.step] ??= { state: snapshot(), done: [...steps.done] };
+  };
+  steps.back = () => {
+    const was = first[steps.step - 1];
+    steps.done.clear();
+    for (const step of was.done) steps.done.add(step);
+    restore(was.state);
+    steps.goTo(steps.step - 1);
+  };
 }
 
 /* A percentage for a reader: whole, but never "0 %" for something that is there. */

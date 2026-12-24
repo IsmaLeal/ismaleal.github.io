@@ -5,7 +5,7 @@
 import { Bender } from "../bender.js";
 import { drawChart } from "../chart.js";
 import {
-  byId, createSteps, numberText, percent, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, small, tr,
+  byId, createParts, createSteps, numberText, percent, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, small, tr,
 } from "../dom.js";
 import { A1, A2, A3, gauge, label, pencil } from "../draw.js";
 import { bend, follow, MICRON, PULSE } from "../scenes.js";
@@ -192,6 +192,20 @@ export default function setup() {
     }
     showKeyIdea(key, steps.done.has(step) ? tr(`s4k${step}`) : "");
   }
+
+  createParts(steps,
+    () => ({ yours: [...yours], radius, least, lastPart, beads: bender.beads.map((bead) => [...bead]), bent: bender.touched }),
+    (was) => {
+      yours.clear();
+      for (const [r, part] of was.yours) yours.set(r, part);
+      ({ radius, least, lastPart } = was);
+      sim.use(sim.make);
+      was.beads.forEach((bead, n) => { bender.beads[n] = [...bead]; });
+      bender.touched = was.bent;
+      bender.moved = true;
+      if (bender.sim.scene) bender.lay();  // the glass, laid again where the beads are now
+      bender.sim.restart();
+    });
 
   steps.goTo(0);
   return {

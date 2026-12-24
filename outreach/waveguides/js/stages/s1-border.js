@@ -3,7 +3,7 @@
    what the reader has just measured.
    After the last step, for the reader who asks for them, the maths: Snell's law and the critical angle. */
 import { drawChart } from "../chart.js";
-import { byId, createSteps, numberText, percent, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
+import { byId, createParts, createSteps, numberText, percent, say, sayMaths, sayNote, setMaths, setPressed, showKeyIdea, tr } from "../dom.js";
 import { A1, A2, A3, CURVE, handle, label, pencil } from "../draw.js";
 import { N_CLAD, N_CORE } from "../fdtd.js";
 import { CRITICAL, crossing, Rays } from "../rays.js";
@@ -170,6 +170,19 @@ export default function setup() {
     }
     showKeyIdea(key, steps.done.has(step) ? tr(`s1k${step}`) : "");
   }
+
+  createParts(steps,
+    () => ({ ray: rays.angle, rayTouched: rays.touched, angle, touched, yours: [...yours] }),
+    (was) => {
+      rays.angle = was.ray;
+      rays.touched = was.rayTouched;
+      ({ angle, touched } = was);
+      yours.clear();
+      for (const [tilt, part] of was.yours) yours.set(tilt, part);
+      for (const b of choices) setPressed(b, Number(b.dataset.angle) === angle);
+      finished = false;
+      sim.restart();
+    });
 
   setPressed(choices[0], true);
   steps.goTo(0);

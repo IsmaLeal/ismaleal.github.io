@@ -3,7 +3,7 @@
    After the last step, for the reader who asks for them, the maths: a slope as a subtraction (deriv.js), the
    update equations of the report (2.11), and the limit of the time step, on a world where it can be broken. */
 import { Difference } from "../deriv.js";
-import { byId, createSteps, numberText, say, sayMaths, sayNote, setMaths, showKeyIdea, tr } from "../dom.js";
+import { byId, createParts, createSteps, numberText, say, sayMaths, sayNote, setMaths, showKeyIdea, tr } from "../dom.js";
 import { pond } from "../scenes.js";
 import { Sim } from "../sim.js";
 import { YeeCells } from "../yee.js";
@@ -121,6 +121,22 @@ export default function setup() {
     say(see, tr(`s2c${step}`));
     showKeyIdea(key, steps.done.has(step) ? tr(`s2k${step}`) : "");
   }
+
+  createParts(steps,
+    () => ({ drops, dx: slope.dx, slopeTouched: slope.touched, dt: slider.value }),
+    (was) => {
+      ({ drops } = was);
+      slope.dx = was.dx;
+      slope.touched = was.slopeTouched;
+      slider.value = was.dt;
+      // the three worlds: from their start
+      water.restart();
+      if (cells.grid) cells.grid.clear();
+      cells.chosen = null;
+      cells.phase = 1;
+      cells.quiet = 99;
+      loose.use(loose.make);
+    });
 
   steps.goTo(0);
   return {
