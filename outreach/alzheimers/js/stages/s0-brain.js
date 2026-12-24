@@ -1,7 +1,10 @@
 /* Stage 0 · one brain, turned by hand. A tap on a region lights its fibres. Its switch has a third side, which
    no other stage has: the same thing as mathematicians see it. The regions leave the brain and stand in a
    ring (ring.js), and with them comes the matrix of the weights twice: in colours (matrix.js) and with its
-   numbers (numbers.js); a point of the graph and its row in the two matrices light together. */
+   numbers (numbers.js); a point of the graph and its row in the two matrices light together.
+   The reader is led to the two other sides of the switch, one at a time: a small circle beats on the corner of
+   a side not pressed yet and a few words under it say what it shows (.unseen in alzheimers.css). The first
+   comes when the reader has moved the brain, or after a while; the second, once the first has been pressed. */
 import { hideCard, showCard } from "../card.js";
 import { byId, fold, numberText, sayNote, tell, tr } from "../dom.js";
 import { edges } from "../edges.js";
@@ -15,14 +18,54 @@ export default function setup(world) {
   const degree = regions.map((r, i) => links.filter(([a, b]) => a === i || b === i).length);
   let arrived = false;
   let graph = false;               // the third side of the switch is on
+  const TIPS = ["simple", "graph"];      // the sides of the switch the reader is led to, in this order
+  const pending = new Set(TIPS);         // those not pressed yet
+  let leading = null;                    // the timer of the next one
+  const side = (mode) => pair.querySelector(`.edges [data-edges="${mode}"]`);
+  const all = () => numberText(links.length, 0).replace(/\D/g, "");
+
+  /* The words of each side, in its button (the switch is made after this stage: js/main.js). */
+  function writeTips() {
+    for (const mode of TIPS) {
+      const b = side(mode);
+      if (!b) continue;
+      let tip = b.querySelector(".tip");
+      if (!tip) {
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.setAttribute("aria-hidden", "true");
+        tip = document.createElement("span");
+        tip.className = "tip";
+        b.append(dot, tip);
+        b.addEventListener("click", () => {
+          pending.delete(mode);
+          b.classList.remove("unseen");
+          lead(2500);
+        });
+      }
+      tip.textContent = tr(mode === "simple" ? "s0tipSimple" : "s0tipGraph", { all: all() });
+    }
+  }
+  /* In `ms`, the circle and the words of the first side not pressed yet; one at a time. */
+  function lead(ms) {
+    if (leading !== null || pair.querySelector(".edges .unseen")) return;
+    leading = setTimeout(() => {
+      leading = null;
+      writeTips();
+      if (edges.mode === "simple") pending.delete("simple");
+      const mode = TIPS.find((m) => pending.has(m));
+      if (mode && side(mode) && !graph) side(mode).classList.add("unseen");
+    }, ms);
+  }
 
   const card = (i, x, y, touch) => showCard(i === null ? null : regions[i], x, y, {
     touch, line: i === null ? "" : tr("s0links", { n: degree[i] }),
   });
   const brain = world.brain("c0", {
     onHover: card,
-    onTurn: hideCard,
+    onTurn() { hideCard(); lead(1200); },
     onTap(i, x, y, touch) {
+      lead(1200);
       brain.focus = i;
       brain.selected = i;
       brain.requestDraw();
@@ -90,16 +133,17 @@ export default function setup(world) {
       brain.draw();
       // the first time, once the surface is there, the brain turns into view
       if (!arrived && brain.cortex) { arrived = true; brain.arrive(); }
+      lead(7000);
     },
     leave() {},
     redraw() { ring.draw(); matrix.draw(); numbers.draw(); },
     translate() {
       numbers.draw();
+      writeTips();
       byId("s0cap").dataset.i18n = graph ? "s0hintGraph" : "s0hint";
       tell(byId("s0cap"), tr(byId("s0cap").dataset.i18n));
-      sayNote(byId("s0note"), tr(graph ? "s0noteGraph" : (edges.mode === "simple" ? "s0noteSimple" : "s0note"), {
-        all: numberText(links.length, 0).replace(/\D/g, ""), some: fibres.mainCount,
-      }));
+      // with all the connections the note is empty: its words are those under the switch
+      sayNote(byId("s0note"), graph || edges.mode === "simple" ? tr(graph ? "s0noteGraph" : "s0noteSimple", { some: fibres.mainCount }) : "");
     },
   };
   return stage;
