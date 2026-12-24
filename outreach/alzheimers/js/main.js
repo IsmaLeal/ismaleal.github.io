@@ -20,7 +20,7 @@
 import { Brain } from "./brain.js";
 import { hideCard, moveCard } from "./card.js";
 import { Cortex } from "./cortex.js";
-import { byId, fold, foldOnTouch, lessMotion, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
+import { byId, fold, foldOnTouch, lessMotion, reread, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
 import { edges, onEdges, setEdges } from "./edges.js";
 import { Fibres } from "./fibres.js";
 import { laplacian, PARAMS, simulate, stepCount } from "./model.js";
@@ -100,17 +100,25 @@ function setActive(index) {
   showWhere();
 }
 
-/* On a phone the title of a stage goes with its first words (fold in dom.js). In the top line stays where the
-   reader is, "2 · 5/6 ▾", and it is the button that brings those words back. */
+/* On a phone the title of a stage goes with its first words (fold in dom.js). Where they were stays the handle
+   of the stage (.handle in alzheimers.css): the number, the title in small and the step, "2 · How it spreads ·
+   5/6 ▾". A tap on it brings those words back under it, and another one takes them away. */
 function showWhere() {
   const stage = byId(STAGES[active].id);
+  const handle = stage.querySelector(".txt .handle");
+  if (!handle) return;                                 // the stage of the seed: its words stay
   const title = stage.querySelector(".txt h1, .txt h2");
-  const where = byId("where");
-  if (!title) { where.hidden = true; return; }        // the stage of the seed: its words stay
   const number = title.querySelector(".num");
-  where.hidden = !stage.classList.contains("told");
-  where.textContent = `${[number && number.textContent, title.dataset.count || tr("words")].filter(Boolean).join(" · ")} ▾`;
-  where.setAttribute("aria-expanded", stage.classList.contains("reread") ? "true" : "false");
+  const words = title.querySelector("[data-i18n]") || title;
+  const parts = [["n", number ? number.textContent : ""], ["t", words.textContent], ["c", title.dataset.count || ""], ["v", "▾"]];
+  handle.replaceChildren(...parts.filter(([, text]) => text).map(([kind, text]) => {
+    const span = document.createElement("span");
+    span.className = kind;
+    span.textContent = text;
+    return span;
+  }));
+  handle.setAttribute("aria-label", tr("reread"));
+  handle.setAttribute("aria-expanded", stage.classList.contains("reread") ? "true" : "false");
 }
 
 /* The words of a stage have gone, and its figure is larger: the card goes on beside its region. */
@@ -237,13 +245,20 @@ function bindPage() {
   for (const { id } of STAGES) foldOnTouch(byId(id));
   byId("deck").addEventListener("told", followFold);
   byId("deck").addEventListener("folding", followFolding);
-  byId("where").addEventListener("click", () => {
-    const stage = byId(STAGES[active].id);
-    stage.classList.toggle("reread");
-    stage.scrollTop = 0;
-    hideCard();
-    showWhere();
-  });
+  // the handle of each stage that has a title in its text: the first thing of that text
+  for (const { id } of STAGES) {
+    const stage = byId(id);
+    if (!stage.querySelector(".txt h1, .txt h2")) continue;
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "handle";
+    handle.addEventListener("click", () => {
+      reread(stage);
+      hideCard();
+      showWhere();
+    });
+    stage.querySelector(".txt").prepend(handle);
+  }
 
   // which stage is on screen: the one that fills most of the deck
   const observer = new IntersectionObserver((entries) => {
