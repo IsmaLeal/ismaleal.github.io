@@ -11,6 +11,7 @@
      name     partial derivatives
      both     with ▶ the car drives while the sun moves; two bars beside the thermometer show
               the part of the change that comes from the time and the part that comes from the place
+     total    the whole change written as one equation: dT = ∂T/∂t dt + ∂T/∂x dx
 
    What is of time is drawn in the colour GUESS, what is of space in the colour REAL. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
@@ -39,7 +40,7 @@ const ENOUGH_KM = 0.5;
 const DRIVE_TO = 1.5;           // km: where the drive of the last moment ends
 const DRIVE_SECONDS = 6;
 const WORDS = 17;
-const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'name', 'both'];
+const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'name', 'both', 'total'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
 const shade = (degrees, alpha = 1) => {
@@ -65,8 +66,10 @@ export default function setup() {
   let time = 0;
 
   const name = () => MOMENTS[moment];
+  const last = () => moment === MOMENTS.length - 1;
+  const driveMoment = () => name() === 'both' || name() === 'total';
   const canGoOn = () => (name() === 'time' ? hour - DAWN >= ENOUGH_HOURS
-    : name() === 'space' ? place >= ENOUGH_KM : name() !== 'both');
+    : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? driven : !last());
 
   /* Where everything goes: the corner for the words at the top, under it the line of the sun,
      and under that the mountain. */
@@ -83,9 +86,9 @@ export default function setup() {
   }
 
   function update() {
-    setVisible(nextButton, name() !== 'both' && canGoOn());
-    setVisible(goButton, name() === 'both' && !driving);
-    lead(name() === 'both' ? (driven || driving ? undefined : goButton) : canGoOn() ? nextButton : undefined);
+    setVisible(nextButton, canGoOn() && !driving);
+    setVisible(goButton, driveMoment() && !driving);
+    lead(name() === 'both' && !driven && !driving ? goButton : canGoOn() && !driving ? nextButton : undefined);
     const key = name() === 'time' && !sunMoved ? 'time0' : name() === 'space' && !carMoved ? 'space0' : name();
     say(line, 's6' + key);
   }
@@ -226,7 +229,7 @@ export default function setup() {
      two bars: how much of the change since dawn at the foot of the road comes from the time,
      and how much from the place. */
   function drawThermometer({ plot }) {
-    const withBars = name() === 'both' && (driving || driven);
+    const withBars = driveMoment() && (driving || driven);
     // with the bars the box is larger on a small screen, for their numbers to fit
     const side = clamp(0.24 * Math.min(plot.right - plot.left, plot.bottom - plot.top), withBars ? 88 : 58, 120);
     const width = withBars ? 2.3 * side : side;
@@ -318,12 +321,34 @@ export default function setup() {
       ]);
       return;
     }
+    const y = plot.top + 1.5 * big(WORDS);
+    if (name() === 'total') {
+      /* The whole change as one equation; draws it, or only measures it: returns the x where it ends. */
+      const write = (size, paint) => {
+        let x = plot.left + 10;
+        const word = (text, color = COLOR.ink) => {
+          if (paint) label(ctx, text, x, y, { size, color, base: 'middle', italic: true, alpha: 1 });
+          x += textWidth(ctx, text, size) + 0.3 * big(size);
+        };
+        word('dT');
+        word('=');
+        x += fraction(x, y, size, '∂T', '∂t', GUESS, true, paint) + 0.2 * big(size);
+        word('dt', GUESS);
+        word('+');
+        x += fraction(x, y, size, '∂T', '∂x', REAL, true, paint) + 0.2 * big(size);
+        word('dx', REAL);
+        return x;
+      };
+      let size = 25;
+      while (size > 12 && write(size, false) > plot.right) size -= 1;
+      write(size, true);
+      return;
+    }
     const letter = name() === 'ratio' ? null : name() === 'tiny' ? 'd' : '∂';
     const pieces = [
       { top: `${t('whole')(WARMING)} °C`, bottom: '1 h', axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
       { top: `${t('whole')(COOLING)} °C`, bottom: '1 km', axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
     ];
-    const y = plot.top + 1.5 * big(WORDS);
     /* Draws the two, or only measures them: returns the x where they end. */
     const write = (size, paint) => {
       let x = plot.left + 10;
@@ -373,7 +398,7 @@ export default function setup() {
   return {
     draw,
     translate: update,
-    done: () => driven,
-    guided: () => !driven,
+    done: last,
+    guided: () => !last(),
   };
 }

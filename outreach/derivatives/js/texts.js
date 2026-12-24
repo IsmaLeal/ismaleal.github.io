@@ -193,4 +193,8 @@ export const TEXTS = {
     es: 'Si conduzco mientras pasa el tiempo, las dos partes se suman.',
     en: 'If I drive while time goes by, the two parts add up.',
   },
+  s6total: {
+    es: 'El cambio total de mi termómetro, dT, es la suma de las dos partes.',
+    en: 'The total change of my thermometer, dT, is the sum of the two parts.',
+  },
 };
