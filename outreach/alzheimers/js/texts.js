@@ -160,8 +160,8 @@ export const T = {
 
     s4h: "El cerebro también limpia",
     s4p: "El cerebro va retirando las proteínas que le sobran.",
-    s4c0idle: "El vaso que se llena solo, ahora con un desagüe. | Ábrelo poco a poco.",
-    s4c0open: " | Ábrelo más.",
+    s4c0idle: "Primero, una sola región del cerebro, un solo vaso. | Abre el desagüe poco a poco.",
+    s4c0open: "Sin difusión, las proteínas mal plegadas se multiplican a la vez que el cerebro las va limpiando. Esto hace que se alcance un equilibrio menor al que habría sin la limpieza. | Ábrelo más.",
     s4c0empty: "Vacío. | Ciérralo y verás.",
     s4k0: "Si limpia más rápido de lo que crece, gana.",
     s4c1idle: "Pero la proteína atasca el desagüe. | Llena el vaso y suelta.",
@@ -376,8 +376,8 @@ export const T = {
 
     s4h: "The brain cleans up, too",
     s4p: "The brain keeps removing the proteins it does not need.",
-    s4c0idle: "The glass that fills by itself, now with a drain. | Open it little by little.",
-    s4c0open: " | Open it more.",
+    s4c0idle: "First, a single region of the brain, a single glass. | Open the drain little by little.",
+    s4c0open: "Without diffusion, the misfolded proteins multiply while the brain clears them. So they reach a balance lower than the one there would be without the cleaning. | Open it more.",
     s4c0empty: "Empty. | Close it and see.",
     s4k0: "If it cleans faster than it grows, it wins.",
     s4c1idle: "But the protein blocks the drain. | Fill the glass and let go.",

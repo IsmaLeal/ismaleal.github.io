@@ -1,6 +1,6 @@
 /* Stage 4 · the brain cleans, too: the glass gets a drain; the protein blocks it; the map where
    the reader moves the glass (plane.js); the same protein with two drains; and the same small drop again and again, until it wins. */
-import { byId, createSteps, showKeyIdea, tell, tr } from "../dom.js";
+import { byId, createSteps, fold, showKeyIdea, tell, tr } from "../dom.js";
 import { BLOCK, DrainGlasses, DROPS, OPEN, TWO } from "../drain.js";
 import { Plane } from "../plane.js";
 
@@ -49,7 +49,10 @@ export default function setup() {
     showKeyIdea(byId("s4key"), key ? tr(`s4k${step}`) : "");
     byId("s4key").classList.remove("seen");
   }
-  slider.addEventListener("input", () => glasses.open(Number(slider.value)));
+  slider.addEventListener("input", () => {
+    fold(byId("s4"));              // on a phone the glass takes the place of the first words
+    glasses.open(Number(slider.value));
+  });
 
   steps.goTo(0);
   return {
