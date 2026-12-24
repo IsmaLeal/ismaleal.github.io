@@ -63,8 +63,8 @@ export const TEXTS = {
     en: 'In the real world, things change continuously. What if I step on the accelerator?',
   },
   s2now: {
-    es: (speed) => `Por ejemplo, ahora mismo vamos a ${speed} km/h. Puedo intentar hacerlo como antes, y hacer una regla de tres: extender la recta.`,
-    en: (speed) => `For example, right now we are going at ${speed} km/h. I can try to do as before, and make a rule of three: extend the line.`,
+    es: (speed) => `Por ejemplo, ahora mismo vamos a ${speed} km/h. Puedo intentar hacerlo como antes, y hacer una regla de tres: extender la recta. A ${speed} km/h, ¿cuánto habrá avanzado el coche en 1 h?`,
+    en: (speed) => `For example, right now we are going at ${speed} km/h. I can try to do as before, and make a rule of three: extend the line. At ${speed} km/h, how far will the car have gone in 1 h?`,
   },
   hour: { es: '1 hora', en: '1 hour' },
   minute: { es: '1 minuto', en: '1 minute' },
