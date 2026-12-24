@@ -16,8 +16,9 @@
      arrow    on the sheet, the arrow that the two slopes give: it points where the climb is steepest
      fog      the hill is hidden; the reader follows the arrow to the top, and the way is drawn
      top      the hill is back, with the way on it: at the top the sheet is flat
-   While the hill is cut the camera is still, and the point moves along the cut only: with the
-   arrows or the stick to the left and to the right, or with a drag.
+   While the hill is cut the camera is still. The arrows or the stick to the left and to the
+   right, or a drag, move the point along the cut; up and down they move the point away from the
+   camera and back, and the cut changes with the point.
 
    The colours: what is of x in REAL, as in stage 6; what is of y in ALONG_Y; the arrow in GUESS. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
@@ -233,15 +234,18 @@ export default function setup() {
     return strength > 1 ? [pushX / strength, pushY / strength] : [pushX, pushY];
   }
 
-  /* The point goes the way the reader pushes, as the camera sees the hill; at a cut, along the
-     cut; from very close, as fast on the canvas as from far. */
+  /* The point goes the way the reader pushes, as the camera sees the hill; from very close, as fast on the canvas as from far. */
   function follow(dt, { onGround, closer }) {
     const [pushX, pushY] = pushed();
     const strength = Math.hypot(pushX, pushY);
     if (strength < 0.05 || name() === 'top') return;
     const far = strength * SPEED * dt / closer;
     if (cutting > 0) {
-      if (cutting === 1) movePoint(cutAlong === 'x' ? pushX * SPEED * dt : 0, cutAlong === 'y' ? pushX * SPEED * dt : 0);
+      // left and right, along the cut; up and down, away from the camera and back: the cut itself changes
+      if (cutting < 1) return;
+      const along = pushX * SPEED * dt, away = -pushY * SPEED * dt;
+      if (cutAlong === 'x') movePoint(along, away);
+      else movePoint(-away, along);
       return;
     }
     const [wayX, wayY] = onGround(pushX, pushY);
