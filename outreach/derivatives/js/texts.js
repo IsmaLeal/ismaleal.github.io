@@ -172,16 +172,21 @@ export const TEXTS = {
 
   /* ---------- 6 · Two things at once ---------- */
   s6h: { es: '¿Y si cambian dos cosas a la vez?', en: 'What if two things change at once?' },
-  s6hour: { es: 'Solo se mueve la hora.', en: 'Only the hour moves.' },
-  s6place: { es: 'Misma hora, otro lugar: solo se mueve el lugar.', en: 'Same hour, another place: only the place moves.' },
+  s6drive: {
+    es: 'Conduzco. La hora también se mueve. ¿Cuál de las dos cambió mi temperatura?',
+    en: 'I drive. The hour moves too. Which one changed my temperature?',
+  },
+  s6hour: { es: 'Me quedo. Solo se mueve la hora.', en: 'I stay. Only the hour moves.' },
+  s6place: { es: 'La hora se queda. Solo me muevo yo.', en: 'The hour stays. Only I move.' },
   s6names: {
-    es: 'Dos cosas cambian mi temperatura. Una derivada para cada una, con la otra quieta: ∂.',
-    en: 'Two things change my temperature. One derivative for each, the other held still: ∂.',
+    es: 'Cada una tiene su propia pendiente. La d curva dice: la otra está quieta.',
+    en: 'Each one has its own slope. The curly d says: the other one is locked.',
   },
   s6task: {
     es: 'Mueve la hora y el lugar de modo que mi termómetro no cambie.',
     en: 'Move the hour and the place so that my thermometer does not change.',
   },
+  s6kept: { es: 'Un cambio deshizo el otro.', en: 'One change undid the other.' },
 
   /* ---------- 7 · What a derivative is, exactly ---------- */
   s7h: { es: '¿Qué es exactamente una derivada?', en: 'What exactly is a derivative?' },
@@ -231,8 +236,8 @@ export const TEXTS = {
     en: 'I cut the hill where I am, along x. The cut is a climb, with its slope.',
   },
   s8lineX: {
-    es: 'Esa pendiente es una línea de la hoja: la derivada parcial en x.',
-    en: 'That slope is one line of the sheet: the partial derivative along x.',
+    es: 'Otra vez la otra está quieta: la derivada parcial en x.',
+    en: 'Again the other one is locked: the partial derivative in x.',
   },
   s8cutY: {
     es: 'Ahora corto a lo largo de y. Sale otra cuesta, con otra pendiente.',

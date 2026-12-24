@@ -5,14 +5,15 @@
    its curve.
 
    The parts, one after another with the button "go on"; nothing changes without a press:
+     drive   nothing is held still: the reader drags the car, and the hour goes on with the car, as
+             on a real trip; the thermometer changes, and nothing says which of the two did it
      hour    the car is held still (a padlock) and the reader drags the sun: the drag draws the
              curve of the temperature against the hour
-     place   the sun is held still and the reader drags a ghost of the car, with its own small
-             thermometer, along the road; the car does not move: same hour, another place. The
-             drag draws the curve of the temperature against the place
+     place   the sun is held still and the reader drags the car: the drag draws the curve of the
+             temperature against the place
      names   on each curve, the small straight piece at the point, and the name of its slope:
-             ∂T/∂t and ∂T/∂x. The reader drags the sun or the car; the name of what moves is
-             lit, the other is dim, with the padlock of what is held still
+             ∂T/∂t and ∂T/∂x. The reader slides the point of each curve; the name of what moves
+             is lit, the other is dim, with the padlock of what is held still
      task    both are free, and the thermometer has a mark at the level it had: the reader moves
              the hour and the place so that the thermometer stays on the mark
 
@@ -52,7 +53,7 @@ const ENOUGH_KM = 0.8;
 const CAR_AT = 0.5;             // km: where the car stands while it is held still
 const TASK = { hour: DAWN + 0.6, place: 0.25, near: 0.5, hours: 1.5, km: 0.4 };   // the task: where it starts, how near the mark counts (°C), and how far both must have gone
 const PIECE = 26;               // px: half the length of the straight piece on a curve
-const MOMENTS = ['hour', 'place', 'names', 'task'];
+const MOMENTS = ['drive', 'hour', 'place', 'names', 'task'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
 const shade = (degrees, alpha = 1) => {
@@ -69,10 +70,10 @@ export default function setup() {
 
   let moment = 0;               // index in MOMENTS
   let hour = DAWN;              // where the sun is
-  let carAt = CAR_AT;           // km: where the car is
-  let ghostAt = CAR_AT;         // km: where the ghost of the car is, in the part of the place
+  let carAt = 0;                // km: where the car is
+  let driven = null;            // [from, to]: the places the car has been through on its drive
   let drawnHours = null;        // [from, to]: the hours the sun has been through
-  let drawnPlaces = null;       // [from, to]: the places the ghost has been through
+  let drawnPlaces = null;       // [from, to]: the places the car has been through with the sun held still
   let moved = { sun: false, car: false };      // what the reader has dragged in this part
   let lastMoved = null;         // 'sun' or 'car': what the reader dragged last
   let mark = null;              // °C: the mark on the thermometer, in the task
@@ -84,12 +85,12 @@ export default function setup() {
   const last = () => moment === MOMENTS.length - 1;
   const from = (other) => moment >= MOMENTS.indexOf(other);
   const span = (drawn) => (drawn ? drawn[1] - drawn[0] : 0);
-  const canGoOn = () => (name() === 'hour' ? span(drawnHours) >= ENOUGH_HOURS
+  const canGoOn = () => (name() === 'drive' ? span(driven) >= ENOUGH_KM
+    : name() === 'hour' ? span(drawnHours) >= ENOUGH_HOURS
     : name() === 'place' ? span(drawnPlaces) >= ENOUGH_KM
       : name() === 'names' ? moved.sun && moved.car : false);
-  /* Where the thing the reader drags along the road is: the ghost, or the car. */
-  const roadAt = () => (name() === 'place' ? ghostAt : carAt);
-  const free = (what) => (what === 'sun' ? name() !== 'place' : name() !== 'hour');
+  /* On the drive the sun is not held still, but only the car is dragged: the hour goes with the car. */
+  const free = (what) => (what === 'sun' ? name() !== 'place' && name() !== 'drive' : name() !== 'hour');
 
   /* Where everything goes: the line of the sun at the top, under it the mountain, and under the
      mountain the two graphs side by side. */
@@ -119,7 +120,7 @@ export default function setup() {
   function update() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
-    say(line, 's6' + name());
+    say(line, name() === 'task' && kept ? 's6kept' : 's6' + name());
     parts();
   }
 
@@ -138,14 +139,19 @@ export default function setup() {
     grabbed = null;
     kept = false;
     mark = null;
-    if (name() === 'hour') {
+    if (name() === 'drive') {
+      hour = DAWN;
+      carAt = 0;
+      driven = null;
+      drawnHours = null;
+      drawnPlaces = null;
+    } else if (name() === 'hour') {
       hour = DAWN;
       carAt = CAR_AT;
       drawnHours = null;
       drawnPlaces = null;
     } else if (name() === 'place') {
       carAt = CAR_AT;
-      ghostAt = CAR_AT;
       drawnPlaces = null;
     } else if (name() === 'task') {
       hour = TASK.hour;
@@ -159,18 +165,20 @@ export default function setup() {
 
   const widen = (drawn, value) => (drawn ? [Math.min(drawn[0], value), Math.max(drawn[1], value)] : [value, value]);
 
-  function move(what, x) {
-    const { plot } = layout();
+  /* The sun goes to this hour, or the car to this place. */
+  function move(what, value) {
     const before = canGoOn(), keptBefore = kept;
     if (what === 'sun') {
-      hour = clamp(mix(DAWN, NOON, (x - plot.left - SUN) / (plot.right - plot.left - 2 * SUN)), DAWN, NOON);
+      hour = clamp(value, DAWN, NOON);
       if (name() === 'hour') drawnHours = widen(drawnHours, hour);
     } else {
-      const at = clamp(mix(RANGE.t[0], RANGE.t[1], (x - plot.left) / (plot.right - plot.left)), 0, ROAD_END);
-      if (name() === 'place') {
-        ghostAt = at;
-        drawnPlaces = widen(drawnPlaces, at);
-      } else carAt = at;
+      carAt = clamp(value, 0, ROAD_END);
+      if (name() === 'place') drawnPlaces = widen(drawnPlaces, carAt);
+      if (name() === 'drive') {
+        // on the drive the hour goes on with the car: dawn at the foot of the road, noon at its end
+        hour = mix(DAWN, NOON, carAt / ROAD_END);
+        driven = widen(driven, carAt);
+      }
     }
     moved[what] = true;
     lastMoved = what;
@@ -179,22 +187,40 @@ export default function setup() {
       && Math.abs(temperature(hour, carAt) - mark) <= TASK.near) kept = true;
     if (before !== canGoOn() || keptBefore !== kept) update();
   }
+  /* The hour, or the place, that a place of the canvas along x means: on a graph, or in the scene. */
+  function valueAt(what, x, onGraph) {
+    const { plot, hours, places } = layout();
+    if (onGraph) {
+      const box = what === 'sun' ? hours : places, range = what === 'sun' ? [DAWN, NOON] : [0, ROAD_END];
+      return mix(range[0], range[1], (x - box.left) / (box.right - box.left));
+    }
+    return what === 'sun' ? mix(DAWN, NOON, (x - plot.left - SUN) / (plot.right - plot.left - 2 * SUN))
+      : mix(RANGE.t[0], RANGE.t[1], (x - plot.left) / (plot.right - plot.left));
+  }
   element.addEventListener('pointerdown', (event) => {
     const [x, y] = pointerPosition(element, event);
-    const { sunY, sunX, px } = layout();
+    const { sunY, sunX, px, hours, places } = layout();
+    // once the names have come, a finger on a graph slides the point of its curve
+    if (from('names') && y > hours.top - 24) {
+      const what = x < (hours.right + places.left) / 2 ? 'sun' : 'car';
+      grabbed = { what, offset: 0, onGraph: true };
+      element.setPointerCapture?.(event.pointerId);
+      move(what, valueAt(what, x, true));
+      return;
+    }
     // in the sky the finger takes the sun, lower the car; if only one is free, that one
     let what = y < sunY + SUN + 14 ? 'sun' : 'car';
     if (!free(what)) what = what === 'sun' ? 'car' : 'sun';
-    const at = what === 'sun' ? sunX(hour) : px(roadAt());
+    const at = what === 'sun' ? sunX(hour) : px(carAt);
     // near it the drag is relative; anywhere else it comes under the finger
     const offset = Math.abs(x - at) < GRAB_REACH ? at - x : 0;
-    grabbed = { what, offset };
+    grabbed = { what, offset, onGraph: false };
     element.setPointerCapture?.(event.pointerId);
-    if (offset === 0) move(what, x);
+    if (offset === 0) move(what, valueAt(what, x, false));
   });
   element.addEventListener('pointermove', (event) => {
     if (grabbed === null) return;
-    move(grabbed.what, pointerPosition(element, event)[0] + grabbed.offset);
+    move(grabbed.what, valueAt(grabbed.what, pointerPosition(element, event)[0] + grabbed.offset, grabbed.onGraph));
   });
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
@@ -249,42 +275,22 @@ export default function setup() {
     label(ctx, t('clock')(hour), x + (atLeft ? -1 : 1) * (SUN + 12), sunY + SUN + 0.9 * big(14), {
       size: 14, color: ALONG_T, align: atLeft ? 'right' : 'left', alpha: 1,
     });
-    if (!free('sun')) drawLock(ctx, x + (atLeft ? 1 : -1) * (SUN + 20), sunY, 15, ALONG_T);
-    if (!free('sun') || moved.sun) return;
+    if (name() === 'place') drawLock(ctx, x + (atLeft ? 1 : -1) * (SUN + 20), sunY, 15, ALONG_T);
+    if (!free('sun') || moved.sun || name() === 'names') return;
     const beat = pulseAt(time);
     stroke(ctx, { color: ALONG_T, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
       ctx.arc(x, sunY, SUN + 10 + 6 * beat, 0, TAU);
     });
   }
 
-  /* The car on the road; held still, it has a padlock. In the part of the place, also its ghost,
-     which the reader drags, with a small thermometer of its own over it. */
+  /* The car on the road; held still, it has a padlock. A ring pulses around it while it is the
+     thing to move. */
   function drawCars({ px, py }) {
-    const draw = (at, alpha) => {
-      const slope = speedAt(at) * (py(0) - py(1)) / (px(1) - px(0));
-      drawSideCar(ctx, px(at), py(positionAt(at)), -Math.atan(slope), alpha);
-    };
-    const carX = px(carAt), carY = py(positionAt(carAt));
-    if (name() === 'place') {
-      draw(carAt, 1);
-      draw(ghostAt, 0.55);
-      // the thermometer of the ghost
-      const x = px(ghostAt), foot = py(positionAt(ghostAt)) - 30, high = 30;
-      const degrees = temperature(hour, ghostAt);
-      const level = mix(foot, foot - high, clamp((degrees - COLDEST) / (WARMEST - COLDEST), 0, 1));
-      stroke(ctx, { color: COLOR.ink, width: 7, alpha: 0.3, cap: 'round' }, () => {
-        ctx.moveTo(x, foot - high);
-        ctx.lineTo(x, foot);
-      });
-      stroke(ctx, { color: shade(degrees), width: 4, cap: 'round' }, () => {
-        ctx.moveTo(x, level);
-        ctx.lineTo(x, foot);
-      });
-      dot(ctx, x, foot + 3, 6, shade(degrees));
-    } else draw(carAt, 1);
-    if (name() === 'hour') drawLock(ctx, carX, carY - 34, 15, REAL);
-    if (!free('car') || moved.car) return;
-    const x = px(roadAt()), y = py(positionAt(roadAt()));
+    const x = px(carAt), y = py(positionAt(carAt));
+    const slope = speedAt(carAt) * (py(0) - py(1)) / (px(1) - px(0));
+    drawSideCar(ctx, x, y, -Math.atan(slope), 1);
+    if (name() === 'hour') drawLock(ctx, x, y - 34, 15, REAL);
+    if (!free('car') || moved.car || name() === 'names') return;
     const beat = pulseAt(time);
     stroke(ctx, { color: REAL, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
       ctx.arc(x, y - 10, 26 + 6 * beat, 0, TAU);
@@ -376,8 +382,13 @@ export default function setup() {
       label(ctx, `∂${letter}`, middle + 1, nameY, { ...options, color });
       if (held) drawLock(ctx, middle + 1.5 * big(size) + 12, nameY - 2, 14, color);
     }
-    dot(ctx, x, y, 6, COLOR.bg);
-    dot(ctx, x, y, 4.5, color);
+    dot(ctx, x, y, 7.5, COLOR.bg);
+    dot(ctx, x, y, 6, color);
+    if (name() !== 'names' || moved[what]) return;
+    const beat = pulseAt(time);
+    stroke(ctx, { color, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
+      ctx.arc(x, y, 14 + 6 * beat, 0, TAU);
+    });
   }
 
   function draw(dt) {
@@ -388,7 +399,7 @@ export default function setup() {
     drawThermometer(where);
     drawSun(where);
     drawCars(where);
-    const place = roadAt();
+    if (name() === 'drive') return;
     drawGraph(where.hours, {
       color: ALONG_T, letter: 't', range: [DAWN, NOON], drawn: drawnHours, at: hour, what: 'sun',
       value: (h) => temperature(h, carAt),
@@ -396,7 +407,7 @@ export default function setup() {
     });
     if (!from('place')) return;
     drawGraph(where.places, {
-      color: REAL, letter: 'x', range: [0, ROAD_END], drawn: drawnPlaces, at: place, what: 'car',
+      color: REAL, letter: 'x', range: [0, ROAD_END], drawn: drawnPlaces, at: carAt, what: 'car',
       value: (x) => temperature(hour, x),
       slope: (x) => (temperature(hour, x + 0.005) - temperature(hour, Math.max(0, x - 0.005))) / (x + 0.005 - Math.max(0, x - 0.005)),
     });

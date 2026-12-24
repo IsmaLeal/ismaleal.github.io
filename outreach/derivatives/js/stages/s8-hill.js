@@ -345,6 +345,10 @@ export default function setup() {
       const [lockX, lockY] = cutAlong === 'x' ? [midX + 46, midY + 16 * cut] : [sideX + 46, sideY + 16 * cut];
       label(ctx, held[0], lockX, lockY, { ...letter, color: held[1], align: 'center', alpha: cut });
       drawLock(ctx, lockX + 18, lockY, 13, held[1], cut);
+      // and the name of the slope of the cut, with its curly d
+      const along = cutAlong === 'x' ? ['x', REAL] : ['y', ALONG_Y];
+      label(ctx, '∂h/', lockX + 78, lockY, { ...letter, align: 'right', alpha: cut });
+      label(ctx, `∂${along[0]}`, lockX + 79, lockY, { ...letter, color: along[1], alpha: cut });
     }
     const [topX, topY] = at(0, 0, 1.15);
     label(ctx, 'h', topX + 8, topY + 4, letter);
@@ -600,8 +604,8 @@ export default function setup() {
   function drawFormula({ right }) {
     const { alongX, alongY } = ground(x, y);
     const pieces = [
-      { bottom: '∂x', color: REAL, value: alongX },
-      { bottom: '∂y', color: ALONG_Y, value: alongY },
+      { bottom: '∂x', color: REAL, value: alongX, held: ['y', ALONG_Y] },
+      { bottom: '∂y', color: ALONG_Y, value: alongY, held: ['x', REAL] },
     ].slice(0, from('slopes') ? 2 : 1);
     const baseline = 1.5 * big(WORDS) + 4;
     // the width of the widest value, for the second derivative to stay where it is
@@ -615,6 +619,10 @@ export default function setup() {
           label(ctx, '∂h', at + width / 2, baseline - 0.3 * big(size), { ...options, base: 'alphabetic' });
           label(ctx, piece.bottom, at + width / 2, baseline + 0.3 * big(size), { ...options, color: piece.color, base: 'top' });
           stroke(ctx, { color: COLOR.ink, width: 1.6 }, () => path([[at, baseline], [at + width, baseline]]));
+          // under the derivative: the direction that is held still, with its padlock
+          const heldY = baseline + 1.75 * big(size);
+          label(ctx, piece.held[0], at + width / 2 - 9, heldY, { size: 0.7 * size, align: 'center', italic: true, alpha: 1, color: piece.held[1], base: 'middle' });
+          drawLock(ctx, at + width / 2 + 9, heldY, 0.5 * size, piece.held[1]);
           const value = Math.abs(PER_CENT * piece.value) < 0.05 ? 0 : PER_CENT * piece.value;
           label(ctx, `= ${t('percent')(value).replace('-', '−')}`, at + width + 0.35 * big(size), baseline, { size, base: 'middle', alpha: 1 });
         }
