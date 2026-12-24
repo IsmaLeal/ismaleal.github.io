@@ -958,3 +958,17 @@ body { font-size: 1rem; }
   .lang { right: 0.3rem; }
   .dots { display: grid; grid-template-columns: auto auto; top: 2.85rem; right: 0.15rem; transform: none; }
 }
+/* there the stages begin higher (.stage in ../outreach.css): the buttons over the figure stand as much lower, or
+   the top of the screen would cut them. On the first stage the switch is under the zoom buttons */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape), (max-width: 860px) and (max-height: 500px) and (orientation: landscape) {
+  .zoom, .stage:not(#s0) .edges { top: -1.65rem; }
+  .nzoom { top: -4.25rem; }
+  .stage#s0 .solo .edges { top: 1.3rem; }
+  .stage#s0 .pair:not(.graph) canvas { top: 4.1rem; height: calc(100% - 4.1rem); }
+}
+/* and on the narrow ones the switch of the graph too: those of the numbers reach over it */
+@media (max-width: 780px) and (max-height: 500px) and (orientation: landscape) {
+  .stage .pair.graph { padding-top: 3.8rem; }
+  .pair.graph .edges { top: -2.5rem; }
+  .nzoom { top: -5.45rem; }
+}
