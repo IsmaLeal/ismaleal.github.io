@@ -24,7 +24,7 @@
    The colours: what is of x in REAL, as in stage 6; what is of y in ALONG_Y; the arrow in GUESS. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
-import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
+import { COLOR, GUESS, REAL, big, clear, dot, drawLock, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 
 const ALONG_Y = '#E1AFED';      // --a3 of ../../outreach.css
@@ -339,6 +339,13 @@ export default function setup() {
     label(ctx, 'x', midX, midY + (cutAlong === 'x' ? 16 * cut : 0), { ...letter, color: REAL, align: 'center', alpha: cutAlong === 'x' ? 1 : 1 - cut });
     const [sideX, sideY] = at(1.09, 0.5);
     label(ctx, 'y', sideX, sideY + (cutAlong === 'y' ? 16 * cut : 0), { ...letter, color: ALONG_Y, align: 'center', alpha: cutAlong === 'y' ? 1 : 1 - cut });
+    // at a cut the other direction is held still: its letter with a padlock, as in stage 6
+    if (cut > 0) {
+      const held = cutAlong === 'x' ? ['y', ALONG_Y] : ['x', REAL];
+      const [lockX, lockY] = cutAlong === 'x' ? [midX + 46, midY + 16 * cut] : [sideX + 46, sideY + 16 * cut];
+      label(ctx, held[0], lockX, lockY, { ...letter, color: held[1], align: 'center', alpha: cut });
+      drawLock(ctx, lockX + 18, lockY, 13, held[1], cut);
+    }
     const [topX, topY] = at(0, 0, 1.15);
     label(ctx, 'h', topX + 8, topY + 4, letter);
   }

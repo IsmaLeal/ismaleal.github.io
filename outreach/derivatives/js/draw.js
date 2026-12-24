@@ -168,3 +168,19 @@ export function textWidth(ctx, text, size) {
 export function pulseAt(seconds) {
   return 0.5 + 0.5 * Math.sin(seconds * 4);
 }
+
+/* A small padlock, its middle at (x, y): the mark of a thing that is held still. */
+export function drawLock(ctx, x, y, size, color, alpha = 1) {
+  if (alpha <= 0) return;
+  const wide = size, high = 0.72 * size;
+  stroke(ctx, { color, width: Math.max(1.6, size / 7), alpha, cap: 'round' }, () => {
+    ctx.arc(x, y - 0.1 * size, 0.3 * size, Math.PI, 0);
+  });
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x - wide / 2, y - 0.1 * size, wide, high, size / 6);
+  ctx.fill();
+  ctx.restore();
+}

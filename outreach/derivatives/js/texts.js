@@ -172,27 +172,15 @@ export const TEXTS = {
 
   /* ---------- 6 · Two things at once ---------- */
   s6h: { es: '¿Y si cambian dos cosas a la vez?', en: 'What if two things change at once?' },
-  s6time0: { es: 'Llevo un termómetro. Estoy quieto: mueve el sol.', en: 'I carry a thermometer. I stand still: move the sun.' },
-  s6time: { es: 'Estoy quieto y pasa el tiempo. Mi termómetro sube.', en: 'I stand still and time goes by. My thermometer goes up.' },
-  s6space0: { es: 'Ahora el tiempo está parado: muéveme a mí.', en: 'Now time stands still: move me.' },
-  s6space: { es: 'El tiempo está parado y yo subo. Mi termómetro baja.', en: 'Time stands still and I climb. My thermometer goes down.' },
-  s6partial: {
-    es: 'La temperatura depende de dos cosas. Cuando muevo solo una y dejo la otra quieta, la d se escribe ∂: es una derivada parcial, una parte del cambio.',
-    en: 'The temperature depends on two things. When I move only one and keep the other still, the d is written ∂: a partial derivative, one part of the change.',
+  s6hour: { es: 'Solo se mueve la hora.', en: 'Only the hour moves.' },
+  s6place: { es: 'Misma hora, otro lugar: solo se mueve el lugar.', en: 'Same hour, another place: only the place moves.' },
+  s6names: {
+    es: 'Dos cosas cambian mi temperatura. Una derivada para cada una, con la otra quieta: ∂.',
+    en: 'Two things change my temperature. One derivative for each, the other held still: ∂.',
   },
-  s6both: {
-    es: 'Ahora mueve los dos. Cada barra es una parte; mi termómetro marca la suma.',
-    en: 'Now move both. Each bar is one part; my thermometer shows their sum.',
-  },
-  s6total: {
-    es: 'Un trocito de temperatura es la suma de sus dos partes. Aquí las pendientes nunca cambian, así que el viaje entero se suma igual.',
-    en: 'A small piece of temperature is the sum of its two parts. Here the slopes never change, so the whole trip adds up the same way.',
-  },
-  s6trip: { es: 'este viaje:', en: 'this trip:' },
-  s6start: { es: 'inicio', en: 'start' },
-  s6surface: {
-    es: 'Esta es mi temperatura en cada sitio y a cada hora. Cada derivada parcial es su pendiente en una dirección.',
-    en: 'This is my temperature at every place and every hour. Each partial derivative is its slope in one direction.',
+  s6task: {
+    es: 'Mueve la hora y el lugar de modo que mi termómetro no cambie.',
+    en: 'Move the hour and the place so that my thermometer does not change.',
   },
 
   /* ---------- 7 · What a derivative is, exactly ---------- */
