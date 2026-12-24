@@ -233,4 +233,26 @@ export const TEXTS = {
     en: 'If I put space, x, along the bottom, the calculation is the same: it is the derivative in space.',
   },
   decimals: { es: (value) => withComma(value.toFixed(2)), en: (value) => value.toFixed(2) },
+
+  /* ---------- 8 · A hill ---------- */
+  s8h: { es: '¿Y si el suelo cambia en dos direcciones?', en: 'What if the ground changes in two directions?' },
+  s8hill0: { es: 'Estoy en una colina. Arrástrame.', en: 'I am on a hill. Drag me.' },
+  s8hill: {
+    es: 'Mi altura cambia si voy hacia x, y también si voy hacia y.',
+    en: 'My height changes if I go along x, and also if I go along y.',
+  },
+  s8close: { es: 'Justo donde estoy, la colina es como una hoja plana.', en: 'Right where I am, the hill is like a flat sheet.' },
+  s8slopes: {
+    es: 'La hoja tiene dos pendientes: dos derivadas parciales.',
+    en: 'The sheet has two slopes: two partial derivatives.',
+  },
+  s8arrow: {
+    es: 'Juntas dan una flecha: señala hacia donde más se sube.',
+    en: 'Together they give an arrow: it points to where the climb is steepest.',
+  },
+  s8fog: { es: 'Hay niebla. Sigue la flecha hasta la cima.', en: 'There is fog. Follow the arrow to the top.' },
+  s8top: {
+    es: 'En la cima la hoja está plana: las dos derivadas valen cero.',
+    en: 'At the top the sheet is flat: both derivatives are zero.',
+  },
 };

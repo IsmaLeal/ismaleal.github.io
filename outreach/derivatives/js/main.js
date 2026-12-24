@@ -29,6 +29,7 @@ import setupSpeed from './stages/s4-speed.js';
 import setupSlope from './stages/s5-slope.js';
 import setupHeat from './stages/s6-heat.js';
 import setupLimit from './stages/s7-limit.js';
+import setupHill from './stages/s8-hill.js';
 
 startDeck({
   s0: setupTitle(),
@@ -39,4 +40,5 @@ startDeck({
   s5: setupSlope(),
   s6: setupHeat(),
   s7: setupLimit(),
+  s8: setupHill(),
 });
