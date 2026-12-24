@@ -179,8 +179,8 @@ export const TEXTS = {
   s6hour: { es: 'Me quedo. Solo se mueve la hora.', en: 'I stay. Only the hour moves.' },
   s6place: { es: 'La hora se queda. Solo me muevo yo.', en: 'The hour stays. Only I move.' },
   s6names: {
-    es: 'Cada una tiene su propia pendiente. La d curva dice: la otra está quieta.',
-    en: 'Each one has its own slope. The curly d says: the other one is locked.',
+    es: 'Cada una tiene su propia pendiente. La ∂ dice: la otra está quieta.',
+    en: 'Each one has its own slope. The ∂ says: the other one is locked.',
   },
   s6task: {
     es: 'Mueve la hora y el lugar de modo que mi termómetro no cambie.',
