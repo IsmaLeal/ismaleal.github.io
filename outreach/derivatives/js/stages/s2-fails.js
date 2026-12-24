@@ -72,6 +72,7 @@ export default function setup() {
   let arrival = 0;              // the drive up to NOW, from 0 to 1
   let arriving = false;
   let selected = -1;            // the prediction on screen: an index of HORIZONS, or none yet
+  let lastReached = false;      // has the reader ever selected the last prediction?
   const driven = [0, 0, 0];     // the drive of each prediction, from 0 to 1
   let driving = false;
   let aim = 1;                  // the graph going from `rangeFrom` to that of the selected prediction, from 0 to 1
@@ -125,6 +126,7 @@ export default function setup() {
       carFrom = carHoursNow();
       rangeFrom = rangeNow();
       selected = index;
+      if (index === HORIZONS.length - 1) lastReached = true;
       aim = 0;
       update();
     });
@@ -231,11 +233,11 @@ export default function setup() {
     drawCarAt(ctx, plot, placeAt(carHours), carHours, REAL);
     if (horizon) drawCarAt(ctx, plot, SPEED_NOW * ghostHours, ghostHours, GUESS, true);
 
-    const radius = clamp(0.13 * Math.min(plot.right - plot.left, plot.bottom - plot.top), 22, 44);
+    const radius = clamp(0.2 * Math.min(plot.right - plot.left, plot.bottom - plot.top), 36, 92);
     // under the curve, at the right, where nothing else is ever drawn
-    drawSpeedometer(ctx, plot.right - radius - 6, plot.bottom - radius - big(14) - 16, radius, speedAt(NOW + carHours));
+    drawSpeedometer(ctx, plot.right - radius - 6, plot.bottom - 0.55 * radius - 2 * big(Math.max(14, radius / (3.4 * big(1)))) - 6, radius, speedAt(NOW + carHours));
   }
 
   update();
-  return { draw, translate: update, done: () => driven[2] === 1 };
+  return { draw, translate: update, done: () => driven[2] === 1, guided: () => !lastReached };
 }
