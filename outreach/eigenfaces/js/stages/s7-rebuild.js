@@ -78,6 +78,13 @@ const SMALLEST_TILE = 56;
 const OPERATOR_WIDTH = 24;      // px for a "+" or a "="
 const AMOUNT_WIDTH = 30;        // px for the small slider of a term and its "×"
 const ROW_GAP = 8;
+/* On a computer: the terms at the top, and under them the sum and the original, larger and always
+   in the same place */
+const RESULT_SHARE = 0.5;       // of the figure's height, for the sum and the original
+const RESULT_GAP = 16;          // px between the terms and them
+
+const computer = window.matchMedia(
+  '(orientation: landscape) and (min-width: 861px) and (min-height: 521px)');
 
 export default function setup() {
   const view = openCanvas('c7');
@@ -611,12 +618,15 @@ export default function setup() {
        { kind: 'term', k }         + (how much) × eigenface k
        { kind: 'more', left }      + … and `left` more terms
        { kind: 'sum' }             = the sum, and next to it the original */
-  function equationPieces(terms) {
+  function termPieces(terms) {
     const pieces = [{ kind: 'mean' }];
     for (let k = 0; k < terms; k++) pieces.push({ kind: 'term', k });
     if (count > terms) pieces.push({ kind: 'more', left: count - terms });
-    pieces.push({ kind: 'sum' });
     return pieces;
+  }
+
+  function equationPieces(terms) {
+    return [...termPieces(terms), { kind: 'sum' }];
   }
 
   function pieceWidth(piece, tile) {
@@ -648,13 +658,14 @@ export default function setup() {
   }
 
   /* The sum written out as large as fits in the box, with as many terms as fit with pictures
-     at least SMALLEST_TILE wide: { rows, tile, rowHeight, height }. */
-  function fitEquation(box) {
+     at least SMALLEST_TILE wide: { rows, tile, rowHeight, height }. piecesFor(terms) gives its
+     pieces; no picture is wider than `largest`. */
+  function fitEquation(box, piecesFor = equationPieces, largest = LARGEST_TILE) {
     const ratio = faces.width / faces.height;
     for (let terms = Math.min(count, MOST_TERMS); terms >= 1; terms--) {
       const smallest = terms === 1 ? 16 : SMALLEST_TILE;
-      for (let tile = LARGEST_TILE; tile >= smallest; tile -= 2) {
-        const rows = intoRows(equationPieces(terms), tile, box.width);
+      for (let tile = largest; tile >= smallest; tile -= 2) {
+        const rows = intoRows(piecesFor(terms), tile, box.width);
         if (!rows) continue;
         const rowHeight = NAME_ROOM + tile / ratio;
         const height = rows.length * rowHeight + (rows.length - 1) * ROW_GAP;
@@ -698,9 +709,8 @@ export default function setup() {
     }
   }
 
-  function drawEquation(box) {
-    const fit = fitEquation(box);
-    if (!fit) return;
+  /* The rows of the sum written out (see fitEquation), in the middle of the box. */
+  function drawRows(box, fit) {
     let top = box.y + (box.height - fit.height) / 2;
     for (const row of fit.rows) {
       let x = box.x + (box.width - row.width) / 2;
@@ -710,6 +720,35 @@ export default function setup() {
       }
       top += fit.rowHeight + ROW_GAP;
     }
+  }
+
+  function drawEquation(box) {
+    const fit = fitEquation(box);
+    if (fit) drawRows(box, fit);
+  }
+
+  /* On a computer: the terms, and under them "= the sum" and the original. */
+  function drawTallEquation(box) {
+    const resultHeight = box.height * RESULT_SHARE;
+    const result = { ...box, y: box.y + box.height - resultHeight, height: resultHeight };
+    const above = { ...box, height: box.height - resultHeight - RESULT_GAP };
+    const largest = Math.floor((resultHeight - NAME_ROOM) * faces.width / faces.height);
+    const terms = fitEquation(above, termPieces, largest);
+    if (terms) drawRows(above, { ...terms, rows: evenRows(terms, box.width) });
+    const sumRow = fitEquation(result, () => [{ kind: 'sum' }], largest);
+    if (sumRow) drawRows(result, sumRow);
+  }
+
+  /* The pieces of these rows in as many rows, but of widths as alike as they can be. */
+  function evenRows({ rows, tile }, width) {
+    const pieces = rows.flatMap((row) => row.pieces);
+    let even = rows;
+    for (let limit = width; limit > 0; limit -= 10) {
+      const narrower = intoRows(pieces, tile, limit);
+      if (!narrower || narrower.length > rows.length) break;
+      even = narrower;
+    }
+    return even;
   }
 
   function draw(dt) {
@@ -722,7 +761,9 @@ export default function setup() {
 
     const step = steps.step;
     if (step === STEP_BUILD) {
-      drawEquation({ x: 0, y: 0, width: view.width, height: view.height });
+      const whole = { x: 0, y: 0, width: view.width, height: view.height };
+      if (computer.matches) drawTallEquation(whole);
+      else drawEquation(whole);
       return;
     }
     const { card, above } = computeLayout();

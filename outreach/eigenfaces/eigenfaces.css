@@ -81,6 +81,20 @@
   opacity: 0.45;
 }
 
+/* on a computer, what has been read is grey as soon as there is something newer: the first
+   paragraph from the reader's first touch or the first key idea on, and a key idea or a note
+   from the touch after it */
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 521px) {
+  .stage:not(.reread):is(.begun, :has(.key.on:not(:empty))) .txt p:not(.key):not(.note),
+  .stage:not(.reread) .txt :is(.key, .note).seen {
+    opacity: 0.45;
+  }
+
+  .stage .txt .note:not(.seen) {
+    opacity: 1;
+  }
+}
+
 @media (orientation: portrait), (max-width: 860px), (max-height: 860px) {
   .stage .txt p:not(.key):not(.note) {
     max-height: 20em;

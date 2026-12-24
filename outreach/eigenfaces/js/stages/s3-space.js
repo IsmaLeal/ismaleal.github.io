@@ -82,6 +82,12 @@ const DOT_ROW = 24;                // step 2: the height of the line of a marked
 const TWO_DOT_ROWS = 260;          // pictures this high or more have room for two marked dots
 const TILE_GAP = 3;                // step 3: between the faces piled at a side
 const DIGIT_SHAPE = 0.62;          // step 1: the width of a digit's cell, in heights
+const SKETCH_UNDER = 0.28;         // on a computer: the side of a sketch under the pictures, in heights
+const SIDES_BESIDE = [1, 1.7, 1];  // steps 2 and 3: the widths of face a, the mix and face b
+const SIDES_OVER = [1, 1.4, 1];    // … with the sketch under them, where there is more width
+
+const computer = window.matchMedia(
+  '(orientation: landscape) and (min-width: 861px) and (min-height: 521px)');
 
 const STATIC_COLOR = COLOR.a1;
 const A_COLOR = COLOR.a2;
@@ -634,20 +640,53 @@ export default function setup() {
 
   /* ---------- drawing: steps 0, 2 and 3 ---------- */
 
-  /* The pictures, and the sketch beside them or, on a narrow figure, under them. */
+  /* The pictures over the whole width, and the sketch, `side` px wide, under them. */
+  function sketchUnder(side) {
+    const { width, height } = view;
+    return {
+      pictures: { x: 0, y: 0, w: width, h: height - side - SKETCH_LABEL_ROOM - GAP },
+      sketch: { x: (width - side) / 2, y: height - side - SKETCH_LABEL_ROOM, side },
+      sides: SIDES_OVER,
+    };
+  }
+
+  /* The pictures, and the sketch beside them or, on a narrow figure, under them. On a computer
+     it goes under them also where the pictures come out larger that way. */
   function sketchLayout() {
+    const { width, height } = view;
+    const beside = usualLayout();
+    if (!computer.matches || width < height * 1.15) return beside;
+    const under = sketchUnder(height * SKETCH_UNDER);
+    return pictureArea(under) > pictureArea(beside) ? under : beside;
+  }
+
+  /* How much the pictures of this step cover in a layout, in square px. */
+  function pictureArea({ pictures, sides }) {
+    const boxes = [];
+    if (steps.step === STEP_STATIC) {
+      boxes.push(...split(pictures, [1, 1], true).map((cell) => pictureBox(cell)));
+    } else {
+      const { aBox, mixBox, bBox } = blendLayout(pictures, sides);
+      boxes.push(aBox, mixBox, bBox);
+    }
+    return boxes.reduce((sum, { w, h }) => sum + w * h, 0);
+  }
+
+  function usualLayout() {
     const { width, height } = view;
     if (width >= height * 1.15) {
       const side = Math.min(height - SKETCH_LABEL_ROOM - 4, width * 0.28);
       return {
         pictures: { x: 0, y: 0, w: width - side - GAP, h: height },
         sketch: { x: width - side - 2, y: (height - side - SKETCH_LABEL_ROOM) / 2, side },
+        sides: SIDES_BESIDE,
       };
     }
     const side = Math.min(width * 0.7, height * 0.36);
     return {
       pictures: { x: 0, y: 0, w: width, h: height - side - SKETCH_LABEL_ROOM - GAP },
       sketch: { x: (width - side) / 2, y: height - side - SKETCH_LABEL_ROOM, side },
+      sides: SIDES_BESIDE,
     };
   }
 
@@ -668,13 +707,13 @@ export default function setup() {
   /* Steps 2 and 3, the same places in both: face a (in step 3, the faces piled at the left),
      the mix or the average, larger, face b (the faces piled at the right), the two sides
      level with the middle of the mix; and under them a band for `rows` lines of marked dots
-     (in step 3, for the faces not drawn). aRoom and bRoom are the room the piles have. */
-  function blendLayout(region) {
+     (in step 3, for the faces not drawn). sides: the widths of the three, as shares. aRoom and bRoom are the room the piles have. */
+  function blendLayout(region, sides) {
     const rows = region.h >= TWO_DOT_ROWS ? 2 : 1;
     const labelRoom = LABEL_ROOM + (isPhone() ? 8 : 0);   // the names of the faces clear the band
     const bandHeight = rows * DOT_ROW + (rows - 1) * 6;
     const [aCell, mixCell, bCell] = split({ ...region, h: region.h - bandHeight - 6 },
-      [1, 1.7, 1], true);
+      sides, true);
     const mixBox = pictureBox(mixCell, labelRoom);
     // the pictures and the band, together, in the middle of the region
     const fromMixToBand = mixBox.h + labelRoom - 6;
@@ -756,8 +795,8 @@ export default function setup() {
   }
 
   /* Step 2: face a, the mix, face b; the marked dots, ringed on the three, and their lines. */
-  function drawBetween(region) {
-    const layout = blendLayout(region);
+  function drawBetween(region, sides) {
+    const layout = blendLayout(region, sides);
     const { aBox, mixBox, bBox, rows, band } = layout;
     drawPicture(pair.a.pixels, aBox, A_COLOR, true);
     labelUnder(aBox, pair.a.name, A_COLOR);
@@ -775,8 +814,8 @@ export default function setup() {
   /* Step 3: the average where the mix was; at its sides, where the two faces were, the faces
      in it, piled, one to the left and one to the right in turn, as large at one side as at
      the other; in the band, how many more there are than those drawn. */
-  function drawAverage(region) {
-    const { aBox, mixBox, bBox, aRoom, bRoom, band } = blendLayout(region);
+  function drawAverage(region, sides) {
+    const { aBox, mixBox, bBox, aRoom, bRoom, band } = blendLayout(region, sides);
     const count = averages.counts[stop];
     const drawn = Math.min(count, MOST_THUMBNAILS);
     [aRoom, bRoom].forEach((room, right) => {
@@ -848,7 +887,9 @@ export default function setup() {
     const larger = 1 + 0.4 * zoom;   // dots grow a little with the zoom
     const small = { size: 12, alpha: 0.9 };
     outlineRect(ctx, x, y, side, side, { color: COLOR.ink, alpha: 0.55, width: 1.3 });
-    fittedLabel(t(zoom < 0.5 ? 's3sketch' : 's3zoomed'), x + side / 2, y + side + 18, side, {
+    // on a computer its name may be wider than the square, as far as the figure goes
+    const nameRoom = computer.matches ? 2 * Math.min(x + side / 2, view.width - x - side / 2) : side;
+    fittedLabel(t(zoom < 0.5 ? 's3sketch' : 's3zoomed'), x + side / 2, y + side + 18, nameRoom, {
       size: 12, align: 'center', italic: true, alpha: 0.75,
     });
     ctx.save();
@@ -943,8 +984,8 @@ export default function setup() {
     const layout = sketchLayout();
     if (step === STEP_STATIC) drawRandomPoint(layout.pictures);
     else if (!faces) drawLoading(layout.pictures);
-    else if (step === STEP_BETWEEN) drawBetween(layout.pictures);
-    else drawAverage(layout.pictures);
+    else if (step === STEP_BETWEEN) drawBetween(layout.pictures, layout.sides);
+    else drawAverage(layout.pictures, layout.sides);
     drawSketch(layout.sketch);
   }
 
