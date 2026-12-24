@@ -25,6 +25,18 @@
 <!-- A stage: its title, the one sentence of the moment (.line), its figure (.cv) and its buttons (.ctl). -->
 <main class="deck" id="deck">
 
+  <!-- 0 · title: the canvas fills the screen, under the words; the empty .cv marks the part that
+       is free for the scenes, and holds the one word that names the scene in view -->
+  <section class="stage title" id="s0" aria-labelledby="s0h">
+    <canvas id="c0" aria-hidden="true"></canvas>
+    <div class="txt">
+      <h1 id="s0h" data-i18n="title"></h1>
+      <p class="q" data-i18n="s0line"></p>
+      <p class="hint" data-i18n="s0hint"></p>
+    </div>
+    <div class="cv" id="s0free"><p class="scene" id="s0scene" aria-hidden="true"></p></div>
+  </section>
+
   <!-- 1 · rule of three: the car at a constant speed -->
   <section class="stage" id="s1" aria-labelledby="s1h">
     <h2 id="s1h"><span class="num">1</span><span data-i18n="s1h"></span></h2>

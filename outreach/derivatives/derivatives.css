@@ -69,6 +69,98 @@ html {
   font-size: 1.08rem;
 }
 
+/* ---------- the title ----------
+   The canvas fills the screen and lies under everything else. The words are at the top and the
+   scenes have the rest (.cv), with their one word at its bottom; on a screen wider than tall the
+   words are at the left and the scenes have the right. Fingers go through the words to the canvas. */
+#s0 {
+  position: relative;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  justify-items: stretch;
+  gap: 0;
+  padding: 4.4rem 0 3.2rem;
+}
+
+#c0 {
+  cursor: pointer;
+}
+
+#s0 .txt,
+#s0 .cv {
+  position: relative;
+  pointer-events: none;
+}
+
+#s0 .txt {
+  align-self: start;
+  max-height: none;
+  overflow: visible;
+  padding: 0 1.6rem 1.2rem;
+  text-shadow: 0 0 12px var(--bg), 0 0 12px var(--bg), 0 0 5px var(--bg);
+}
+
+#s0 h1 {
+  font-size: clamp(2.9rem, 6vw, 5.2rem);
+}
+
+#s0 .q {
+  max-width: 23rem;
+  margin: 1.1rem auto 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+#s0 .hint {
+  margin: 1.1rem 0 0;
+}
+
+#s0 .cv {
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+#s0 .scene {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 1.4em;           /* its room is there before its word */
+  margin: 0;
+  line-height: 1.4;
+  text-align: center;
+  font-size: 0.9rem;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;          /* the space after the last letter, given back at the left */
+  color: var(--curve);
+}
+
+@media (orientation: landscape) {
+  #s0 {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 3.2rem 2.6rem 2.6rem 0;
+    text-align: left;
+  }
+
+  #s0 .txt {
+    align-self: center;
+    padding: 0 1rem 2rem max(1.6rem, 7vw);
+  }
+
+  #s0 .q {
+    margin-left: 0;
+  }
+
+  #s0 .cv {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 /* ---------- figures dragged up and down ----------
    On stage 1 a finger moving up or down moves the ghost of the car, and does not scroll the page. */
 #c1 {

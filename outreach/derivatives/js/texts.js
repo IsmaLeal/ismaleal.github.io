@@ -32,6 +32,19 @@ export const TEXTS = {
   now: { es: 'ahora', en: 'now' },
   distance: { es: (km) => withComma(distance(km)), en: distance },
 
+  /* ---------- 0 · The title ---------- */
+  s0line: {
+    es: 'Las ecuaciones diferenciales hacen el papel de Dios en el cristianismo: lo rigen todo.',
+    en: 'Differential equations play the role God plays in Christianity: they govern everything.',
+  },
+  s0hint: { es: 'toca la flecha ↓', en: 'tap the arrow ↓' },
+  // the one word of each scene under the title
+  planets: { es: 'planetas', en: 'planets' },
+  pendulum: { es: 'péndulo', en: 'pendulum' },
+  waves: { es: 'ondas', en: 'waves' },
+  butterfly: { es: 'clima', en: 'weather' },
+  heat: { es: 'calor', en: 'heat' },
+
   /* ---------- 1 · Rule of three ---------- */
   s1h: { es: 'Regla de tres', en: 'Rule of three' },
   s1parked: { es: 'Este coche va siempre igual de rápido.', en: 'This car always goes equally fast.' },

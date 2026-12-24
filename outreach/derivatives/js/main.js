@@ -5,6 +5,7 @@
      ../derivatives.css the styles of this page only (../../outreach.css has the shared ones)
      texts.js           every word on the page, in Spanish and English
      stages/sN-….js     the figure and the controls of stage N
+     scenes/            the living scenes under the title (stage 0), one differential equation each
      plot.js            the road and, beside it, the graph of the car's position against t
      car.js             the car: how it moves when its speed changes, its drawing, its speedometer
      deck.js            moving between stages, and the animation loop
@@ -19,11 +20,13 @@
    (see the top of deck.js for what a stage object is). A new stage is a section in index.html,
    a file in stages/ and a line here. */
 import { startDeck } from './deck.js';
+import setupTitle from './stages/s0-title.js';
 import setupRule from './stages/s1-rule.js';
 import setupFails from './stages/s2-fails.js';
 import setupSteps from './stages/s3-steps.js';
 
 startDeck({
+  s0: setupTitle(),
   s1: setupRule(),
   s2: setupFails(),
   s3: setupSteps(),

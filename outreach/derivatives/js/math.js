@@ -16,3 +16,6 @@ export function smoothStep(u) {
 export function mix(from, to, u) {
   return from + (to - from) * u;
 }
+
+/* Has the reader asked the system for less motion? Then nothing moves by itself. */
+export const CALM = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
