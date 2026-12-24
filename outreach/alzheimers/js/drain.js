@@ -18,6 +18,7 @@ const FALL = 0.55;                 // seconds that it takes to fall
 const CHANGEOVER = 0.8;            // seconds that the glass takes to be as the next scene begins
 const SPAN = 22;                   // of the model's time, in the drawing over time
 const LEAST = 0.002;               // with the drain in the hand the glass is never quite empty: it can fill again
+const CLOG = [146, 118, 92];       // what blocks the drain: brown, so that it is not taken for the proteins that go through it
 const RUNS = 0.25;                 // glasses that would run through the open drain per second, if all were misfolded: slower than in the
                                    // sum, to be seen; as many misfold meanwhile, so that the level is that of the sum
 const START = { [OPEN]: [1, -BASE], [BLOCK]: [0.15, 1.4], [DROPS]: [0, 1.4] };
@@ -35,7 +36,7 @@ export function drawDrain(ctx, glass, { opening, best, level, travel, long = 48 
     ctx.fillStyle = css(INK, 0.16);
     ctx.fillRect(Math.min(was, middle + side * (wide / 2)), y0, Math.abs(wide / 2 - (wide / 2) * best), long);
     if (Math.abs(was - inner) < 0.5) continue;
-    ctx.fillStyle = css(GROWTH, 0.55);
+    ctx.fillStyle = css(CLOG);
     ctx.beginPath();
     ctx.moveTo(was, y0);
     for (let k = 0; k <= 8; k += 1) {
