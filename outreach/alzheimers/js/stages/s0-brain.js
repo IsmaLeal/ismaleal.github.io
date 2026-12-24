@@ -47,6 +47,7 @@ export default function setup(world) {
   let few = HUB;                         // the point of fewest fibres, other than that one: the second to tap
   let mark = null;                       // the point the circle beats on, or null
   let more = false;                      // in the step of the arrow: its second card has been asked for
+  let swept = 0;                         // in that step, the view along the row: 0 not begun, 1 on its way, 2 over
   const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
   /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
   const SEEN = 9;
@@ -165,6 +166,10 @@ export default function setup(world) {
     onArrive() {
       if (!graph || tour === 2) pair.classList.remove("loose");
       beacon();
+      if (tour === 3 && graph && swept === 0) {    // the arrow and its words are there: along the row and back
+        swept = 1;
+        numbers.sweep(picked, 3000, () => link(false), () => { swept = 2; stage.translate(); });
+      }
     },
   });
   /* The circle on the point to tap, once the points stand in the ring. */
@@ -177,7 +182,7 @@ export default function setup(world) {
     byId("s0beacon").style.top = `${ring.canvas.offsetTop + node[1]}px`;
   }
   /* The arrow from the point the reader tapped to its row in the whole matrix of numbers, and its words. */
-  function link() {
+  function link(all = true) {      // with all false the words stay where they are: only the arrow follows the row
     const el = byId("s0link");
     el.hidden = !(tour === 3 && ring.s === 1);
     if (el.hidden) return;
@@ -188,9 +193,11 @@ export default function setup(world) {
     const N = numbers.canvas.getBoundingClientRect();
     const node = [R.left - P.left + ring.nodes[picked][0], R.top - P.top + ring.nodes[picked][1]];
     const rowY = N.top - P.top + box.y + (picked + 0.5) * box.cell;
-    const left = N.left - P.left + box.x;
+    // the part of the row that is on the canvas: from close, the matrix is wider than it
+    const left = N.left - P.left + Math.max(0, box.x);
+    const right = N.left - P.left + Math.min(N.width, box.x + box.side);
     const beside = N.left > R.right - 10;        // the matrix is beside the graph, not under it
-    const end = beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(left + box.side - 12, node[0])), rowY - 5];
+    const end = beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(right - 12, node[0])), rowY - Math.max(5, box.cell / 2 + 3)];
     const far = Math.hypot(end[0] - node[0], end[1] - node[1]) || 1;
     const dir = [(end[0] - node[0]) / far, (end[1] - node[1]) / far];
     const from = [node[0] + dir[0] * 13, node[1] + dir[1] * 13];          // out of the circle on the point
@@ -201,6 +208,7 @@ export default function setup(world) {
     el.querySelector("polygon").setAttribute("points", [
       end, [neck[0] - dir[1] * 6, neck[1] + dir[0] * 6], [neck[0] + dir[1] * 6, neck[1] - dir[0] * 6],
     ].map((p) => p.join(",")).join(" "));
+    if (!all) return;
     const words = el.querySelector(".say");
     // beside the arrow, not over it: off its middle, across it, by as much as the box of the words needs,
     // to the side where the middle of the figure is
@@ -234,6 +242,7 @@ export default function setup(world) {
       ring.only = -1;
       mark = picked;
       more = false;
+      swept = 0;
       ring.go(true, true);
       numbers.stop();
       numbers.zoom = 1;
@@ -349,7 +358,7 @@ export default function setup(world) {
       byId("s0go").hidden = !(graph && (tour === 2 || tour === 3 || tour === 5));
       byId("s0go").classList.toggle("waiting", graph && tour === 3 && !more);
       byId("s0go").classList.toggle("beating", graph && tour === 3);
-      byId("s0more").hidden = more;
+      byId("s0more").hidden = more || swept !== 2;
       byId("s0all").hidden = !more;
       byId("s0cap").hidden = graph && tour === 3;          // the words of that step are beside its arrow
       if (graph) {

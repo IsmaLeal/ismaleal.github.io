@@ -15,6 +15,7 @@ const AWAY_MS = 2600;
 const PICTURE = 2000;              // the side of the picture of all the numbers, in pixels: 6889 words are
                                    // too many to write in every frame
 const WRITTEN = 3;                 // from this zoom on, the numbers in view are written one by one
+const SWEPT = 16;                  // the side of a cell while the view goes along a row (sweep), in CSS pixels
 const READ = 30;                   // the side of a cell whose number can be read, in CSS pixels
 const TAP_MOVE = 8;                // a pointer that moves less than this has tapped, in CSS pixels
 const LIT = [250, 230, 128];
@@ -84,6 +85,36 @@ export class NumberMatrix {
   }
 
   whole() { this.waiting = false; this.flyTo(1, 700); }
+
+  /* From the whole matrix: near row i, along it from left to right and back, and away again, in ms;
+     frame() after each picture of the way, then() at the end. */
+  sweep(i, ms, frame, then) {
+    this.waiting = false;
+    this.flight += 1;
+    const flight = this.flight;
+    this.draw();
+    const near = Math.max(1, Math.min(NEAREST, (SWEPT * this.n) / this.side));
+    const land = () => { this.zoom = 1; this.panX = 0; this.panY = 0; this.settle(); frame(); then(); };
+    if (lessMotion()) { land(); return; }
+    const start = performance.now();
+    const tick = (now) => {
+      if (flight !== this.flight) return;
+      const f = Math.min(1, (now - start) / ms);
+      if (f === 1) { land(); return; }
+      // a fifth of the time to come near, three fifths along the row and back, a fifth to go away
+      const close = f < 0.2 ? ease(f / 0.2) : f > 0.8 ? ease((1 - f) / 0.2) : 1;
+      const along = f < 0.2 || f > 0.8 ? 0 : f < 0.5 ? ease((f - 0.2) / 0.3) : ease((0.8 - f) / 0.3);
+      this.zoom = near ** close;
+      const side = this.side * this.zoom;
+      this.panX = side * (0.5 - (along * (this.n - 1) + 0.5) / this.n);
+      this.panY = side * (0.5 - (i + 0.5) / this.n);
+      this.keepInside();
+      this.draw();
+      frame();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
 
   /* Near the number of row i and column j, as near as its row needs to be read; then(), once there. */
   lookAt(i, j, ms = 900, then = null) {
