@@ -116,15 +116,8 @@ body { font-size: 1.1rem; }
   50% { box-shadow: 0 0 0 5px rgba(254, 172, 158, 0.45); }
 }
 .next-stage { font-size: 1.5rem; }
-/* the arrow to the next stage has no frame: it takes the colour and nods */
-.next-stage.hint { color: var(--a1); opacity: 1; animation: nod 1.3s ease-in-out infinite; }
-@keyframes nod {
-  0%, 100% { transform: translate(var(--at, -50%), 0); }
-  50% { transform: translate(var(--at, -50%), -6px); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hint { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); }
-  .next-stage.hint { animation: none; box-shadow: none; }
+  .hint, .go { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); }
   .stage .txt .key { transition: none; }
 }
 
@@ -134,7 +127,7 @@ body { font-size: 1.1rem; }
 @media (max-width: 860px), (max-height: 500px) {
   .go {
     display: block; font: inherit; font-size: 1.15rem; color: var(--bg); background: var(--curve); border: 0; border-radius: 0.35rem;
-    padding: 0.35rem 1.4rem; min-height: 44px; align-self: flex-start; cursor: pointer;
+    padding: 0.35rem 1.4rem; min-height: 44px; align-self: flex-start; cursor: pointer; animation: hint 1.3s ease-in-out infinite;
   }
   .stage.fresh :is(.do, .see, .key, .note, .ctl, .wire) { display: none; }
   .stage.fresh .cv { pointer-events: none; }
@@ -402,7 +395,7 @@ body { font-size: 1.1rem; }
   .dots { top: 0; bottom: 2.9rem; right: 0.15rem; transform: none; gap: 0; justify-content: space-evenly; }
   .dots li { flex: 0 1 2.4rem; display: flex; }
   .dots button { width: 2.6rem; height: 100%; }
-  .next-stage { --at: 0px; left: auto; right: 0.1rem; bottom: 0; transform: none; padding: 0; min-width: 2.75rem; min-height: 2.75rem; }
+  .next-stage { left: auto; right: 0.1rem; bottom: 0; transform: none; padding: 0; min-width: 2.75rem; min-height: 2.75rem; }
 }
 
 /* the smallest phones held sideways: a little more for the figure's column, so that its controls stay in one row */

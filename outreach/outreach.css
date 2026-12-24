@@ -230,8 +230,7 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
 
   /* The two arrows are the way on and back, the same on every page; each page says only where they go.
      While the stage still asks something of the reader the arrows are off: dark, with a faint outline.
-     When the reader has done the last thing of the stage (class hint, set by the page), the arrow on
-     lights up: filled gold, with a ring that beats. */
+     When the reader has done the last thing of the stage, the arrow on lights up: see "what to press now". */
   .next-stage {
     min-width: 2.9rem; min-height: 2.6rem; padding-top: 0; padding-bottom: 0;
     border: 0 !important; border-radius: 999px !important;
@@ -242,23 +241,32 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
     box-shadow: inset 0 0 0 1.5px rgba(244, 239, 230, 0.35), 0 3px 12px rgba(0, 0, 0, 0.55) !important;
     animation: none !important;
   }
-  .next-stage.hint {
-    color: var(--bg) !important; background: var(--curve) !important;
-    /* not important: the beat below changes the shadow, and an animation does not override "important" */
-    box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px rgba(205, 200, 122, 0.55), 0 3px 12px rgba(0, 0, 0, 0.55);
-    animation: lit-arrow 1.3s ease-in-out infinite !important;
-  }
   /* While the reader is led step by step through the stage (class guided, set by the page), the way on is the
      stage's own button or drawing: the arrow is not there to be taken for it. Its room is kept, and prev-stage.js
      still finds its place. */
   .next-stage.guided { visibility: hidden; }
-  @keyframes lit-arrow {
-    0%, 100% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px rgba(205, 200, 122, 0.9), 0 3px 12px rgba(0, 0, 0, 0.55); }
-    50% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 11px rgba(205, 200, 122, 0), 0 3px 12px rgba(0, 0, 0, 0.55); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .next-stage.hint { animation: none !important; }
-  }
+}
+
+/* ---------- what to press now ----------
+   The same on every page and every screen: the button whose turn it is, and the arrow to the next stage when it
+   is its turn (class hint, set by the page), are filled gold AND beat, always the two together. A main button
+   (class primary) whose turn it is not is only an outline. */
+.ctl button.hint { border-color: var(--curve); color: var(--bg); background: var(--curve); opacity: 1; }
+.ctl button.hint:hover, .ctl button.hint:focus-visible { background: var(--a1); border-color: var(--a1); color: var(--bg); }
+.ctl button.primary:not(.hint):not([type="submit"]) { color: var(--curve); background: transparent; }
+.next-stage.hint {
+  color: var(--bg) !important; background: var(--curve) !important; opacity: 1 !important;
+  border-color: transparent !important; border-radius: 999px !important;
+  /* not important: the beat below changes the shadow, and an animation does not override "important" */
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px rgba(205, 200, 122, 0.55), 0 3px 12px rgba(0, 0, 0, 0.55);
+  animation: lit-arrow 1.3s ease-in-out infinite !important;
+}
+@keyframes lit-arrow {
+  0%, 100% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px rgba(205, 200, 122, 0.9), 0 3px 12px rgba(0, 0, 0, 0.55); }
+  50% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 11px rgba(205, 200, 122, 0), 0 3px 12px rgba(0, 0, 0, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .next-stage.hint { animation: none !important; }
 }
 
 /* ---------- the parts of a stage: one back, one on ----------

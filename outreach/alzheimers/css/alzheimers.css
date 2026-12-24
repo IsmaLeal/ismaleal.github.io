@@ -63,11 +63,14 @@ body { font-size: 1rem; }
 .stage .fig .notyet .do { margin: 0; }
 .stage .intro p { font-size: 1.2rem; margin-bottom: 1rem; }
 .stage .intro .big { color: var(--curve); font-size: 1.4rem; line-height: 1.35; }
+/* the button that goes on from the first words: it is there only while it is its turn, so it is gold and beats, as in
+   "what to press now" of ../../outreach.css */
 .go {
-  font: inherit; font-size: 1.25rem; color: var(--bg); background: var(--a1); border: 1px solid var(--a1); border-radius: 0.5rem;
+  font: inherit; font-size: 1.25rem; color: var(--bg); background: var(--curve); border: 1px solid var(--curve); border-radius: 0.5rem;
+  animation: hint 1.3s ease-in-out infinite;
   padding: 0.6rem 1.4rem; margin-top: 0.4rem; cursor: pointer; min-height: 48px;
 }
-.go:hover, .go:focus-visible { background: var(--curve); border-color: var(--curve); outline: none; }
+.go:hover, .go:focus-visible { background: var(--a1); border-color: var(--a1); outline: none; }
 
 /* a light behind the figures, so that the brain does not float on a flat colour */
 .stage .fig .cv::before {
@@ -201,12 +204,6 @@ body { font-size: 1rem; }
   font: inherit; font-size: 1.15rem; line-height: 1; color: var(--bg); background: var(--a1); border: 1px solid var(--a1); border-radius: 1rem; cursor: pointer;
 }
 .rowlink .more::before { content: ""; position: absolute; inset: -0.5rem; }      /* room for a finger */
-.go.beating { animation: go-beat 1.5s ease-out infinite; }
-@keyframes go-beat {
-  from { box-shadow: 0 0 0 0 rgba(254, 172, 158, 0.75); }
-  to { box-shadow: 0 0 0 0.9rem rgba(254, 172, 158, 0); }
-}
-@media (prefers-reduced-motion: reduce) { .go.beating { animation: none; box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.4); } }
 .stage .txt #s0cap[hidden], #s0cap .see:empty { display: none; }
 .stage .txt :is(#s0go, #s2go) { font-size: 1.1rem; padding: 0.4rem 1.1rem; margin: 0 0 0.9rem; }
 
@@ -322,12 +319,6 @@ body { font-size: 1rem; }
   50% { box-shadow: 0 0 0 5px rgba(254, 172, 158, 0.45); }
 }
 
-/* the arrow to the next stage has no frame: it takes the colour and nods */
-.next-stage.hint { color: var(--a1); opacity: 1; animation: nod 1.3s ease-in-out infinite; }
-@keyframes nod {
-  0%, 100% { transform: translate(var(--at, -50%), 0); }
-  50% { transform: translate(var(--at, -50%), -6px); }
-}
 
 /* ---------- told step by step ----------
    The first paragraph, read already, steps back; on a phone everything that has been read goes away: see
@@ -337,8 +328,7 @@ body { font-size: 1rem; }
 .steps.told .first { opacity: 0.45; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hint { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); }
-  .next-stage.hint { animation: none; box-shadow: none; }
+  .hint, .go { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); }
   .stage .txt .key, .switch b, .switch b::after { transition: none; }
   .stage .fig .lesson { transition-duration: 0s; }
 }
@@ -457,7 +447,7 @@ body { font-size: 1rem; }
   .stage .intro .big { font-size: 1.3rem; }
   .go { position: sticky; bottom: 0; }
   /* in the corner under the dots: in the middle it touched the buttons */
-  .next-stage { --at: 0px; left: auto; right: 0.1rem; bottom: 0; transform: none; padding: 0; min-width: 44px; min-height: 44px; }
+  .next-stage { left: auto; right: 0.1rem; bottom: 0; transform: none; padding: 0; min-width: 44px; min-height: 44px; }
 }
 
 /* a phone held upright with bars of its own, or a small one: the words smaller and closer, the buttons as
@@ -598,7 +588,7 @@ body { font-size: 1rem; }
   .stage .ctl.time input { min-width: 2.6rem; }
   .stage .ctl.choice { flex-wrap: nowrap; }
   .stage .ctl.choice button { white-space: nowrap; padding: 0.25rem 0.5rem; }
-  .next-stage { --at: 0px; left: auto; right: 0.3rem; bottom: 0; transform: none; padding: 0; min-width: 44px; min-height: 44px; }
+  .next-stage { left: auto; right: 0.3rem; bottom: 0; transform: none; padding: 0; min-width: 44px; min-height: 44px; }
 }
 
 /* a low window of a computer: the stage never grows beyond it. The words are a little closer, and scroll if

@@ -134,8 +134,8 @@ export default function setup(world) {
     const { step } = steps;
     const particles = step === CROWD || step === CLOUD;
     // that of the brain is always the same, and the 83 glasses have one and their dish another: they never go while
-    // the reader plays
-    const said = { [MANY]: many.turned ? "dish" : "idle", [BRAIN]: "idle" }[step] || shown;
+    // the reader plays. What to do on the dish comes when the glasses have turned into it
+    const said = { [MANY]: many.turned ? many.state : "idle", [BRAIN]: "idle" }[step] || shown;
     const waits = step === CROWD && !led;
     if (led && !crowd.reminds) { crowd.reminds = true; crowd.draw(); }
     byId("s2go").hidden = !waits;
