@@ -11,8 +11,9 @@
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
    fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
    is a region, with its fibres. 3: the graph again and the whole matrix of numbers, with an arrow from that
-   point to its row, and three cards (`cards`); with the third one, only one number of the row is lit, and its
-   fibre. 4: the matrix of numbers close to the row of that point;
+   point to its row, and three cards (`cards`). With the first one the view goes along the row and stays close,
+   at its left end; with the second one only one number of the row is lit, and its fibre, and the arrow comes
+   from the middle of that fibre; with the third one the whole matrix is seen again. 4: the matrix of numbers close to the row of that point;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
    5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
    point to tap go on with the button #s0go. */
@@ -21,7 +22,7 @@ import { byId, fold, language, numberText, sayNote, setHighlighted, tell, tr } f
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
 import { regionName } from "../names.js";
-import { NumberMatrix } from "../numbers.js";
+import { NumberMatrix, SWEPT } from "../numbers.js";
 import { Ring } from "../ring.js";
 
 const LOOKED = 2;                  // turns of the brain that count as having looked at it; a region tapped is enough
@@ -170,7 +171,8 @@ export default function setup(world) {
       beacon();
       if (tour === 3 && graph && swept === 0) {    // the arrow and its words are there: along the row and back
         swept = 1;
-        numbers.sweep(picked, 3000, () => link(false), () => { swept = 2; stage.translate(); });
+        settleWords(() => numbers.along(picked, 0));
+        numbers.sweep(picked, 2400, () => link(false), () => { swept = 2; stage.translate(); });
       }
     },
   });
@@ -199,13 +201,16 @@ export default function setup(world) {
     const left = N.left - P.left + Math.max(0, box.x);
     const right = N.left - P.left + Math.min(N.width, box.x + box.side);
     const beside = N.left > R.right - 10;        // the matrix is beside the graph, not under it
-    // to the row, or with the third card to its only number that is lit
-    const number = cards === 3 ? [N.left - P.left + box.x + (numbers.column + 0.5) * box.cell, rowY] : null;
+    // from the point to its row; from the second card on, from the middle of the only fibre that is lit to its number
+    const other = cards > 1 ? [R.left - P.left + ring.nodes[numbers.column][0], R.top - P.top + ring.nodes[numbers.column][1]] : null;
+    const source = other ? [(node[0] + other[0]) / 2, (node[1] + other[1]) / 2] : node;
+    const number = other ? [N.left - P.left + box.x + (numbers.column + 0.5) * box.cell, rowY] : null;
     const aim = number || (beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(right - 12, node[0])), rowY - Math.max(5, box.cell / 2 + 3)]);
-    const far = Math.hypot(aim[0] - node[0], aim[1] - node[1]) || 1;
-    const dir = [(aim[0] - node[0]) / far, (aim[1] - node[1]) / far];
-    const end = number ? [aim[0] - dir[0] * 11, aim[1] - dir[1] * 11] : aim;      // out of the circle on the number
-    const from = [node[0] + dir[0] * 13, node[1] + dir[1] * 13];          // out of the circle on the point
+    const far = Math.hypot(aim[0] - source[0], aim[1] - source[1]) || 1;
+    const dir = [(aim[0] - source[0]) / far, (aim[1] - source[1]) / far];
+    const ringed = Math.max(7, box.cell * 0.62) + 4;                       // the circle on the number (numbers.js)
+    const end = number ? [aim[0] - dir[0] * ringed, aim[1] - dir[1] * ringed] : aim;
+    const from = number ? source : [node[0] + dir[0] * 13, node[1] + dir[1] * 13];          // out of the circle on the point
     const neck = [end[0] - dir[0] * 11, end[1] - dir[1] * 11];
     const line = el.querySelector("line");
     line.setAttribute("x1", from[0]); line.setAttribute("y1", from[1]);
@@ -222,31 +227,38 @@ export default function setup(world) {
     const across = [-dir[1] * inward, dir[0] * inward];
     const off = (Math.abs(across[0]) * words.offsetWidth + Math.abs(across[1]) * words.offsetHeight) / 2 + 8;
     const half = words.offsetWidth / 2 + 4;
-    // inside the figure, with the small button that hangs from the box
+    // inside the figure, with the small button that hangs from the box; and off what the words are about
+    const hang = cards < 3 ? 24 : 0;
     const high = R.top - P.top + words.offsetHeight / 2;
-    const floor = P.height - (cards < 3 ? 24 : 0);
-    const low = floor - words.offsetHeight / 2;
-    const wanted = mid[1] + across[1] * off;
-    let at = [Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off)), Math.max(high, Math.min(low, wanted))];
-    if (number) {
-      const other = [R.left - P.left + ring.nodes[numbers.column][0], R.top - P.top + ring.nodes[numbers.column][1]];
-      at = clearing(words, at, [node, other, number], [[from, end], [node, other]], [R.top - P.top, P.width, floor]);
-    } else if (at[1] !== wanted) {   // moved to stay inside: not onto the arrow
-      at = clearing(words, at, [node, end], [[from, end]], [R.top - P.top, P.width, floor]);
-    }
+    const low = P.height - hang - words.offsetHeight / 2;
+    const near = [Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off)), Math.max(high, Math.min(low, mid[1] + across[1] * off))];
+    const at = clearing(words, near, number ? [node, other, number] : [node, end],
+      [[from, end], number ? [node, other] : [[left, rowY], [right, rowY]]], [R.top - P.top, P.width, P.height, hang]);
     words.style.left = `${at[0]}px`;
     words.style.top = `${at[1]}px`;
   }
+  /* The words go at once where they do not cover what the view will show when it ends at view(); the arrow
+     follows the view on its way. */
+  function settleWords(view) {
+    numbers.draw();                // the side of the matrix, on the canvas as it is now
+    const now = [numbers.zoom, numbers.panX, numbers.panY];
+    const to = view();
+    numbers.put(to.zoom, to.x, to.y);
+    link();
+    [numbers.zoom, numbers.panX, numbers.panY] = now;
+    link(false);
+  }
   /* The place for the middle of the box `words`, the nearest one to `at` that covers none of `points` and, if
-     there is room, none of the lines; between `top` and the bottom of the figure, and between its sides. */
-  function clearing(words, at, points, lines, [top, width, height]) {
+     there is room, none of the lines; between `top` and the bottom of the figure, and between its sides. Under
+     the box, `hang` pixels more are for its small button. */
+  function clearing(words, at, points, lines, [top, width, height, hang]) {
     const [hw, hh] = [words.offsetWidth / 2 + 4, words.offsetHeight / 2 + 4];
-    const covers = (x, y, [px, py], room) => Math.abs(px - x) < hw + room && Math.abs(py - y) < hh + room;
+    const covers = (x, y, [px, py], room) => Math.abs(px - x) < hw + room && py > y - hh - room && py < y + hh + hang + room;
     const along = lines.flatMap(([a, b]) => Array.from({ length: 21 }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / 20, a[1] + ((b[1] - a[1]) * k) / 20]));
     let best = at;
     let least = Infinity;
     for (let x = hw; x <= Math.max(hw, width - hw); x += 8) {
-      for (let y = top + hh; y <= Math.max(top + hh, height - hh); y += 8) {
+      for (let y = top + hh; y <= Math.max(top + hh, height - hh - hang); y += 8) {
         const cost = Math.hypot(x - at[0], y - at[1])
           + 5000 * points.filter((p) => covers(x, y, p, 10)).length + 100 * along.filter((p) => covers(x, y, p, 2)).length;
         if (cost < least) { least = cost; best = [x, y]; }
@@ -315,14 +327,24 @@ export default function setup(world) {
   }
   byId("s0more").addEventListener("click", () => {
     cards = Math.min(3, cards + 1);
-    if (cards === 3) {             // one number of the row, and its fibre, in the place of the whole row
+    if (cards === 2) {             // one number of the row, and its fibre, in the place of the whole row
       numbers.column = leftmost(picked);
       numbers.alone = true;
       ring.partner = numbers.column;
       ring.draw();
     }
     stage.translate();
-    link();                        // the box of the words has another height now
+    const follow = () => link(false);
+    if (cards === 3) {             // away from the row: the whole matrix
+      settleWords(() => ({ zoom: 1, x: 0, y: 0 }));
+      numbers.whole(900, follow);
+      return;
+    }
+    const box = numbers.box();
+    if (box.x + (numbers.column + 1) * box.cell < numbers.width) { link(); return; }
+    // some rows have only zeros at their left end: along the row to the first number that is not
+    settleWords(() => numbers.along(picked, numbers.column));
+    numbers.lookAt(picked, numbers.column, 900, null, SWEPT, follow);
   });
   byId("s0go").addEventListener("click", () => { if (tour === 2 || (tour === 3 && cards === 3) || tour === 5) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
@@ -404,9 +426,9 @@ export default function setup(world) {
       byId("s0go").classList.toggle("waiting", graph && tour === 3 && cards < 3);
       byId("s0go").classList.toggle("beating", graph && tour === 3);
       byId("s0more").hidden = cards === 3 || swept !== 2;
-      byId("s0row").hidden = cards === 3;
-      byId("s0all").hidden = cards < 2;
-      byId("s0cell").hidden = cards < 3;
+      byId("s0row").hidden = cards > 1;
+      byId("s0cell").hidden = cards < 2;
+      byId("s0all").hidden = cards < 3;
       byId("s0cap").hidden = graph && tour === 3;          // the words of that step are beside its arrow
       if (graph) {
         // every word of the graph is to be read: with no key, a phone keeps the first part of the caption too

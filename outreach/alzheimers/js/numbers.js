@@ -15,7 +15,7 @@ const AWAY_MS = 2600;
 const PICTURE = 2000;              // the side of the picture of all the numbers, in pixels: 6889 words are
                                    // too many to write in every frame
 const WRITTEN = 3;                 // from this zoom on, the numbers in view are written one by one
-const SWEPT = 16;                  // the side of a cell while the view goes along a row (sweep), in CSS pixels
+export const SWEPT = 16;                  // the side of a cell while the view goes along a row (sweep), in CSS pixels
 const READ = 30;                   // the side of a cell whose number can be read, in CSS pixels
 const TAP_MOVE = 8;                // a pointer that moves less than this has tapped, in CSS pixels
 const LIT = [250, 230, 128];
@@ -86,31 +86,46 @@ export class NumberMatrix {
     this.flyTo(1, AWAY_MS, WAIT_MS);
   }
 
-  whole() { this.waiting = false; this.flyTo(1, 700); }
+  whole(ms = 700, frame = undefined) { this.waiting = false; this.flyTo(1, ms, 0, frame); }
 
-  /* From the whole matrix: near row i, along it from left to right and back, and away again, in ms;
-     frame() after each picture of the way, then() at the end. */
+  /* The view in which a cell is `cell` pixels wide and the number of row i and column j is in the middle, or as
+     near to it as the edges of the matrix let it: its zoom, and its moves in sides of the whole matrix. */
+  spot(i, j, cell) {
+    const zoom = Math.max(1, Math.min(NEAREST, (cell * this.n) / this.side));
+    const most = (zoom - 1) / 2;
+    const inside = (k) => Math.max(-most, Math.min(most, zoom * (0.5 - (k + 0.5) / this.n)));
+    return { zoom, x: inside(j), y: inside(i) };
+  }
+  put(zoom, x, y) { this.zoom = zoom; this.panX = x * this.side; this.panY = y * this.side; }
+
+  /* The view in which the row i is gone along, with column j in it (sweep). */
+  along(i, j) { return this.spot(i, j, SWEPT); }
+
+  /* From the whole matrix: near row i, along it from left to right and back, in ms, and there it stays, at the
+     left end; frame() after each picture of the way, then() at the end. */
   sweep(i, ms, frame, then) {
     this.waiting = false;
     this.flight += 1;
     const flight = this.flight;
     this.draw();
-    const near = Math.max(1, Math.min(NEAREST, (SWEPT * this.n) / this.side));
-    const land = () => { this.zoom = 1; this.panX = 0; this.panY = 0; this.settle(); frame(); then(); };
+    const land = () => { const to = this.along(i, 0); this.put(to.zoom, to.x, to.y); this.settle(); frame(); then(); };
     if (lessMotion()) { land(); return; }
     const start = performance.now();
     const tick = (now) => {
       if (flight !== this.flight) return;
       const f = Math.max(0, Math.min(1, (now - start) / ms));
       if (f === 1) { land(); return; }
-      // a fifth of the time to come near, three fifths along the row and back, a fifth to go away
-      const close = f < 0.2 ? ease(f / 0.2) : f > 0.8 ? ease((1 - f) / 0.2) : 1;
-      const along = f < 0.2 || f > 0.8 ? 0 : f < 0.5 ? ease((f - 0.2) / 0.3) : ease((0.8 - f) / 0.3);
-      this.zoom = near ** close;
-      const side = this.side * this.zoom;
-      this.panX = side * (0.5 - (along * (this.n - 1) + 0.5) / this.n);
-      this.panY = side * (0.5 - (i + 0.5) / this.n);
-      this.keepInside();
+      const left = this.along(i, 0);
+      const right = this.along(i, this.n - 1);
+      // a quarter of the time to come near, the rest along the row and back
+      if (f < 0.25) {
+        const zoom = left.zoom ** ease(f / 0.25);
+        const way = left.zoom > 1 ? (zoom - 1) / (left.zoom - 1) : 0;
+        this.put(zoom, left.x * way, left.y * way);
+      } else {
+        const way = f < 0.625 ? ease((f - 0.25) / 0.375) : ease((1 - f) / 0.375);
+        this.put(left.zoom, left.x + (right.x - left.x) * way, left.y);
+      }
       this.draw();
       frame();
       requestAnimationFrame(tick);
@@ -118,23 +133,18 @@ export class NumberMatrix {
     requestAnimationFrame(tick);
   }
 
-  /* Near the number of row i and column j, as near as its row needs to be read; then(), once there. */
-  lookAt(i, j, ms = 900, then = null) {
+  /* Near the number of row i and column j, as near as its row needs to be read, or until a cell is `cell` pixels
+     wide; then(), once there; frame() after each picture of the way. */
+  lookAt(i, j, ms = 900, then = null, cell = READ, frame = () => {}) {
     this.waiting = false;
     this.flight += 1;
     const flight = this.flight;
     this.draw();                   // the side, of a canvas that may have just come
     // Where the view ends, with the moves in sides of the whole matrix. It is asked for at every picture: on a
     // phone the words over the matrix change with the step, and the canvas gets another size on the way.
-    const goal = () => {
-      const zoom = Math.max(1, Math.min(NEAREST, (READ * this.n) / this.side));
-      const most = (zoom - 1) / 2;
-      const inside = (k) => Math.max(-most, Math.min(most, zoom * (0.5 - (k + 0.5) / this.n)));
-      return { zoom, x: inside(j), y: inside(i) };
-    };
+    const goal = () => this.spot(i, j, cell);
     const from = { zoom: this.zoom, x: this.panX / this.side, y: this.panY / this.side };
-    const put = (zoom, x, y) => { this.zoom = zoom; this.panX = x * this.side; this.panY = y * this.side; };
-    const land = () => { const to = goal(); put(to.zoom, to.x, to.y); this.settle(); if (then) then(); };
+    const land = () => { const to = goal(); this.put(to.zoom, to.x, to.y); this.settle(); frame(); if (then) then(); };
     if (lessMotion()) { land(); return; }
     const start = performance.now();
     const tick = (now) => {
@@ -146,19 +156,20 @@ export class NumberMatrix {
       const zoom = from.zoom * (to.zoom / from.zoom) ** s;
       // the view moves as the zoom grows, not as the time goes: otherwise it runs ahead and leaves the matrix
       const way = Math.abs(to.zoom / from.zoom - 1) > 0.01 ? (zoom - from.zoom) / (to.zoom - from.zoom) : s;
-      put(zoom, from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way);
+      this.put(zoom, from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way);
       this.draw();
+      frame();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
 
-  /* To another zoom; the zoom changes by the same factor in every moment. */
-  flyTo(zoom, ms, wait = 0) {
+  /* To another zoom; the zoom changes by the same factor in every moment; frame() after each picture. */
+  flyTo(zoom, ms, wait = 0, frame = () => {}) {
     this.flight += 1;
     const flight = this.flight;
     const from = { zoom: this.zoom, x: this.panX, y: this.panY };
-    const land = () => { this.zoom = zoom; this.panX = 0; this.panY = 0; this.settle(); };
+    const land = () => { this.zoom = zoom; this.panX = 0; this.panY = 0; this.settle(); frame(); };
     if (lessMotion() || from.zoom === zoom) { land(); return; }
     const start = performance.now() + wait;
     const tick = (now) => {
@@ -171,6 +182,7 @@ export class NumberMatrix {
         this.panX = from.x * left;
         this.panY = from.y * left;
         this.draw();
+        frame();
       }
       requestAnimationFrame(tick);
     };
