@@ -26,6 +26,10 @@ export function borderAt(l) {
 
 export const fallsIll = (c, l) => c > 0 && c > borderAt(l);
 
+/* How bright a region of the brain is, from 0 to 1: a region that is ill has only about a third of the most protein
+   there can be, and the little that gets to a region first has to be seen. */
+export const lightOf = (c) => Math.sqrt(Math.max(0, Math.min(1, c / ILL.c)));
+
 /* Whether nothing more is to be seen: "clean", "ill", or null while it goes on. */
 export function endOf([c, l]) {
   if (c < 0.004 && !fallsIll(c, l)) return "clean";

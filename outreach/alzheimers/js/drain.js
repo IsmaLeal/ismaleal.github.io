@@ -218,6 +218,12 @@ export class DrainGlasses {
     return { first: 0.16, second: 1.2, both: 0, graph: 1 };
   }
 
+  /* The first glass, for the drawing that takes it on: plane.js, comeFrom. */
+  get first() {
+    const { c, l } = this.glasses[0];
+    return { c, l, place: this.places[0], long: this.long };
+  }
+
   pause() {
     this.loop.stop();
   }
@@ -236,6 +242,7 @@ export class DrainGlasses {
     const across = Math.min(w - 12, atMost(720));
     const left = (w - across) / 2;
     const long = Math.min(48, h * 0.13);
+    this.long = long;
     const top = 40;
     const high = Math.max(50, Math.min(h - top - long - 30, atMost(400)));
     const y = top + Math.max(0, (h - top - long - 30 - high) / 2);

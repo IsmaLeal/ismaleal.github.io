@@ -226,7 +226,7 @@
     </div>
   </section>
 
-  <!-- s4: the brain cleans, too: the glass gets a drain (js/drain.js) -->
+  <!-- s4: the brain cleans, too: the glass gets a drain (js/drain.js), and its place on the map (js/plane.js) -->
   <section class="stage steps" id="s4" aria-labelledby="s4h">
     <div class="txt">
       <h2 id="s4h"><span class="num">5</span><span data-i18n="s4h"></span></h2>
@@ -235,8 +235,11 @@
       <p class="key" id="s4key" aria-live="polite"></p>
     </div>
     <div class="fig">
-      <div class="cv" data-step="0 1 2 3">
+      <div class="cv" data-step="0 1 3 4">
         <canvas id="c4" role="img" data-i18n-label="aria4" aria-label="Un vaso que se llena solo, con un desagüe" tabindex="0"></canvas>
+      </div>
+      <div class="cv" data-step="2" hidden>
+        <canvas id="c4map" role="img" data-i18n-label="aria5map" aria-label="Un mapa: cada punto es una región del cerebro" tabindex="0"></canvas>
       </div>
       <div class="ctl run one" data-step="0">
         <label><span data-i18n="drainWord"></span> <input type="range" id="s4open" min="0" max="1" step="0.01" value="0"></label>
@@ -256,14 +259,14 @@
       <p class="first" data-i18n="s5p"></p>
       <p class="caption" id="s5cap" aria-live="polite"></p>
       <p class="key" id="s5key" aria-live="polite"></p>
-      <p class="end" data-step="5" data-i18n="end" hidden></p>
-      <p class="note" data-step="5" data-i18n="source" hidden></p>
+      <p class="end" data-step="4" data-i18n="end" hidden></p>
+      <p class="note" data-step="4" data-i18n="source" hidden></p>
     </div>
     <div class="fig">
-      <div class="cv" data-step="0 1 2 3 4">
+      <div class="cv" data-step="0 1 2 3">
         <canvas id="c5map" role="img" data-i18n-label="aria5map" aria-label="Un mapa: cada punto es una región del cerebro" tabindex="0"></canvas>
       </div>
-      <div class="pair" data-step="5" hidden>
+      <div class="pair" data-step="4" hidden>
         <div class="cv small">
           <canvas id="c5" role="img" data-i18n-label="aria5" aria-label="Cerebro que empieza en el punto elegido del mapa"></canvas>
         </div>

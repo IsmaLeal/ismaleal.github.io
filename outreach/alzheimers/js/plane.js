@@ -8,7 +8,7 @@ import { CHANGE, concColour, css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { drawDrain } from "./drain.js";
 import { createLoop } from "./loop.js";
-import { BEST, borderAt, endOf, fallsIll, ILL, LCRIT, openingOf, stepRegion } from "./region.js";
+import { BEST, borderAt, endOf, fallsIll, ILL, LCRIT, lightOf, openingOf, stepRegion } from "./region.js";
 import { atMost, drawGlass, prepare, text } from "./vessel.js";
 
 export const [POINT, TRAILS, RAIN, TWINS, STAIRS, BRAIN] = [0, 1, 2, 3, 4, 5];
@@ -22,6 +22,7 @@ const APART = 0.014;               // each twin from the border
 const DROP = 0.1;
 const SLOWER = 0.6;                // of that pace, while the glass is seen beside its point
 const STRIDE = 0.012;              // of the map, between two places of the trail of a region of the brain
+const ARRIVE = 0.9;                // seconds that the glass of the scene before takes to its place beside the map
 const JUMP = 0.45;                 // seconds that a drop takes to lift the point
 const colourOf = (ill) => (ill ? GROWTH : ROOM);
 
@@ -61,6 +62,7 @@ export class Plane {
     this.state = "idle";
     // the one that the hand moves; it stays where it is when the glass goes into it
     if ((scene !== TRAILS && scene !== RAIN) || !this.point || (scene === TRAILS && this.point.c < 0.02)) this.point = { c: 0.42, l: 0.55 };
+    this.from = null;                                    // the glass that comes from another drawing: see comeFrom
     this.clock = 0;                                      // seconds that the glass has lived
     this.brain = null;                                   // the trails of the regions: see startBrain
     this.runs = [];                                      // { trail, at, wait, plain }: at, how far along it
@@ -72,6 +74,13 @@ export class Plane {
     if (scene > RAIN) this.runs = this.rain().map((run) => ({ ...run, at: Infinity, wait: 0 }));
     this.old = this.runs.length;                         // the runs of the rain, which stay behind the rest
     this.fresh = true;                                   // the layer has to be painted again
+  }
+
+  /* The glass of another drawing on a canvas of the same size, { c, l, place, long }, becomes the one beside the map. */
+  comeFrom(glass) {
+    if (lessMotion()) return;
+    this.point = { c: Math.min(TOP, glass.c), l: Math.max(0.02, glass.l) };
+    this.from = { ...glass, share: 0 };
   }
 
   /* The same rain every time: one point in every cell of a net, not quite in its middle. */
@@ -218,6 +227,10 @@ export class Plane {
     else this.fresh = true;
     const flows = this.scene === POINT || (this.scene === TRAILS && this.state !== "held");
     if (flows) this.travel += seconds * 90 * (0.25 + this.point.c);
+    if (this.from) {
+      this.from.share += seconds / ARRIVE;
+      if (this.from.share >= 1) this.from = null;
+    }
     let going = false;
     const pace = (PACE / PIECE) * seconds * (this.scene === TRAILS ? SLOWER : 1);
     this.time += seconds;
@@ -293,6 +306,8 @@ export class Plane {
     this.box = box;
     const at = ([c, l]) => [box.x + (l / BEST) * box.w, box.y + box.h * (1 - c / TOP)];
 
+    ctx.save();
+    if (this.from) ctx.globalAlpha = this.from.share;
     ctx.strokeStyle = css(INK, 0.4);
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -302,6 +317,7 @@ export class Plane {
     ctx.stroke();
     text(ctx, tr("mapUp"), box.x, box.y - 15, { size: 16, colour: GROWTH, align: "left" });
     text(ctx, tr("mapRight"), box.x + box.w, box.y + box.h + 15, { size: 16, colour: ROOM, align: "right" });
+    ctx.restore();
 
     this.drawLayer(ctx, w, h, at);
     if (this.border > 0) this.drawBorder(ctx, at);
@@ -416,7 +432,7 @@ export class Plane {
       ctx.stroke();
     }
     paths.forEach((_, i) => {                        // in the colours of the brain
-      ctx.fillStyle = css(concColour(place(i)[0]));
+      ctx.fillStyle = css(concColour(lightOf(place(i)[0])));
       ctx.beginPath();
       ctx.arc(...at(place(i)), seeds.includes(i) ? 5 : 3, 0, Math.PI * 2);
       ctx.fill();
@@ -475,8 +491,15 @@ export class Plane {
     const glass = { w: full.w * size, h: full.h * size };
     glass.x = there[0] + (full.x - there[0]) * own - (glass.w / 2) * (1 - own);
     glass.y = there[1] + (full.y - there[1]) * own - glass.h * (1 - c / TOP) * (1 - own);
+    let [top, drain, seen] = [TOP, long * size, 1];
+    if (this.from) {
+      const { place, share } = this.from;
+      const s = share * share * (3 - 2 * share);
+      for (const side of ["x", "y", "w", "h"]) glass[side] = place[side] + (glass[side] - place[side]) * s;
+      [top, drain, seen] = [1 + (TOP - 1) * s, this.from.long + (drain - this.from.long) * s, share * share];
+    }
     ctx.save();
-    ctx.globalAlpha = Math.min(1, own * 5);
+    ctx.globalAlpha = Math.min(1, own * 5) * seen;
     ctx.strokeStyle = css(INK, 0.5 * own);
     ctx.lineWidth = 1.2;
     ctx.setLineDash([4, 5]);
@@ -486,9 +509,10 @@ export class Plane {
     ctx.lineTo(there[0], box.y + box.h);
     ctx.stroke();
     ctx.setLineDash([]);
-    drawGlass(ctx, glass, c / TOP, 0);
-    drawDrain(ctx, glass, { opening: openingOf(l), best: 1, level: c, travel: this.travel, long: long * size });
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.min(1, own * 5);
+    drawGlass(ctx, glass, c / top, 0);
+    drawDrain(ctx, glass, { opening: openingOf(l), best: 1, level: c, travel: this.travel, long: drain });
+    ctx.globalAlpha = seen;
     dot(ctx, there, 9, INK, this.state === "idle" || this.state === "held");
     if (this.scene === TRAILS) drawClock(ctx, glass.x + glass.w / 2, box.y - 16, this.clock);
     ctx.restore();
