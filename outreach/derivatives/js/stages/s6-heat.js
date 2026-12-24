@@ -5,22 +5,24 @@
    The moments, one after another with the button "go on":
      time     the car stands still and the reader moves the sun: 1 h → 2 °C
      space    the sun stands still and the reader moves the car: 1 km → −6 °C
-     ratio    the two rules of three as two fractions
-     tiny     the two fractions with their letters: dT over dt, dT over dx
-     partial  the d written ∂, and the line of the sun and the ground lit
-     name     partial derivatives
-     both     the same trip in three ways, each with its button: first the sun and then the car,
-              first the car and then the sun, the two at once; the thermometer ends the same, and
-              two bars beside it show the part of the change that comes from the time and the part
-              that comes from the place
+     tiny     the two rules of three with their letters, dT over dt and dT over dx, and under
+              each, small, its fraction of numbers
+     partial  the d written ∂ and its name, and the line of the sun and the ground lit
+     both     the sun and the car are back at the start and both are free; beside the thermometer,
+              from the mark of the start, a bar for the part of the change that comes from the
+              time and, hanging from its end, a bar for the part that comes from the place: the
+              end of the second is at the level of the thermometer
      total    the whole change written as one equation, dT = ∂T/∂t dt + ∂T/∂x dx, large, and
-              under it, small, the same with the numbers of the trip
+              under it, small, the same with the numbers of this trip
      surface  the temperature at every place and every hour, drawn as a sheet over the two axes
               x and t; the point of the car on it, and through the point the line of the sheet
               along t and the line along x: the two slopes are the two partial derivatives
 
+   The sun moves by tenths of an hour and the car by tenths of a km, so that every number
+   written is exactly what the numbers beside it give.
+
    What is of time is drawn in the colour GUESS, what is of space in the colour REAL. */
-import { TAU, clamp, mix, smoothStep } from '../math.js';
+import { TAU, clamp, mix } from '../math.js';
 import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { positionAt, speedAt } from '../car.js';
@@ -43,11 +45,10 @@ const SUN = 11;                 // px: the radius of the sun
 const GRAB_REACH = 50;          // px
 const ENOUGH_HOURS = 1;         // how far the reader must take the sun, and the car, before going on
 const ENOUGH_KM = 0.5;
-const DRIVE_TO = 1.5;           // km: where the drive of the last moment ends
-const DRIVE_SECONDS = 6;
+const STEP = 0.1;               // the sun moves by this many hours, and the car by this many km
 const WORDS = 17;
 const SMALL = 13;               // the size of the small row of numbers under the equation
-const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'name', 'both', 'total', 'surface'];
+const MOMENTS = ['time', 'space', 'tiny', 'partial', 'both', 'total', 'surface'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
 const shade = (degrees, alpha = 1) => {
@@ -60,8 +61,6 @@ export default function setup() {
   const { ctx, element } = view;
   const line = byId('s6line');
   const nextButton = byId('s6next');
-  const WAYS = ['sun', 'car', 'pair'];      // the three ways of the trip: which goes first
-  const wayButtons = WAYS.map((way) => byId('s6' + way));
   const lead = createLead('s6');
 
   let moment = 0;               // index in MOMENTS
@@ -69,17 +68,14 @@ export default function setup() {
   let place = 0;                // km: where the car is
   let sunMoved = false, carMoved = false;
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
-  let driving = false;
-  let way = 'pair';             // the way of the trip being driven
-  const tried = new Set();      // the ways the reader has seen whole
-  let drive = 0;                // the drive of the last moment, from 0 to 1
   let time = 0;
 
   const name = () => MOMENTS[moment];
   const last = () => moment === MOMENTS.length - 1;
-  const driveMoment = () => name() === 'both' || name() === 'total';
+  const withBars = () => name() === 'both' || name() === 'total';
   const canGoOn = () => (name() === 'time' ? hour - DAWN >= ENOUGH_HOURS
-    : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? tried.size === WAYS.length : !last());
+    : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? hour > DAWN && place > 0 : !last());
+  const snap = (value) => Math.round(value / STEP) * STEP;
 
   /* Where everything goes: the corner for the words at the top, under it the line of the sun,
      and under that the mountain. */
@@ -96,44 +92,34 @@ export default function setup() {
   }
 
   function update() {
-    setVisible(nextButton, canGoOn() && !driving);
-    for (const button of wayButtons) setVisible(button, driveMoment() && !driving);
-    const untried = wayButtons.find((button, index) => !tried.has(WAYS[index]));
-    lead(driving ? undefined : name() === 'both' && untried ? untried : canGoOn() ? nextButton : undefined);
-    const key = name() === 'time' && !sunMoved ? 'time0' : name() === 'space' && !carMoved ? 'space0'
-      : name() === 'both' && !canGoOn() ? 'both0' : name();
-    say(line, 's6' + key);
+    setVisible(nextButton, canGoOn());
+    lead(canGoOn() ? nextButton : undefined);
+    say(line, 's6' + (name() === 'time' && !sunMoved ? 'time0' : name() === 'space' && !carMoved ? 'space0' : name()));
   }
 
   nextButton.addEventListener('click', () => {
     moment = Math.min(MOMENTS.length - 1, moment + 1);
-    update();
-  });
-  wayButtons.forEach((button, index) => {
-    button.addEventListener('click', () => {
-      way = WAYS[index];
+    if (name() === 'both') {      // back at the start: dawn, at the foot of the road
       hour = DAWN;
       place = 0;
-      drive = 0;
-      driving = true;
-      update();
-    });
+    }
+    update();
   });
 
   /* ---------- dragging the sun and the car ---------- */
 
-  const free = (what) => !driving && (what === 'sun' ? name() !== 'space' : name() !== 'time');
+  const free = (what) => (what === 'sun' ? name() !== 'space' : name() !== 'time');
 
   function move(what, x) {
     const { plot } = layout();
     const before = canGoOn();
     if (what === 'sun') {
-      hour = clamp(mix(DAWN, NOON, (x - plot.left - SUN) / (plot.right - plot.left - 2 * SUN)), DAWN, NOON);
+      hour = snap(clamp(mix(DAWN, NOON, (x - plot.left - SUN) / (plot.right - plot.left - 2 * SUN)), DAWN, NOON));
       const first = !sunMoved;
       sunMoved = true;
       if (first || before !== canGoOn()) update();
     } else {
-      place = clamp(mix(RANGE.t[0], RANGE.t[1], (x - plot.left) / (plot.right - plot.left)), 0, ROAD_END);
+      place = snap(clamp(mix(RANGE.t[0], RANGE.t[1], (x - plot.left) / (plot.right - plot.left)), 0, ROAD_END));
       const first = !carMoved;
       carMoved = true;
       if (first || before !== canGoOn()) update();
@@ -246,70 +232,86 @@ export default function setup() {
     });
   }
 
-  /* The thermometer of the car, in a box at the bottom right; at the last moment, at its left,
-     two bars: how much of the change since dawn at the foot of the road comes from the time,
-     and how much from the place. */
-  function drawThermometer({ plot }) {
-    const withBars = driveMoment() && (driving || tried.size > 0);
-    // with the bars the box is larger on a small screen, for their numbers to fit
-    const side = clamp(0.24 * Math.min(plot.right - plot.left, plot.bottom - plot.top), withBars ? 88 : 58, 120);
-    const width = withBars ? 2.3 * side : side;
-    const left = plot.right - width - 4;
-    const top = plot.bottom - side - big(13) - 14;
+  /* The thermometer of the car, in a tall box at the left of the mountain, where nothing else is.
+     From "both" on the box also holds, at the left of the tube: the mark of the start (dawn, at the foot of the road);
+     from that mark, the bar of the part of the change that comes from the time; hanging from
+     the end of that bar, the bar of the part that comes from the place. The end of the second
+     bar is at the level of the thermometer. A part that is still nothing is an empty outline. */
+  function drawThermometer({ plot, sunY }) {
     const degrees = temperature(hour, place);
+    const wide = clamp(plot.left - 12, 92, 170);
+    const left = Math.max(3, plot.left - 8 - wide);
+    const high = Math.min(plot.bottom - sunY - SUN - 6, 300);
+    const top = plot.bottom - high;
     ctx.save();
     ctx.fillStyle = COLOR.bg;
     ctx.beginPath();
-    ctx.roundRect(left, top, width, side, 8);
+    ctx.roundRect(left, top, wide, high, 8);
     ctx.fill();
     ctx.restore();
-    stroke(ctx, { color: COLOR.ink, width: Math.max(2, side / 30), alpha: 0.85 }, () => {
-      ctx.roundRect(left, top, width, side, 8);
+    stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.85 }, () => {
+      ctx.roundRect(left, top, wide, high, 8);
     });
     // the tube and its bulb
-    const tubeX = left + width - side / 2;
-    const tubeTop = top + 0.12 * side, tubeBottom = top + 0.56 * side;
-    const bulb = 0.085 * side;
-    const level = mix(tubeBottom, tubeTop, clamp((degrees - COLDEST) / (WARMEST - COLDEST), 0, 1));
-    stroke(ctx, { color: COLOR.ink, width: 0.11 * side, alpha: 0.3, cap: 'round' }, () => {
+    const tubeX = left + 0.7 * wide;
+    const tubeTop = top + 0.12 * high, tubeBottom = top + 0.76 * high;
+    const bulb = 8;
+    const levelOf = (value) => mix(tubeBottom, tubeTop, clamp((value - COLDEST) / (WARMEST - COLDEST), 0, 1));
+    stroke(ctx, { color: COLOR.ink, width: 2.2 * bulb * 0.6, alpha: 0.3, cap: 'round' }, () => {
       ctx.moveTo(tubeX, tubeTop);
       ctx.lineTo(tubeX, tubeBottom);
     });
-    stroke(ctx, { color: shade(degrees), width: 0.07 * side, cap: 'round' }, () => {
-      ctx.moveTo(tubeX, level);
+    stroke(ctx, { color: shade(degrees), width: 2.2 * bulb * 0.4, cap: 'round' }, () => {
+      ctx.moveTo(tubeX, levelOf(degrees));
       ctx.lineTo(tubeX, tubeBottom + bulb);
     });
     dot(ctx, tubeX, tubeBottom + bulb, bulb, shade(degrees));
-    label(ctx, t('degrees')(degrees), tubeX, top + 0.86 * side, {
-      size: Math.max(13, side / (4.4 * big(1))), align: 'center', base: 'middle', alpha: 1,
+    label(ctx, t('degrees')(degrees), left + wide / 2, top + 0.92 * high, { size: 15, align: 'center', base: 'middle', alpha: 1 });
+    if (!withBars()) return;
+
+    const fromTime = WARMING * (hour - DAWN), fromPlace = COOLING * place;
+    const start = levelOf(AT_DAWN), middle = levelOf(AT_DAWN + fromTime), end = levelOf(degrees);
+    const timeX = left + 0.3 * wide, placeX = left + 0.5 * wide, thick = 0.11 * wide;
+    const numbers = { size: 11.5, align: 'center', alpha: 1 };
+    // the mark of the start, across to the tube, with its temperature
+    stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7 }, () => {
+      ctx.moveTo(left + 0.07 * wide, start);
+      ctx.lineTo(tubeX, start);
     });
-    if (!withBars) return;
-    const parts = [
-      { degrees: WARMING * (hour - DAWN), color: GUESS, letter: 't' },
-      { degrees: COOLING * place, color: REAL, letter: 'x' },
-    ];
-    const zero = top + 0.5 * side;
-    const reach = 0.24 * side;                                 // the length of the longest bar
-    const most = Math.max(WARMEST - AT_DAWN, AT_DAWN - COLDEST);
-    stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.6 }, () => {
-      ctx.moveTo(left + 0.1 * side, zero);
-      ctx.lineTo(left + 1.2 * side, zero);
-    });
-    parts.forEach((part, index) => {
-      const x = left + (0.36 + 0.58 * index) * side;
-      const length = reach * part.degrees / most;
+    label(ctx, t('degrees')(AT_DAWN).replace(' °C', ''), left + 0.06 * wide, start + 3, { size: 10.5, base: 'top', alpha: 0.9 });
+    /* A bar from one level to another; nothing yet: an empty outline. */
+    const bar = (x, from, to, color, text, above) => {
+      if (Math.abs(to - from) < 0.5) {
+        stroke(ctx, { color, width: 1.4, dash: [3, 3] }, () => {
+          ctx.rect(x - thick / 2, from - (above ? 12 : 0), thick, 12);
+        });
+        return;
+      }
       ctx.save();
-      ctx.fillStyle = part.color;
-      ctx.fillRect(x - 0.11 * side, zero - Math.max(0, length), 0.22 * side, Math.abs(length));
+      ctx.fillStyle = color;
+      ctx.fillRect(x - thick / 2, Math.min(from, to), thick, Math.abs(to - from));
       ctx.restore();
-      const up = part.degrees >= 0;
-      label(ctx, t('change')(part.degrees).replace(' °C', ''), x, zero - length + (up ? -4 : 4), {
-        size: Math.max(12, side / (7 * big(1))), color: part.color, align: 'center', base: up ? 'alphabetic' : 'top', alpha: 1,
-      });
-      label(ctx, part.letter, x, zero + (up ? 4 : -4), {
-        size: Math.max(13, side / (7 * big(1))), color: part.color, align: 'center', base: up ? 'top' : 'alphabetic', italic: true, alpha: 1,
-      });
+      label(ctx, text, x, to + (above ? -4 : 4), { ...numbers, color, base: above ? 'alphabetic' : 'top' });
+    };
+    bar(timeX, start, middle, GUESS, t('change')(fromTime).replace(' °C', ''), true);
+    bar(placeX, middle, end, REAL, t('change')(fromPlace).replace(' °C', ''), false);
+    // from the end of one bar to the start of the next, and from the end of the last to the tube
+    stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.6, dash: [3, 3] }, () => {
+      ctx.moveTo(timeX, middle);
+      ctx.lineTo(placeX, middle);
+      ctx.moveTo(placeX, end);
+      ctx.lineTo(tubeX, end);
     });
+    if (name() !== 'total' || Math.abs(end - start) < 0.5) return;
+    // at the right of the tube: the whole change, from the mark of the start to the level
+    const edge = tubeX + 0.14 * wide;
+    stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.9 }, () => {
+      ctx.moveTo(edge - 4, start);
+      ctx.lineTo(edge, start);
+      ctx.lineTo(edge, end);
+      ctx.lineTo(edge - 4, end);
+    });
+    label(ctx, t('change')(degrees - AT_DAWN).replace(' °C', ''), edge + 1, Math.min(start, end) - 4, { size: 11.5, align: 'center', alpha: 1 });
   }
 
   /* A fraction with its left edge at x and its bar at the height y: the top in ink, the bottom
@@ -366,7 +368,7 @@ export default function setup() {
       /* Under it, small: the same equation with the numbers of the trip since dawn at the foot
          of the road. */
       const numbers = [
-        { text: `${t('change')(temperature(hour, place) - AT_DAWN)} =`, color: COLOR.ink },
+        { text: `${t('s6trip')} ${t('change')(temperature(hour, place) - AT_DAWN)} =`, color: COLOR.ink },
         { text: `${t('whole')(WARMING)} °C/h · ${t('amount')(hour - DAWN, 'h')}`, color: GUESS },
         { text: `${COOLING < 0 ? '−' : '+'} ${Math.abs(COOLING)} °C/km · ${t('amount')(place, 'km')}`, color: REAL },
       ];
@@ -381,24 +383,23 @@ export default function setup() {
       }
       return;
     }
-    const letter = name() === 'ratio' ? null : name() === 'tiny' ? 'd' : '∂';      // also at the sheet
+    const letter = name() === 'tiny' ? 'd' : '∂';      // ∂ also at the sheet
     const pieces = [
-      { top: `${t('whole')(WARMING)} °C`, bottom: '1 h', axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
-      { top: `${t('whole')(COOLING)} °C`, bottom: '1 km', axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
+      { numbers: `${t('whole')(WARMING)} °C / 1 h`, axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
+      { numbers: `${t('whole')(COOLING)} °C / 1 km`, axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
     ];
-    /* Draws the two, or only measures them: returns the x where they end. */
+    /* Draws the two, or only measures them: returns the x where they end. At "tiny", under
+       each, small, the fraction of numbers it comes from. */
     const write = (size, paint) => {
       let x = plot.left + 10;
       for (const piece of pieces) {
-        if (letter === null) {
-          x += fraction(x, y, size, piece.top, piece.bottom, piece.color, false, paint);
-        } else {
-          x += fraction(x, y, size, `${letter}T`, `${letter}${piece.axis}`, piece.color, true, paint);
-          const value = `= ${piece.value}`;
-          if (paint) label(ctx, value, x + 0.35 * big(size), y, { size, base: 'middle', alpha: 1 });
-          x += 0.35 * big(size) + textWidth(ctx, value, size);
+        if (paint && name() === 'tiny') {
+          label(ctx, piece.numbers, x, plot.top + 3 * big(WORDS) + 6 + 0.7 * big(SMALL), { size: SMALL, color: piece.color, base: 'middle', alpha: 1 });
         }
-        x += 1.1 * big(size);
+        x += fraction(x, y, size, `${letter}T`, `${letter}${piece.axis}`, piece.color, true, paint);
+        const value = `= ${piece.value}`;
+        if (paint) label(ctx, value, x + 0.35 * big(size), y, { size, base: 'middle', alpha: 1 });
+        x += 0.35 * big(size) + textWidth(ctx, value, size) + 1.1 * big(size);
       }
       return x - 1.1 * big(size);
     };
@@ -472,19 +473,6 @@ export default function setup() {
 
   function draw(dt) {
     time += dt;
-    if (driving) {
-      drive = Math.min(1, drive + dt / DRIVE_SECONDS);
-      // which goes in the first half of the trip and which in the second; or the two all along
-      const first = smoothStep(Math.min(1, 2 * drive)), second = smoothStep(Math.max(0, 2 * drive - 1));
-      const whole = smoothStep(drive);
-      hour = mix(DAWN, NOON, way === 'sun' ? first : way === 'car' ? second : whole);
-      place = DRIVE_TO * (way === 'car' ? first : way === 'sun' ? second : whole);
-      if (drive === 1) {
-        driving = false;
-        tried.add(way);
-        update();
-      }
-    }
     clear(view);
     const where = layout();
     if (name() === 'surface') {
@@ -499,6 +487,14 @@ export default function setup() {
     drawCorner(where);
     drawSun(where);
     drawCar(where);
+    if (name() !== 'both') return;
+    // what the reader has not moved from the start yet has a ring
+    stroke(ctx, { color: COLOR.ink, width: 2.2, alpha: 0.95 }, () => {
+      if (hour === DAWN) ctx.arc(where.sunX(hour), where.sunY, SUN + 12, 0, TAU);
+    });
+    stroke(ctx, { color: COLOR.ink, width: 2.2, alpha: 0.95 }, () => {
+      if (place === 0) ctx.arc(where.px(place), where.py(positionAt(place)) - 10, 28, 0, TAU);
+    });
   }
 
   update();

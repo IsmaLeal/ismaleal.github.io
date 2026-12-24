@@ -173,37 +173,26 @@ export const TEXTS = {
   s6time: { es: 'Estoy quieto y pasa el tiempo. Mi termómetro sube.', en: 'I stand still and time goes by. My thermometer goes up.' },
   s6space0: { es: 'Ahora el tiempo está parado: muéveme a mí.', en: 'Now time stands still: move me.' },
   s6space: { es: 'El tiempo está parado y yo subo. Mi termómetro baja.', en: 'Time stands still and I climb. My thermometer goes down.' },
-  s6ratio: {
-    es: 'Mi termómetro cambia con el tiempo, y también con el camino.',
-    en: 'My thermometer changes with time, and also with the road.',
-  },
   s6tiny: {
     es: 'Con trocitos muy pequeños se escribe así: dT es un trocito de temperatura.',
     en: 'With very small pieces it is written like this: dT is a small piece of temperature.',
   },
   s6partial: {
-    es: 'La temperatura depende de dos cosas. Cuando muevo solo una y dejo la otra quieta, la d se escribe ∂.',
-    en: 'The temperature depends on two things. When I move only one and keep the other still, the d is written ∂.',
+    es: 'La temperatura depende de dos cosas. Cuando muevo solo una y dejo la otra quieta, la d se escribe ∂: es una derivada parcial, una parte del cambio.',
+    en: 'The temperature depends on two things. When I move only one and keep the other still, the d is written ∂: a partial derivative, one part of the change.',
   },
-  s6name: {
-    es: 'Se llaman derivadas parciales: cada una mira solo una parte del cambio.',
-    en: 'They are called partial derivatives: each one looks at only one part of the change.',
-  },
-  s6sun: { es: 'primero el sol', en: 'the sun first' },
-  s6car: { es: 'primero yo', en: 'me first' },
-  s6pair: { es: 'los dos a la vez', en: 'both at once' },
-  s6both0: { es: 'El mismo viaje, de tres formas. Pruébalas.', en: 'The same trip, in three ways. Try them.' },
   s6both: {
-    es: 'Da igual el orden: mi termómetro acaba igual. Las dos partes se suman.',
-    en: 'The order does not matter: my thermometer ends the same. The two parts add up.',
+    es: 'Ahora mueve los dos. Cada barra es una parte; mi termómetro marca la suma.',
+    en: 'Now move both. Each bar is one part; my thermometer shows their sum.',
   },
+  s6total: {
+    es: 'Un trocito de temperatura es la suma de sus dos partes. Aquí las pendientes nunca cambian, así que el viaje entero se suma igual.',
+    en: 'A small piece of temperature is the sum of its two parts. Here the slopes never change, so the whole trip adds up the same way.',
+  },
+  s6trip: { es: 'este viaje:', en: 'this trip:' },
   s6surface: {
     es: 'Esta es mi temperatura en cada sitio y a cada hora. Cada derivada parcial es su pendiente en una dirección.',
     en: 'This is my temperature at every place and every hour. Each partial derivative is its slope in one direction.',
-  },
-  s6total: {
-    es: 'El cambio total de mi termómetro, dT, es la suma de las dos partes.',
-    en: 'The total change of my thermometer, dT, is the sum of the two parts.',
   },
 
   /* ---------- 7 · What a derivative is, exactly ---------- */
