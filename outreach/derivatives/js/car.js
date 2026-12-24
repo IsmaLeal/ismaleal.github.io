@@ -12,7 +12,7 @@ export const NOW = 1;            // hours
 export const SPEED_NOW = 100;    // km/h
 const SLOWEST = 30;              // km/h
 const HILL_WIDTH = 0.12;         // hours
-const FASTEST_AT = NOW - 0.6 * HILL_WIDTH;
+export const FASTEST_AT = NOW - 0.6 * HILL_WIDTH;     // hours: when the car goes fastest
 const HILL_HEIGHT = (SPEED_NOW - SLOWEST) * (1 + ((NOW - FASTEST_AT) / HILL_WIDTH) ** 2);
 
 /* The speed of the car at the time t, in km/h. */

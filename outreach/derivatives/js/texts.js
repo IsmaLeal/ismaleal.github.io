@@ -100,35 +100,28 @@ export const TEXTS = {
   /* ---------- 4 · No speedometer ---------- */
   s4h: { es: '¿Y si no tengo velocímetro?', en: 'What if I have no speedometer?' },
   s4start: {
-    es: 'Se me ha roto el velocímetro. Solo tengo la curva de mi viaje. ¿A qué velocidad iba yo cuando llevaba 1 h de viaje?',
-    en: 'My speedometer is broken. I only have the curve of my trip. How fast was I going when I was 1 h into the trip?',
+    es: 'Mi velocímetro está tapado. Solo tengo la curva de mi viaje. ¿En qué momento del viaje voy más rápido?',
+    en: 'My speedometer is covered. I only have the curve of my trip. At what moment of the trip do I go fastest?',
   },
   s4startMore: {
-    es: 'Puedo mirar en la curva cuánto avancé en la hora siguiente.',
-    en: 'I can look on the curve at how far I went in the next hour.',
+    es: 'Arrastra el botón redondo de abajo. La lupa muestra cuántos metros avanzo en 1 segundo.',
+    en: 'Drag the round knob at the bottom. The lens shows how many metres I go in 1 second.',
   },
-  s4hour: {
-    es: (gone, speed) => `En la hora siguiente avancé ${gone}. Mi regla de 3 dice que yo iba a ${speed} km/h.`,
-    en: (gone, speed) => `In the next hour I went ${gone}. My rule of 3 says that I was going at ${speed} km/h.`,
+  s4here: { es: 'Aquí voy más rápido', en: 'Here I go fastest' },
+  s4miss: {
+    es: (speed) => `Aquí voy a ${speed} km/h, pero en otro momento voy más rápido: donde la curva está más inclinada.`,
+    en: (speed) => `Here I go at ${speed} km/h, but at another moment I go faster: where the curve is steepest.`,
   },
-  s4hourMore: {
-    es: 'Pero en esa hora frené mucho. Puedo mirar un tiempo más corto.',
-    en: 'But in that hour I braked a lot. I can look at a shorter time.',
+  s4missMore: {
+    es: 'Arrastra el botón redondo hasta el círculo que late.',
+    en: 'Drag the round knob to the ring that beats.',
   },
-  s4minute: {
-    es: (gone, speed) => `En el minuto siguiente avancé ${gone}. Con mi regla de 3, en 60 minutos serían ${speed} km: yo iba a ${speed} km/h.`,
-    en: (gone, speed) => `In the next minute I went ${gone}. With my rule of 3, in 60 minutes that would be ${speed} km: I was going at ${speed} km/h.`,
+  s4hit: {
+    es: (gone, speed) => `Aquí avanzo ${gone} en 1 segundo. Con mi regla de 3, en 3600 segundos son ${speed} km: voy a ${speed} km/h.`,
+    en: (gone, speed) => `Here I go ${gone} in 1 second. With my rule of 3, in 3600 seconds that is ${speed} km: I go at ${speed} km/h.`,
   },
-  s4minuteMore: {
-    es: 'Puedo mirar un tiempo todavía más corto.',
-    en: 'I can look at an even shorter time.',
-  },
-  s4second: {
-    es: (gone, speed) => `En el segundo siguiente avancé ${gone}. Con mi regla de 3, en 3600 segundos serían ${speed} km: yo iba a ${speed} km/h.`,
-    en: (gone, speed) => `In the next second I went ${gone}. With my rule of 3, in 3600 seconds that would be ${speed} km: I was going at ${speed} km/h.`,
-  },
-  s4secondMore: {
-    es: (speed) => `${speed} km/h es lo que marcaba mi velocímetro en la etapa 2. Esa velocidad, la velocidad de un instante, es la derivada.`,
-    en: (speed) => `${speed} km/h is what my speedometer read in stage 2. That speed, the speed of one instant, is the derivative.`,
+  s4hitMore: {
+    es: 'Cuanto más inclinada está la curva, más rápido voy. Esa inclinación, la de cada instante, es la derivada.',
+    en: 'The steeper the curve, the faster I go. That steepness, the steepness at each instant, is the derivative.',
   },
 };

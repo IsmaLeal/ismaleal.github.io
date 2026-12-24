@@ -1,232 +1,230 @@
 /* Stage 4 · no speedometer. The same car and the same trip, already driven: its curve is whole,
-   and the speedometer is broken. The reader finds how fast the car was going at the moment NOW
-   with a rule of three read off the curve: how far the car went in the hour after NOW, then in
-   the minute after, then in the second after. Each time the graph is enlarged around NOW, a
-   triangle is drawn on the curve (the time, and the km gone in it), the rule of three is written
-   in the corner of the graph, and the needle of the speedometer goes to what the rule says. The
-   shorter the time, the closer to the speed the speedometer read at NOW in stage 2: that speed,
-   the speed of one instant, is the derivative.
-
-   Inside this file times are in hours from NOW and positions in km from where the car is at
-   NOW, as in stage 2. */
-import { clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, say, setVisible } from '../dom.js';
-import { COLOR, GUESS, REAL, big, clear, label, openCanvas, stroke } from '../draw.js';
-import { NOW, SPEED_NOW, drawSpeedometer, positionAt } from '../car.js';
-import { drawCarAt, drawRoad, drawRuleOfThree, drawTimeAxis, placePlot, rangeBetween, roadMarks } from '../plot.js';
+   and the speedometer is covered. The car asks at what moment of the trip it goes fastest. The
+   reader moves the time with the round knob on the axis of t; a lens beside the point of the
+   curve shows the curve from very close, where it is a small straight line, with its triangle:
+   the metres gone in 1 second. With the button "here I go fastest" the cover lifts and the needle
+   says the speed at the moment chosen. A miss lights the right moment with a ring, and the reader
+   moves the time again; after a hit the speedometer stays uncovered and follows the knob. How
+   steep the curve is at each instant is the speed at that instant: the derivative. */
+import { TAU, clamp, mix, smoothStep } from '../math.js';
+import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
+import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pencilLine, pulseAt, stroke, textWidth } from '../draw.js';
+import { FASTEST_AT, drawSpeedometer, positionAt, speedAt } from '../car.js';
+import { drawCarAt, drawRoad, drawTimeAxis, placePlot } from '../plot.js';
 import { t } from '../i18n.js';
 
-const placeAt = (hours) => positionAt(NOW + hours) - positionAt(NOW);
+const TRIP = 2;                 // hours
+const RANGE = { t: [0, 2.1], x: [0, 105] };
+const MARKS = [50, 100].map((km) => ({ km, text: `${km} km` }));
+const TICKS = [1, 2].map((hour) => ({ t: hour, text: `${hour} h` }));
+const START = 0.4;              // hours: where the knob is at first
+const SAMPLES = 160;            // points of the curve
 
-/* The three times the reader looks at: how long in hours, the name of the button, the mark on
-   the axis, the time as written in the rule of three, and the hour as written in that unit. */
-const SPANS = [
-  { ahead: 1, key: 'hour', tick: '+1 h', one: '1 h' },
-  { ahead: 1 / 60, key: 'minute', tick: '+1 min', one: '1 min', hour: '60 min' },
-  { ahead: 1 / 3600, key: 'second', tick: '+1 s', one: '1 s', hour: '3600 s' },
-];
-/* What the graph shows for each: the whole trip for the hour; for the others the time looked at
-   and some of the past. Under the triangle, at the right, there is room for the speedometer; over
-   the curve, at the left, for the rule of three. */
-const BEHIND = 0.6, BEYOND = 1.1, ABOVE = 1.35;      // in times the time looked at
-const RANGES = SPANS.map(({ ahead }, index) => ({
-  t: [index === 0 ? -NOW : -BEHIND * ahead, BEYOND * ahead],
-  x: [index === 0 ? placeAt(-NOW) : -BEHIND * SPEED_NOW * ahead, ABOVE * (index === 0 ? placeAt(1) : SPEED_NOW * ahead)],
-}));
-
-const ZOOM_SECONDS = 3.2;       // enlarging the graph, the wait before it included
-const WAIT = 0.25;              // the part of it in which the frame shows up and the graph is still
-const TRIANGLE_SECONDS = 2.2;   // drawing the triangle: the time, the km, the straight line
-const SWING_SECONDS = 0.6;      // the needle going to what the rule of three says
-const CURVE_POINTS = 80;
+const NEAR_SPEED = 0.9;         // a moment at which the car goes this much of its top speed is a hit,
+const NEAR_PX = 8;              // and so is a knob this close to the right place
+const GRAB_REACH = 50;          // px
+const KNOB = 11;                // px: the radius of the knob
+const SWING_SECONDS = 0.7;      // the needle going to the speed when the cover lifts
 
 export default function setup() {
   const view = openCanvas('c4');
-  const { ctx } = view;
+  const { ctx, element } = view;
   const line = byId('s4line');
-  const buttons = SPANS.map(({ key }) => byId('s4' + key));
+  const hereButton = byId('s4here');
   const lead = createLead('s4');
 
-  let selected = -1;            // the time on screen: an index of SPANS, or none yet
-  let lastReached = false;      // has the reader ever selected the last time?
-  const seen = [false, false, false];     // has the triangle of each time been drawn to its end?
-  let aim = 1;                  // the graph going from `rangeFrom` to that of the selected time, from 0 to 1
-  let rangeFrom = RANGES[0];
-  let triangle = 0;             // the triangle of the selected time being drawn, from 0 to 1
-  let needleFrom = null;        // the needle goes from one reading
-  let needleTo = null;          // to another,
-  let swing = 1;                // from 0 to 1
+  let hours = START;            // the moment the knob is at
+  let dragged = false;          // has the reader moved the knob?
+  let grabbed = null;           // px from the finger to the knob, while dragging
+  let answer = 'none';          // none · miss · hit: what the last press of the button gave
+  let won = false;              // has the reader ever hit?
+  let swing = 1;                // the needle going from 0 to the speed, from 0 to 1
+  let time = 0;
 
-  const isZoom = () => selected >= 0 && rangeFrom.t[1] !== RANGES[selected].t[1];
-  const wait = () => (isZoom() ? WAIT : 0);
-  const progress = () => smoothStep((aim - wait()) / (1 - wait()));
-  const rangeNow = () => (selected < 0 ? RANGES[0] : rangeBetween(rangeFrom, RANGES[selected], progress()));
-  /* What the rule of three of a time says, in km/h, as the reader reads it: with the km rounded
-     as they are written. */
-  const speedOf = (index) => Math.round(placeAt(SPANS[index].ahead) / SPANS[index].ahead);
-  /* The km gone in a time, as written. */
-  const goneIn = (index) => (index === 2 ? t('metres')(1000 * placeAt(SPANS[2].ahead)) : t('distance')(placeAt(SPANS[index].ahead)));
+  const plotNow = () => placePlot(view, RANGE);
+  /* The metres gone in 1 second at a moment, as written, and the km/h they come to. */
+  const metresAt = (moment) => Number((speedAt(moment) / 3.6).toFixed(1));
+  const kmhAt = (moment) => Math.round(3.6 * metresAt(moment));
 
-  /* The sentence, and under it, once the triangle is whole, what to do next. */
   function update() {
-    const moving = selected >= 0 && (aim < 1 || triangle < 1);
-    let next;                   // the first time not seen yet, once the one before it has been
-    buttons.forEach((button, index) => {
-      const open = index === 0 || seen[index - 1];
-      setVisible(button, open);
-      button.disabled = moving;
-      button.setAttribute('aria-pressed', index === selected ? 'true' : 'false');
-      if (open && !seen[index] && index !== selected) next = button;
-    });
-    lead(moving ? undefined : next);
+    setVisible(hereButton, !won);
+    hereButton.disabled = !dragged || answer !== 'none';
+    lead(dragged && answer === 'none' && !won ? hereButton : undefined);
 
     let more;
-    if (selected < 0) {
+    if (won) {
+      say(line, 's4hit', t('metres')(metresAt(hours)), kmhAt(hours));
+      more = 's4hitMore';
+    } else if (answer === 'miss') {
+      say(line, 's4miss', kmhAt(hours));
+      more = 's4missMore';
+    } else {
       say(line, 's4start');
       more = 's4startMore';
-    } else {
-      say(line, 's4' + SPANS[selected].key, goneIn(selected), speedOf(selected));
-      if (seen[selected]) more = 's4' + SPANS[selected].key + 'More';
     }
-    if (!more) return;
     const paragraph = document.createElement('span');
     paragraph.className = 'more';
-    say(paragraph, more, SPEED_NOW);
+    say(paragraph, more);
     line.append(paragraph);
   }
 
-  buttons.forEach((button, index) => {
-    button.addEventListener('click', () => {
-      if (index === selected) return;
-      rangeFrom = rangeNow();
-      selected = index;
-      if (index === SPANS.length - 1) lastReached = true;
-      aim = 0;
-      triangle = 0;
-      update();
-    });
+  hereButton.addEventListener('click', () => {
+    const plot = plotNow();
+    const close = Math.abs(plot.px(hours) - plot.px(FASTEST_AT)) <= NEAR_PX;
+    answer = close || speedAt(hours) >= NEAR_SPEED * speedAt(FASTEST_AT) ? 'hit' : 'miss';
+    if (answer === 'hit') won = true;
+    swing = 0;
+    update();
   });
+
+  /* ---------- moving the time ---------- */
+
+  function moveKnob(x) {
+    const plot = plotNow();
+    hours = clamp(mix(RANGE.t[0], RANGE.t[1], (x - plot.left) / (plot.right - plot.left)), 0, TRIP);
+    const changed = !dragged || answer === 'miss';
+    dragged = true;
+    if (answer === 'miss') answer = 'none';      // the cover is back on, for another try
+    if (changed || won) update();
+  }
+  element.addEventListener('pointerdown', (event) => {
+    const x = pointerPosition(element, event)[0];
+    const knobX = plotNow().px(hours);
+    // near the knob the drag is relative; anywhere else the knob comes under the finger
+    grabbed = Math.abs(x - knobX) < GRAB_REACH ? knobX - x : 0;
+    element.setPointerCapture?.(event.pointerId);
+    if (grabbed === 0) moveKnob(x);
+  });
+  element.addEventListener('pointermove', (event) => {
+    if (grabbed === null) return;
+    moveKnob(pointerPosition(element, event)[0] + grabbed);
+  });
+  for (const end of ['pointerup', 'pointercancel']) {
+    element.addEventListener(end, () => {
+      grabbed = null;
+    });
+  }
 
   /* ---------- drawing ---------- */
 
-  function advance(dt) {
-    if (selected < 0) return;
-    if (aim < 1) aim = Math.min(1, aim + dt / (isZoom() ? ZOOM_SECONDS : 0.01));
-    else if (triangle < 1) {
-      triangle = Math.min(1, triangle + dt / TRIANGLE_SECONDS);
-      if (triangle === 1) {
-        seen[selected] = true;
-        needleFrom = needleTo ?? 0;
-        needleTo = speedOf(selected);
-        swing = 0;
-        update();
-      }
-    }
-    swing = Math.min(1, swing + dt / SWING_SECONDS);
+  function drawCurve(plot) {
+    stroke(ctx, { color: REAL, width: 3, cap: 'round', join: 'round' }, () => {
+      for (let i = 0; i <= SAMPLES; i++) ctx.lineTo(plot.px(TRIP * i / SAMPLES), plot.py(positionAt(TRIP * i / SAMPLES)));
+    });
   }
 
-  function drawCurve(plot, range) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(plot.left, 0, view.width, plot.bottom);    // what the graph leaves behind as it grows is not drawn
-    ctx.clip();
-    const from = Math.max(-NOW, range.t[0]), to = Math.min(NOW, range.t[1]);
-    stroke(ctx, { color: REAL, width: 3, cap: 'round', join: 'round' }, () => {
-      for (let i = 0; i <= CURVE_POINTS; i++) {
-        const hours = mix(from, to, i / CURVE_POINTS);
-        ctx.lineTo(plot.px(hours), plot.py(placeAt(hours)));
+  /* The knob on the axis of t, under the point of the curve, with an arrow at each side; a ring
+     pulses around it until the reader has moved it. */
+  function drawKnob(plot) {
+    const x = plot.px(hours);
+    pencilLine(ctx, x, plot.bottom, x, plot.py(positionAt(hours)), GUESS, 0.4);
+    dot(ctx, x, plot.bottom, KNOB, GUESS);
+    stroke(ctx, { color: COLOR.bg, width: 2, cap: 'round', join: 'round' }, () => {
+      for (const side of [-1, 1]) {
+        ctx.moveTo(x + side * 2, plot.bottom - 4);
+        ctx.lineTo(x + side * 6, plot.bottom);
+        ctx.lineTo(x + side * 2, plot.bottom + 4);
       }
     });
+    if (dragged) return;
+    const beat = pulseAt(time);
+    stroke(ctx, { color: GUESS, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
+      ctx.arc(x, plot.bottom, KNOB + 5 + 6 * beat, 0, TAU);
+    });
+  }
+
+  /* The lens: the curve around its point seen from very close, where it is a small straight line
+     as steep as the curve is there, with its triangle (1 second along, the metres gone up) and
+     under it that rule of three in words. It stands in the top left corner of the graph, where
+     the curve never goes, and a thin line joins it to the point. */
+  function drawLens(plot) {
+    const x = plot.px(hours);
+    const y = plot.py(positionAt(hours));
+    // the length of the small straight line: larger on a larger graph
+    const piece = clamp(0.16 * Math.min(plot.right - plot.left, plot.bottom - plot.top), 62, 110);
+    const radius = piece / 2 + 14;
+    const words = big(17);
+    const caption = `1 s → ${t('metres')(metresAt(hours))}`;
+    const centreX = plot.left + radius + 8;
+    const centreY = plot.top + radius;
+    // how steep the curve is at the point, on this screen
+    const slope = speedAt(hours) * (plot.py(0) - plot.py(1)) / (plot.px(1) - plot.px(0));
+    const along = piece / Math.hypot(1, slope), up = along * slope;
+    const fromX = centreX - along / 2, fromY = centreY + up / 2;
+
+    stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7 }, () => {
+      ctx.arc(x, y, 6, 0, TAU);
+      const reach = Math.hypot(x - centreX, y - centreY);
+      if (reach > radius + 8) {
+        ctx.moveTo(x + (centreX - x) * 6 / reach, y + (centreY - y) * 6 / reach);
+        ctx.lineTo(centreX + (x - centreX) * radius / reach, centreY + (y - centreY) * radius / reach);
+      }
+    });
+    ctx.save();
+    ctx.fillStyle = COLOR.bg;
+    ctx.beginPath();
+    ctx.arc(centreX, centreY, radius, 0, TAU);
+    ctx.fill();
+    ctx.fillRect(plot.left + 2, centreY + radius + 2, textWidth(ctx, caption, 17) + 12, 1.5 * words);
+    ctx.restore();
+    stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.9 }, () => {
+      ctx.arc(centreX, centreY, radius, 0, TAU);
+    });
+    stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.85 }, () => {
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(fromX + along, fromY);
+    });
+    stroke(ctx, { color: GUESS, width: 5 }, () => {
+      ctx.moveTo(fromX + along, fromY);
+      ctx.lineTo(fromX + along, fromY - up);
+    });
+    stroke(ctx, { color: REAL, width: 3, cap: 'round' }, () => {
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(fromX + along, fromY - up);
+    });
+    label(ctx, caption, plot.left + 8, centreY + radius + 0.85 * words, {
+      size: 17, color: GUESS, base: 'middle', alpha: 1,
+    });
+  }
+
+  /* The speedometer, under the curve at the right; covered, a disc hides its needle. */
+  function drawDial(plot) {
+    const radius = clamp(0.2 * Math.min(plot.right - plot.left, plot.bottom - plot.top), 36, 92);
+    const x = plot.right - radius - 6;
+    const y = plot.bottom - 0.55 * radius - 2 * big(Math.max(14, radius / (3.4 * big(1)))) - 2 * KNOB;
+    const covered = answer === 'none' && !won;
+    drawSpeedometer(ctx, x, y, radius, covered ? null : speedAt(hours) * smoothStep(swing));
+    if (!covered) return;
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = COLOR.ink;
+    ctx.beginPath();
+    ctx.arc(x, y, 0.8 * radius, 0, TAU);
+    ctx.fill();
     ctx.restore();
   }
 
-  /* The piece of the graph that fills it after being enlarged (or filled it before being
-     reduced), as a frame that grows with the graph and fades as it reaches its edges. */
-  function drawZoomFrame(plot) {
-    if (!isZoom() || aim === 1) return;
-    const target = RANGES[selected];
-    const piece = target.t[1] < rangeFrom.t[1] ? target : rangeFrom;
-    const shown = Math.min(1, aim / (0.5 * WAIT)) * Math.min(1, (1 - aim) / 0.12);
-    const left = Math.max(plot.px(piece.t[0]), plot.left);
-    const bottom = Math.min(plot.py(piece.x[0]), plot.bottom);
-    const right = plot.px(piece.t[1]);
-    const top = plot.py(piece.x[1]);
-    stroke(ctx, { color: COLOR.ink, width: 1.5, alpha: 0.9 * shown }, () => {
-      ctx.rect(left, top, right - left, bottom - top);
-    });
-    if (aim < WAIT) {
-      // a ring that closes on the frame while the graph is still: this is where to look
-      const closing = smoothStep(aim / WAIT);
-      const radius = mix(70, Math.hypot(right - left, bottom - top) / 2 + 4, closing);
-      stroke(ctx, { color: COLOR.ink, width: 1.5, alpha: 0.7 * closing }, () => {
-        ctx.arc((left + right) / 2, (top + bottom) / 2, radius, 0, 2 * Math.PI);
-      });
-    }
-  }
-
-  /* The triangle of the selected time, as far as it has been drawn: first the time, along the
-     level of the car at NOW; then the km gone, straight up; then the straight line that joins the
-     two points of the curve, which is the rule of three. */
-  function drawTriangle(plot) {
-    const { ahead } = SPANS[selected];
-    const gone = placeAt(ahead);
-    const base = clamp(triangle / 0.35, 0, 1);
-    const side = clamp((triangle - 0.35) / 0.3, 0, 1);
-    const slope = clamp((triangle - 0.65) / 0.35, 0, 1);
-    stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.85 }, () => {
-      ctx.moveTo(plot.px(0), plot.py(0));
-      ctx.lineTo(plot.px(ahead * base), plot.py(0));
-    });
-    if (side > 0) {
-      stroke(ctx, { color: GUESS, width: 5 }, () => {
-        ctx.moveTo(plot.px(ahead), plot.py(0));
-        ctx.lineTo(plot.px(ahead), plot.py(gone * side));
-      });
-    }
-    if (side === 1) {
-      // low on the side, where the straight line is far from it
-      label(ctx, goneIn(selected), plot.px(ahead) - 10, plot.py(0.28 * gone), { size: 16, color: GUESS, align: 'right', base: 'middle', alpha: 1 });
-    }
-    if (slope > 0) {
-      stroke(ctx, { color: GUESS, width: 2, dash: [6, 5], cap: 'round' }, () => {
-        ctx.moveTo(plot.px(0), plot.py(0));
-        ctx.lineTo(plot.px(ahead * slope), plot.py(gone * slope));
-      });
-    }
-  }
-
   function draw(dt) {
-    advance(dt);
+    time += dt;
+    swing = Math.min(1, swing + dt / SWING_SECONDS);
     clear(view);
-    const range = rangeNow();
-    const plot = placePlot(view, range);
-    const span = SPANS[selected];
-
-    drawRoad(ctx, plot, roadMarks(range.x));
-    const ticks = [{ t: 0, text: `${NOW} h` }];
-    if (span && aim === 1) ticks.push({ t: span.ahead, text: span.tick, color: GUESS });
-    drawTimeAxis(ctx, plot, ticks);
-    drawCurve(plot, range);
-    drawZoomFrame(plot);
-    drawCarAt(ctx, plot, 0, 0, REAL);
-    if (span && aim === 1) {
-      drawTriangle(plot);
-      if (triangle > 0.35) drawCarAt(ctx, plot, placeAt(span.ahead), span.ahead, GUESS, true);
-      if (triangle === 1) {
-        // the rule of three: what the curve gives, and for the shorter times what it comes to in an hour
-        const rows = [{ from: span.one, to: goneIn(selected), color: REAL }];
-        if (span.hour) rows.push({ from: span.hour, to: `${speedOf(selected)} km`, color: GUESS });
-        drawRuleOfThree(ctx, plot, rows);
-      }
+    const plot = plotNow();
+    drawRoad(ctx, plot, MARKS);
+    drawTimeAxis(ctx, plot, TICKS);
+    drawDial(plot);
+    if (answer === 'miss') {
+      // where the car goes fastest: the place to take the knob to
+      const beat = pulseAt(time);
+      stroke(ctx, { color: GUESS, width: 2.5, alpha: 0.95 - 0.4 * beat }, () => {
+        ctx.arc(plot.px(FASTEST_AT), plot.py(positionAt(FASTEST_AT)), 12 + 5 * beat, 0, TAU);
+      });
     }
-
-    // under the level of the car at NOW, at the right: nothing else is ever drawn there
-    const room = plot.bottom - plot.py(0);
-    const radius = Math.min(clamp(0.2 * Math.min(plot.right - plot.left, plot.bottom - plot.top), 36, 92), (room - 16) / 2.14);
-    const speed = needleTo === null ? null : mix(needleFrom, needleTo, smoothStep(swing));
-    drawSpeedometer(ctx, plot.right - radius - 6, plot.bottom - 0.55 * radius - 2 * big(Math.max(14, radius / (3.4 * big(1)))) - 6, radius, speed);
+    drawCarAt(ctx, plot, positionAt(hours), hours, REAL);
+    drawLens(plot);
+    drawCurve(plot);      // over the words of the lens, which hide only the pencil line of the car
+    drawKnob(plot);
   }
 
   update();
-  return { draw, translate: update, done: () => seen[2], guided: () => !lastReached };
+  return { draw, translate: update, done: () => won, guided: () => !won };
 }
