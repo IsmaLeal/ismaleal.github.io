@@ -123,19 +123,33 @@ html {
   margin: 0;
 }
 
-#s0 .scene {
+/* one button per scene, at the bottom of the scenes */
+#s0 .scenes {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  min-height: 1.4em;           /* its room is there before its word */
-  margin: 0;
-  line-height: 1.4;
-  text-align: center;
-  font-size: 0.9rem;
-  letter-spacing: 0.3em;
-  text-indent: 0.3em;          /* the space after the last letter, given back at the left */
-  color: var(--curve);
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+#s0 .scenes {
+  min-height: 0;
+  gap: clamp(0.25rem, 1.2vw, 0.5rem);
+  padding: 0 0.6rem;
+  font-size: clamp(0.82rem, 3.7vw, 1rem);
+}
+
+#s0 .scenes button {
+  min-height: 2.3rem;
+  padding: 0 clamp(0.5rem, 2.6vw, 0.9rem);
+  border-radius: 999px;
+  background: rgba(0, 33, 71, 0.72);
+}
+
+#s0 .scenes button[aria-pressed="true"] {
+  background: var(--curve);
+  color: var(--bg);
 }
 
 @media (orientation: landscape) {

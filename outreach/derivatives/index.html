@@ -26,7 +26,7 @@
 <main class="deck" id="deck">
 
   <!-- 0 · title: the canvas fills the screen, under the words; the empty .cv marks the part that
-       is free for the scenes, and holds the one word that names the scene in view -->
+       is free for the scenes, and holds the buttons of the scenes, one each -->
   <section class="stage title" id="s0" aria-labelledby="s0h">
     <canvas id="c0" aria-hidden="true"></canvas>
     <div class="txt">
@@ -34,7 +34,7 @@
       <p class="q" data-i18n="s0line"></p>
       <p class="hint" data-i18n="s0hint"></p>
     </div>
-    <div class="cv" id="s0free"><p class="scene" id="s0scene" aria-hidden="true"></p></div>
+    <div class="cv" id="s0free"><div class="ctl scenes" id="s0scenes" role="group"></div></div>
   </section>
 
   <!-- 1 · rule of three: the car at a constant speed -->

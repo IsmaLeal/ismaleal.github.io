@@ -1,6 +1,8 @@
 /* Stage 0 · the title. Under the words, living scenes follow one another: planets, a pendulum,
    ripples, the butterfly of the weather, heat. Each one is a differential equation stepped in
-   time (js/scenes/), and each answers to the reader's finger.
+   time (js/scenes/), and each answers to the reader's finger. A row of buttons, one per scene,
+   says which one is on and takes the reader to any other; after that the scenes no longer change
+   by themselves.
 
    A scene is an object with:
      name             the key of its one word in texts.js
@@ -30,6 +32,7 @@ import { createHeat } from '../scenes/heat.js';
 const STAY = 13;             // seconds a scene is shown
 const AFTER_TOUCH = 7;       // seconds a scene stays after the reader's last touch
 const FADE = 1.4;            // seconds a scene takes to come out of the dark, and to go back
+const FADE_CHOSEN = 0.3;     // the same, when the reader has asked for another scene
 const RING = [0.5, -0.5];    // where the ring that says "touch" is, in radii of the frame from its middle
 const CLEARED = 0.9;         // the fraction of a scene taken away where the words are
 const CLEARED_EDGE = 70;     // px over which that ends
@@ -38,14 +41,24 @@ export default function setup() {
   const view = openCanvas('c0');
   const { ctx, element } = view;
   const free = byId('s0free');
-  const word = byId('s0scene');
   const scenes = [createPlanets(), createPendulum(), createWaves(), createButterfly(), createHeat()];
+  const buttonRow = byId('s0scenes');
+  const buttons = scenes.map((scene, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    setText(button, scene.name);
+    button.addEventListener('click', () => choose(index));
+    buttonRow.append(button);
+    return button;
+  });
 
   const frame = { width: 0, height: 0, x: 0, y: 0, radius: 0 };
   let beside = false;        // is the free part beside the words? (if not, it is below them)
   let freeStart = 0;         // px: where the free part starts, from the left if beside, from the top if below
   let measured = false;
   let showing = 0;           // index of the scene on screen
+  let chosen = null;         // index of the scene the reader has asked for and is not on screen yet
+  let byThemselves = true;   // do the scenes follow one another? Until the reader chooses one
   let light = CALM ? 1 : 0;  // 0: the scene is in the dark · 1: it shows
   let shown = 0;             // seconds the scene has been on screen
   let sinceTouch = Infinity;
@@ -54,11 +67,11 @@ export default function setup() {
   let seconds = 0;
   let owed = 0;              // seconds not yet ticked
 
-  /* The free part of the canvas is the box #s0free, less the room of the scene's word at its bottom. */
+  /* The free part of the canvas is the box #s0free, less the room of the buttons at its bottom. */
   function measure() {
     const canvasBox = element.getBoundingClientRect();
     const box = free.getBoundingClientRect();
-    const roomBelow = box.bottom - word.getBoundingClientRect().top;
+    const roomBelow = box.bottom - buttonRow.getBoundingClientRect().top;
     beside = box.left - canvasBox.left > 0.2 * canvasBox.width;
     freeStart = beside ? box.left - canvasBox.left : box.top - canvasBox.top;
     frame.width = view.width;
@@ -74,7 +87,18 @@ export default function setup() {
     showing = index;
     shown = 0;
     scenes[showing].start(frame);
-    setText(word, scenes[showing].name);
+    markButton(showing);
+  }
+
+  function markButton(index) {
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === index ? 'true' : 'false'));
+  }
+
+  function choose(index) {
+    byThemselves = false;
+    markButton(index);
+    if (CALM) show(index);
+    else chosen = index === showing ? null : index;
   }
 
   /* ---------- the reader's finger ---------- */
@@ -111,13 +135,15 @@ export default function setup() {
     seconds += dt;
     shown += dt;
     sinceTouch += dt;
-    const leaving = shown > STAY && sinceTouch > AFTER_TOUCH && finger === null;
-    if (!leaving) {
-      light = Math.min(1, light + dt / FADE);
+    const tired = byThemselves && shown > STAY && sinceTouch > AFTER_TOUCH && finger === null;
+    const fade = byThemselves ? FADE : FADE_CHOSEN;
+    if (chosen === null && !tired) {
+      light = Math.min(1, light + dt / fade);
     } else if (light > 0) {
-      light = Math.max(0, light - dt / FADE);
+      light = Math.max(0, light - dt / fade);
     } else {
-      show((showing + 1) % scenes.length);
+      show(chosen ?? (showing + 1) % scenes.length);
+      chosen = null;
     }
   }
 
@@ -161,7 +187,6 @@ export default function setup() {
     if (!touched) drawRing();
     clearUnderWords();
     element.style.opacity = light;
-    word.style.opacity = light;
   }
 
   return { draw, done: () => true };

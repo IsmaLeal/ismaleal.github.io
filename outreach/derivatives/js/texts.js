@@ -38,7 +38,7 @@ export const TEXTS = {
     en: 'Differential equations play the role God plays in Christianity: they govern everything.',
   },
   s0hint: { es: 'toca la flecha ↓', en: 'tap the arrow ↓' },
-  // the one word of each scene under the title
+  // the button of each scene under the title
   planets: { es: 'planetas', en: 'planets' },
   pendulum: { es: 'péndulo', en: 'pendulum' },
   waves: { es: 'ondas', en: 'waves' },
