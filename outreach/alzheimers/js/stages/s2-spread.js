@@ -1,16 +1,17 @@
 /* Stage 2 · what "to spread" means, step by step: molecules that collide, in two rooms; two glasses and a pipe;
-   glasses of different sizes; four in a row; how long they take to get far; and the real brain with the
+   glasses of different sizes; four in a row; 83 of them; how long they take to get far; and the real brain with the
    spreading term alone, much faster than in the model.
    After the last step, for the reader who asks for them, the maths of it: s2-maths.js. */
 import { hideCard, showCard } from "../card.js";
 import { Cloud } from "../cloud.js";
 import { Crowd } from "../crowd.js";
 import { byId, createSteps, numberText, say, sayNote, showKeyIdea, tell, tr } from "../dom.js";
+import { Many } from "../many.js";
 import { fisherStep, PARAMS } from "../model.js";
 import { Vessels } from "../vessels.js";
 import setupSpreadMaths from "./s2-maths.js";
 
-const [CROWD, TWO, SIZES, FOUR, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5];
+const [CROWD, TWO, SIZES, FOUR, MANY, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5, 6];
 const CHAIN_OF_STEP = { [TWO]: "two", [SIZES]: "sizes", [FOUR]: "four" };
 const MATHS_STEPS = 6;             // the optional steps after it
 const FASTER = 1e6;                // the brain of this stage spreads this many times faster
@@ -51,7 +52,13 @@ export default function setup(world) {
     if (state === "rest") finish();
     write();
   });
-  const toys = { [CROWD]: crowd, [TWO]: vessels, [SIZES]: vessels, [FOUR]: vessels, [CLOUD]: cloud };
+  const many = new Many(byId("c2many"), (state) => {
+    if (steps.step !== MANY) return;
+    if (state === "even" && shown === "flow") finish();
+    shown = state;
+    write();
+  });
+  const toys = { [CROWD]: crowd, [TWO]: vessels, [SIZES]: vessels, [FOUR]: vessels, [MANY]: many, [CLOUD]: cloud };
   const brain = world.brain("c2", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
     onTurn: hideCard,
@@ -70,7 +77,7 @@ export default function setup(world) {
     running = false;
     shown = "idle";
     evened = false;
-    for (const toy of [crowd, vessels, cloud]) toy.pause();
+    for (const toy of [crowd, vessels, many, cloud]) toy.pause();
     if (step > BRAIN) {
       maths.show(step - BRAIN - 1);
       return;
@@ -78,6 +85,7 @@ export default function setup(world) {
     maths.hide();
     if (step < BRAIN) {
       if (step === CROWD) crowd.clear();
+      else if (step === MANY) many.clear();
       else if (step === CLOUD) cloud.clear();
       else vessels.use(CHAIN_OF_STEP[step]);
       if (active) toys[step].resume();
@@ -128,7 +136,8 @@ export default function setup(world) {
     const { step } = steps;
     if (steps.extra) return;       // the maths write their own texts
     const particles = step === CROWD || step === CLOUD;
-    tell(caption, tr(`s2c${step}${shown}`) || (particles ? "" : tr("s2c1held")));
+    // that of the 83 glasses is always the same: under the hand, nothing may change its place
+    tell(caption, tr(`s2c${step}${step === MANY ? "idle" : shown}`) || (particles ? "" : tr("s2c1held")));
     // those of the particles are there only while they can be seen to be true, and then always, also on a phone
     showKeyIdea(key, (particles ? shown === "even" || shown === "rest" : done.has(step)) ? tr(`s2k${step}`) : "");
     if (particles) key.classList.remove("seen");
@@ -161,10 +170,10 @@ export default function setup(world) {
       active = false;
       steps.onScreen(false);
       running = false;
-      for (const toy of [crowd, vessels, cloud]) toy.pause();
+      for (const toy of [crowd, vessels, many, cloud]) toy.pause();
       maths.leave();
     },
-    translate() { write(); crowd.draw(); vessels.draw(); cloud.draw(); maths.translate(); },
-    redraw() { crowd.draw(); vessels.draw(); cloud.draw(); maths.redraw(); },
+    translate() { write(); crowd.draw(); vessels.draw(); many.draw(); cloud.draw(); maths.translate(); },
+    redraw() { crowd.draw(); vessels.draw(); many.draw(); cloud.draw(); maths.redraw(); },
   };
 }

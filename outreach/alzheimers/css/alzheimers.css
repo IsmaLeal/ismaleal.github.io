@@ -226,10 +226,10 @@ body { font-size: 1rem; }
 .stage .cv canvas { touch-action: none; cursor: grab; }
 .stage .cv canvas.grab { cursor: grabbing; }
 .stage .cv #cpfilm { touch-action: pan-y; cursor: pointer; }     /* a film: a finger on it scrolls the page */
-.stage #c2toy, .stage #c3toy { cursor: ns-resize; outline: none; }
+.stage #c2toy, .stage #c2many, .stage #c3toy { cursor: ns-resize; outline: none; }
 .stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c3spreads, .stage #c3grows, .stage #c3dish { cursor: pointer; outline: none; }
 .stage #c3front { cursor: ew-resize; outline: none; }
-.stage #c2toy:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c3spreads:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible, .stage #c3front:focus-visible { outline: 1px dashed var(--curve); }
+.stage #c2toy:focus-visible, .stage #c2many:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c3spreads:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible, .stage #c3front:focus-visible { outline: 1px dashed var(--curve); }
 .stage #c4chart { touch-action: pan-y; cursor: default; }
 
 /* the region card: beside the pointer or the finger (placed by card.js) */
@@ -469,8 +469,8 @@ body { font-size: 1rem; }
   .stage .fig .lesson { font-size: 1.12rem; line-height: 1.28; padding: 0.45rem 0.7rem 0.55rem; margin: 0; }
   .stage .txt .note, .stage .txt .end { font-size: 0.92rem; }
   .stage .fig .cv { flex: 1 1 14rem; min-height: 7.5rem; height: auto; }
-  .stage .fig .cv:has(#c3meet), .stage .fig .cv:has(#c3dish), .stage .fig .cv:has(#c2cloud), .stage .fig .cv:has(#c3front) { flex-basis: 18rem; min-height: 9rem; }
-  .stage .fig .cv:has(#c2cloud) { min-height: 14rem; }
+  .stage .fig .cv:has(#c3meet), .stage .fig .cv:has(#c3dish), .stage .fig .cv:has(#c2cloud), .stage .fig .cv:has(#c2many), .stage .fig .cv:has(#c3front) { flex-basis: 18rem; min-height: 9rem; }
+  .stage .fig .cv:is(:has(#c2cloud), :has(#c2many)) { min-height: 14rem; }
   .stage .fig .cv:has(#c3meet) { min-height: 11rem; }
   .stage .fig .cv:has(#c2crowd) { min-height: 10.5rem; }
   .stage .fig .cv:has(#c2math), .stage .fig .cv:has(#c3math) { flex-basis: 12.5rem; }
