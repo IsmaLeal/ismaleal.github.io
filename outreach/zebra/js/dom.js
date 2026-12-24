@@ -102,12 +102,23 @@ export function letReread() {
   }
 }
 
+/* The stages told step by step: { stageId: its steps }. */
+const stepsOf = {};
+
+/* Is the reader being led through the steps of this stage? Only while its "next" button is there to go on
+   with, and never again once the last step has been reached. */
+export function isLed(stageId) {
+  const steps = stepsOf[stageId];
+  return Boolean(steps) && !steps.reachedLast && steps.nextButton.style.display !== 'none';
+}
+
 /* A stage told step by step. In index.html the stage has two buttons:
    ← back (id + 'prev') and next → (id + 'next').
 
    Returns an object with:
      step             the current step, from 0 to lastStep
      seconds          time since the step began; the stage adds to it in its draw()
+     reachedLast      has the reader been at the last step? (see isLed)
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
      guide(see, do, idea)   showGuide() for this stage; past the first step the first paragraph has been read */
@@ -115,6 +126,7 @@ export function createSteps(id, lastStep, onStep) {
   const steps = {
     step: 0,
     seconds: 0,
+    reachedLast: false,
     backButton: byId(id + 'prev'),
     nextButton: byId(id + 'next'),
   };
@@ -123,6 +135,7 @@ export function createSteps(id, lastStep, onStep) {
     const previousStep = steps.step;
     steps.step = clamp(step, 0, lastStep);
     steps.seconds = 0;
+    if (steps.step === lastStep) steps.reachedLast = true;
     setVisible(steps.backButton, steps.step > 0);
     setVisible(steps.nextButton, steps.step < lastStep);
     steps.nextButton.disabled = false;
@@ -136,6 +149,7 @@ export function createSteps(id, lastStep, onStep) {
     steps.goTo(steps.step - 1);
   });
   steps.nextButton.addEventListener('click', () => steps.goTo(steps.step + 1));
+  stepsOf[id] = steps;
   return steps;
 }
 

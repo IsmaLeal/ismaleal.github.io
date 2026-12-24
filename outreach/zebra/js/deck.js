@@ -10,7 +10,7 @@
                   stage then leads (it pulses; see "one lead" in ../zebra.css), and goes on leading
                   on that stage whatever the reader does there afterwards
      translate()  the language has changed */
-import { byId, letReread } from './dom.js';
+import { byId, isLed, letReread } from './dom.js';
 import { clamp } from './math.js';
 import { t, onLanguageChange, startLanguage } from './i18n.js';
 
@@ -126,6 +126,8 @@ function startAnimation(everyFrame) {
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
     if (stageAt(activeIndex)?.done?.()) indicesDone.add(activeIndex);
     nextButton.classList.toggle('hint', indicesDone.has(activeIndex));
+    // on a touch screen the arrow is away while the stage leads step by step (../../outreach.css)
+    nextButton.classList.toggle('guided', !indicesDone.has(activeIndex) && isLed(sections[activeIndex].id));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
