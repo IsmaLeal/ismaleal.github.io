@@ -132,7 +132,8 @@ export default function setup(world) {
     // those of the particles are there only while they can be seen to be true, and then always, also on a phone
     showKeyIdea(key, (particles ? shown === "even" || shown === "rest" : done.has(step)) ? tr(`s2k${step}`) : "");
     if (particles) key.classList.remove("seen");
-    showKeyIdea(byId("s2lesson"), step === CROWD && evened ? tr("s2lesson") : "");
+    const lesson = (step === CROWD && evened) || (step === CLOUD && shown === "rest");
+    showKeyIdea(byId("s2lesson"), lesson ? tr(`s2lesson${step}`) : "");
     sayNote(byId("s2note"), tr(`s2note${step}`));
     say(byId("s2read"), step === SIZES ? tr("s2total", { n: numberText(vessels.total()) }) : "");
   }

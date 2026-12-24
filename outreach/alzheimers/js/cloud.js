@@ -2,10 +2,13 @@
    of a room. Every one goes straight until it hits a wall or one of the molecules in grey, much heavier, which do
    not move (collide.js); that alone makes the crowd of them follow the diffusion equation. They do not hit each
    other: all at one point, they would burst. The green circle holds half of them. A clock runs over the room, and
-   when the circle gets to each of the two rings, the second one twice as far, the time stays written on the ring. */
+   when the circle gets to each of the two rings, the second one twice as far, the time stays written on the ring.
+   Then the room becomes a piece of the brain: three regions, one in the middle and one on each ring, and the two
+   fibres that join them. Twice as far, four times as slow: the fibre to the far one is four times as thin, which is
+   how the model weighs a connection (its number of fibres over its length squared). */
 import { hit } from "./collide.js";
 import { CHANGE, css, INK, SPREAD } from "./colour.js";
-import { numberText } from "./dom.js";
+import { lessMotion, numberText } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { atMost, prepare, text, wordSize } from "./vessel.js";
 
@@ -20,6 +23,10 @@ const APART = 2 * (HEAVY + LIGHT) + 0.01;      // between two grey ones, at leas
 const PER_SQUARE = 22;                         // grey ones in a square of side 1: from one hit to the next, about 0.3
 const PACE = 2.8;                              // the speed of the particles, per second: the second ring takes some 8 s
 const CELL = APART + 0.01;                     // the grey ones are looked up in squares of about this side
+const READ = 2.5;                              // seconds between the arrival and the fibres: the key idea is read first (.lesson in alzheimers.css)
+const GROW = 1.2;                              // seconds that the fibres take to come out
+const THICK = 0.24;                            // the width of the near fibre, on the same scale as the lengths
+const REGION = 0.17;                           // the radius of a region
 const TRAIL = 70;                              // how many of its last places the followed one shows, as in crowd.js
 
 export class Cloud {
@@ -48,6 +55,7 @@ export class Cloud {
     this.radius = 0;               // of the green circle
     this.reached = [];             // when it got to each ring
     this.time = 0;
+    this.after = 0;                // seconds since the circle got to the last ring
     this.state = "idle";
   }
 
@@ -116,7 +124,12 @@ export class Cloud {
   }
 
   move(seconds) {
-    if (this.state !== "run") return false;
+    if (this.state === "idle") return false;
+    if (this.state === "rest") {
+      this.after += seconds;
+      this.draw();
+      return this.after < READ + GROW;
+    }
     this.time += seconds;
     const pieces = Math.max(1, Math.ceil((PACE * seconds) / LIGHT));      // short: none jumps over a grey one
     for (let k = 0; k < pieces; k += 1) this.step(seconds / pieces);
@@ -127,7 +140,7 @@ export class Cloud {
     if (this.reached.length === RINGS) this.state = "rest";
     this.draw();
     this.onChange(this.state);
-    return this.state === "run";
+    return true;
   }
 
   pause() {
@@ -136,7 +149,7 @@ export class Cloud {
 
   resume() {
     this.draw();
-    if (this.state === "run") this.loop.start();
+    if (this.state === "run" || (this.state === "rest" && this.after < READ + GROW)) this.loop.start();
   }
 
   draw() {
@@ -154,16 +167,27 @@ export class Cloud {
       }
     }
     const [wide, high] = this.room;
-    const unit = Math.min(right / wide, bottom / high, atMost(560) / high);
+    // how far the fibres have come out: 0, only particles; 1, whole, and the particles faint behind them
+    let out = Math.min(1, Math.max(0, (this.after - READ) / GROW));
+    if (lessMotion()) out = Math.ceil(out);
+    const faint = 1 - 0.75 * out;
+    const whole = Math.min(right / wide, bottom / high, atMost(560) / high);      // the scale that shows the whole room
+    const unit = whole * (1 + 0.27 * out);                                        // and closer, for the fibres
     const cx = w / 2;
     const cy = head + bottom / 2;
-    const top = cy - (high * unit) / 2;
+    const top = cy - (high * whole) / 2;
+    const seconds = (time) => `${numberText(time, 1)} s`;
     const disc = (x, y, r) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); };
 
     ctx.strokeStyle = css(INK, 0.6);
     ctx.lineWidth = 1.8;
-    ctx.strokeRect(cx - (wide * unit) / 2, top, wide * unit, high * unit);
-    ctx.fillStyle = css(INK, 0.17);
+    ctx.beginPath();
+    ctx.rect(cx - (wide * whole) / 2, top, wide * whole, high * whole);
+    ctx.stroke();
+    if (this.state === "run") text(ctx, seconds(this.time), cx, top - 16, { size: 21, colour: SPREAD });
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = css(INK, 0.17 * faint);
     ctx.beginPath();
     for (const other of this.others) disc(cx + other.x * unit, cy + other.y * unit, HEAVY * unit);
     ctx.fill();
@@ -187,9 +211,10 @@ export class Cloud {
       ctx.beginPath();
       disc(cx, cy, size * 3.5);
       ctx.fill();
+      ctx.restore();
       return;
     }
-    ctx.fillStyle = css(CHANGE, 0.9);
+    ctx.fillStyle = css(CHANGE, 0.9 * faint);
     ctx.beginPath();
     for (const dot of this.dots) disc(cx + dot.x * unit, cy + dot.y * unit, size);
     ctx.fill();
@@ -197,13 +222,13 @@ export class Cloud {
     ctx.lineWidth = 1.6;
     ctx.lineJoin = "round";
     for (let k = 1; k < this.trail.length; k += 1) {
-      ctx.strokeStyle = css(INK, (0.75 * k) / this.trail.length);
+      ctx.strokeStyle = css(INK, ((0.75 * k) / this.trail.length) * (1 - out));
       ctx.beginPath();
       ctx.moveTo(cx + this.trail[k - 1][0] * unit, cy + this.trail[k - 1][1] * unit);
       ctx.lineTo(cx + this.trail[k][0] * unit, cy + this.trail[k][1] * unit);
       ctx.stroke();
     }
-    ctx.fillStyle = css(INK);
+    ctx.fillStyle = css(INK, 1 - out);
     ctx.beginPath();
     disc(cx + this.dots[0].x * unit, cy + this.dots[0].y * unit, size * 1.7);
     ctx.fill();
@@ -214,8 +239,21 @@ export class Cloud {
     ctx.beginPath();
     ctx.arc(cx, cy, this.radius * unit, 0, Math.PI * 2);
     ctx.stroke();
-    const seconds = (time) => `${numberText(time, 1)} s`;
-    if (this.state === "run") text(ctx, seconds(this.time), cx, top - 16, { size: 21, colour: SPREAD });
+    if (out > 0) {
+      [[-1, THICK], [2, THICK / 4]].forEach(([end, width]) => {      // the near one to the left, the far one to the right
+        ctx.strokeStyle = css(INK);
+        ctx.lineWidth = width * unit;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + end * out * unit, cy);
+        ctx.stroke();
+      });
+      ctx.fillStyle = css(CHANGE);
+      ctx.beginPath();
+      disc(cx, cy, REGION * unit);
+      if (out === 1) for (const end of [-1, 2]) disc(cx + end * unit, cy, REGION * unit);
+      ctx.fill();
+    }
     this.reached.forEach((time, k) => {
       const [y, half, tall] = [cy - (k + 1) * unit, 1.25 * wordSize(19), 0.62 * wordSize(19)];
       ctx.fillStyle = "rgb(0,33,71)";
@@ -224,5 +262,6 @@ export class Cloud {
       ctx.fill();
       text(ctx, seconds(time), cx, y + 1, { size: 19, colour: SPREAD });
     });
+    ctx.restore();
   }
 }
