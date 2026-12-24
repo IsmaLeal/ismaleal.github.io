@@ -34,6 +34,7 @@ function setActive(index) {
   active = index;
   document.querySelectorAll("#dots button").forEach((b, i) => b.setAttribute("aria-current", i === index ? "true" : "false"));
   setHighlighted(byId("next"), false);
+  byId("next").classList.remove("guided");
   byId("next").hidden = index === STAGES.length - 1;
   stages[index].enter();
 }

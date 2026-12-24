@@ -97,11 +97,12 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
   const maths = byId(`${id}maths`);
   const close = byId(`${id}close`);
   const end = lastStep + extraSteps;
-  const steps = { step: 0, extra: false, done: new Set() };
+  const steps = { step: 0, extra: false, done: new Set(), guided: true };       // guided: until the last step is reached
 
   steps.goTo = (step) => {
     steps.step = Math.max(0, Math.min(end, step));
     steps.extra = steps.step > lastStep;
+    if (steps.step >= lastStep) steps.guided = false;
     back.disabled = steps.step === 0;
     next.disabled = steps.step === lastStep || steps.step === end;
     byId(`${id}count`).textContent = steps.extra
@@ -122,6 +123,7 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     onStep(steps.step);
     steps.lead();
   };
+  // the arrow to the next stage is not there, on a touch screen, while the stage is guided (outreach.css);
   // the control that pulses: "next" on a step that is done, the arrow to the next stage once the last step is
   // (the maths after it are not asked of the reader). The arrow is shared: the stage on screen calls this when
   // it comes
@@ -129,6 +131,7 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     const last = steps.step >= lastStep;
     setHighlighted(next, !last && steps.done.has(steps.step));
     setHighlighted(byId("next"), last && steps.done.has(lastStep));
+    byId("next").classList.toggle("guided", steps.guided);
   };
   // the reader has done what this step asks for
   steps.ready = (step = steps.step) => { steps.done.add(step); steps.lead(); };
