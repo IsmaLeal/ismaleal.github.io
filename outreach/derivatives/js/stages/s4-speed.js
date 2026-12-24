@@ -1,16 +1,16 @@
 /* Stage 4 · no speedometer. The same car and the same trip, already driven: its curve is whole,
    and the speedometer is covered. The car asks at what moment of the trip it goes fastest. The
    reader moves the time with the round knob on the axis of t; a lens beside the point of the
-   curve shows the curve from very close, where it is a small straight line, with its triangle:
-   the metres gone in 1 second. With the button "here I go fastest" the cover lifts and the needle
+   curve shows the curve from very close, where it is a small straight line, with its triangle,
+   and the corner of the graph says the metres gone in 1 second. With the button "here I go fastest" the cover lifts and the needle
    says the speed at the moment chosen. A miss lights the right moment with a ring, and the reader
    moves the time again; after a hit the speedometer stays uncovered and follows the knob. How
    steep the curve is at each instant is the speed at that instant: the derivative. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
-import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pencilLine, pulseAt, stroke, textWidth } from '../draw.js';
+import { COLOR, GUESS, REAL, big, clear, dot, openCanvas, pencilLine, pulseAt, stroke } from '../draw.js';
 import { FASTEST_AT, drawSpeedometer, positionAt, speedAt } from '../car.js';
-import { drawCarAt, drawRoad, drawTimeAxis, placePlot } from '../plot.js';
+import { drawCarAt, drawRoad, drawRuleOfThree, drawTimeAxis, placePlot } from '../plot.js';
 import { t } from '../i18n.js';
 
 const TRIP = 2;                 // hours
@@ -51,21 +51,10 @@ export default function setup() {
     hereButton.disabled = !dragged || answer !== 'none';
     lead(dragged && answer === 'none' && !won ? hereButton : undefined);
 
-    let more;
-    if (won) {
-      say(line, 's4hit', t('metres')(metresAt(hours)), kmhAt(hours));
-      more = 's4hitMore';
-    } else if (answer === 'miss') {
-      say(line, 's4miss', kmhAt(hours));
-      more = 's4missMore';
-    } else {
-      say(line, 's4start');
-      more = 's4startMore';
-    }
-    const paragraph = document.createElement('span');
-    paragraph.className = 'more';
-    say(paragraph, more);
-    line.append(paragraph);
+    // one short sentence: the figure says the rest
+    if (won) say(line, 's4hit');
+    else if (answer === 'miss') say(line, 's4miss', kmhAt(hours));
+    else say(line, 's4start');
   }
 
   hereButton.addEventListener('click', () => {
@@ -85,7 +74,7 @@ export default function setup() {
     const changed = !dragged || answer === 'miss';
     dragged = true;
     if (answer === 'miss') answer = 'none';      // the cover is back on, for another try
-    if (changed || won) update();
+    if (changed) update();
   }
   element.addEventListener('pointerdown', (event) => {
     const x = pointerPosition(element, event)[0];
@@ -134,19 +123,17 @@ export default function setup() {
   }
 
   /* The lens: the curve around its point seen from very close, where it is a small straight line
-     as steep as the curve is there, with its triangle (1 second along, the metres gone up) and
-     under it that rule of three in words. It stands in the top left corner of the graph, where
-     the curve never goes, and a thin line joins it to the point. */
+     as steep as the curve is there, with its triangle (1 second along, the metres gone up). It
+     stands at the top left of the graph, under the rule of three, where the curve never goes,
+     and a thin line joins it to the point. */
   function drawLens(plot) {
     const x = plot.px(hours);
     const y = plot.py(positionAt(hours));
     // the length of the small straight line: larger on a larger graph
     const piece = clamp(0.16 * Math.min(plot.right - plot.left, plot.bottom - plot.top), 62, 110);
     const radius = piece / 2 + 14;
-    const words = big(17);
-    const caption = `1 s → ${t('metres')(metresAt(hours))}`;
     const centreX = plot.left + radius + 8;
-    const centreY = plot.top + radius;
+    const centreY = plot.top + 3 * big(17) + 12 + radius;      // under the two rows of the rule of three
     // how steep the curve is at the point, on this screen
     const slope = speedAt(hours) * (plot.py(0) - plot.py(1)) / (plot.px(1) - plot.px(0));
     const along = piece / Math.hypot(1, slope), up = along * slope;
@@ -165,7 +152,6 @@ export default function setup() {
     ctx.beginPath();
     ctx.arc(centreX, centreY, radius, 0, TAU);
     ctx.fill();
-    ctx.fillRect(plot.left + 2, centreY + radius + 2, textWidth(ctx, caption, 17) + 12, 1.5 * words);
     ctx.restore();
     stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.9 }, () => {
       ctx.arc(centreX, centreY, radius, 0, TAU);
@@ -181,9 +167,6 @@ export default function setup() {
     stroke(ctx, { color: REAL, width: 3, cap: 'round' }, () => {
       ctx.moveTo(fromX, fromY);
       ctx.lineTo(fromX + along, fromY - up);
-    });
-    label(ctx, caption, plot.left + 8, centreY + radius + 0.85 * words, {
-      size: 17, color: GUESS, base: 'middle', alpha: 1,
     });
   }
 
@@ -220,8 +203,12 @@ export default function setup() {
       });
     }
     drawCarAt(ctx, plot, positionAt(hours), hours, REAL);
+    // the rule of three of the moment: what the lens shows, and with the cover off what it comes to in an hour
+    const rows = [{ from: '1 s', to: t('metres')(metresAt(hours)), color: REAL }];
+    if (answer !== 'none' || won) rows.push({ from: '3600 s', to: `${kmhAt(hours)} km`, color: GUESS });
+    drawRuleOfThree(ctx, plot, rows);
     drawLens(plot);
-    drawCurve(plot);      // over the words of the lens, which hide only the pencil line of the car
+    drawCurve(plot);      // over the rule of three, whose backing hides only the pencil line of the car
     drawKnob(plot);
   }
 

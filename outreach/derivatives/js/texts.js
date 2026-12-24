@@ -99,29 +99,14 @@ export const TEXTS = {
 
   /* ---------- 4 · No speedometer ---------- */
   s4h: { es: '¿Y si no tengo velocímetro?', en: 'What if I have no speedometer?' },
-  s4start: {
-    es: 'Mi velocímetro está tapado. Solo tengo la curva de mi viaje. ¿En qué momento del viaje voy más rápido?',
-    en: 'My speedometer is covered. I only have the curve of my trip. At what moment of the trip do I go fastest?',
-  },
-  s4startMore: {
-    es: 'Arrastra el botón redondo de abajo. La lupa muestra cuántos metros avanzo en 1 segundo.',
-    en: 'Drag the round knob at the bottom. The lens shows how many metres I go in 1 second.',
-  },
+  s4start: { es: '¿En qué momento voy más rápido?', en: 'At what moment do I go fastest?' },
   s4here: { es: 'Aquí voy más rápido', en: 'Here I go fastest' },
   s4miss: {
-    es: (speed) => `Aquí voy a ${speed} km/h, pero en otro momento voy más rápido: donde la curva está más inclinada.`,
-    en: (speed) => `Here I go at ${speed} km/h, but at another moment I go faster: where the curve is steepest.`,
-  },
-  s4missMore: {
-    es: 'Arrastra el botón redondo hasta el círculo que late.',
-    en: 'Drag the round knob to the ring that beats.',
+    es: (speed) => `Aquí voy a ${speed} km/h. En otro momento voy más rápido.`,
+    en: (speed) => `Here I go at ${speed} km/h. At another moment I go faster.`,
   },
   s4hit: {
-    es: (gone, speed) => `Aquí avanzo ${gone} en 1 segundo. Con mi regla de 3, en 3600 segundos son ${speed} km: voy a ${speed} km/h.`,
-    en: (gone, speed) => `Here I go ${gone} in 1 second. With my rule of 3, in 3600 seconds that is ${speed} km: I go at ${speed} km/h.`,
-  },
-  s4hitMore: {
-    es: 'Cuanto más inclinada está la curva, más rápido voy. Esa inclinación, la de cada instante, es la derivada.',
-    en: 'The steeper the curve, the faster I go. That steepness, the steepness at each instant, is the derivative.',
+    es: 'Cuanto más inclinada está la curva, más rápido voy. Esa inclinación es la derivada.',
+    en: 'The steeper the curve, the faster I go. That steepness is the derivative.',
   },
 };
