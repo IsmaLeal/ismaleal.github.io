@@ -2,7 +2,8 @@
    between them with the dots, the arrow and the scroll.
    The other files: model.js (the equations), brain.js (the 3D drawing), cortex.js (the surface and the
    fibres with WebGL), fibres.js (which fibres, and their curves), vessel.js, vessels.js and growth.js (the
-   glasses of the stages 2 and 3), chart.js (the chart of stage 4), timeline.js (a slider and a play button),
+   glasses of the stages 2 and 3), region.js (one region that cleans), drain.js (the glass with a drain of stage 4),
+   plane.js (the map of stage 5), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
    edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
    Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),
@@ -24,8 +25,8 @@ import s0 from "./stages/s0-brain.js";
 import s1 from "./stages/s1-seed.js";
 import s2 from "./stages/s2-spread.js";
 import s3 from "./stages/s3-grow.js";
-import s4 from "./stages/s4-braak.js";
-import s5 from "./stages/s5-clearance.js";
+import s4 from "./stages/s4-drain.js";
+import s5 from "./stages/s5-map.js";
 import sp from "./stages/sp-protein.js";
 
 // the stages in the order of the page: the id of the section of each one, and its script.

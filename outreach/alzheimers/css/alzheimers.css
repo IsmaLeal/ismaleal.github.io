@@ -20,7 +20,9 @@ body { font-size: 1rem; }
 .fig, .ctl, .zoom, .edges, .dots, .next-stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* what you are looking at, and what to do now: the two parts of a caption (tell() in js/dom.js) */
-.stage .caption { color: var(--ink); font-size: 1.12rem; line-height: 1.38; margin: 0 0 0.9rem; min-height: 0; }
+.stage .txt p { font-size: 1.1rem; }
+.stage .txt .end { font-size: 1rem; }
+.stage .txt .caption { color: var(--ink); font-size: 1.2rem; line-height: 1.38; margin: 0 0 0.9rem; min-height: 0; }
 .caption .see, .caption .do { display: block; }
 .caption .do {
   margin-top: 0.5rem; padding: 0.45rem 0.8rem 0.5rem 2.5rem; position: relative; color: var(--a1);
@@ -75,6 +77,9 @@ body { font-size: 1rem; }
 .stage .txt .key.on { opacity: 1; transform: none; }
 .stage .txt .key.waiting { opacity: 0; }
 .stage .txt .key:empty { display: none; }
+/* the brain beside the map: nothing over it */
+.stage#s5 .edges { display: none; }
+.stage#s5 .pair .cv.chart { max-height: none; }
 /* what a step was for, on a colour of its own between the figure and the buttons: it cannot be missed. Its place
    is there from the start, and it comes a little after the key idea, which is read first */
 .stage .fig .lesson {
@@ -225,10 +230,9 @@ body { font-size: 1rem; }
 .stage .cv canvas { touch-action: none; cursor: grab; }
 .stage .cv canvas.grab { cursor: grabbing; }
 .stage .cv #cpfilm { touch-action: pan-y; cursor: pointer; }     /* a film: a finger on it scrolls the page */
-.stage #c2toy, .stage #c2many, .stage #c3toy { cursor: ns-resize; outline: none; }
-.stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c2dish, .stage #c3grows, .stage #c3dish { cursor: pointer; outline: none; }
-.stage #c2toy:focus-visible, .stage #c2many:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c2dish:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible { outline: 1px dashed var(--curve); }
-.stage #c4chart { touch-action: pan-y; cursor: default; }
+.stage #c2toy, .stage #c2many, .stage #c3toy, .stage #c4 { cursor: ns-resize; outline: none; }
+.stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c2dish, .stage #c3grows, .stage #c3dish, .stage #c5map, .stage #c5small { cursor: pointer; outline: none; }
+.stage #c2toy:focus-visible, .stage #c4:focus-visible, .stage #c5map:focus-visible, .stage #c5small:focus-visible, .stage #c2many:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c2dish:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible { outline: 1px dashed var(--curve); }
 
 /* the region card: beside the pointer or the finger (placed by card.js) */
 .rcard {
@@ -244,7 +248,7 @@ body { font-size: 1rem; }
 /* ---------- the controls ---------- */
 /* what changes in every frame of a run has a layer of its own: otherwise the browser paints the whole page
    again for one number, and a phone loses half of the frames */
-.ctl.time, .ctl .readout, .fig > .readout, .bars { will-change: transform; }
+.ctl.time, .ctl .readout, .fig > .readout { will-change: transform; }
 .stage .ctl.time { flex-wrap: nowrap; }
 .stage .ctl.time button { white-space: nowrap; min-width: 7.2rem; }
 .stage .ctl.time label { flex: 0 1 26rem; min-width: 0; white-space: nowrap; }
@@ -295,13 +299,6 @@ body { font-size: 1rem; }
 #s3dA::-moz-range-thumb { background: var(--a1); }
 
 /* the bars of the last stage */
-.bars { display: grid; gap: 0.2rem; max-width: 36rem; }
-.stage .bar { margin: 0; display: grid; grid-template-columns: 10rem 1fr 3.6rem; align-items: center; gap: 0.7rem; font-size: 0.95rem; }
-.bar b { height: 0.6rem; border-radius: 1rem; background: rgba(244, 239, 230, 0.12); position: relative; overflow: hidden; }
-.bar b::after { content: ""; position: absolute; inset: 0; border-radius: 1rem; background: var(--own); transform-origin: left; transform: scaleX(var(--full, 0)); }
-.bar .val { color: var(--own); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bar.protein { --own: var(--curve); }
-.bar.clean { --own: var(--a3); }
 
 /* ---------- "touch this next" ---------- */
 .hint { animation: hint 1.3s ease-in-out infinite; border-color: var(--a1) !important; }
@@ -352,7 +349,7 @@ body { font-size: 1rem; }
    the key idea, the way on, and the rest of the words. The figures have the height that is left (flex), and
    what does not fit even so scrolls behind the controls, which stay at the bottom */
 @media (max-width: 860px) and (orientation: portrait) {
-  html { font-size: 18px; --read: 1rem; }
+  html { font-size: 18px; --read: 1.1rem; }
   .stage {
     display: flex; flex-direction: column; gap: 0.55rem; overflow-y: auto; scrollbar-width: none;
     padding: 2.9rem 2.75rem 0.4rem 0.9rem;        /* on the right, the dots, and the arrow under them */
@@ -366,7 +363,7 @@ body { font-size: 1rem; }
   .stage .fig > * { order: 2; }
   .stage .txt .key { order: 3; }
   .stage .fig .ctl.nav { order: 6; }
-  .stage .txt :is(h1, h2) ~ .note, .stage .txt :is(h1, h2) ~ .end, .stage .txt .region, .stage#s5 .txt .worn { order: 5; }
+  .stage .txt :is(h1, h2) ~ .note, .stage .txt :is(h1, h2) ~ .end, .stage .txt .region { order: 5; }
   .stage .txt .ttl { font-size: 1.65rem; }
   .stage .txt h2 { font-size: 1.25rem; }
   .stage .txt p { font-size: var(--read); line-height: 1.38; }
@@ -383,7 +380,7 @@ body { font-size: 1rem; }
   .stage .fig .cv:has(#c2crowd) { min-height: 10.5rem; }
   /* the switch and the zoom are a row under the brain, not buttons over it */
   .stage .fig .cv:has(.zoom) { flex-basis: 17rem; min-height: 10rem; }
-  .stage .fig .cv:has(.zoom) canvas, .stage#s4 .fig .cv.small canvas { height: calc(100% - 2.9rem); }
+  .stage .fig .cv:has(.zoom) canvas { height: calc(100% - 2.9rem); }
   /* the colours of the protein have a line of their own over the brain */
   .stage .fig .cv:has(.zoom):has(.scale:not([hidden])) { min-height: 11rem; }
   .stage .fig .cv:has(.zoom):has(.scale:not([hidden])) canvas { top: 1.1rem; height: calc(100% - 4rem); }
@@ -408,13 +405,11 @@ body { font-size: 1rem; }
   .stage .pair.graph.tour #s0numbers canvas { top: 0; height: 100%; }        /* no buttons over it yet */
   .stage .txt #s0go { order: 1; align-self: flex-start; margin: 0; font-size: 1rem; min-height: 44px; }
   .nzoom { top: 0; }
-  .stage#s5 .ctl:not(.time) button { flex: 1 1 0; padding: 0.3rem 0.2rem; white-space: nowrap; font-size: 0.98rem; }     /* with and without, side by side */
   .stage .scale { left: 0; top: 0; bottom: auto; }
   .stage .scale b { width: 4rem; }
   .stage .pair:not(.graph) { display: contents; }
   .stage .pair .cv { flex: 1 1 13rem; height: auto; order: 2; }
   .stage .pair .cv.chart { flex-basis: 14rem; min-height: 8.5rem; max-height: none; }
-  .stage#s4 .pair .cv.small { min-height: 10rem; }
   /* told step by step: the key idea comes when the step is over, over the figure, where it is seen */
   .stage.steps .txt .key { order: 1; margin: 0; }
   /* the way on is always at hand */
@@ -440,8 +435,6 @@ body { font-size: 1rem; }
   .stage .ctl.run label.spread > span:first-child, .stage .ctl.run label.grow > span:first-child { min-width: 7rem; }
   .steps h2::after { content: " " attr(data-count); font-size: 0.8em; color: var(--curve); white-space: nowrap; }
 
-  .bars { max-width: none; }
-  .stage .bar { grid-template-columns: 9.4rem 1fr 3.2rem; font-size: 0.95rem; gap: 0.5rem; }
   .stage .intro { margin: auto 0; }
   .stage .intro p { font-size: 1.15rem; }
   .stage .intro .big { font-size: 1.3rem; }
@@ -453,7 +446,7 @@ body { font-size: 1rem; }
 /* a phone held upright with bars of its own, or a small one: the words smaller and closer, the buttons as
    large as ever */
 @media (max-width: 860px) and (max-height: 760px) and (orientation: portrait) {
-  html { --read: 16px; }
+  html { --read: 16.2px; }
   .stage { gap: 0.4rem; }
   .stage .txt p { line-height: 1.32; }
   .stage .txt .ttl { font-size: 1.5rem; }
@@ -470,16 +463,12 @@ body { font-size: 1rem; }
   .stage#s3 .fig .cv:has(#c3) { min-height: 9.5rem; }
 }
 @media (max-width: 860px) and (max-height: 600px) and (orientation: portrait) {
-  html { --read: 15px; }
+  html { --read: 15.5px; }
   .stage { gap: 0.3rem; }
   .stage .txt p { line-height: 1.28; }
   .stage .txt .key { font-size: 0.95rem; }
   /* while the words are there: stage 5 without its bars, which move only when it plays; stage 4 with the brain
      and the chart side by side */
-  .stage#s5:is(:not(.told), .reread) .bars { display: none; }
-  .stage#s4:is(:not(.told), .reread) .pair { display: flex; flex-direction: row; align-items: stretch; flex: 1 1 13rem; min-height: 11.5rem; gap: 0.3rem; }
-  .stage#s4:is(:not(.told), .reread) .pair .cv { flex: 1 1 0; min-height: 0; }
-  .stage#s4:is(:not(.told), .reread) .pair .cv.chart { flex-grow: 1.35; }
 }
 
 /* a short phone held upright: the words before the brain, and their button, in one screen */
@@ -503,15 +492,11 @@ body { font-size: 1rem; }
   .stage .edges button { padding: 0.3rem 0.15rem; font-size: 0.8rem; }
   .stage .zoom button { width: 42px; height: 44px; }
   .stage#s0 .solo .cv { min-height: 12.2rem; }
-  .stage#s4:is(:not(.told), .reread) .pair .chart canvas { height: calc(100% - 2.9rem); }
   .stage .ctl.time { gap: 0.4rem; }
   .stage .ctl.time button { padding: 0.25rem 0.4rem; }
   .stage .ctl.time input { min-width: 3rem; }
   .stage .ctl.time .val { min-width: 0; flex: none; }
   .stage .ctl.rules .switch b { display: none; }                 /* their colour says if they are on */
-  .stage#s5 .ctl.choice { gap: 0.3rem; }
-  .stage#s5 .ctl.choice button { font-size: 0.86rem; padding: 0.3rem 0.1rem; }
-  .stage .bar { grid-template-columns: auto 1fr auto; }
 }
 
 /* a narrow phone held upright: smaller buttons */
@@ -536,7 +521,7 @@ body { font-size: 1rem; }
   .stage .txt { align-self: stretch; margin-top: 0; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(205, 200, 122, 0.5) transparent; padding: 0 0.5rem 0.2rem 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
   .stage .txt .ttl { font-size: 1.3rem; }
   .stage .txt h2 { font-size: 1.15rem; margin-bottom: 0.25rem; }
-  .stage .txt p { font-size: 0.94rem; line-height: 1.28; margin-bottom: 0.35rem; }
+  .stage .txt p { font-size: 1rem; line-height: 1.28; margin-bottom: 0.35rem; }
   .stage .txt .key { font-size: 1.1rem; margin: 0.4rem 0; padding-left: 0.7rem; }
   .stage .fig .lesson { font-size: 1.02rem; line-height: 1.25; padding: 0.3rem 0.7rem 0.4rem; margin: 0; }
   .stage .txt .end, .stage .txt .note { font-size: 0.95rem; margin-top: 0.4em; }
@@ -544,8 +529,8 @@ body { font-size: 1rem; }
   .caption .do::before { left: 0.4rem; top: 0.18rem; }
   /* the words that do not fit scroll, and what to do now stays in sight under them */
   .stage .txt .caption { display: contents; }
-  .stage .txt .caption .see { font-size: 0.94rem; line-height: 1.28; }
-  .stage .txt .caption .do { position: sticky; bottom: 0; z-index: 1; font-size: 0.94rem; line-height: 1.28; margin-bottom: 0.35rem; }
+  .stage .txt .caption .see { font-size: 1rem; line-height: 1.28; }
+  .stage .txt .caption .do { position: sticky; bottom: 0; z-index: 1; font-size: 1rem; line-height: 1.28; margin-bottom: 0.35rem; }
   .stage .intro { max-width: none; max-height: 100%; overflow-y: auto; }
   .stage .intro h2 { font-size: 1.2rem; margin-bottom: 0.2rem; }
   .stage .intro p, .stage .intro .big { font-size: 1.05rem; line-height: 1.3; margin-bottom: 0.35rem; }
@@ -596,9 +581,6 @@ body { font-size: 1rem; }
   .stage .ctl.time input { min-width: 2.6rem; }
   .stage .ctl.choice { flex-wrap: nowrap; }
   .stage .ctl.choice button { white-space: nowrap; padding: 0.25rem 0.5rem; }
-  .bars { grid-template-columns: 1fr 1fr; gap: 1rem; max-width: none; }
-  .stage .bar { grid-template-columns: auto 1fr auto; gap: 0.3rem; font-size: 0.88rem; }
-  .stage .bar span { white-space: nowrap; }
   .next-stage { --at: 0px; left: auto; right: 0.3rem; bottom: 0; transform: none; padding: 0; min-width: 44px; min-height: 44px; }
 }
 
@@ -612,7 +594,7 @@ body { font-size: 1rem; }
   .stage .txt .ttl { margin-bottom: 0.4em; }
   .stage .txt h2 { font-size: 1.7rem; margin-bottom: 0.6rem; }
   .stage .txt p { line-height: 1.35; margin-bottom: 0.6rem; }
-  .stage .txt .caption { font-size: 1.05rem; line-height: 1.32; }
+  .stage .txt .caption { font-size: 1.12rem; line-height: 1.32; }
   .stage .txt .key { font-size: 1.15rem; margin: 0.7rem 0; }
   .stage .txt .end { margin-top: 0.7em; }
 }
@@ -652,7 +634,6 @@ body { font-size: 1rem; }
   .stage.told:not(.reread) .txt .first, .stage.told:not(.reread) .txt h2,
   .stage.told:not(.reread) .txt .seen,
   .stage.told:not(.steps):not(.reread) .caption[data-i18n] .see,
-  .stage#s4.told.ended:not(.reread) .caption,        /* its conclusion takes the place of what to do */
   .stage:not(.ended) .txt .later { display: none; }
   .stage.told:not(.reread) .caption .do:first-child, .stage.told:not(.steps):not(.reread) .caption .do { margin-top: 0; }
   /* where the words go little by little (fold in js/dom.js, FOLD_MS), what changes with them does too */

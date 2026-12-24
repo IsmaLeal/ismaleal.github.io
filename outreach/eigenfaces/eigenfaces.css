@@ -453,7 +453,7 @@
   .stage:not(.title):not(.end) .caption {
     grid-area: 2 / 1;
     min-height: 8.2rem;   /* the controls stay where they are from caption to caption */
-    font-size: 1.15rem;
+    font-size: 1.22rem;
     padding-top: 0.9rem;
     border-top: 1px solid rgba(244, 239, 230, 0.18);
   }
@@ -524,7 +524,7 @@
 
   .stage .txt p:not(.key),
   .stage p.credits {
-    font-size: 1.15rem;
+    font-size: 1.22rem;
     line-height: 1.38;
     margin-bottom: 0.5rem;
   }

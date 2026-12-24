@@ -60,13 +60,30 @@ export function fisherTerms(L, volumes, c, params = PARAMS) {
   return { spread, growth };
 }
 
+/* One Euler step of length DT of the model with clearance (eq. 10), in place: state.c and state.l, the concentration
+   and the clearance of each region. */
+export function fullStep(L, volumes, state, params = PARAMS) {
+  const { rho, alpha, lcrit, linf, beta } = params;
+  const { c, l } = state;
+  const n = volumes.length;
+  const next = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    let lp = 0;
+    const row = L[i];
+    for (let j = 0; j < n; j += 1) lp += row[j] * c[j];
+    next[i] = c[i] + DT * (-rho * lp / volumes[i] + (lcrit - l[i]) * c[i] - alpha * c[i] * c[i]);
+  }
+  for (let i = 0; i < n; i += 1) l[i] += DT * (beta * c[i] * (linf - l[i]));
+  state.c = next;
+}
+
 /* Runs the model from the seeded regions. Returns { t, c, l } with c[k] a Float64Array per step k, and
    l[k] the clearance of each region (l is empty without clearance).
    withClearance = true: the coupled model (eq. 10); false: Fisher-KPP (eq. 7). */
 export function simulate(L, volumes, seeds, withClearance, params = PARAMS) {
   const n = volumes.length;
   const steps = stepCount();
-  const { rho, alpha, lcrit, linf, beta, c0, l0 } = params;
+  const { c0, l0 } = params;
   const t = new Float64Array(steps);
   const c = [];
   const clearance = [];
@@ -83,18 +100,11 @@ export function simulate(L, volumes, seeds, withClearance, params = PARAMS) {
       c.push(fisherStep(L, volumes, prev, params));
       continue;
     }
-    const next = new Float64Array(n);
-    const nextL = new Float64Array(n);
-    for (let i = 0; i < n; i += 1) {
-      let lp = 0;
-      const row = L[i];
-      for (let j = 0; j < n; j += 1) lp += row[j] * prev[j];
-      next[i] = prev[i] + DT * (-rho * lp / volumes[i] + (lcrit - l[i]) * prev[i] - alpha * prev[i] * prev[i]);
-      nextL[i] = l[i] + DT * (beta * prev[i] * (linf - l[i]));
-    }
-    l = nextL;
+    const state = { c: prev, l: Float64Array.from(l) };
+    fullStep(L, volumes, state, params);
+    l = state.l;
     clearance.push(l);
-    c.push(next);
+    c.push(state.c);
   }
   return { t, c, l: clearance };
 }

@@ -11,10 +11,12 @@ import { Vessels } from "../vessels.js";
 
 const [CROWD, TWO, FOUR, MANY, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5];
 const CHAIN_OF_STEP = { [TWO]: "two", [FOUR]: "four" };
+const MANY_TAPS = 4;
 const FASTER = 1e6;                // the brain of this stage spreads this many times faster
 const DT_FAST = 0.02;              // a shorter step, so that the sum stays stable at that speed
 const UNITS_PER_SECOND = 2;        // of the model's time
 const FADED = 0.06;                // when even the fullest region is below this, it has been diluted
+const NEARLY = 0.02;               // or when it is this near the level of all the others, after many drops
 
 export default function setup(world) {
   const { regions, volumes, L } = world;
@@ -27,6 +29,7 @@ export default function setup(world) {
   let conc = new Float64Array(regions.length);
   let time = 0;
   let running = false;
+  let taps = 0;                    // on the brain
   let active = false;
 
   const vessels = new Vessels(byId("c2toy"), (state) => {
@@ -62,6 +65,8 @@ export default function setup(world) {
     onTap(i, x, y, touch) {
       if (i === null) { hideCard(); return; }
       conc[i] = 1;
+      taps += 1;
+      if (taps === MANY_TAPS) steps.ready();         // so many take very long to even out: the way on is open before
       brain.selected = i;
       shown = "flow";
       showCard(regions[i], x, y, { touch });
@@ -109,7 +114,7 @@ export default function setup(world) {
         time += DT_FAST;
       }
       brain.show(conc, { phase: time * 0.2 });
-      if (Math.max(...conc) < FADED && shown === "flow") { shown = "even"; finish(); }
+      if (Math.max(...conc) < Math.max(FADED, evenLevel() + NEARLY) && shown === "flow") { shown = "even"; finish(); }
       // it goes on a little after that, until nothing can be seen to change
       if (Math.max(...conc) - evenLevel() < 0.005) running = false;
       write();

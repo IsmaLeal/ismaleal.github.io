@@ -154,6 +154,63 @@ function changes(i) {
   return [at + TRIP, at + TRIP + stay - 0.3];      // copied, they stay together a little longer
 }
 
+/* Where the seven are on a canvas, and half the size of one: the ring is a little flattened or stretched to use the
+   place, and the words are under it. */
+export function ringOf(w, h) {
+  const line = wordSize(17);
+  const room = h - 2.2 * line;
+  let [across, down] = [Math.min(w / 2.9, 0.75 * room), room / 3.05];
+  down = Math.min(down, 1.35 * across);
+  const places = Array.from({ length: 7 }, (_, i) => {
+    if (i === 0) return [w / 2, room / 2];
+    const angle = ((i - 1) * Math.PI) / 3 - Math.PI / 2;
+    return [w / 2 + across * Math.cos(angle), room / 2 + down * Math.sin(angle)];
+  });
+  return { places, size: 0.38 * Math.min(across, down), words: h - 0.8 * line };
+}
+
+/* The string of a protein that was well folded, when this part of its change is done. */
+export const spoiledString = (done) => shifted(picture(COPY, done), DRAWN * done);
+
+/* A string of beads: size, half of the protein; done, how much of its change, which gives each bead its colour. */
+export function drawString(ctx, points, done, { x, y, angle }, size) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const at = points.map(([px, py]) => [x + size * (px * c - py * s), y + size * (px * s + py * c)]);
+  const colours = at.map((_, k) => mix(ROOM, GROWTH, wrongBead(done, k)));
+  ctx.lineWidth = size * 0.1;
+  for (let k = 1; k < BEADS; k++) {                // each step has the colour of its bead
+    ctx.strokeStyle = css(colours[k], 0.55);
+    ctx.beginPath();
+    ctx.moveTo(...at[k - 1]);
+    ctx.lineTo(...at[k]);
+    ctx.stroke();
+  }
+  for (const [k, [px, py]] of at.entries()) {
+    ctx.fillStyle = css(colours[k]);
+    ctx.beginPath();
+    ctx.arc(px, py, size * 0.105, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = css(INK, 0.55);
+    ctx.beginPath();
+    ctx.arc(px - size * 0.03, py - size * 0.03, size * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return at;
+}
+
+/* What each colour is, in one line under the proteins. */
+export function drawFoldWords(ctx, middle, y) {
+  const words = [[tr("foldWell"), ROOM], [tr("foldWrong"), GROWTH]];
+  ctx.font = `${wordSize(17)}px ${FONT}`;
+  const gap = 1.6 * wordSize(17);
+  const widths = words.map(([word]) => ctx.measureText(word).width);
+  let x = middle - (widths[0] + widths[1] + gap) / 2;
+  words.forEach(([word, colour], k) => {
+    text(ctx, word, x, y, { size: 17, colour, align: "left" });
+    x += widths[k] + gap;
+  });
+}
+
 export class Misfold {
   constructor(canvas) {
     this.canvas = canvas;
@@ -181,28 +238,18 @@ export class Misfold {
     const done = part(this.time, ...changes(i));
     if (i === 0 && done === 0) return { points: folding(HALF * ease(this.time, ...FOLDS)), done };
     if (i === 0) return { points: picture(ALONE, done), done };
-    return { points: shifted(picture(COPY, done), DRAWN * done), done };     // about its own middle, to turn on it
+    return { points: spoiledString(done), done };     // about its own middle, to turn on it
   }
 
   draw() {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const line = wordSize(17);
-    const room = h - 2.2 * line;                       // the words are under the proteins
-    // the ring, a little flattened or stretched to use the place; size: half of a protein
-    let [across, down] = [Math.min(w / 2.9, 0.75 * room), room / 3.05];
-    down = Math.min(down, 1.35 * across);
-    const size = 0.38 * Math.min(across, down);
-    const places = Array.from({ length: 7 }, (_, i) => {
-      if (i === 0) return [w / 2, room / 2];
-      const angle = ((i - 1) * Math.PI) / 3 - Math.PI / 2;
-      return [w / 2 + across * Math.cos(angle), room / 2 + down * Math.sin(angle)];
-    });
+    const { places, size, words } = ringOf(w, h);
     ctx.globalAlpha = Math.min(1, ease(this.time, 0, FADE), 1 - ease(this.time, END - FADE, END));
     places.forEach((place, i) => this.drawProtein(ctx, i, this.moved(i, places, size), size));
     ctx.globalAlpha = 1;
-    this.drawWords(ctx, w / 2, h - 0.8 * line);
+    drawFoldWords(ctx, w / 2, words);
   }
 
   /* Where protein i is now, and how it is turned: the mould goes to the one it touches with its flat side ahead,
@@ -237,50 +284,16 @@ export class Misfold {
     return { x, y, angle: angle + sway * Math.sin(1.3 * this.time + i) * (1 - still) };
   }
 
-  drawProtein(ctx, i, { x, y, angle }, size) {
+  drawProtein(ctx, i, place, size) {
     const { points, done } = this.shape(i);
-    const [c, s] = [Math.cos(angle), Math.sin(angle)];
-    const at = points.map(([px, py]) => [x + size * (px * c - py * s), y + size * (px * s + py * c)]);
-    const colours = at.map((_, k) => mix(ROOM, GROWTH, wrongBead(done, k)));
+    const at = drawString(ctx, points, done, place, size);
     const since = this.time - changes(i)[1];       // the ring: this one is wrong now
-    if (since > 0 && since < 1) {
-      const middle = [0, 1].map((v) => at.reduce((sum, p) => sum + p[v], 0) / BEADS);
-      ctx.strokeStyle = css(GROWTH, 0.8 * (1 - since));
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(...middle, size * (1 + 0.3 * since), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.lineWidth = size * 0.1;
-    for (let k = 1; k < BEADS; k++) {              // each step has the colour of its bead
-      ctx.strokeStyle = css(colours[k], 0.55);
-      ctx.beginPath();
-      ctx.moveTo(...at[k - 1]);
-      ctx.lineTo(...at[k]);
-      ctx.stroke();
-    }
-    for (const [k, [px, py]] of at.entries()) {
-      ctx.fillStyle = css(colours[k]);
-      ctx.beginPath();
-      ctx.arc(px, py, size * 0.105, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = css(INK, 0.55);
-      ctx.beginPath();
-      ctx.arc(px - size * 0.03, py - size * 0.03, size * 0.035, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  /* What each colour is, in one line under the proteins. */
-  drawWords(ctx, middle, y) {
-    const words = [[tr("foldWell"), ROOM], [tr("foldWrong"), GROWTH]];
-    ctx.font = `${wordSize(17)}px ${FONT}`;
-    const gap = 1.6 * wordSize(17);
-    const widths = words.map(([word]) => ctx.measureText(word).width);
-    let x = middle - (widths[0] + widths[1] + gap) / 2;
-    words.forEach(([word, colour], k) => {
-      text(ctx, word, x, y, { size: 17, colour, align: "left" });
-      x += widths[k] + gap;
-    });
+    if (since <= 0 || since >= 1) return;
+    const middle = [0, 1].map((v) => at.reduce((sum, p) => sum + p[v], 0) / BEADS);
+    ctx.strokeStyle = css(GROWTH, 0.8 * (1 - since));
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(...middle, size * (1 + 0.3 * since), 0, Math.PI * 2);
+    ctx.stroke();
   }
 }

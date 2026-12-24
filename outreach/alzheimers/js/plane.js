@@ -1,0 +1,430 @@
+/* Stage 5 · the map: every point is a region, its height the protein and its place from left to right the cleaning.
+   Its scenes follow one another on one canvas: the point beside the glass that it stands for; points let go anywhere,
+   each with its trail; hundreds at once, whose trails take the colour of where they end, until the border between the
+   two colours is seen; two points almost together, one on each side of the border; and the same small drop again and
+   again. The trails are those of the model for one region (region.js), run beforehand; the points go along them at
+   about the same pace everywhere, not at the pace of the model. */
+import { CHANGE, css, GROWTH, INK, ROOM } from "./colour.js";
+import { lessMotion, tr } from "./dom.js";
+import { drawDrain } from "./drain.js";
+import { createLoop } from "./loop.js";
+import { BEST, borderAt, endOf, fallsIll, ILL, LCRIT, openingOf, stepRegion } from "./region.js";
+import { atMost, drawGlass, prepare, text } from "./vessel.js";
+
+export const [POINT, TRAILS, RAIN, TWINS, STAIRS, BRAIN] = [0, 1, 2, 3, 4, 5];
+const TOP = 0.7;                   // the most protein on the map
+const PIECE = 0.006;               // of the map, between two places of a trail
+const PACE = 0.3;                  // of the map, per second
+const MANY = 280;                  // points of the rain
+const FALL = 1.4;                  // seconds that the rain lasts
+const DRAW = 1.6;                  // seconds that the border takes to be drawn
+const APART = 0.014;               // each twin from the border
+const DROP = 0.1;
+const JUMP = 0.45;                 // seconds that a drop takes to lift the point
+const colourOf = (ill) => (ill ? GROWTH : ROOM);
+
+/* The way of a region from its start to its end: { points: [[c, l]…], ill }, evenly along the map. */
+function trailOf(c, l) {
+  const points = [[c, l]];
+  let now = [c, l];
+  let last = now;
+  for (let k = 0; k < 90000 && !endOf(now); k += 1) {
+    now = stepRegion(now, 0.02);
+    if (Math.hypot((now[0] - last[0]) / TOP, (now[1] - last[1]) / BEST) < PIECE) continue;
+    points.push(now);
+    last = now;
+  }
+  const ill = fallsIll(c, l);
+  points.push(ill ? [ILL.c, ILL.l] : [0, now[1]]);
+  return { points, ill };
+}
+
+export class Plane {
+  /* onChange(state, info), after every change. The states: "idle", "moved" (the first scene), "run", "low" (the twins
+     have next to nothing left), "rest". onPick(c, l): in the scene of the brain, the reader has chosen a point. */
+  constructor(canvas, onChange, onPick = null) {
+    this.canvas = canvas;
+    this.onChange = onChange;
+    this.onPick = onPick;
+    this.layer = document.createElement("canvas");       // the trails that are already there
+    this.beside = 1;                                     // how much of the glass is there, beside the map
+    this.loop = createLoop((seconds) => this.move(seconds));
+    this.use(POINT);
+    this.bind();
+  }
+
+  use(scene) {
+    this.scene = scene;
+    this.state = "idle";
+    // the one that the hand moves; it stays where it is when the glass goes into it
+    if (scene !== TRAILS || !this.point) this.point = { c: 0.42, l: 0.55 };
+    this.runs = [];                                      // { trail, at, wait, plain }: at, how far along it
+    this.time = 0;
+    this.travel = 0;
+    this.border = scene > RAIN ? 1 : 0;                  // how much of it is drawn
+    this.stairs = { c: 0, l: 1.4, drops: 0, jump: null };
+    this.marks = [];                                     // { c, l, colour }: the brains already seen
+    if (scene > RAIN) this.runs = this.rain().map((run) => ({ ...run, at: Infinity, wait: 0 }));
+    this.old = this.runs.length;                         // the runs of the rain, which stay behind the rest
+    this.fresh = true;                                   // the layer has to be painted again
+  }
+
+  /* The same rain every time: one point in every cell of a net, not quite in its middle. */
+  rain() {
+    if (!this.drops) {
+      const columns = 20;
+      const rows = MANY / columns;
+      let seed = 7;
+      const chance = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      this.drops = Array.from({ length: MANY }, (_, k) => {
+        const l = (((k % columns) + 0.1 + 0.8 * chance()) / columns) * BEST;
+        // more of them near the bottom, where the ways part
+        const c = Math.max(0.006, ((Math.floor(k / columns) + 0.1 + 0.8 * chance()) / rows) ** 1.4 * TOP);
+        return { trail: trailOf(c, Math.max(0.02, l)), at: 0, wait: chance() * FALL };
+      });
+    }
+    return this.drops;
+  }
+
+  bind() {
+    let held = null;
+    const place = (event) => {
+      const frame = this.canvas.getBoundingClientRect();
+      const { x, y, w, h } = this.box;
+      return {
+        l: Math.max(0.02, Math.min(BEST, ((event.clientX - frame.left - x) / w) * BEST)),
+        c: Math.max(0, Math.min(TOP, (1 - (event.clientY - frame.top - y) / h) * TOP)),
+      };
+    };
+    this.canvas.addEventListener("pointerdown", (event) => {
+      if (!this.box || held !== null) return;
+      this.canvas.setPointerCapture(event.pointerId);
+      held = event.pointerId;
+      this.touch(place(event));
+    });
+    this.canvas.addEventListener("pointermove", (event) => {
+      if (event.pointerId === held && this.scene === POINT) this.touch(place(event));
+    });
+    for (const name of ["pointerup", "pointercancel"]) {
+      this.canvas.addEventListener(name, (event) => { if (event.pointerId === held) held = null; });
+    }
+    this.canvas.addEventListener("keydown", (event) => {
+      const by = { ArrowLeft: [0, -0.05], ArrowRight: [0, 0.05], ArrowUp: [0.03, 0], ArrowDown: [-0.03, 0] }[event.key];
+      if (by) {
+        const c = Math.max(0, Math.min(TOP, this.point.c + by[0]));
+        const l = Math.max(0.02, Math.min(BEST, this.point.l + by[1]));
+        if (this.scene === POINT) this.touch({ c, l });
+        else { this.point = { c, l }; this.aimed = true; this.draw(); }
+      } else if (event.key === "Enter" || event.key === " ") this.touch(this.point);
+      else return;
+      event.preventDefault();
+    });
+  }
+
+  /* The reader touches the map there. */
+  touch({ c, l }) {
+    if (this.scene === POINT) {
+      this.point = { c, l };
+      this.change("moved");
+    } else if (this.scene === TRAILS) {
+      this.runs.push({ trail: trailOf(Math.max(0.006, c), l), at: 0, wait: 0 });
+      this.change("run");
+    } else if (this.scene === RAIN) {
+      if (this.state !== "idle") return;
+      this.runs = this.rain().map((run) => ({ ...run }));
+      this.change("run");
+    } else if (this.scene === TWINS) {
+      if (this.state === "run" || this.state === "low") return;
+      const at = Math.max(1.05, Math.min(1.42, this.state === "idle" ? 1.35 : l));
+      this.runs.length = this.old;
+      for (const side of [1, -1]) this.runs.push({ trail: trailOf(borderAt(at) + side * APART, at), at: 0, wait: 0.5 });
+      this.fresh = true;
+      this.change("run");
+    } else if (this.scene === STAIRS) {
+      if (this.state === "run") return;
+      if (this.state === "rest") { this.use(STAIRS); }
+      this.stairs.jump = 0;
+      this.change("run");
+    } else {
+      this.chosen = { c, l };
+      this.change("run");
+      if (this.onPick) this.onPick(c, l);
+    }
+    this.loop.start();
+  }
+
+  /* The brain that began at the chosen point has got to its end. */
+  mark(colour) {
+    if (!this.chosen) return;
+    this.marks.push({ ...this.chosen, colour });
+    this.chosen = null;
+    this.change("rest");
+    this.draw();
+  }
+
+  change(state) {
+    this.state = state;
+    this.onChange(state);
+  }
+
+  /* What the reader has seen of the points let go one by one: both ends, or not. */
+  get bothEnds() {
+    const over = this.runs.filter(({ trail, at }) => at >= trail.points.length - 1);
+    return new Set(over.map(({ trail }) => trail.ill)).size > 1;
+  }
+
+  move(seconds) {
+    const goal = this.scene === POINT ? 1 : 0;
+    this.beside += (goal - this.beside) * (lessMotion() ? 1 : 1 - Math.exp(-seconds * 5));
+    const moving = Math.abs(goal - this.beside) > 0.002;
+    if (!moving) this.beside = goal;
+    else this.fresh = true;
+    if (this.scene === POINT) this.travel += seconds * 90 * (0.25 + this.point.c);
+    let going = false;
+    const pace = (PACE / PIECE) * seconds;
+    this.time += seconds;
+    for (const run of this.runs) {
+      const end = run.trail.points.length - 1;
+      if (run.at >= end) continue;
+      going = true;
+      if (run.wait > 0) { run.wait -= seconds; continue; }
+      // it slows down when it gets to its end
+      run.at = lessMotion() ? end : Math.min(end, run.at + Math.max(0.15 * pace, pace * Math.min(1, (end - run.at) / 14)));
+    }
+    if (this.scene === STAIRS && this.stairs.jump !== null) going = this.climb(seconds);
+    if (this.scene === RAIN && this.state === "run" && !going) {
+      this.border = lessMotion() ? 1 : Math.min(1, this.border + seconds / DRAW);
+      going = this.border < 1;
+    }
+    if (this.scene === TWINS && this.state === "run") {
+      const twins = this.runs.slice(this.old);
+      if (twins.every(({ trail, at }) => trail.points[Math.floor(at)][0] < 0.02)) this.change("low");
+    }
+    if (!going && (this.state === "run" || this.state === "low") && this.scene !== BRAIN) {
+      const { drops, c } = this.stairs;
+      this.change(this.scene === STAIRS && c < 0.05 ? `clean${Math.min(2, drops)}` : "rest");
+    }
+    this.draw();
+    return going || moving || (this.scene === POINT && !lessMotion());
+  }
+
+  /* A drop lifts the point, and from there it goes along its trail. */
+  climb(seconds) {
+    const { stairs } = this;
+    if (stairs.jump < 1) {
+      stairs.jump = Math.min(1, stairs.jump + seconds / JUMP);
+      if (stairs.jump === 1) {
+        stairs.drops += 1;
+        this.lifts = [...(stairs.drops > 1 ? this.lifts : []), { l: stairs.l, c: stairs.c }];
+        this.runs.push({ trail: trailOf(stairs.c + DROP, stairs.l), at: 0, wait: 0 });
+      }
+      return true;
+    }
+    const { trail, at } = this.runs[this.runs.length - 1];
+    if (at < trail.points.length - 1) return true;
+    [stairs.c, stairs.l] = trail.points[trail.points.length - 1];
+    stairs.jump = null;
+    return false;
+  }
+
+  pause() {
+    this.loop.stop();
+  }
+
+  resume() {
+    this.draw();
+    this.loop.start();
+  }
+
+  draw() {
+    const page = prepare(this.canvas);
+    if (!page) return;
+    const { ctx, w, h } = page;
+    const across = Math.min(w - 10, atMost(820));
+    const left = (w - across) / 2;
+    const aside = across * 0.27 * this.beside;           // the room of the glass
+    const long = 40;
+    const foot = 26 + (long + 6) * this.beside;
+    const box = { x: left + aside + 8, y: 30, w: across - aside - 14, h: Math.max(60, Math.min(h - 30 - foot, atMost(520))) };
+    if (!this.box || ["x", "w", "h"].some((side) => Math.abs(this.box[side] - box[side]) > 0.1)) this.fresh = true;
+    this.box = box;
+    const at = ([c, l]) => [box.x + (l / BEST) * box.w, box.y + box.h * (1 - c / TOP)];
+
+    ctx.strokeStyle = css(INK, 0.4);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(box.x, box.y);
+    ctx.lineTo(box.x, box.y + box.h);
+    ctx.lineTo(box.x + box.w, box.y + box.h);
+    ctx.stroke();
+    text(ctx, tr("mapUp"), box.x, box.y - 15, { size: 16, colour: GROWTH, align: "left" });
+    text(ctx, tr("mapRight"), box.x + box.w, box.y + box.h + 15, { size: 16, colour: ROOM, align: "right" });
+
+    this.drawLayer(ctx, w, h, at);
+    if (this.border > 0) this.drawBorder(ctx, at);
+    if (this.scene === POINT || this.beside > 0.01) this.drawGlass(ctx, at, left, aside, long);
+    if (this.scene === TRAILS || this.scene === TWINS || this.scene === STAIRS) {
+      for (const run of this.runs.slice(this.old)) this.drawRun(ctx, run, at);
+    }
+    if (this.scene === TWINS && this.state === "idle") {
+      for (const side of [1, -1]) dot(ctx, at([borderAt(1.35) + side * APART, 1.35]), 5.5, INK, true);
+    }
+    if (this.scene === STAIRS) this.drawStairs(ctx, at);
+    if (this.scene === TRAILS && this.state === "idle") dot(ctx, at([this.point.c, this.point.l]), 9, INK, true);
+    for (const { c, l, colour } of this.marks) dot(ctx, at([c, l]), 7, colour);
+    if (this.scene === BRAIN && this.state === "idle") dot(ctx, at([0.2, 0.1]), 7, INK, true);
+    if (this.chosen) dot(ctx, at([this.chosen.c, this.chosen.l]), 7, INK, true);
+    if (this.aimed && this.canvas.matches(":focus-visible")) dot(ctx, at([this.point.c, this.point.l]), 5, CHANGE);
+  }
+
+  /* The trails of the rain, kept in a picture: only what is new is added to it. */
+  drawLayer(ctx, w, h, at) {
+    const many = this.scene === RAIN ? this.runs : this.runs.slice(0, this.old);
+    if (!many.length) return;
+    const dpr = window.devicePixelRatio || 1;
+    const { layer } = this;
+    if (this.fresh || layer.width !== Math.round(w * dpr) || layer.height !== Math.round(h * dpr)) {
+      layer.width = Math.round(w * dpr);
+      layer.height = Math.round(h * dpr);
+      for (const run of many) { run.drawn = 0; run.told = false; }
+      this.fresh = false;
+    }
+    const paint = layer.getContext("2d");
+    paint.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paint.lineJoin = "round";
+    const line = ({ points }, from, to, style, width) => {
+      paint.beginPath();
+      for (let k = from; k <= to; k += 1) paint.lineTo(...at(points[k]));
+      paint.strokeStyle = style;
+      paint.lineWidth = width;
+      paint.stroke();
+    };
+    for (const run of many) {
+      const end = run.trail.points.length - 1;
+      const now = Math.min(end, Math.floor(run.at));
+      if (now > run.drawn && now < end) {
+        line(run.trail, run.drawn, now, css(INK, 0.22), 1);
+        run.drawn = now;
+      }
+      if (now === end && !run.told) {
+        line(run.trail, 0, end, css(colourOf(run.trail.ill), 0.5), 1.3);
+        run.told = true;
+      }
+    }
+    ctx.save();
+    ctx.globalAlpha = this.scene === RAIN ? 1 : 0.55;
+    ctx.drawImage(layer, 0, 0, w, h);
+    ctx.restore();
+    if (this.scene !== RAIN || this.state !== "run") return;
+    for (const { trail, at: k, wait } of many) {
+      if (wait > 0 || k >= trail.points.length - 1) continue;
+      ctx.fillStyle = css(INK, 0.9);
+      ctx.beginPath();
+      ctx.arc(...at(trail.points[Math.floor(k)]), 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawBorder(ctx, at) {
+    const to = LCRIT + (BEST - LCRIT) * this.border;
+    ctx.save();
+    ctx.beginPath();
+    for (let k = 0; k <= 60; k += 1) {
+      const l = LCRIT + ((to - LCRIT) * k) / 60;
+      ctx.lineTo(...at([borderAt(l), l]));
+    }
+    ctx.shadowColor = css(CHANGE);
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = css(CHANGE);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* One point and the way it has come. Its colour is known when it gets to its end. */
+  drawRun(ctx, { trail, at: k, wait }, at) {
+    const { points, ill } = trail;
+    const now = Math.min(points.length - 1, k);
+    const colour = now === points.length - 1 ? colourOf(ill) : INK;
+    const whole = Math.floor(now);
+    ctx.beginPath();
+    for (let i = 0; i <= whole; i += 1) ctx.lineTo(...at(points[i]));
+    const [a, b] = [points[whole], points[Math.min(points.length - 1, whole + 1)]];
+    const head = at([0, 1].map((n) => a[n] + (b[n] - a[n]) * (now - whole)));
+    ctx.lineTo(...head);
+    ctx.strokeStyle = css(colour, 0.85);
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fillStyle = css(colour, 0.6);
+    ctx.beginPath();
+    ctx.arc(...at(points[0]), 3, 0, Math.PI * 2);
+    ctx.fill();
+    dot(ctx, head, 5.5, colour, wait > 0);
+  }
+
+  drawStairs(ctx, at) {
+    const { c, l, drops, jump } = this.stairs;
+    ctx.strokeStyle = css(GROWTH);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3, 5]);
+    const lifts = drops ? this.lifts : [];
+    const now = jump !== null && jump < 1 ? [{ c, l, share: jump }] : [];
+    for (const lift of [...lifts, ...now]) {
+      ctx.beginPath();
+      ctx.moveTo(...at([lift.c, lift.l]));
+      ctx.lineTo(...at([lift.c + DROP * (lift.share === undefined ? 1 : lift.share), lift.l]));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    if (now.length) dot(ctx, at([c + DROP * jump, l]), 5.5, INK);
+    else if (jump === null && this.state !== "rest") dot(ctx, at([c, l]), 6.5, INK, true);
+  }
+
+  /* The glass that the point stands for: its level is as high as the point. When the reader goes on, the glass gets
+     smaller and smaller on its way into the point. */
+  drawGlass(ctx, at, left, aside, long) {
+    const { box } = this;
+    const { c, l } = this.point;
+    const there = at([c, l]);
+    const own = this.beside;
+    const full = { x: left + 4, y: box.y, w: Math.min(110, atMost(820) * 0.19, (box.w + aside) * 0.19), h: box.h };
+    const size = 0.04 + 0.96 * own;
+    const glass = { w: full.w * size, h: full.h * size };
+    glass.x = there[0] + (full.x - there[0]) * own - (glass.w / 2) * (1 - own);
+    glass.y = there[1] + (full.y - there[1]) * own - glass.h * (1 - c / TOP) * (1 - own);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, own * 5);
+    ctx.strokeStyle = css(INK, 0.5 * own);
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(glass.x + glass.w, there[1]);
+    ctx.lineTo(...there);
+    ctx.lineTo(there[0], box.y + box.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    drawGlass(ctx, glass, c / TOP, 0);
+    drawDrain(ctx, glass, { opening: openingOf(l), best: 1, level: c, travel: this.travel, long: long * size });
+    ctx.globalAlpha = 1;
+    dot(ctx, there, 9, INK, this.state === "idle");
+    ctx.restore();
+  }
+}
+
+/* A point; lit: "touch me". */
+function dot(ctx, [x, y], r, colour, lit = false) {
+  if (lit) {
+    ctx.fillStyle = css(GROWTH, 0.3);
+    ctx.beginPath();
+    ctx.arc(x, y, r + 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = css(colour);
+  ctx.strokeStyle = "rgb(0,33,71)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}

@@ -1,16 +1,24 @@
 /* Stage 3, the first step · why the misfolded ones multiply: a box of proteins that go straight until they hit
    a wall or each other (collide.js, as in crowd.js), well folded (blue rings) and misfolded (pink). A well
-   folded one that hits a misfolded one misfolds too. Beside the box, how many are misfolded over time. */
+   folded one that hits a misfolded one misfolds too. Beside the box, how many are misfolded over time.
+   It begins with what the film about folding shows (misfold.js): the same seven proteins, as large
+   and in the same places, but none is wrong yet. The reader spoils one, and then the camera goes back in one
+   movement: the strings of beads get smaller until each one is a dot, and the seven are a corner of the box. */
 import { hit } from "./collide.js";
 import { css, GROWTH, INK, ROOM } from "./colour.js";
-import { tr } from "./dom.js";
+import { lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
+import { drawFoldWords, drawString, ringOf, spoiledString } from "./misfold.js";
 import { atMost, prepare, text } from "./vessel.js";
 
 const COUNT = 140;
 const RADIUS = 0.012;              // of a protein, in box widths; they hit each other where they are seen to touch
 const SPEED = 0.18;                // box widths per second
 const FLASH = 0.5;                 // seconds that a new one shines
+const TURNS = 1.5;                 // seconds that the first one takes to misfold, seen from near; the others half
+const BACK = 3.6;                  // seconds that the camera takes to go back
+const AROUND = 0.085;              // of the box: nobody else is this near the seven at the beginning
+const [STRING, DOT] = [16, 7];     // from this size on a string of beads is seen whole; up to this one, a dot
 const SPAN = 12;                   // seconds that the drawing over time holds
 
 export class Meetings {
@@ -21,6 +29,8 @@ export class Meetings {
     this.box = { x: 0, y: 0, side: 1 };
     this.loop = createLoop((seconds) => this.move(seconds));
     this.clear();
+    this.near = 1;                 // how near the camera is: 1, on the seven; 0, all the box
+    this.sway = 0;
     canvas.addEventListener("pointerdown", (event) => {
       const frame = canvas.getBoundingClientRect();
       const x = (event.clientX - frame.left - this.box.x) / this.box.side;
@@ -37,10 +47,15 @@ export class Meetings {
   clear() {
     this.proteins = [];
     while (this.proteins.length < COUNT) {
-      const [x, y] = [0, 0].map(() => RADIUS + Math.random() * (1 - 2 * RADIUS));
+      const seven = this.proteins.length < 7;          // they get their places in draw(), while the camera is on them
+      const turn = (this.proteins.length * Math.PI) / 3 - Math.PI / 2;
+      const out = this.proteins.length < 6 ? 0.035 : 0;
+      const [x, y] = seven ? [0.5 + out * Math.cos(turn), 0.5 + out * Math.sin(turn)]
+        : [0, 0].map(() => RADIUS + Math.random() * (1 - 2 * RADIUS));
+      if (!seven && Math.hypot(x - 0.5, y - 0.5) < AROUND) continue;
       if (this.proteins.some((p) => Math.hypot(p.x - x, p.y - y) < 2 * RADIUS)) continue;
       const way = Math.random() * 2 * Math.PI;
-      this.proteins.push({ x, y, vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), bad: false, since: -1 });
+      this.proteins.push({ x, y, vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), bad: false, since: -1, done: 0, angle: turn });
     }
     this.time = 0;
     this.past = [[0, 0]];
@@ -61,12 +76,19 @@ export class Meetings {
     if (this.state === "idle") { this.time = 0; nearest.since = 0; this.past = []; }
     this.past.push([this.time, this.share()]);
     this.state = "run";
+    if (lessMotion()) this.near = 0;
     this.draw();
     this.onChange(this.state, this.share());
     this.loop.start();
   }
 
   move(seconds) {
+    this.sway += seconds;
+    for (const p of this.proteins) if (p.bad) p.done = Math.min(1, p.done + (seconds / TURNS) * (this.near === 1 ? 1 : 2));
+    if (this.near === 1 && !this.proteins.some((p) => p.done === 1)) { this.draw(); return true; }
+    if (this.near > 0) this.near = Math.max(0, this.near - seconds / BACK);
+    // from near, all goes slower: on the screen the proteins move at about the same pace all the time
+    seconds *= this.pace;
     // pieces of time so short that no protein goes further than half its radius in one: none jumps over another
     const fastest = Math.max(...this.proteins.map((p) => Math.hypot(p.vx, p.vy)));
     const pieces = Math.max(1, Math.ceil((fastest * seconds) / (RADIUS / 2)));
@@ -132,8 +154,15 @@ export class Meetings {
     const across = beside ? Math.min(w - side - 60, atMost(400)) : 0;
     const x = beside ? (w - side - across - 48) / 2 : (w - side) / 2;
     const y = beside ? (h - side) / 2 : 4;
-    this.box = { x, y, side };
-    this.drawBox(ctx);
+    this.look(w, h, { x, y, side });
+    this.drawBox(ctx, w, h);
+    const shown = Math.max(0, 1 - 2.5 * this.near);    // the drawing over time comes when the box is nearly whole
+    if (this.near === 1 || this.words > 0) {
+      ctx.globalAlpha = this.words;
+      drawFoldWords(ctx, w / 2, ringOf(w, h).words);
+    }
+    ctx.globalAlpha = shown;
+    if (shown === 0) { ctx.globalAlpha = 1; return; }
     if (beside) {
       const tall = Math.min(side - 56, across * 0.8);
       this.drawTime(ctx, { x: x + side + 48, y: y + (side - tall) / 2, w: across, h: tall });
@@ -141,36 +170,79 @@ export class Meetings {
       const top = y + side + 30;
       this.drawTime(ctx, { x: 12, y: top, w: w - 24, h: h - top - 24 });
     }
+    ctx.globalAlpha = 1;
   }
 
-  drawBox(ctx) {
+  /* Where the box is on the canvas: whole, or as large as the camera sees it on its way back. */
+  look(w, h, whole) {
+    this.words = Math.max(0, 4 * this.near - 3);
+    if (this.near === 0) { this.box = whole; this.pace = 1; return; }
+    const { places, size } = ringOf(w, h);
+    const close = size / RADIUS;
+    if (this.near === 1) {                              // the seven are where the film has them
+      places.forEach(([px, py], i) => {
+        const p = this.proteins[(i + 6) % 7];
+        [p.x, p.y] = [0.5 + (px - places[0][0]) / close, 0.5 + (py - places[0][1]) / close];
+      });
+    }
+    const s = this.near * this.near * (3 - 2 * this.near);
+    const side = close ** s * whole.side ** (1 - s);
+    const share = (side - whole.side) / (close - whole.side);
+    const middle = [whole.x + whole.side / 2, whole.y + whole.side / 2]
+      .map((far, k) => far + (places[0][k] - far) * share);
+    this.box = { x: middle[0] - side / 2, y: middle[1] - side / 2, side };
+    this.pace = whole.side / side;
+  }
+
+  drawBox(ctx, w, h) {
     const { x, y, side } = this.box;
-    ctx.fillStyle = css(INK, 0.035);
+    ctx.fillStyle = css(INK, 0.035 * (1 - this.near));
     ctx.fillRect(x, y, side, side);
     ctx.strokeStyle = css(INK, 0.55);
     ctx.lineWidth = 1.6;
     ctx.strokeRect(x, y, side, side);
     const size = side * RADIUS;
-    for (const p of this.proteins) {
+    const beads = Math.max(0, Math.min(1, (size - DOT) / (STRING - DOT)));       // how much of the strings is seen
+    this.proteins.forEach((p, i) => {
       const [px, py] = [x + p.x * side, y + p.y * side];
-      ctx.beginPath();
-      ctx.arc(px, py, p.bad ? size : size - 0.8, 0, Math.PI * 2);
-      if (!p.bad) {
-        ctx.strokeStyle = css(ROOM, 0.9);
-        ctx.lineWidth = 1.7;
-        ctx.stroke();
-        continue;
+      if (px < -size || py < -size || px > w + size || py > h + size) return;
+      // while the box is larger than the canvas, nobody is cut by its edge
+      const inside = this.near > 0 ? Math.max(0, Math.min(1, (Math.min(px, py, w - px, h - py) - 0.4 * size) / (0.6 * size))) : 1;
+      if (beads > 0) {
+        ctx.globalAlpha = beads * inside;
+        const angle = p.angle + 0.1 * Math.sin(1.3 * this.sway + i);
+        drawString(ctx, spoiledString(p.done), p.done, { x: px, y: py, angle }, size);
       }
+      ctx.globalAlpha = (1 - beads) * inside;
+      if (beads < 1) this.drawDot(ctx, p, px, py, size);
+      ctx.globalAlpha = inside;
+      this.drawFlash(ctx, p, px, py, size);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  drawDot(ctx, p, x, y, size) {
+    ctx.beginPath();
+    ctx.arc(x, y, p.bad ? size : size - 0.8, 0, Math.PI * 2);
+    if (p.bad) {
       ctx.fillStyle = css(GROWTH);
       ctx.fill();
-      const age = (this.time - p.since) / FLASH;
-      if (age > 1) continue;
-      ctx.strokeStyle = css(GROWTH, 1 - age);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, py, size * (1.5 + 4 * age), 0, Math.PI * 2);
-      ctx.stroke();
+      return;
     }
+    ctx.strokeStyle = css(ROOM, 0.9);
+    ctx.lineWidth = 1.7;
+    ctx.stroke();
+  }
+
+  /* A ring around one that has just misfolded. */
+  drawFlash(ctx, p, x, y, size) {
+    const age = (this.time - p.since) / FLASH;
+    if (!p.bad || age > 1 || this.near > 0.25) return;
+    ctx.strokeStyle = css(GROWTH, 1 - age);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, size * (1.5 + 4 * age), 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   /* The share of misfolded ones over time. */

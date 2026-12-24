@@ -613,12 +613,12 @@
   }
 
   .stage .txt > p:not(.key):not(.note):not(.caption) {
-    font-size: 1.12rem;
+    font-size: 1.2rem;
     line-height: 1.35;
   }
 
   .stage .caption {
-    font-size: 1.15rem;
+    font-size: 1.22rem;
     line-height: 1.32;
   }
 

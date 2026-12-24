@@ -8,7 +8,3 @@ const REACHED = 0.1;
 export function reached(conc) {
   return conc.filter((c) => c >= REACHED).length;
 }
-
-export function mean(values) {
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}

@@ -13,17 +13,20 @@ import { DROPS_PER_STEP, RUN_SECONDS } from "./shared.js";
 // ends there, or two thirds of it would show nothing new.
 const FRAMES = Math.round(35 / DT) + 1;
 
+const FULL = 0.5;                  // from here on a region is seen as full
+
 export default function setup(world) {
   const { regions } = world;
   let seed = null;
   let active = false;
-  let done = false;                // a seed has been followed to the end of its run
+  let done = false;                // the reader has seen the whole brain fill up, or has tried a second region
 
   const brain = world.brain("c1", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
     onTurn: hideCard,
     onTap(i, x, y, touch) {
       if (i === null) { hideCard(); return; }
+      if (seed !== null) done = true;
       seed = i;
       brain.selected = i;
       timeline.start(true);
@@ -38,7 +41,7 @@ export default function setup(world) {
       const conc = seed === null ? null : world.run([seed], false).c[k];
       brain.show(conc, { phase: k * DROPS_PER_STEP * (world.steps / FRAMES) });
       say(byId("s1read"), conc ? regionName(regions[seed], language()) : "");
-      if (conc && k === FRAMES - 1) done = true;
+      if (conc && (k === FRAMES - 1 || conc.every((c) => c > FULL))) done = true;
       if (active) setHighlighted(byId("next"), done);
     },
   });
