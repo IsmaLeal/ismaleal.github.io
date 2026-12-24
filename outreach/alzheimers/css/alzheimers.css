@@ -623,6 +623,9 @@ body { font-size: 1rem; }
   .stage#s5 .pair { grid-template: minmax(0, 1.15fr) minmax(0, 1fr) / 1fr; gap: 0.4rem; }
   .stage.steps .fig > .ctl.nav, .stage#s1 .fig > .ctl.time { margin-bottom: var(--foot); }
   .stage .fig .lesson { font-size: 1.2rem; }
+  /* the words of now come first: what has been read before (the first words, once the reader has gone on, and a key idea
+     or a note of an earlier step) is grey. The title is not */
+  .stage.told .txt .first:not(h1), .stage .txt :is(.key, .note).seen { opacity: 0.45; }
   .next-stage { left: 16.7rem; }
 }
 @media (min-width: 861px) and (min-height: 501px) and (max-height: 720px) {
