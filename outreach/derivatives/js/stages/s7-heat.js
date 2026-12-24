@@ -62,6 +62,9 @@ const PIECE = 0.3;              // of the width of a graph: half the length of t
 const MOMENTS = ['drive', 'hour', 'place', 'names', 'task', 'hillhour', 'hillplace', 'hillboth'];
 const ON_HILL = { hour: DAWN + 1, place: 0.5 };      // where the point is when the hill comes
 const CAMERA = { yaw: -0.5, pitch: 0.5 };      // how the hill of the temperature is seen: as the hill of stage 8
+// from where each part of the hill is seen: the side of what moves runs across, in front
+const YAW = { hillhour: CAMERA.yaw, hillplace: CAMERA.yaw - (Math.PI / 2 + 2 * CAMERA.yaw), hillboth: -Math.PI / 4 };
+const TURN_SECONDS = 1.2;                      // the camera going round to its next place
 const MESH = 14;                // squares of that hill each way
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
@@ -88,6 +91,7 @@ export default function setup() {
   let mark = null;              // °C: the mark on the thermometer, in the task
   let kept = false;             // has the reader done the task?
   let crossed = null;           // [from, to]: how far the point has gone in this part of the hill
+  let yaw = CAMERA.yaw;         // from where the hill is seen now
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
   let time = 0;
 
@@ -171,6 +175,7 @@ export default function setup() {
     } else if (name() === 'hillhour') {
       hour = ON_HILL.hour;
       carAt = ON_HILL.place;
+      yaw = YAW.hillhour;
     } else if (name() === 'task') {
       hour = TASK.hour;
       carAt = TASK.place;
@@ -311,7 +316,7 @@ export default function setup() {
     label(ctx, t('clock')(hour), x + (atLeft ? -1 : 1) * (SUN + 12), sunY + SUN + 0.9 * big(14), {
       size: 14, color: ALONG_T, align: atLeft ? 'right' : 'left', alpha: 1,
     });
-    if (name() === 'place' || name() === 'hillplace') drawLock(ctx, x + (atLeft ? 1 : -1) * (SUN + 20), sunY, 15, ALONG_T);
+    if (name() === 'place' || name() === 'hillplace') drawLock(ctx, x + (x - SUN - 32 < plot.left ? 1 : -1) * (SUN + 20), sunY, 15, ALONG_T);
     if (!free('sun') || moved.sun || name() === 'names') return;
     const beat = pulseAt(time);
     stroke(ctx, { color: ALONG_T, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
@@ -442,9 +447,9 @@ export default function setup() {
   function surface() {
     const { plot, sunY } = layout();
     const top = sunY + SUN + 2.4 * big(14), bottom = plot.bottom - 18;
-    const cos = Math.cos(CAMERA.yaw), sin = Math.sin(CAMERA.yaw), tilt = Math.sin(CAMERA.pitch);
-    // the ground is 1.36 sizes wide on the canvas and 0.65 high; the hill stands up to `tall` over it
-    const size = Math.min((plot.right - plot.left) / 1.4, (bottom - top) / 1.12);
+    const cos = Math.cos(yaw), sin = Math.sin(yaw), tilt = Math.sin(CAMERA.pitch);
+    // the ground is at most 1.42 sizes wide on the canvas and 0.68 high; the hill stands up to `tall` over it
+    const size = Math.min((plot.right - plot.left) / 1.45, (bottom - top) / 1.12);
     const tall = 0.5 * size * Math.cos(CAMERA.pitch);
     const centreX = (plot.left + plot.right) / 2, centreY = bottom - 0.68 * size * tilt;
     return {
@@ -466,19 +471,20 @@ export default function setup() {
     const hourAt = (gx) => mix(DAWN, NOON, gx), placeAt = (gy) => ROAD_END * gy;
     const high = (gx, gy) => (temperature(hourAt(gx), placeAt(gy)) - COLDEST) / (WARMEST - COLDEST);
     const path = (points) => points.forEach((point, index) => (index ? ctx.lineTo(...point) : ctx.moveTo(...point)));
-    for (let j = MESH - 1; j >= 0; j--) {
-      for (let i = 0; i < MESH; i++) {
-        const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => at(a / MESH, b / MESH, high(a / MESH, b / MESH)));
-        ctx.fillStyle = shade(temperature(hourAt((i + 0.5) / MESH), placeAt((j + 0.5) / MESH)), 0.8);
-        ctx.beginPath();
+    // the squares, the far ones first
+    const far = (i, j) => (i + 0.5) * Math.sin(yaw) + (j + 0.5) * Math.cos(yaw);
+    const squares = Array.from({ length: MESH * MESH }, (_, n) => [n % MESH, Math.floor(n / MESH)]).sort((a, b) => far(...b) - far(...a));
+    for (const [i, j] of squares) {
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => at(a / MESH, b / MESH, high(a / MESH, b / MESH)));
+      ctx.fillStyle = shade(temperature(hourAt((i + 0.5) / MESH), placeAt((j + 0.5) / MESH)), 0.8);
+      ctx.beginPath();
+      path(corners);
+      ctx.closePath();
+      ctx.fill();
+      stroke(ctx, { color: COLOR.bg, width: 1, alpha: 0.5 }, () => {
         path(corners);
         ctx.closePath();
-        ctx.fill();
-        stroke(ctx, { color: COLOR.bg, width: 1, alpha: 0.5 }, () => {
-          path(corners);
-          ctx.closePath();
-        });
-      }
+      });
     }
     // the two near sides of the hill, down to the ground, so that it stands on it
     for (const side of [(u) => [u, 0], (u) => [1, u]]) {
@@ -520,6 +526,15 @@ export default function setup() {
     };
     if (free('sun')) touch(1, 0);
     if (free('car')) touch(0, 1);
+    // my car on the side of the place, where I am, as the sun in the sky says the hour
+    const [carX, carY] = at(1, gy), [endX, endY] = at(1, 1), [startX, startY] = at(1, 0);
+    stroke(ctx, { color: REAL, width: 1.2, alpha: 0.6, dash: [3, 4] }, () => path([at(gx, gy), [carX, carY]]));
+    const carSize = clamp(surface().size / 380, 0.7, 1.5);
+    ctx.save();
+    ctx.translate(carX, carY);
+    ctx.scale(carSize, carSize);
+    drawSideCar(ctx, 0, 0, Math.atan2(endY - startY, endX - startX), 1);
+    ctx.restore();
     // the point, and under it its place on the ground
     const [x, y] = at(gx, gy, high(gx, gy));
     stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7, dash: [3, 4] }, () => path([[x, y], at(gx, gy)]));
@@ -533,6 +548,11 @@ export default function setup() {
 
   function draw(dt) {
     time += dt;
+    // after the reader's press, the camera goes round to the side of what moves now
+    if (onHill()) {
+      const left = YAW[name()] - yaw, step = (Math.PI / 2) * dt / TURN_SECONDS;
+      yaw = Math.abs(left) <= step ? YAW[name()] : yaw + Math.sign(left) * step;
+    }
     clear(view);
     const where = layout();
     if (onHill()) {
