@@ -75,6 +75,8 @@ export function showKeyIdea(element, key) {
 /* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
    ← back (id + 'prev') and next → (id + 'next').
    What has been read goes away by itself (reading.js).
+   Until the reader first reaches the last step, the section has the class "guided": the deck then
+   keeps the arrow to the next stage away on touch screens (see startAnimation in deck.js).
 
    Returns an object with:
      step             the current step, from 0 to lastStep
@@ -84,6 +86,7 @@ export function showKeyIdea(element, key) {
      say(text)        writes the caption (see writeText in i18n.js)
      lead(control)    makes that control the lead of the stage; null for none (see createLead) */
 export function createSteps(id, lastStep, onStep) {
+  const section = byId(id);
   const caption = byId(id + 'cap');
   let said = '';   // the text of the caption now
   const steps = {
@@ -94,10 +97,13 @@ export function createSteps(id, lastStep, onStep) {
     lead: createLead(id),
   };
 
+  section.classList.add('guided');
+
   steps.goTo = (step) => {
     const previousStep = steps.step;
     steps.step = clamp(step, 0, lastStep);
     steps.seconds = 0;
+    if (steps.step === lastStep) section.classList.remove('guided');   // for good
     setVisible(steps.backButton, steps.step > 0);
     setVisible(steps.nextButton, steps.step < lastStep);
     steps.nextButton.disabled = false;

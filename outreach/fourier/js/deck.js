@@ -138,7 +138,10 @@ function startAnimation() {
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
     foldRead(sections[activeIndex]);
     if (stageAt(activeIndex)?.done?.()) indicesDone.add(activeIndex);
-    nextButton.classList.toggle('hint', indicesDone.has(activeIndex));
+    const isDone = indicesDone.has(activeIndex);
+    nextButton.classList.toggle('hint', isDone);
+    // led step by step (see createSteps in dom.js): on touch screens the arrow is not there yet
+    nextButton.classList.toggle('guided', !isDone && sections[activeIndex].classList.contains('guided'));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
