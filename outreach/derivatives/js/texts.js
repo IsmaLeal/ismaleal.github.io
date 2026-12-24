@@ -215,6 +215,10 @@ export const TEXTS = {
     en: 'Move the hour and the place so that my thermometer does not change.',
   },
   s7kept: { es: 'Un cambio deshizo el otro.', en: 'One change undid the other.' },
+  s7hill: {
+    es: 'Mi temperatura es una colina: la hora hacia un lado, el lugar hacia el otro. Mis dos curvas son dos cortes de esa colina.',
+    en: 'My temperature is a hill: the hour one way, the place the other. My two curves are two cuts of that hill.',
+  },
 
   /* ---------- 8 · A hill ---------- */
   s8h: { es: '¿Y si el suelo cambia en dos direcciones?', en: 'What if the ground changes in two directions?' },

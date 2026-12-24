@@ -16,6 +16,10 @@
              is lit, the other is dim, with the padlock of what is held still
      task    both are free, and the thermometer has a mark at the level it had: the reader moves
              the hour and the place so that the thermometer stays on the mark
+     hill    the temperature drawn as a ground: the hour one way, the place the other, the
+             temperature as the height. It is a hill, and the two curves are its two cuts through
+             the point of now. The reader drags the sun, and drags along the ground for the place.
+             This is the picture the next stage begins with: a hill with two directions
 
    The temperature is one piece that depends on the hour plus one that depends on the place, and
    neither is a straight line: it warms fast in the morning and slowly later, and the cold comes
@@ -53,7 +57,9 @@ const ENOUGH_KM = 0.8;
 const CAR_AT = 0.5;             // km: where the car stands while it is held still
 const TASK = { hour: DAWN + 0.6, place: 0.25, near: 0.5, hours: 1.5, km: 0.4 };   // the task: where it starts, how near the mark counts (°C), and how far both must have gone
 const PIECE = 0.3;              // of the width of a graph: half the length of the straight line that touches a curve
-const MOMENTS = ['drive', 'hour', 'place', 'names', 'task'];
+const MOMENTS = ['drive', 'hour', 'place', 'names', 'task', 'hill'];
+const CAMERA = { yaw: -0.5, pitch: 0.5 };      // how the hill of the temperature is seen: as the hill of stage 8
+const MESH = 14;                // squares of that hill each way
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
 const shade = (degrees, alpha = 1) => {
@@ -88,7 +94,8 @@ export default function setup() {
   const canGoOn = () => (name() === 'drive' ? span(driven) >= ENOUGH_KM
     : name() === 'hour' ? span(drawnHours) >= ENOUGH_HOURS
     : name() === 'place' ? span(drawnPlaces) >= ENOUGH_KM
-      : name() === 'names' ? moved.sun && moved.car : false);
+      : name() === 'names' ? moved.sun && moved.car
+        : name() === 'task' ? kept : false);
   /* On the drive the sun is not held still, but only the car is dragged: the hour goes with the car. */
   const free = (what) => (what === 'sun' ? name() !== 'place' && name() !== 'drive' : name() !== 'hour');
 
@@ -200,6 +207,12 @@ export default function setup() {
   element.addEventListener('pointerdown', (event) => {
     const [x, y] = pointerPosition(element, event);
     const { sunY, sunX, px, hours, places } = layout();
+    // on the hill of the temperature, a finger under the sky slides the place, from where it is
+    if (name() === 'hill' && y >= sunY + SUN + 14) {
+      grabbed = { what: 'car', slide: { from: x, start: carAt } };
+      element.setPointerCapture?.(event.pointerId);
+      return;
+    }
     // once the names have come, a finger on a graph slides the point of its curve
     if (from('names') && y > hours.top - 24) {
       const what = x < (hours.right + places.left) / 2 ? 'sun' : 'car';
@@ -220,6 +233,10 @@ export default function setup() {
   });
   element.addEventListener('pointermove', (event) => {
     if (grabbed === null) return;
+    if (grabbed.slide) {
+      move('car', grabbed.slide.start + ROAD_END * (pointerPosition(element, event)[0] - grabbed.slide.from) / surface().size);
+      return;
+    }
     move(grabbed.what, valueAt(grabbed.what, pointerPosition(element, event)[0] + grabbed.offset, grabbed.onGraph));
   });
   for (const end of ['pointerup', 'pointercancel']) {
@@ -399,10 +416,106 @@ export default function setup() {
     });
   }
 
+  /* ---------- the temperature as a hill ---------- */
+
+  /* Where the hill of the temperature goes, and where a place of its ground at a height is on the
+     canvas: the hour along one side of the ground, the place along the other, both from 0 to 1. */
+  function surface() {
+    const { plot, sunY } = layout();
+    const top = sunY + SUN + 2.4 * big(14), bottom = plot.bottom - 18;
+    const cos = Math.cos(CAMERA.yaw), sin = Math.sin(CAMERA.yaw), tilt = Math.sin(CAMERA.pitch);
+    // the ground is 1.36 sizes wide on the canvas and 0.65 high; the hill stands up to `tall` over it
+    const size = Math.min((plot.right - plot.left) / 1.4, (bottom - top) / 1.12);
+    const tall = 0.5 * size * Math.cos(CAMERA.pitch);
+    const centreX = (plot.left + plot.right) / 2, centreY = bottom - 0.68 * size * tilt;
+    return {
+      size,
+      at: (gx, gy, height = 0) => [
+        centreX + size * ((gx - 0.5) * cos - (gy - 0.5) * sin),
+        centreY - size * tilt * ((gx - 0.5) * sin + (gy - 0.5) * cos) - tall * height,
+      ],
+    };
+  }
+
+  /* The hill: its squares in the colour of their temperature, the far ones first; the two cuts
+     through the point of now, each in the colour of its curve, with the line that touches it;
+     the point, and its place on the ground. */
+  function drawSurface() {
+    const { at } = surface();
+    const hourAt = (gx) => mix(DAWN, NOON, gx), placeAt = (gy) => ROAD_END * gy;
+    const high = (gx, gy) => (temperature(hourAt(gx), placeAt(gy)) - COLDEST) / (WARMEST - COLDEST);
+    const path = (points) => points.forEach((point, index) => (index ? ctx.lineTo(...point) : ctx.moveTo(...point)));
+    for (let j = MESH - 1; j >= 0; j--) {
+      for (let i = 0; i < MESH; i++) {
+        const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => at(a / MESH, b / MESH, high(a / MESH, b / MESH)));
+        ctx.fillStyle = shade(temperature(hourAt((i + 0.5) / MESH), placeAt((j + 0.5) / MESH)), 0.8);
+        ctx.beginPath();
+        path(corners);
+        ctx.closePath();
+        ctx.fill();
+        stroke(ctx, { color: COLOR.bg, width: 1, alpha: 0.5 }, () => {
+          path(corners);
+          ctx.closePath();
+        });
+      }
+    }
+    // the two near sides of the hill, down to the ground, so that it stands on it
+    for (const side of [(u) => [u, 0], (u) => [1, u]]) {
+      ctx.fillStyle = 'rgba(244, 239, 230, 0.12)';
+      ctx.beginPath();
+      path([at(...side(0)), ...Array.from({ length: 21 }, (_, n) => at(...side(n / 20), high(...side(n / 20)))), at(...side(1))]);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // the ground: its two sides with their letters, and the height
+    stroke(ctx, { color: ALONG_T, width: 2.5, cap: 'round' }, () => path([at(0, 0), at(1, 0)]));
+    stroke(ctx, { color: REAL, width: 2.5, cap: 'round' }, () => path([at(1, 0), at(1, 1)]));
+    const letter = { size: 17, italic: true, alpha: 1, base: 'middle', align: 'center' };
+    const [tX, tY] = at(0.5, -0.1), [xX, xY] = at(1.1, 0.5), [topX, topY] = at(0, 0, 1.12);
+    label(ctx, 't', tX, tY, { ...letter, color: ALONG_T });
+    label(ctx, 'x', xX, xY, { ...letter, color: REAL });
+    stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.8 }, () => path([at(0, 0), at(0, 0, 1.12)]));
+    label(ctx, 'T', topX - 10, topY + 4, letter);
+    // the two cuts through the point of now: the curves of before
+    const gx = (hour - DAWN) / (NOON - DAWN), gy = carAt / ROAD_END;
+    const cut = (color, along) => {
+      stroke(ctx, { color: COLOR.bg, width: 6, alpha: 0.55, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
+      stroke(ctx, { color, width: 3.5, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
+    };
+    cut(ALONG_T, (u) => at(u, gy, high(u, gy)));
+    cut(REAL, (u) => at(gx, u, high(gx, u)));
+    // the line that touches each cut at the point
+    const reach = 0.16, small = 0.01;
+    const touch = (stepX, stepY) => {
+      const slope = (high(gx + small * stepX, gy + small * stepY) - high(gx - small * stepX, gy - small * stepY)) / (2 * small);
+      stroke(ctx, { color: COLOR.ink, width: 4, cap: 'round' }, () => path([
+        at(gx - reach * stepX, gy - reach * stepY, high(gx, gy) - reach * slope),
+        at(gx + reach * stepX, gy + reach * stepY, high(gx, gy) + reach * slope),
+      ]));
+    };
+    touch(1, 0);
+    touch(0, 1);
+    // the point, and under it its place on the ground
+    const [x, y] = at(gx, gy, high(gx, gy));
+    stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7, dash: [3, 4] }, () => path([[x, y], at(gx, gy)]));
+    dot(ctx, ...at(gx, gy), 3, COLOR.ink);
+    dot(ctx, x, y, 8, COLOR.bg);
+    dot(ctx, x, y, 6, COLOR.ink);
+    if (moved.car) return;
+    const beat = pulseAt(time);
+    stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => ctx.arc(x, y, 15 + 6 * beat, 0, TAU));
+  }
+
   function draw(dt) {
     time += dt;
     clear(view);
     const where = layout();
+    if (name() === 'hill') {
+      drawSurface();
+      drawThermometer(where);
+      drawSun(where);
+      return;
+    }
     drawMountain(where);
     drawThermometer(where);
     drawSun(where);
@@ -425,7 +538,7 @@ export default function setup() {
   return {
     draw,
     translate: update,
-    done: () => kept,
+    done: last,
     guided: () => !last(),
   };
 }
