@@ -81,7 +81,7 @@ body { font-size: 1rem; }
   padding: 0.7rem 1.1rem 0.8rem; margin: 0.5rem 0; opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease, transform 0.7s ease;
 }
 .stage .fig .lesson.on { opacity: 1; transform: none; transition-delay: 2.5s; }
-.stage .fig .cv:not([hidden]):has(#c2cloud) ~ .lesson.on { transition-delay: 0.8s; }      /* READ in js/cloud.js */
+.stage .fig .cv:not([hidden]):is(:has(#c2cloud), :has(#c3meet)) ~ .lesson.on { transition-delay: 0.8s; }      /* READ in js/cloud.js */
 .stage .fig .lesson:empty { display: none; }
 .stage .txt .hintline { color: var(--a2); }
 .stage .txt .region { font-size: 0.95rem; opacity: 0.85; min-height: 1.5em; }
@@ -229,8 +229,7 @@ body { font-size: 1rem; }
 .stage .cv #cpfilm { touch-action: pan-y; cursor: pointer; }     /* a film: a finger on it scrolls the page */
 .stage #c2toy, .stage #c2many, .stage #c3toy { cursor: ns-resize; outline: none; }
 .stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c3spreads, .stage #c3grows, .stage #c3dish { cursor: pointer; outline: none; }
-.stage #c3front { cursor: ew-resize; outline: none; }
-.stage #c2toy:focus-visible, .stage #c2many:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c3spreads:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible, .stage #c3front:focus-visible { outline: 1px dashed var(--curve); }
+.stage #c2toy:focus-visible, .stage #c2many:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c3spreads:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible { outline: 1px dashed var(--curve); }
 .stage #c4chart { touch-action: pan-y; cursor: default; }
 
 /* the region card: beside the pointer or the finger (placed by card.js) */
@@ -294,24 +293,11 @@ body { font-size: 1rem; }
 .eqn .frac { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.68em; line-height: 1.05; text-align: center; }
 .eqn .frac > i:first-child { border-bottom: 1px solid currentColor; padding: 0 0.15em 0.1em; }
 
-/* ---------- the optional maths ----------
-   The button that opens them takes the place of "next" on the last step of a stage (createSteps in js/dom.js),
-   and looks like nothing else: dashed, in the colour that the maths keep while they are open (.extra). */
-.stage .ctl.nav .maths {
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
-  min-width: 0; padding: 0.2rem 0.9rem; color: var(--a3); border: 1px dashed var(--a3); white-space: nowrap;
-}
-.stage .ctl.nav .maths:hover, .stage .ctl.nav .maths:focus-visible { color: var(--bg); background: var(--a3); border-style: solid; }
-.maths .short { display: none; }
-.maths small { font-size: 0.7em; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
-.stage .ctl.nav .close { min-width: 0; padding: 0.25rem 0.6rem; color: var(--a3); border: 1px dashed rgba(225, 175, 237, 0.6); border-radius: 50%; }
-.stage.extra .ctl.nav .val { color: var(--a3); }
-.stage .txt .mhead { color: var(--a3); font-size: 1.12rem; line-height: 1.3; border-top: 1px dashed rgba(225, 175, 237, 0.5); padding-top: 0.7rem; margin-top: 1rem; }
-.stage.extra .first { display: none; }
+/* ---------- the optional stage ---------- */
 .stage h2 .tag { display: inline-block; vertical-align: middle; margin-left: 0.6rem; padding: 0.05rem 0.5rem; font-size: 0.89rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--a3); border: 1px dashed var(--a3); border-radius: 1rem; }
 .stage h2 .num.opt { color: var(--a3); }
-.stage #c3math, .stage #c3wave, .stage #cmtoy, .stage #cmmat { cursor: pointer; outline: none; }
-.stage #c3math:focus-visible, .stage #c3wave:focus-visible, .stage #cmtoy:focus-visible, .stage #cmmat:focus-visible { outline: 1px dashed var(--curve); }
+.stage #cmtoy, .stage #cmmat { cursor: pointer; outline: none; }
+.stage #cmtoy:focus-visible, .stage #cmmat:focus-visible { outline: 1px dashed var(--curve); }
 
 /* the optional stage: its dot; and its brain, alone (.solo), beside the matrix, or under the ring of regions
    that are let loose from it (.loose) */
@@ -454,7 +440,7 @@ body { font-size: 1rem; }
   .stage .txt > * { order: 3; }
   .stage .txt .ttl, .stage .txt h2 { order: 0; margin: 0; }
   .stage .txt :is(h1, h2) ~ p { order: 1; }
-  .stage .txt .caption, .stage .txt .mhead { order: 1; }
+  .stage .txt .caption { order: 1; }
   .stage .fig > * { order: 2; }
   .stage .txt .key { order: 3; }
   .stage .fig .ctl.nav { order: 6; }
@@ -469,11 +455,10 @@ body { font-size: 1rem; }
   .stage .fig .lesson { font-size: 1.12rem; line-height: 1.28; padding: 0.45rem 0.7rem 0.55rem; margin: 0; }
   .stage .txt .note, .stage .txt .end { font-size: 0.92rem; }
   .stage .fig .cv { flex: 1 1 14rem; min-height: 7.5rem; height: auto; }
-  .stage .fig .cv:has(#c3meet), .stage .fig .cv:has(#c3dish), .stage .fig .cv:has(#c2cloud), .stage .fig .cv:has(#c2many), .stage .fig .cv:has(#c3front) { flex-basis: 18rem; min-height: 9rem; }
+  .stage .fig .cv:has(#c3meet), .stage .fig .cv:has(#c3dish), .stage .fig .cv:has(#c2cloud), .stage .fig .cv:has(#c2many) { flex-basis: 18rem; min-height: 9rem; }
   .stage .fig .cv:is(:has(#c2cloud), :has(#c2many)) { min-height: 14rem; }
   .stage .fig .cv:has(#c3meet) { min-height: 11rem; }
   .stage .fig .cv:has(#c2crowd) { min-height: 10.5rem; }
-  .stage .fig .cv:has(#c3math) { flex-basis: 12.5rem; }
   /* the switch and the zoom are a row under the brain, not buttons over it */
   .stage .fig .cv:has(.zoom) { flex-basis: 17rem; min-height: 10rem; }
   .stage .fig .cv:has(.zoom) canvas, .stage#s4 .fig .cv.small canvas { height: calc(100% - 2.9rem); }
@@ -510,7 +495,6 @@ body { font-size: 1rem; }
   .stage#s4 .pair .cv.small { min-height: 10rem; }
   /* told step by step: the key idea comes when the step is over, over the figure, where it is seen */
   .stage.steps .txt .key { order: 1; margin: 0; }
-  .stage.steps .txt .mhead { margin: 0; padding: 0; border: 0; font-size: 1rem; }
   /* the way on is always at hand */
   .stage.steps { padding-bottom: 0.4rem; }
   .stage.steps .ctl.nav { position: sticky; bottom: -0.4rem; z-index: 4; margin: 0; padding: 0.4rem 0; gap: 0.4rem; background: var(--bg); flex-wrap: nowrap; }
@@ -525,10 +509,6 @@ body { font-size: 1rem; }
   .stage .ctl.time label { flex: 1 1 auto; }
   .stage .ctl.time label span { display: none; }      /* the slider keeps its name for screen readers */
   .stage .ctl.nav button { white-space: nowrap; min-width: 5.4rem; padding-left: 0.5rem; padding-right: 0.5rem; }
-  .stage .ctl.nav .maths { padding: 0.15rem 0.5rem; font-size: 0.92rem; }
-  .maths .long { display: none; }
-  .maths .short { display: inline; }
-  .stage.extra .ctl.nav .close { min-width: 44px; }
   .stage .ctl.rules { gap: 0.4rem 0.6rem; }
   .stage .ctl.rules button { padding: 0.25rem 0.5rem; gap: 0.4rem; flex: 1 1 auto; justify-content: center; white-space: nowrap; }
   .switch b { flex: none; }
@@ -588,7 +568,7 @@ body { font-size: 1rem; }
   .eqn .w { font-size: 0.83rem; line-height: 1.1; }
   /* the caption asks for the pieces of the equation: right under it, and then the drawings, the one with the
      columns first */
-  .stage .fig .eqn:is(#s3eq, #smeq) { order: 1; }
+  .stage .fig #smeq { order: 1; }
   .stage#s3 .fig .cv:has(#c3) { min-height: 9.5rem; }
   .stage#sm .pair.wide .cv { order: 3; }
   .stage#sm .pair.wide .cv.chart { order: 2; }
@@ -602,9 +582,6 @@ body { font-size: 1rem; }
   .stage { gap: 0.3rem; }
   .stage .txt p { line-height: 1.28; }
   .stage .txt .key { font-size: 0.95rem; }
-  /* the two pieces of the equation with the most words: a smaller brain, for its buttons to stay in sight */
-  .stage#s3:has(#s3eq :is([data-piece="spread"], [data-piece="room"])[aria-pressed="true"]) .fig .cv:has(#c3) { min-height: 8rem; }
-  #s3eq .m { line-height: 1.1; }
   /* while the words are there: stage 5 without its bars, which move only when it plays; stage 4 with the brain
      and the chart side by side */
   .stage#s5:is(:not(.told), .reread) .bars { display: none; }
@@ -644,7 +621,6 @@ body { font-size: 1rem; }
   .stage .ctl.rules .switch b { display: none; }                 /* their colour says if they are on */
   .stage#s5 .ctl.choice { gap: 0.3rem; }
   .stage#s5 .ctl.choice button { font-size: 0.86rem; padding: 0.3rem 0.1rem; }
-  .stage.extra .ctl.nav button { min-width: 0; font-size: 0.94rem; }
   .stage#sm .ctl.run { gap: 0.3rem; }
   .stage#sm .ctl.run button { padding: 0.25rem 0.5rem; }
   .stage .bar { grid-template-columns: auto 1fr auto; }
@@ -709,13 +685,10 @@ body { font-size: 1rem; }
   .stage.steps .ctl.nav button { min-width: 44px; padding: 0.25rem 0.45rem; }
   .stage.steps .ctl.nav .val { display: none; }
   .stage.steps .ctl button { white-space: nowrap; }
-  /* little room in that line: "back" is only its arrow, "play" only its triangle, two sliders one over the other */
+  /* little room in that line: "back" is only its arrow, two sliders one over the other */
   .stage.steps .ctl.nav { gap: 0.3rem; justify-self: end; }
   .stage.steps .ctl.nav [id$="prev"] { font-size: 0; }
   .stage.steps .ctl.nav [id$="prev"]::before { content: "←"; font-size: 1.1rem; }
-  .stage.steps .ctl.run #s3mplay { font-size: 0; }
-  .stage #s3mplay::before { content: "▶"; font-size: 1rem; }
-  .stage #s3mplay[aria-pressed="true"]::before { content: "❚❚"; }
   .stage .ctl.run.two { flex-direction: column; align-items: stretch; gap: 0; }
   .stage .ctl.run.two label { min-height: 1.4rem; white-space: nowrap; justify-content: space-between; }
   .stage .ctl.run.two input { height: 1.4rem; }
@@ -730,7 +703,6 @@ body { font-size: 1rem; }
   .stage#sm .fig .readout:not([hidden]) ~ .nav { grid-column: 2; }
   #smeq { flex-wrap: nowrap; }
   #smeq .w { display: none; }
-  .stage .txt .mhead { font-size: 1rem; margin-top: 0.3rem; padding-top: 0.3rem; }
   .stage .fx p { font-size: 1.05rem; line-height: 1.25; gap: 0.1rem 0.35rem; }
   .fx .w { font-size: 0.95rem; }
   /* the two equations: whose each one is, the caption says; what only the second has, under it */
@@ -755,10 +727,8 @@ body { font-size: 1rem; }
   .stage .ctl.run .readout { font-size: 0.95rem; line-height: 1.2; }
   .stage .ctl.run button { flex: none; }
   .stage .ctl.run input { width: 4.5rem; }
-  .stage .ctl.nav .maths small { display: none; }
-  /* the last step shares its line with the time: a shorter name, and the slider says the time by its place */
-  .maths .long, .stage.steps .ctl.time .val { display: none; }
-  .maths .short { display: inline; }
+  /* the last step shares its line with the time: the slider says the time by its place */
+  .stage.steps .ctl.time .val { display: none; }
   .stage .ctl { font-size: 0.97rem; gap: 0.3rem 0.7rem; }
   .stage .ctl.time label span { display: none; }
   .stage .ctl.time label { flex: 1 1 auto; }
@@ -874,21 +844,8 @@ body { font-size: 1rem; }
   .stage .fig .notyet { font-size: 0.94rem; line-height: 1.28; }
   /* the colours beside the brain */
   .stage#s3 .fig:has(.rules:not([hidden])) .cv canvas { left: 6.5rem; width: calc(100% - 6.5rem); }
-  /* the equation in one line, where it can be */
-  .stage#s3:has(#s3eq:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); }
-  #s3eq, #s3eq .side { gap: 0.2rem; }
-  #s3eq button { padding: 0.1rem 0.25rem; }
-  #s3eq .op { font-size: 1.1rem; }
-  #s3eq .m { font-size: 1.05rem; }
-  #s3eq .w { font-size: 14px; }
   .stage.steps.told { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
   .stage.told:not(.steps):not(.reread) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-}
-/* the equation of stage 3 takes two lines on these: beside the brain, for the brain to have the height */
-@media (max-height: 500px) and (max-width: 799px) and (orientation: landscape) {
-  .stage#s3.steps .fig:has(#s3eq:not([hidden])) .cv { grid-column: 1; }
-  .stage#s3.steps .fig #s3eq { grid-column: 2; width: 12.9rem; align-self: center; }
-  .stage#s3.steps .fig:has(#s3eq:not([hidden])) .zoom { right: -13.2rem; }
 }
 /* the narrowest of them: the figure has more of the width, for its row of buttons */
 @media (max-height: 500px) and (max-width: 700px) and (orientation: landscape) {

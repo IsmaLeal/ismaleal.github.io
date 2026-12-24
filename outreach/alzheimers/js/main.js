@@ -7,12 +7,9 @@
    edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
    Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),
    cloud.js (how long they take to get far), meetings.js (a protein that spoils another when they meet) and dishes.js (each rule alone, and both).
-   The optional maths: stages/s3-maths.js is extra steps of the stage 3,
-   opened by a button on its last step; stages/sm-matrix.js is a stage of its own, between the stages 3
-   and 4. They draw with line.js (the model on a line), logistic.js (one
-   level and its growth), wave.js (a front on a line), front.js (that
-   front, seen from one place), ring.js (the regions in a ring), toygraph.js (a
-   graph of five regions and its matrix) and matrix.js (the 83 x 83 matrix as a picture).
+   The optional stage, between the stages 3 and 4: stages/sm-matrix.js, with line.js (a row of points),
+   ring.js (the regions in a ring), toygraph.js (a graph of five regions and its matrix) and matrix.js (the
+   83 x 83 matrix as a picture).
    A stage script exports a function of the world (below) that returns { brain, enter, leave, translate,
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
    if there is one, draws what is not its brain. brain is null in a stage without one (stages/sp-protein.js,

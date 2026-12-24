@@ -1,8 +1,11 @@
 /* One region that multiplies: the growth term of the model alone, with the model's own growth rate.
    Three drawings side by side share the height of the level: the glass; how fast it grows at every level
-   (the curve alpha c (1 - c), lying on its side); and the level over time. */
+   (the curve alpha c (1 - c), lying on its side); and the level over time.
+   Whatever the level it starts from, the curve over time is a part of one and the same S: the part before the
+   start is drawn too, as if in pencil. */
 import { css, GROWTH, INK } from "./colour.js";
 import { tr } from "./dom.js";
+import { logistic } from "./line.js";
 import { fisherStep, laplacian, PARAMS } from "./model.js";
 import { atMost, arrow, bindLevels, drawGlass, heightOf, prepare, text } from "./vessel.js";
 
@@ -11,8 +14,14 @@ const UNITS_PER_SECOND = 0.6;                          // of the model's time
 const LONGEST_STEP = 0.04;
 const FULL = 0.995;
 const EMPTY = 0.004;
-const WINDOW = 7;                                      // how much time the drawing over time holds
+const REACH = 2.9;                                     // the drawing over time goes from this long before the level is one half to this long after
 const FASTEST = 0.25;                                  // the largest c (1 - c)
+
+/* When the S is at a level. It never gets to 0 or to 1: from EMPTY and FULL on, they count as those. */
+function timeOf(level) {
+  const c = Math.max(EMPTY, Math.min(FULL, level));
+  return Math.log(c / (1 - c)) / PARAMS.alpha;
+}
 
 export class Growth {
   /* onChange(state, level): "idle", "held", "grow", "full" or "empty", after every change. */
@@ -21,7 +30,7 @@ export class Growth {
     this.onChange = onChange;
     this.level = 0.5;
     this.state = "idle";
-    this.past = [];            // [time, level] since the hand let go
+    this.past = [];            // [time, level] since the hand let go; time 0 is where the S is at one half
     this.running = false;
     this.glass = { x: 0, y: 0, w: 1, h: 1 };
     bindLevels(canvas, {
@@ -36,7 +45,7 @@ export class Growth {
   release() {
     this.state = this.level < EMPTY ? "empty" : (this.level > FULL ? "full" : "grow");
     if (this.state === "empty") this.level = 0;
-    this.past = [[0, this.level]];
+    this.past = [[timeOf(this.level), this.level]];
     this.draw();
     this.onChange(this.state, this.level);
     if (this.state === "grow") this.run();
@@ -133,26 +142,42 @@ export class Growth {
     ctx.fill();
     ctx.restore();
 
-    if (this.past.length) {
-      // the window moves along if the growth takes longer than it
-      const now = this.past[this.past.length - 1][0];
-      const from = Math.max(0, now - WINDOW);
-      const at = (t) => time.x + ((t - from) / WINDOW) * time.w;
+    const at = (t) => time.x + ((t + REACH) / (2 * REACH)) * time.w;
+    const start = this.past.length ? this.past[0] : [timeOf(this.level), this.level];
+    if (this.state !== "idle" && start[1] >= EMPTY) this.drawPencil(ctx, at, (c) => heightOf(glass, c), start[0]);
+    if (this.past.length && this.state !== "empty") {
       ctx.beginPath();
-      this.past.filter(([t]) => t >= from).forEach(([t, c], k) => {
-        if (k === 0) ctx.moveTo(at(t), heightOf(glass, c)); else ctx.lineTo(at(t), heightOf(glass, c));
-      });
+      for (const [t, c] of this.past) ctx.lineTo(at(t), heightOf(glass, c));
       ctx.strokeStyle = css(GROWTH, 0.2);
       ctx.lineWidth = 8;
       ctx.stroke();
       ctx.strokeStyle = css(GROWTH);
       ctx.lineWidth = 2.5;
       ctx.stroke();
+    }
+    if (this.state !== "idle" && start[1] >= EMPTY) {
       ctx.fillStyle = css(GROWTH);
       ctx.beginPath();
-      ctx.arc(at(now), level, 5, 0, Math.PI * 2);
+      ctx.arc(at(this.past.length ? this.past[this.past.length - 1][0] : start[0]), level, 5, 0, Math.PI * 2);
       ctx.fill();
     }
     drawGlass(ctx, glass, this.level, this.state === "idle" ? 2 : 1);
+  }
+
+  /* The S up to the time `until`, in pencil: two thin grey strokes that waver a little, each on its own. */
+  drawPencil(ctx, at, up, until) {
+    ctx.strokeStyle = css(INK, 0.6);
+    ctx.lineWidth = 1.4;
+    for (const hand of [0, 2.4]) {
+      ctx.beginPath();
+      for (let k = 0; k <= 90; k += 1) {
+        const t = -REACH + (2 * REACH * k) / 90;
+        if (t > until) break;
+        const waver = 1 * Math.sin(k * 0.9 + hand) + 0.8 * Math.sin(k * 0.37 + 3 * hand);
+        ctx.lineTo(at(t) + 1.6 * Math.sin(k * 0.55 + 2 * hand), up(logistic(0.5, PARAMS.alpha, t)) + waver);
+      }
+      ctx.lineTo(at(until), up(logistic(0.5, PARAMS.alpha, until)));
+      ctx.stroke();
+    }
   }
 }

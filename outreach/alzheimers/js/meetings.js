@@ -1,21 +1,15 @@
-/* Stage 3, the first step · where c (1 - c) comes from: a box of proteins that go about at random, well folded
-   (blue rings) and misfolded (pink). When one of each meet, the well folded one misfolds too; any other
-   meeting changes nothing. Beside it, how many are misfolded over time, and the rectangle whose sides are
-   the share of each kind: its area is c (1 - c), the part of all the meetings that count (one half of it:
-   the pair may come in either order).
-   At the end, the dashed line is the equation dc/dt = r c (1 - c), with the r of the box: how many others a
-   protein meets in a second (2 x TOUCH x the mean speed of one against another, 4/pi x SPEED, x COUNT). */
+/* Stage 3, the first step · why the misfolded ones multiply: a box of proteins that go straight until they hit
+   a wall or each other (collide.js, as in crowd.js), well folded (blue rings) and misfolded (pink). A well
+   folded one that hits a misfolded one misfolds too. Beside the box, how many are misfolded over time. */
+import { hit } from "./collide.js";
 import { css, GROWTH, INK, ROOM } from "./colour.js";
-import { numberText, tr } from "./dom.js";
-import { logistic } from "./line.js";
+import { tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { atMost, prepare, text } from "./vessel.js";
 
 const COUNT = 140;
-const TOUCH = 0.012;               // two proteins this close, in box widths, have met
-const SPEED = 0.26;                // box widths per second
-const RATE = 2 * TOUCH * (4 / Math.PI) * SPEED * COUNT;
-const LONGEST_STEP = 0.01;         // seconds: shorter than it takes to pass by another without touching it
+const RADIUS = 0.012;              // of a protein, in box widths; they hit each other where they are seen to touch
+const SPEED = 0.18;                // box widths per second
 const FLASH = 0.5;                 // seconds that a new one shines
 const SPAN = 12;                   // seconds that the drawing over time holds
 
@@ -41,10 +35,13 @@ export class Meetings {
   }
 
   clear() {
-    this.proteins = Array.from({ length: COUNT }, () => {
+    this.proteins = [];
+    while (this.proteins.length < COUNT) {
+      const [x, y] = [0, 0].map(() => RADIUS + Math.random() * (1 - 2 * RADIUS));
+      if (this.proteins.some((p) => Math.hypot(p.x - x, p.y - y) < 2 * RADIUS)) continue;
       const way = Math.random() * 2 * Math.PI;
-      return { x: Math.random(), y: Math.random(), vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), bad: false, since: -1 };
-    });
+      this.proteins.push({ x, y, vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), bad: false, since: -1 });
+    }
     this.time = 0;
     this.past = [[0, 0]];
     this.state = "idle";
@@ -70,7 +67,9 @@ export class Meetings {
   }
 
   move(seconds) {
-    const pieces = Math.max(1, Math.ceil(seconds / LONGEST_STEP));
+    // pieces of time so short that no protein goes further than half its radius in one: none jumps over another
+    const fastest = Math.max(...this.proteins.map((p) => Math.hypot(p.vx, p.vy)));
+    const pieces = Math.max(1, Math.ceil((fastest * seconds) / (RADIUS / 2)));
     for (let k = 0; k < pieces; k += 1) this.step(seconds / pieces);
     if (this.state === "run") {
       this.past.push([this.time, this.share()]);
@@ -86,15 +85,27 @@ export class Meetings {
     for (const p of this.proteins) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (p.x < 0) p.vx = Math.abs(p.vx); else if (p.x > 1) p.vx = -Math.abs(p.vx);
-      if (p.y < 0) p.vy = Math.abs(p.vy); else if (p.y > 1) p.vy = -Math.abs(p.vy);
+      if (p.x < RADIUS) p.vx = Math.abs(p.vx); else if (p.x > 1 - RADIUS) p.vx = -Math.abs(p.vx);
+      if (p.y < RADIUS) p.vy = Math.abs(p.vy); else if (p.y > 1 - RADIUS) p.vy = -Math.abs(p.vy);
     }
-    const well = this.proteins.filter((p) => !p.bad);
-    const bad = this.proteins.filter((p) => p.bad);
-    for (const p of well) {
-      if (bad.some((q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 < TOUCH * TOUCH)) {
-        p.bad = true;
-        p.since = this.time;
+    // from left to right, each one is compared only with those near it
+    const row = [...this.proteins].sort((a, b) => a.x - b.x);
+    for (let i = 0; i < row.length; i += 1) {
+      const a = row[i];
+      for (let j = i + 1; j < row.length && row[j].x - a.x < 2 * RADIUS; j += 1) {
+        const b = row[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        if (dx * dx + dy * dy >= 4 * RADIUS * RADIUS) continue;
+        const given = hit(dx, dy, a.vx - b.vx, a.vy - b.vy);
+        a.vx -= given * dx;
+        a.vy -= given * dy;
+        b.vx += given * dx;
+        b.vy += given * dy;
+        if (a.bad === b.bad) continue;
+        const spoiled = a.bad ? b : a;
+        spoiled.bad = true;
+        spoiled.since = this.time;
       }
     }
   }
@@ -113,24 +124,22 @@ export class Meetings {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    // the two small drawings go beside the box, or under it, also where beside it the box would be tiny
-    const beside = w > 1.25 * h && w > 320;
+    // the curve goes beside the box, or under it, also where beside it the box would be tiny. On a wide
+    // canvas always beside: it must not change places when the canvas gets lower (the yellow box, .lesson)
+    const beside = w > 560 || (w > 1.25 * h && w > 320);
     const under = beside ? 0 : Math.min(150, h * 0.36);
     const side = beside ? Math.min(h - 8, w * 0.52, w - 206, atMost(480)) : Math.min(w - 8, h - under - 34);
-    const across = beside ? Math.min(w - side - 60, atMost(330)) : 0;
+    const across = beside ? Math.min(w - side - 60, atMost(400)) : 0;
     const x = beside ? (w - side - across - 48) / 2 : (w - side) / 2;
     const y = beside ? (h - side) / 2 : 4;
     this.box = { x, y, side };
     this.drawBox(ctx);
     if (beside) {
-      const tall = (side - 78) / 2;
-      this.drawTime(ctx, { x: x + side + 48, y: y + 26, w: across, h: tall });
-      this.drawArea(ctx, { x: x + side + 48, y: y + tall + 74, side: Math.min(tall, across) });
+      const tall = Math.min(side - 56, across * 0.8);
+      this.drawTime(ctx, { x: x + side + 48, y: y + (side - tall) / 2, w: across, h: tall });
     } else {
       const top = y + side + 30;
-      const tall = h - top - 24;
-      this.drawArea(ctx, { x: 16, y: top, side: tall });
-      this.drawTime(ctx, { x: tall + 126, y: top, w: w - tall - 136, h: tall });
+      this.drawTime(ctx, { x: 12, y: top, w: w - 24, h: h - top - 24 });
     }
   }
 
@@ -141,11 +150,11 @@ export class Meetings {
     ctx.strokeStyle = css(INK, 0.55);
     ctx.lineWidth = 1.6;
     ctx.strokeRect(x, y, side, side);
-    const size = Math.max(3.2, side * 0.0105);
+    const size = side * RADIUS;
     for (const p of this.proteins) {
       const [px, py] = [x + p.x * side, y + p.y * side];
       ctx.beginPath();
-      ctx.arc(px, py, p.bad ? size * 1.15 : size, 0, Math.PI * 2);
+      ctx.arc(px, py, p.bad ? size : size - 0.8, 0, Math.PI * 2);
       if (!p.bad) {
         ctx.strokeStyle = css(ROOM, 0.9);
         ctx.lineWidth = 1.7;
@@ -164,7 +173,7 @@ export class Meetings {
     }
   }
 
-  /* The share of misfolded ones over time, and at the end the equation, through the same half-way point. */
+  /* The share of misfolded ones over time. */
   drawTime(ctx, { x, y, w, h }) {
     const span = Math.max(SPAN, this.past[this.past.length - 1][0]);
     const at = (t) => x + (t / span) * w;
@@ -185,48 +194,5 @@ export class Meetings {
     ctx.lineWidth = 3;
     ctx.lineJoin = "round";
     ctx.stroke();
-    if (this.state !== "full") return;
-    const [half, level] = this.past.find(([, c]) => c >= 0.5);
-    ctx.beginPath();
-    for (let k = 0; k <= 80; k += 1) ctx.lineTo(at((k / 80) * span), up(logistic(level, RATE, (k / 80) * span - half)));
-    ctx.strokeStyle = css(INK, 0.9);
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([5, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  /* As wide as there are misfolded ones, as high as there are well folded: a square when they are half and
-     half, and that is when it is largest. */
-  drawArea(ctx, { x, y, side }) {
-    const c = this.share();
-    ctx.fillStyle = css(INK, 0.04);
-    ctx.fillRect(x, y, side, side);
-    // the largest one there can be: half and half
-    ctx.strokeStyle = css(INK, 0.45);
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 4]);
-    ctx.strokeRect(x, y + side / 2, side / 2, side / 2);
-    ctx.setLineDash([]);
-    ctx.fillStyle = css(GROWTH, 0.5);
-    ctx.fillRect(x, y + side * c, side * c, side * (1 - c));
-    ctx.lineCap = "round";
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = css(ROOM);
-    ctx.beginPath();
-    ctx.moveTo(x, y + side);
-    ctx.lineTo(x, y + side * c);
-    ctx.stroke();
-    ctx.strokeStyle = css(GROWTH);
-    ctx.beginPath();
-    ctx.moveTo(x, y + side);
-    ctx.lineTo(x + side * c, y + side);
-    if (c > 0) ctx.stroke();
-    ctx.lineCap = "butt";
-    text(ctx, side < 90 ? "c × (1 − c)" : tr("meetArea"), x - 2, y - 15, { size: 16, align: "left" });
-    // the two numbers, a line apart at least: on a low canvas the square is lower than two lines
-    const apart = Math.max(side * 0.225, 9);
-    text(ctx, `${tr("meetWell")} ${numberText(1 - c)}`, x + side + 9, y + side * 0.525 - apart, { size: 16, colour: ROOM, align: "left" });
-    text(ctx, `${tr("meetBadShort")} ${numberText(c)}`, x + side + 9, y + side * 0.525 + apart, { size: 16, colour: GROWTH, align: "left" });
   }
 }

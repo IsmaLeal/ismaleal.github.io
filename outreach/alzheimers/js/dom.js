@@ -205,54 +205,38 @@ export function showKeyIdea(element, text) {
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
    From the second step on (or once a figure has been touched) its first words are folded away (fold, above).
-   onStep(step) is called after every change.
-   extraSteps: how many optional steps follow the last one (the maths of the stage). They are reached only
-   by the button id + "maths", which takes the place of "next" on the last step; inside them the stage has
-   the class "extra", the counter counts them apart (∑ 1/6), and "back" on the first one, or the button
-   id + "close" on any of them, leads out again. */
-export function createSteps(id, lastStep, onStep, extraSteps = 0) {
+   onStep(step) is called after every change. */
+export function createSteps(id, lastStep, onStep) {
   const stage = byId(id);
   const back = byId(`${id}prev`);
   const next = byId(`${id}next`);
-  const maths = byId(`${id}maths`);
-  const close = byId(`${id}close`);
-  const end = lastStep + extraSteps;
-  const steps = { step: 0, extra: false };
+  const steps = { step: 0 };
   const done = new Set();          // the steps where the reader has done what they ask for
   let reached = false;             // the reader has got to the last step: from then on the arrow is there
   let shown = false;               // the stage is the one on screen: only then is the arrow its own
 
   /* What leads: the next button on a step that is done; the arrow to the next stage once the last step is
-     done, or the last of the optional ones while the reader is on it. */
+     done. */
   function lead() {
     setHighlighted(next, done.has(steps.step) && !next.disabled);
     if (!shown) return;
-    setHighlighted(byId("next"), done.has(lastStep) || (steps.step === end && done.has(end)));
+    setHighlighted(byId("next"), done.has(lastStep));
     setGuided(!reached);
   }
 
   steps.goTo = (step) => {
-    steps.step = Math.max(0, Math.min(end, step));
-    steps.extra = steps.step > lastStep;
-    if (steps.step >= lastStep) reached = true;
+    steps.step = Math.max(0, Math.min(lastStep, step));
+    if (steps.step === lastStep) reached = true;
     back.disabled = steps.step === 0;
-    next.disabled = steps.step === lastStep || steps.step === end;
-    const count = steps.extra
-      ? `∑ ${steps.step - lastStep}/${extraSteps}`
-      : `${steps.step + 1}/${lastStep + 1}`;
+    next.disabled = steps.step === lastStep;
+    const count = `${steps.step + 1}/${lastStep + 1}`;
     byId(`${id}count`).textContent = count;
     stage.querySelector("h2").dataset.count = count;      // on a phone held upright it is written there
     lead();
     turnPage(stage);
-    stage.classList.toggle("extra", steps.extra);
     stage.classList.remove("reread");
     for (const el of stage.querySelectorAll("[data-step]")) {
       el.hidden = !el.dataset.step.split(" ").includes(String(steps.step));
-    }
-    if (maths) {
-      maths.hidden = steps.step !== lastStep;
-      next.hidden = steps.step === lastStep;
-      close.hidden = !steps.extra;
     }
     stage.scrollTop = 0;           // on a phone, a step begins at its top
     onStep(steps.step);
@@ -266,10 +250,5 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
 
   back.addEventListener("click", () => steps.goTo(steps.step - 1));
   next.addEventListener("click", () => steps.goTo(steps.step + 1));
-  if (maths) {
-    // the button that was pressed goes away: the keyboard goes on from the one that takes its place
-    maths.addEventListener("click", () => { steps.goTo(lastStep + 1); next.focus(); });
-    close.addEventListener("click", () => { steps.goTo(lastStep); maths.focus(); });
-  }
   return steps;
 }

@@ -1,5 +1,5 @@
 /* The time line of a simulation that is already computed: a slider, a play button and the model time.
-   The elements are found by the id of the stage: id + "slide", "time" and "play" (the last two may be
+   The elements are found by the id of the stage: id + "slide", "time" and "play" (any of them may be
    missing). `onFrame(k)` draws frame k. Nothing runs unless it is playing. */
 import { byId, numberText, setPressed, tr } from "./dom.js";
 import { DT } from "./model.js";
@@ -10,12 +10,14 @@ export function createTimeline(id, { frames, seconds, onFrame }) {
   const play = byId(`${id}play`);
   const last = frames - 1;
   const state = { k: 0, playing: false, at: 0 };
-  slider.max = String(last);
+  if (slider) slider.max = String(last);
 
   function paint() {
     const k = Math.round(state.k);
-    slider.value = String(k);
-    slider.style.setProperty("--done", `${(100 * k) / last}%`);
+    if (slider) {
+      slider.value = String(k);
+      slider.style.setProperty("--done", `${(100 * k) / last}%`);
+    }
     if (time) time.textContent = numberText(k * DT, 1);
     if (play) {
       play.textContent = state.playing ? tr("pause") : tr("play");
@@ -51,7 +53,7 @@ export function createTimeline(id, { frames, seconds, onFrame }) {
     paint();
   }
 
-  slider.addEventListener("input", () => {
+  if (slider) slider.addEventListener("input", () => {
     state.playing = false;
     state.k = Number(slider.value);
     paint();
