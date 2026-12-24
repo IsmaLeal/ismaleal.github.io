@@ -29,7 +29,7 @@
 
    What is of the hour is drawn in the colour ALONG_T, what is of the place in the colour REAL:
    the colours of the cuts along y and along x of stage 8. */
-import { TAU, clamp, mix } from '../math.js';
+import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, REAL, big, clear, dot, drawLock, label, openCanvas, pulseAt, stroke } from '../draw.js';
 import { positionAt, speedAt } from '../car.js';
@@ -60,10 +60,11 @@ const CAR_AT = 0.5;             // km: where the car stands while it is held sti
 const TASK = { hour: DAWN + 0.6, place: 0.25, near: 0.5, hours: 1.5, km: 0.4 };   // the task: where it starts, how near the mark counts (°C), and how far both must have gone
 const PIECE = 0.3;              // of the width of a graph: half the length of the straight line that touches a curve
 const MOMENTS = ['drive', 'hour', 'place', 'names', 'task', 'hillhour', 'hillplace', 'hillboth'];
-const ON_HILL = { hour: DAWN + 1, place: 0.5 };      // where the point is when the hill comes
 const CAMERA = { yaw: -0.5, pitch: 0.5 };      // how the hill of the temperature is seen: as the hill of stage 8
 // from where each part of the hill is seen: the side of what moves runs across, in front
 const YAW = { hillhour: CAMERA.yaw, hillplace: CAMERA.yaw - (Math.PI / 2 + 2 * CAMERA.yaw), hillboth: -Math.PI / 4 };
+const RISE_SECONDS = 3;                        // the two curves going to their places, and the hill growing from them
+const FLOWN = 0.45;                            // of that time: the curves going to their places
 const TURN_SECONDS = 1.2;                      // the camera going round to its next place
 const MESH = 14;                // squares of that hill each way
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
@@ -92,6 +93,7 @@ export default function setup() {
   let kept = false;             // has the reader done the task?
   let crossed = null;           // [from, to]: how far the point has gone in this part of the hill
   let yaw = CAMERA.yaw;         // from where the hill is seen now
+  let risen = 1;                // 0..1: how far the passage from the two curves to the hill has gone
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
   let time = 0;
 
@@ -151,7 +153,9 @@ export default function setup() {
   nextButton.addEventListener('click', () => goTo(moment + 1));
   /* A part begins, as it is the first time it is reached. */
   function goTo(index) {
+    const before = moment;
     moment = Math.max(0, Math.min(MOMENTS.length - 1, index));
+    risen = 1;
     moved = { sun: false, car: false };
     lastMoved = null;
     grabbed = null;
@@ -173,9 +177,9 @@ export default function setup() {
       carAt = CAR_AT;
       drawnPlaces = null;
     } else if (name() === 'hillhour') {
-      hour = ON_HILL.hour;
-      carAt = ON_HILL.place;
+      // the point stays where the reader left it; coming on from the task, the hill is made from the two curves
       yaw = YAW.hillhour;
+      if (before < moment) risen = 0;
     } else if (name() === 'task') {
       hour = TASK.hour;
       carAt = TASK.place;
@@ -466,8 +470,9 @@ export default function setup() {
   /* The hill: its squares in the colour of their temperature, the far ones first; the two cuts
      through the point of now, each in the colour of its curve, with the line that touches it;
      the point, and its place on the ground. */
-  function drawSurface() {
+  function drawSurface(grown = 1) {
     const { at } = surface();
+    const nowX = (hour - DAWN) / (NOON - DAWN), nowY = carAt / ROAD_END;
     const hourAt = (gx) => mix(DAWN, NOON, gx), placeAt = (gy) => ROAD_END * gy;
     const high = (gx, gy) => (temperature(hourAt(gx), placeAt(gy)) - COLDEST) / (WARMEST - COLDEST);
     const path = (points) => points.forEach((point, index) => (index ? ctx.lineTo(...point) : ctx.moveTo(...point)));
@@ -475,20 +480,24 @@ export default function setup() {
     const far = (i, j) => (i + 0.5) * Math.sin(yaw) + (j + 0.5) * Math.cos(yaw);
     const squares = Array.from({ length: MESH * MESH }, (_, n) => [n % MESH, Math.floor(n / MESH)]).sort((a, b) => far(...b) - far(...a));
     for (const [i, j] of squares) {
+      // each cut sweeps to its two sides: the squares near a cut come first
+      const away = Math.min(Math.abs((i + 0.5) / MESH - nowX), Math.abs((j + 0.5) / MESH - nowY));
+      const there = clamp((0.65 * grown - away) / 0.1, 0, 1);
+      if (there === 0) continue;
       const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => at(a / MESH, b / MESH, high(a / MESH, b / MESH)));
-      ctx.fillStyle = shade(temperature(hourAt((i + 0.5) / MESH), placeAt((j + 0.5) / MESH)), 0.8);
+      ctx.fillStyle = shade(temperature(hourAt((i + 0.5) / MESH), placeAt((j + 0.5) / MESH)), 0.8 * there);
       ctx.beginPath();
       path(corners);
       ctx.closePath();
       ctx.fill();
-      stroke(ctx, { color: COLOR.bg, width: 1, alpha: 0.5 }, () => {
+      stroke(ctx, { color: COLOR.bg, width: 1, alpha: 0.5 * there }, () => {
         path(corners);
         ctx.closePath();
       });
     }
     // the two near sides of the hill, down to the ground, so that it stands on it
     for (const side of [(u) => [u, 0], (u) => [1, u]]) {
-      ctx.fillStyle = 'rgba(244, 239, 230, 0.12)';
+      ctx.fillStyle = `rgba(244, 239, 230, ${0.12 * clamp((grown - 0.8) / 0.2, 0, 1)})`;
       ctx.beginPath();
       path([at(...side(0)), ...Array.from({ length: 21 }, (_, n) => at(...side(n / 20), high(...side(n / 20)))), at(...side(1))]);
       ctx.closePath();
@@ -508,13 +517,15 @@ export default function setup() {
     label(ctx, 'T', topX - 10, topY + 4, letter);
     // the two cuts through the point of now: the curves of before
     const gx = (hour - DAWN) / (NOON - DAWN), gy = carAt / ROAD_END;
-    const cut = (color, along) => {
-      stroke(ctx, { color: COLOR.bg, width: 6, alpha: 0.55, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
-      stroke(ctx, { color, width: 3.5, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
+    const cut = (color, along, alpha = 1) => {
+      stroke(ctx, { color: COLOR.bg, width: 6, alpha: 0.55 * alpha, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
+      stroke(ctx, { color, width: 3.5, alpha, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
     };
+    // while the hill grows from the two curves, both are there; then the one of what is held still goes
+    const going = 1 - clamp((grown - 0.7) / 0.3, 0, 1);
     // only the cut along what moves; with both free, the two
-    if (free('sun')) cut(ALONG_T, (u) => at(u, gy, high(u, gy)));
-    if (free('car')) cut(REAL, (u) => at(gx, u, high(gx, u)));
+    if (free('sun') || going > 0) cut(ALONG_T, (u) => at(u, gy, high(u, gy)), free('sun') ? 1 : going);
+    if (free('car') || going > 0) cut(REAL, (u) => at(gx, u, high(gx, u)), free('car') ? 1 : going);
     // the line that touches each cut at the point
     const reach = 0.16, small = 0.01;
     const touch = (stepX, stepY) => {
@@ -529,12 +540,7 @@ export default function setup() {
     // my car on the side of the place, where I am, as the sun in the sky says the hour
     const [carX, carY] = at(1, gy), [endX, endY] = at(1, 1), [startX, startY] = at(1, 0);
     stroke(ctx, { color: REAL, width: 1.2, alpha: 0.6, dash: [3, 4] }, () => path([at(gx, gy), [carX, carY]]));
-    const carSize = clamp(surface().size / 380, 0.7, 1.5);
-    ctx.save();
-    ctx.translate(carX, carY);
-    ctx.scale(carSize, carSize);
-    drawSideCar(ctx, 0, 0, Math.atan2(endY - startY, endX - startX), 1);
-    ctx.restore();
+    drawCarAt(carX, carY, Math.atan2(endY - startY, endX - startX), clamp(surface().size / 380, 0.7, 1.5));
     // the point, and under it its place on the ground
     const [x, y] = at(gx, gy, high(gx, gy));
     stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7, dash: [3, 4] }, () => path([[x, y], at(gx, gy)]));
@@ -546,25 +552,60 @@ export default function setup() {
     stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => ctx.arc(x, y, 15 + 6 * beat, 0, TAU));
   }
 
-  function draw(dt) {
-    time += dt;
-    // after the reader's press, the camera goes round to the side of what moves now
-    if (onHill()) {
-      const left = YAW[name()] - yaw, step = (Math.PI / 2) * dt / TURN_SECONDS;
-      yaw = Math.abs(left) <= step ? YAW[name()] : yaw + Math.sign(left) * step;
+  function drawCarAt(x, y, angle, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    drawSideCar(ctx, 0, 0, angle, 1);
+    ctx.restore();
+  }
+
+  /* The passage to the hill, its first half: what was on the canvas goes pale, and each thing of
+     the two graphs goes to its place on the hill: the two curves to the two cuts, the two sides
+     of the graphs to the two sides of the ground, the car to the side of the place. */
+  function drawFlight(where, gone) {
+    const { hours, places, px, py } = where;
+    const { at, size } = surface();
+    const hourAt = (gx) => mix(DAWN, NOON, gx), placeAt = (gy) => ROAD_END * gy;
+    const high = (gx, gy) => (temperature(hourAt(gx), placeAt(gy)) - COLDEST) / (WARMEST - COLDEST);
+    const gx = (hour - DAWN) / (NOON - DAWN), gy = carAt / ROAD_END;
+    const between = (from, to) => [mix(from[0], to[0], gone), mix(from[1], to[1], gone)];
+    ctx.save();
+    // what was drawn goes pale, and the grid of the page stays
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = gone;
+    ctx.fillRect(0, 0, view.width, view.height);
+    ctx.restore();
+    const line = (style, points) => stroke(ctx, { cap: 'round', join: 'round', ...style }, () => {
+      points.forEach((point, index) => (index ? ctx.lineTo(...point) : ctx.moveTo(...point)));
+    });
+    // the sides of the graphs go to the sides of the ground
+    line({ color: ALONG_T, width: 2.5 }, [between([hours.left, hours.bottom], at(0, 0)), between([hours.right, hours.bottom], at(1, 0))]);
+    line({ color: REAL, width: 2.5 }, [between([places.left, places.bottom], at(1, 0)), between([places.right, places.bottom], at(1, 1))]);
+    line({ color: COLOR.ink, width: 1.6, alpha: 0.8 }, [between([hours.left, hours.bottom], at(0, 0)), between([hours.left, hours.top], at(0, 0, 1.12))]);
+    const letter = { size: 17, italic: true, alpha: 1, base: 'middle', align: 'center' };
+    const [topX, topY] = at(0, 0, 1.12);
+    label(ctx, 't', ...between([hours.right + 8, hours.bottom], at(0.5, -0.1)), { ...letter, color: ALONG_T });
+    label(ctx, 'x', ...between([places.right + 8, places.bottom], at(1.1, 0.5)), { ...letter, color: REAL });
+    label(ctx, 'T', ...between([hours.left - 10, hours.top + 8], [topX - 10, topY + 4]), letter);
+    // the two curves go to the two cuts
+    const steps = Array.from({ length: 41 }, (_, n) => n / 40);
+    line({ color: ALONG_T, width: 3.5 }, steps.map((u) => between([hours.px(hourAt(u)), hours.py(temperature(hourAt(u), carAt))], at(u, gy, high(u, gy)))));
+    line({ color: REAL, width: 3.5 }, steps.map((u) => between([places.px(placeAt(u)), places.py(temperature(hour, placeAt(u)))], at(gx, u, high(gx, u)))));
+    // the point of each curve: the two become one
+    const here = at(gx, gy, high(gx, gy));
+    for (const [point, color] of [[[hours.px(hour), hours.py(temperature(hour, carAt))], ALONG_T], [[places.px(carAt), places.py(temperature(hour, carAt))], REAL]]) {
+      const [x, y] = between(point, here);
+      dot(ctx, x, y, 8, COLOR.bg);
+      dot(ctx, x, y, 6, gone < 1 ? color : COLOR.ink);
     }
-    clear(view);
-    const where = layout();
-    if (onHill()) {
-      drawSurface();
-      drawThermometer(where);
-      drawSun(where);
-      return;
-    }
-    drawMountain(where);
-    drawThermometer(where);
-    drawSun(where);
-    drawCars(where);
+    // the car goes to the side of the place
+    const road = speedAt(carAt) * (py(0) - py(1)) / (px(1) - px(0));
+    const [endX, endY] = at(1, 1), [startX, startY] = at(1, 0);
+    drawCarAt(...between([px(carAt), py(positionAt(carAt))], at(1, gy)), mix(-Math.atan(road), Math.atan2(endY - startY, endX - startX), gone), mix(1, clamp(size / 380, 0.7, 1.5), gone));
+  }
+
+  function drawGraphs(where) {
     if (name() === 'drive') return;
     drawGraph(where.hours, {
       color: ALONG_T, letter: 't', range: [DAWN, NOON], drawn: drawnHours, at: hour, what: 'sun',
@@ -577,6 +618,38 @@ export default function setup() {
       value: (x) => temperature(hour, x),
       slope: (x) => (temperature(hour, x + 0.005) - temperature(hour, Math.max(0, x - 0.005))) / (x + 0.005 - Math.max(0, x - 0.005)),
     });
+  }
+
+  function draw(dt) {
+    time += dt;
+    // after the reader's press, the camera goes round to the side of what moves now
+    if (onHill()) {
+      const left = YAW[name()] - yaw, step = (Math.PI / 2) * dt / TURN_SECONDS;
+      yaw = Math.abs(left) <= step ? YAW[name()] : yaw + Math.sign(left) * step;
+      risen = Math.min(1, risen + dt / RISE_SECONDS);
+    }
+    clear(view);
+    const where = layout();
+    if (onHill() && risen < FLOWN) {
+      // the two curves go to their places on the hill
+      drawMountain(where);
+      drawGraphs(where);
+      drawFlight(where, smoothStep(risen / FLOWN));
+      drawThermometer(where);
+      drawSun(where);
+      return;
+    }
+    if (onHill()) {
+      drawSurface(smoothStep((risen - FLOWN) / (1 - FLOWN)));
+      drawThermometer(where);
+      drawSun(where);
+      return;
+    }
+    drawMountain(where);
+    drawThermometer(where);
+    drawSun(where);
+    drawCars(where);
+    drawGraphs(where);
   }
 
   update();
