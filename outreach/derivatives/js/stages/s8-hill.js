@@ -39,7 +39,9 @@ const POINT_REACH = 44;         // px: a drag that starts this near the point mo
 const CUT_SECONDS = 1.3;        // the camera going to the side of a cut, or back
 /* Where the camera goes for each cut: x, or y, to the right, and the ground seen from its edge. */
 const SIDE = { x: 0, y: -TAU / 4 };
-const LOW = [52, 84, 128], HIGH = [205, 200, 122];      // the colours of the foot and of the top
+/* The colours of the foot and of the top of the hill: blues, for the gold of x and the purple of
+   y to stand out on them. */
+const LOW = [40, 66, 110], HIGH = [150, 186, 226];
 
 /* The height of the hill at a place of the ground, from 0 to 1, and its slope along x and along y. */
 function hillAt(x, y) {
@@ -294,12 +296,13 @@ export default function setup() {
     }
     // each line of the sheet comes with its cut, as the straight line of the climb, and stays
     const cutOf = (along) => cut > 0 && cutAlong === along;
-    if (from('cutX') && !cutOf('y')) {
-      stroke(ctx, { color: REAL, width: 3.5, cap: 'round', alpha: name() === 'cutX' ? cut : 1 }, () => path([onSheet(-SHEET, 0), onSheet(SHEET, 0)]));
-    }
-    if (from('cutY') && !cutOf('x')) {
-      stroke(ctx, { color: ALONG_Y, width: 3.5, cap: 'round', alpha: name() === 'cutY' ? cut : 1 }, () => path([onSheet(0, -SHEET), onSheet(0, SHEET)]));
-    }
+    // each with a dark edge, to stand out on the hill
+    const sheetLine = (color, alpha, ends) => {
+      stroke(ctx, { color: COLOR.bg, width: 7, cap: 'round', alpha: 0.8 * alpha }, () => path(ends));
+      stroke(ctx, { color, width: 4, cap: 'round', alpha }, () => path(ends));
+    };
+    if (from('cutX') && !cutOf('y')) sheetLine(REAL, name() === 'cutX' ? cut : 1, [onSheet(-SHEET, 0), onSheet(SHEET, 0)]);
+    if (from('cutY') && !cutOf('x')) sheetLine(ALONG_Y, name() === 'cutY' ? cut : 1, [onSheet(0, -SHEET), onSheet(0, SHEET)]);
     if (from('arrow')) {
       // on the sheet, from the point up the steepest way; longer the steeper the climb
       const steep = Math.hypot(alongX, alongY);
