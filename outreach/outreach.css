@@ -189,3 +189,13 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
    of the site above this one. On every element, not only on the page: in Safari what scrolls by itself starts
    again from the default. A slider keeps the browser's own. */
 :where(html, html *:not(input)) { touch-action: pan-x pan-y; }
+
+/* ---------- touch screens: no scrolling between stages ----------
+   A finger does not scroll from one stage to another: every touch on a drawing belongs to the drawing,
+   whichever way the finger moves. The reader changes stage with the arrow to the next stage, the dots and
+   the arrow to the previous stage, which prev-stage.js puts beside the other one. A text or a panel that
+   scrolls inside its own box still does. */
+@media (pointer: coarse) {
+  .deck { overflow-y: hidden; }
+  .stage canvas { touch-action: none; }
+}
