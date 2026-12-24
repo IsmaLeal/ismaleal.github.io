@@ -150,7 +150,7 @@ export default function setup(world) {
       showKeyIdea(byId("s3lesson"), full ? tr("s3lesson0") : "");
       sayNote(byId("s3note"), "");
     } else if (step === SPREADS || step === GROWS) {
-      tell(caption, step === SPREADS ? tr(`s3dspread${spreads.state}`) : tr(`s3dgrow${grows.state}`));
+      tell(caption, step === SPREADS ? tr("s3dspread") : tr(`s3dgrow${grows.state}`));
       showKeyIdea(key, "");
       sayNote(byId("s3note"), "");
     } else if (step === DISH) {
