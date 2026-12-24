@@ -1,5 +1,5 @@
 /* Stage 2 · what "to spread" means, step by step: molecules that collide, in two rooms; two glasses and a pipe;
-   four in a row, one of them larger; 83 of them; how long they take to get far; and the real brain with the
+   four in a row, one of them larger; 83 of them, which turn into a dish seen from above; how long they take to get far; and the real brain with the
    spreading term alone, much faster than in the model. */
 import { hideCard, showCard } from "../card.js";
 import { Cloud } from "../cloud.js";
@@ -49,9 +49,9 @@ export default function setup(world) {
     if (state === "rest") finish();
     write();
   });
-  const many = new Many(byId("c2many"), (state) => {
+  const many = new Many(byId("c2many"), byId("c2dish"), (state) => {
     if (steps.step !== MANY) return;
-    if (state === "even" && shown === "flow") finish();
+    if (state === "dish") finish();
     shown = state;
     write();
   });
@@ -126,8 +126,10 @@ export default function setup(world) {
   function write() {
     const { step } = steps;
     const particles = step === CROWD || step === CLOUD;
-    // those of the 83 glasses and of the brain are always the same: they never go while the reader plays
-    tell(caption, tr(`s2c${step}${step === MANY || step === BRAIN ? "idle" : shown}`) || (particles ? "" : tr("s2c1held")));
+    // that of the brain is always the same, and the 83 glasses have one and their dish another: they never go while
+    // the reader plays
+    const said = { [MANY]: many.turned ? "dish" : "idle", [BRAIN]: "idle" }[step] || shown;
+    tell(caption, tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held")));
     // those of the particles are there only while they can be seen to be true, and then always, also on a phone
     showKeyIdea(key, (particles ? shown === "even" || shown === "rest" : done.has(step)) ? tr(`s2k${step}`) : "");
     if (particles) key.classList.remove("seen");

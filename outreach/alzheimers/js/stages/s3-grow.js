@@ -1,5 +1,5 @@
 /* Stage 3 · what "to multiply" means, and what the two rules do together, step by step: proteins
-   that spoil others when they meet; one region that grows; a dish where a drop only multiplies; one where it only spreads; one with both rules;
+   that spoil others when they meet; one region that grows; a dish where a drop only multiplies; one with both rules;
    and the brain with a switch for each rule.
    On the brain, everything is the model without clearance (Fisher-KPP, eq. 7 of the report), at its own pace. */
 import { hideCard, showCard } from "../card.js";
@@ -11,7 +11,7 @@ import { DT, PARAMS } from "../model.js";
 import { createTimeline } from "../timeline.js";
 import { reached, SEED_BRAAK_I } from "./shared.js";
 
-const [MEET, ONE, GROWS, SPREADS, DISH, SWITCHES] = [0, 1, 2, 3, 4, 5];
+const [MEET, ONE, GROWS, DISH, SWITCHES] = [0, 1, 2, 3, 4];
 const UNITS = 30;                  // of the model's time: by then the 83 regions are full
 const SECONDS = 7.5;
 const DROPS = 0.03;                // how far a drop travels along its fibre in one step of the model
@@ -47,10 +47,9 @@ export default function setup(world) {
     if (state === "rest" && !dishesDone.has(step)) { dishesDone.add(step); steps.ready(); }
     write();
   });
-  const spreads = makeDishes(SPREADS, "c3spreads", ["spread"]);
   const grows = makeDishes(GROWS, "c3grows", ["grow"]);
   const dishes = makeDishes(DISH, "c3dish", ["both", "grow", "spread"]);
-  const toys = [meetings, growth, grows, spreads, dishes];        // what each of the first steps plays with
+  const toys = [meetings, growth, grows, dishes];        // what each of the first steps plays with
 
   const brain = world.brain("c3", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
@@ -149,8 +148,8 @@ export default function setup(world) {
       key.classList.remove("seen");
       showKeyIdea(byId("s3lesson"), full ? tr("s3lesson0") : "");
       sayNote(byId("s3note"), "");
-    } else if (step === SPREADS || step === GROWS) {
-      tell(caption, step === SPREADS ? tr("s3dspread") : tr(`s3dgrow${grows.state}`));
+    } else if (step === GROWS) {
+      tell(caption, tr(`s3dgrow${grows.state}`));
       showKeyIdea(key, "");
       sayNote(byId("s3note"), "");
     } else if (step === DISH) {

@@ -1,5 +1,6 @@
 /* Stage 3 · the two rules on a surface: round dishes that get a drop. In one it only spreads, in another it
-   only multiplies, in another it does both. First each rule has a dish of its own; then a large dish has both,
+   only multiplies, in another it does both. First each rule has a dish of its own (the one that only spreads
+   comes out of the 83 glasses of many.js); then a large dish has both,
    beside the other two in small, and the same drop falls in the three at the same moment:
    du/dt = D (d²u/dx² + d²u/dy²) + alpha u (1 - u), by Euler steps on a grid; nothing crosses the edge of a dish.
    With the three, how far the protein has got in each one: the radius of a circle as large as the part of the
@@ -165,6 +166,18 @@ export class Dishes {
     this.loop.start();
   }
 
+  /* The dish starts with these levels: levelAt(x, y), with x and y from its centre, in radii. */
+  pour(levelAt) {
+    this.clear();
+    const { cells, inside } = this.grid;
+    for (const k of inside) {
+      const level = levelAt((2 * ((k % cells) + 0.5)) / cells - 1, (2 * (Math.floor(k / cells) + 0.5)) / cells - 1);
+      for (const u of this.levels) u[k] = level;
+    }
+    this.state = "run";
+    this.note();
+  }
+
   note() {
     this.levels.forEach((u, d) => this.past[d].push([this.time, reachOf(this.grid, u)]));
   }
@@ -201,32 +214,35 @@ export class Dishes {
     if (!page) return;
     const { ctx, w, h } = page;
     const graph = this.dishes.length > 1 ? this.placeThree(ctx, w, h) : this.placeOne(w, h);
-    this.dishes.forEach((dish, d) => {
-      const { x, y, r } = this.places[d];
-      this.paint(d);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = css(INK, 0.05);
-      ctx.fill();
-      ctx.clip();
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this.pictures[d], x - r, y - r, 2 * r, 2 * r);
-      ctx.restore();
-      ctx.strokeStyle = css(dish.colour, 0.85);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.stroke();
-      if (this.state === "idle") {
-        ctx.fillStyle = css([254, 172, 158], 0.35);
-        ctx.beginPath();
-        ctx.arc(x, y, (r * DROP.reach) / (WIDTH / 2), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      text(ctx, tr(`dish_${dish.name}`), x, y - r - wordSize(16) * 0.9, { size: 16, colour: dish.colour });
-    });
+    this.dishes.forEach((_, d) => this.drawDish(ctx, d));
     if (graph) this.drawReach(ctx, graph);
+  }
+
+  drawDish(ctx, d) {
+    const dish = this.dishes[d];
+    const { x, y, r } = this.places[d];
+    this.paint(d);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = css(INK, 0.05);
+    ctx.fill();
+    ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.pictures[d], x - r, y - r, 2 * r, 2 * r);
+    ctx.restore();
+    ctx.strokeStyle = css(dish.colour, 0.85);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    if (this.state === "idle") {
+      ctx.fillStyle = css([254, 172, 158], 0.35);
+      ctx.beginPath();
+      ctx.arc(x, y, (r * DROP.reach) / (WIDTH / 2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    text(ctx, tr(`dish_${dish.name}`), x, y - r - wordSize(16) * 0.9, { size: 16, colour: dish.colour });
   }
 
   placeOne(w, h) {

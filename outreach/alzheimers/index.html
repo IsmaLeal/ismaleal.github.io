@@ -156,6 +156,7 @@
       </div>
       <div class="cv" data-step="3" hidden>
         <canvas id="c2many" role="img" data-i18n-label="aria2many" aria-label="83 vasos iguales, unidos por tubos a los de al lado" tabindex="0"></canvas>
+        <canvas id="c2dish" role="img" data-i18n-label="aria2dish" aria-label="Un plato: la gota solo se reparte" tabindex="0" hidden></canvas>
       </div>
       <div class="cv" data-step="5" hidden>
         <canvas id="c2" role="img" data-i18n-label="aria2brain" aria-label="Cerebro: la región que tocas se llena, y su proteína se reparte por las conexiones"></canvas>
@@ -178,7 +179,7 @@
     </div>
   </section>
 
-  <!-- s3: what multiplying means: proteins that meet, one glass, a dish for each rule and the two rules together,
+  <!-- s3: what multiplying means: proteins that meet, one glass, a dish where they only multiply, one with the two rules,
        then two switches on the brain -->
   <section class="stage steps" id="s3" aria-labelledby="s3h">
     <div class="txt">
@@ -192,19 +193,16 @@
       <div class="cv" data-step="0">
         <canvas id="c3meet" role="img" data-i18n-label="aria3meet" aria-label="Una caja de proteínas que se mueven y se chocan" tabindex="0"></canvas>
       </div>
-      <div class="cv" data-step="3" hidden>
-        <canvas id="c3spreads" role="img" data-i18n-label="aria3spreads" aria-label="Un plato: la gota solo se reparte" tabindex="0"></canvas>
-      </div>
       <div class="cv" data-step="2" hidden>
         <canvas id="c3grows" role="img" data-i18n-label="aria3grows" aria-label="Un plato: la gota solo se multiplica" tabindex="0"></canvas>
       </div>
-      <div class="cv" data-step="4" hidden>
+      <div class="cv" data-step="3" hidden>
         <canvas id="c3dish" role="img" data-i18n-label="aria3dish" aria-label="Tres platos: la gota solo se reparte, solo se multiplica, o las dos cosas" tabindex="0"></canvas>
       </div>
       <div class="cv" data-step="1" hidden>
         <canvas id="c3toy" role="img" data-i18n-label="aria3" aria-label="Un vaso que se llena solo: cuánto crece a cada altura, y el nivel en el tiempo" tabindex="0"></canvas>
       </div>
-      <div class="cv" data-step="5" hidden>
+      <div class="cv" data-step="4" hidden>
         <canvas id="c3" role="img" data-i18n-label="aria3brain" aria-label="Cerebro sembrado en dos regiones: lo que hace cada parte del modelo"></canvas>
         <div class="zoom" role="group">
           <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
@@ -213,12 +211,12 @@
         </div>
         <p class="scale" aria-hidden="true"><span data-i18n="protein"></span><i>0</i><b></b><i>1</i></p>
       </div>
-      <p class="lesson" id="s3lesson" data-step="0 5" aria-live="polite"></p>
-      <div class="ctl run two" data-step="4" hidden>
+      <p class="lesson" id="s3lesson" data-step="0 4" aria-live="polite"></p>
+      <div class="ctl run two" data-step="3" hidden>
         <label class="spread"><span data-i18n="dish_spread"></span> <input type="range" id="s3dD" min="0.5" max="4" step="0.5" value="1"> <span class="val" id="s3dDval"></span></label>
         <label class="grow"><span data-i18n="dish_grow"></span> <input type="range" id="s3dA" min="0.5" max="4" step="0.1" value="2.1"> <span class="val" id="s3dAval"></span></label>
       </div>
-      <div class="ctl rules" data-step="5" hidden>
+      <div class="ctl rules" data-step="4" hidden>
         <button type="button" class="switch grow" id="s3grow" aria-pressed="false"><b></b><span data-i18n="s3grow"></span></button>
         <button type="button" class="switch spread" id="s3spread" aria-pressed="false"><b></b><span data-i18n="s3spread"></span></button>
       </div>

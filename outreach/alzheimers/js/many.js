@@ -2,8 +2,13 @@
    to those beside, over and under it. The reader fills any of them, and what was in it ends up shared among all.
    The levels change by fisherStep() of model.js with the growth switched off, as in vessels.js; the network is made
    up. The glasses are small: the one that the hand holds is drawn larger, over the rest, and shrinks back when it is
-   let go; and a glass is tinted with the colour of its level, so that what little it has is seen too. */
+   let go; and a glass is tinted with the colour of its level, so that what little it has is seen too.
+   When what the reader poured into a glass has thinned out, or as soon as a second one is let go, the glasses turn
+   into a dish seen from above (fromabove.js), where a drop only spreads (dishes.js) and the reader can pour more. */
 import { concColour, css, INK } from "./colour.js";
+import { Dishes } from "./dishes.js";
+import { lessMotion } from "./dom.js";
+import { drawFromAbove, levelsOfDish, WHOLE } from "./fromabove.js";
 import { createLoop } from "./loop.js";
 import { fisherStep, laplacian } from "./model.js";
 import { atMost, drawGlass, prepare } from "./vessel.js";
@@ -15,11 +20,15 @@ const THIN = 0.06;         // when even the fullest glass is below this, it has 
 const STILL = 0.002;       // and when the levels differ by less than this, nothing moves any more
 const SHRINK = 0.5;        // seconds that the glass takes to go back to its size
 const HELD_HIGH = 130;     // the least height of the glass that is held
+const PALE = 0.2;          // when even the fullest glass is below this, one alone has shown how it thins out
+const POURED = 0.05;       // a glass let go under this level has got nothing
 
 export class Many {
-  /* onChange(state): "idle", "held", "flow" or "even", after every change. */
-  constructor(canvas, onChange) {
+  /* onChange(state): "idle", "held", "flow", "even", "turn" (the glasses are turning into the dish) or "dish", after
+     every change. dish: the canvas of the dish, over the other. */
+  constructor(canvas, dish, onChange) {
     this.canvas = canvas;
+    this.dish = new Dishes(dish, ["spread"], () => {});
     this.onChange = onChange;
     this.glasses = [];
     this.held = null;          // { i, id }: the glass in the hand, and the finger
@@ -28,7 +37,7 @@ export class Many {
     this.join(12);
     this.clear();
     canvas.addEventListener("pointerdown", (event) => {
-      if (this.held || !this.glasses.length) return;
+      if (this.held || this.turned || !this.glasses.length) return;
       const box = canvas.getBoundingClientRect();
       const [x, y] = [event.clientX - box.left, event.clientY - box.top];
       const far = this.glasses.map((g) => Math.hypot(x - (g.x + g.w / 2), y - (g.y + g.h / 2)));
@@ -45,21 +54,22 @@ export class Many {
     });
     const drop = (event) => {
       if (!this.held || this.held.id !== event.pointerId) return;
+      const { i } = this.held;
       this.held = null;
-      this.release();
+      this.release(i);
     };
     canvas.addEventListener("pointerup", drop);
     canvas.addEventListener("pointercancel", drop);
     canvas.addEventListener("keydown", (event) => {
       const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -this.columns, ArrowDown: this.columns }[event.key];
-      if (!by && event.key !== "Enter" && event.key !== " ") return;
+      if (this.turned || (!by && event.key !== "Enter" && event.key !== " ")) return;
       event.preventDefault();
       if (by) {
         this.chosen = Math.max(0, Math.min(COUNT - 1, this.chosen + by));
         this.draw();
       } else {
         this.levels[this.chosen] = 1;
-        this.release();
+        this.release(this.chosen);
       }
     });
   }
@@ -78,11 +88,34 @@ export class Many {
     this.volumes = new Array(COUNT).fill(1);
   }
 
+  /* The glasses are not there to be filled any more. */
+  get turned() {
+    return this.state === "turn" || this.state === "dish";
+  }
+
   clear() {
+    this.poured = 0;           // how many times the reader has let go of a glass with something in it
+    this.time = 0;             // seconds since the glasses began to turn into the dish
+    this.dish.pause();
+    this.show(false);
     this.levels = new Float64Array(COUNT);
     this.held = null;
     this.large = null;         // the glass drawn larger, and how much: 1 in the hand, 0 as the rest
     this.state = "idle";
+  }
+
+  /* The canvas of the dish, or that of the glasses. */
+  show(dish) {
+    const focused = document.activeElement === this.canvas;
+    this.canvas.hidden = dish;
+    this.dish.canvas.hidden = !dish;
+    if (dish && focused) this.dish.canvas.focus({ preventScroll: true });
+  }
+
+  turn() {
+    this.dish.pour(levelsOfDish(this.levels, this.columns));
+    this.state = "turn";
+    this.time = lessMotion() ? WHOLE : 0;
   }
 
   /* The level of the glass in the hand goes to where the finger is. */
@@ -96,7 +129,8 @@ export class Many {
     this.onChange(this.state);
   }
 
-  release() {
+  release(i) {
+    if (this.levels[i] > POURED) this.poured += 1;
     this.state = "flow";
     this.onChange(this.state);
     this.draw();
@@ -104,6 +138,15 @@ export class Many {
   }
 
   move(seconds) {
+    if (this.state === "turn") {
+      this.time += seconds;
+      if (this.time < WHOLE) { this.draw(); return true; }
+      this.state = "dish";
+      this.show(true);
+      this.dish.resume();
+      this.onChange(this.state);
+      return false;
+    }
     if (this.state !== "flow" && this.state !== "even") return this.held !== null;
     this.levels = fisherStep(this.L, this.volumes, this.levels, { rho: RHO, alpha: 0 }, seconds);
     if (this.large) this.large.much -= seconds / SHRINK;
@@ -111,20 +154,23 @@ export class Many {
     const most = Math.max(...this.levels);
     const apart = most - Math.min(...this.levels);
     if (this.state === "flow" && (most < THIN || apart < STILL)) this.state = "even";
+    if (!this.large && (this.poured > 1 || (this.poured === 1 && most < PALE))) this.turn();
     this.draw();
     this.onChange(this.state);
-    return apart >= STILL;
+    return this.state === "turn" || apart >= STILL;
   }
 
   pause() {
     this.loop.stop();
+    this.dish.pause();
     this.large = null;
     if (this.held) { this.held = null; this.state = "flow"; }
   }
 
   resume() {
     this.draw();
-    if (this.state === "flow" || this.state === "even") this.loop.start();
+    if (this.state === "dish") this.dish.resume();
+    else if (this.state !== "idle") this.loop.start();
   }
 
   /* Where the glasses stand on a canvas of w x h. */
@@ -140,6 +186,7 @@ export class Many {
     const wide = across / this.columns;
     const high = Math.min(down / rows, wide * 2.2);
     const [x0, y0] = [(w - across) / 2, (h - high * rows) / 2];
+    this.rows = { x0, y0, wide, high, columns: this.columns, r: wide * 0.34, h: high * 0.68 };
     this.glasses = Array.from({ length: COUNT }, (_, i) => ({
       x: x0 + (i % this.columns) * wide + wide * 0.16,
       y: y0 + Math.floor(i / this.columns) * high + high * 0.16,
@@ -162,20 +209,20 @@ export class Many {
   }
 
   draw() {
+    if (this.state === "dish") { this.dish.draw(); return; }
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
     this.layout(w, h);
     const { glasses, levels } = this;
-    const faint = this.large ? 1 - 0.55 * this.large.much : 1;      // the rest, behind the one that is held
-    for (const [i, j] of this.pipes) {
-      const [a, b] = [glasses[i], glasses[j]];
-      const level = (levels[i] + levels[j]) / 2;
-      ctx.fillStyle = css(level > STILL ? concColour(level) : INK, (level > STILL ? 0.6 : 0.2) * faint);
-      const thick = Math.max(2, a.w * 0.14);
-      if (j === i + 1) ctx.fillRect(a.x + a.w, a.y + a.h * 0.78, b.x - a.x - a.w, thick);
-      else ctx.fillRect(a.x + a.w / 2 - thick / 2, a.y + a.h, thick, b.y - a.y - a.h);
+    if (this.state === "turn") {
+      this.dish.placeOne(w, h);
+      const pipes = () => this.drawPipes(ctx, 1);
+      drawFromAbove(ctx, this.time, levels, this.rows, this.dish.places[0], pipes, () => this.dish.drawDish(ctx, 0));
+      return;
     }
+    const faint = this.large ? 1 - 0.55 * this.large.much : 1;      // the rest, behind the one that is held
+    this.drawPipes(ctx, faint);
     glasses.forEach((glass, i) => {
       if (this.large && this.large.i === i) return;
       const r = glass.w / 4;
@@ -218,5 +265,17 @@ export class Many {
     ctx.roundRect(glass.x - 2, glass.y - 14, glass.w + 4, glass.h + 18, 14);
     ctx.fill();
     drawGlass(ctx, glass, levels[i], this.held ? 1 : 0);
+  }
+
+  drawPipes(ctx, faint) {
+    const { glasses, levels } = this;
+    for (const [i, j] of this.pipes) {
+      const [a, b] = [glasses[i], glasses[j]];
+      const level = (levels[i] + levels[j]) / 2;
+      ctx.fillStyle = css(level > STILL ? concColour(level) : INK, (level > STILL ? 0.6 : 0.2) * faint);
+      const thick = Math.max(2, a.w * 0.14);
+      if (j === i + 1) ctx.fillRect(a.x + a.w, a.y + a.h * 0.78, b.x - a.x - a.w, thick);
+      else ctx.fillRect(a.x + a.w / 2 - thick / 2, a.y + a.h, thick, b.y - a.y - a.h);
+    }
   }
 }

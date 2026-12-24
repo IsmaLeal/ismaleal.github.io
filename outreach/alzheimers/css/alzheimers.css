@@ -225,8 +225,8 @@ body { font-size: 1rem; }
 .stage .cv canvas.grab { cursor: grabbing; }
 .stage .cv #cpfilm { touch-action: pan-y; cursor: pointer; }     /* a film: a finger on it scrolls the page */
 .stage #c2toy, .stage #c2many, .stage #c3toy { cursor: ns-resize; outline: none; }
-.stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c3spreads, .stage #c3grows, .stage #c3dish { cursor: pointer; outline: none; }
-.stage #c2toy:focus-visible, .stage #c2many:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c3spreads:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible { outline: 1px dashed var(--curve); }
+.stage #c2crowd, .stage #c2cloud, .stage #c3meet, .stage #c2dish, .stage #c3grows, .stage #c3dish { cursor: pointer; outline: none; }
+.stage #c2toy:focus-visible, .stage #c2many:focus-visible, .stage #c3toy:focus-visible, .stage #c2crowd:focus-visible, .stage #c2cloud:focus-visible, .stage #c3meet:focus-visible, .stage #c2dish:focus-visible, .stage #c3grows:focus-visible, .stage #c3dish:focus-visible { outline: 1px dashed var(--curve); }
 .stage #c4chart { touch-action: pan-y; cursor: default; }
 
 /* the region card: beside the pointer or the finger (placed by card.js) */
