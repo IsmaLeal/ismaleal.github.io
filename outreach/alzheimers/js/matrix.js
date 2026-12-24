@@ -1,5 +1,4 @@
-/* The 83 x 83 matrix of the brain as a picture: one cell for each pair of regions. For the optional stage
-   "from the brain to a matrix", in three ways (`view`):
+/* The 83 x 83 matrix of the brain as a picture: one cell for each pair of regions. In three ways (`view`):
      "weights"  the matrix of weights A; when it comes, every fibre flies from a ring of regions to its two
                 cells (arrive());
      "row"      the Laplacian L = D - A; under it, the chosen row drawn large and the levels of the 83

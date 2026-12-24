@@ -7,9 +7,8 @@
    edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
    Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),
    cloud.js (how long they take to get far), meetings.js (a protein that spoils another when they meet) and dishes.js (each rule alone, and both).
-   The optional stage, between the stages 3 and 4: stages/sm-matrix.js, with line.js (a row of points),
-   ring.js (the regions in a ring), toygraph.js (a graph of five regions and its matrix) and matrix.js (the
-   83 x 83 matrix as a picture).
+   The first stage: ring.js (the regions in a ring), matrix.js (the 83 x 83 matrix as a picture) and numbers.js
+   (its numbers).
    A stage script exports a function of the world (below) that returns { brain, enter, leave, translate,
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
    if there is one, draws what is not its brain. brain is null in a stage without one (stages/sp-protein.js,
@@ -27,18 +26,15 @@ import s2 from "./stages/s2-spread.js";
 import s3 from "./stages/s3-grow.js";
 import s4 from "./stages/s4-braak.js";
 import s5 from "./stages/s5-clearance.js";
-import sm from "./stages/sm-matrix.js";
 import sp from "./stages/sp-protein.js";
 
 // the stages in the order of the page: the id of the section of each one, and its script.
-// optional: its dot looks different, to say that it may be skipped
 const STAGES = [
   { id: "s0", setup: s0 },
   { id: "sp", setup: sp },
   { id: "s1", setup: s1 },
   { id: "s2", setup: s2 },
   { id: "s3", setup: s3 },
-  { id: "sm", setup: sm, optional: true },
   { id: "s4", setup: s4 },
   { id: "s5", setup: s5 },
 ];
@@ -233,7 +229,6 @@ function bindPage() {
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-label", `${i + 1}`);
-    b.classList.toggle("opt", Boolean(stage.optional));
     b.addEventListener("click", () => goTo(i));
     li.appendChild(b);
     byId("dots").appendChild(li);

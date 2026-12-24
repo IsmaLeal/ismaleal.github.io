@@ -1,5 +1,5 @@
 /* From the brain to a graph: the regions leave their places in the brain and stand in a ring, and every
-   fibre goes with its two regions. Drawn on a canvas that lies over the brain of the optional stage: it
+   fibre goes with its two regions. Drawn on a canvas that lies over the brain of the first stage: it
    begins exactly where the brain draws its regions (Brain.screen) and its fibres, bent or straight
    (edges.js), so that nothing jumps. In the ring every fibre is a straight line. A tap on a node of the
    ring lights its fibres (focus); with a partner, only the fibre between the two is lit. */
