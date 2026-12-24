@@ -222,12 +222,24 @@ export const TEXTS = {
 
   /* ---------- 8 · A hill ---------- */
   s8h: { es: '¿Y si el suelo cambia en dos direcciones?', en: 'What if the ground changes in two directions?' },
-  s8hill0: { es: 'Estoy en una colina. Arrástrame.', en: 'I am on a hill. Drag me.' },
+  s8hill0: { es: 'Estoy en una colina. Arrástrame, o gira la colina.', en: 'I am on a hill. Drag me, or turn the hill.' },
   s8hill: {
     es: 'Mi altura cambia si voy hacia x, y también si voy hacia y.',
     en: 'My height changes if I go along x, and also if I go along y.',
   },
   s8close: { es: 'Justo donde estoy, la colina es como una hoja plana.', en: 'Right where I am, the hill is like a flat sheet.' },
+  s8cutX: {
+    es: 'Corto la colina por donde estoy, a lo largo de x. El corte es una cuesta, con su pendiente.',
+    en: 'I cut the hill where I am, along x. The cut is a climb, with its slope.',
+  },
+  s8lineX: {
+    es: 'Esa pendiente es una línea de la hoja: la derivada parcial en x.',
+    en: 'That slope is one line of the sheet: the partial derivative along x.',
+  },
+  s8cutY: {
+    es: 'Ahora corto a lo largo de y. Sale otra cuesta, con otra pendiente.',
+    en: 'Now I cut along y. Another climb comes out, with another slope.',
+  },
   s8slopes: {
     es: 'La hoja tiene dos pendientes: dos derivadas parciales.',
     en: 'The sheet has two slopes: two partial derivatives.',
