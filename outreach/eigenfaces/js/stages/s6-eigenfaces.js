@@ -62,8 +62,7 @@ const LINE_FROM = -1;
 const LINE_TO = 2;
 const LINE_SNAP = 0.1;        // a knob left this near a stop goes to it
 const LIGHT_COORDS = 2;
-const STARE_SECONDS = 8;      // the trick: how long the opposite is shown, then the mean face
-const AFTER_STARE_SECONDS = 5;
+const STARE_SECONDS = 8;      // the trick: how long the opposite is shown; then the mean face, until a touch
 const FIRST_PERSON = 'Emma Watson';   // step 3 starts on her line; the menu, with her name
 const PHOTO_RETRY_SECONDS = 6;   // a Wikipedia picture that did not come is asked for again
 
@@ -414,10 +413,7 @@ export default function setup() {
   function updateStaring(dt) {
     if (!staring) return;
     staring.seconds += dt;
-    if (staring.seconds >= STARE_SECONDS + AFTER_STARE_SECONDS) {
-      stared = true;
-      stopStaring();
-    }
+    if (staring.seconds >= STARE_SECONDS) stared = true;
   }
 
   /* ---------- step 4: the face to find ---------- */
@@ -479,7 +475,7 @@ export default function setup() {
     }
     if (step === STEP_NAMED) return namedMoved.size < 2 ? 'slider' : 'next';
     if (step === STEP_IDENTITY) {
-      if (staring) return '';
+      if (staring) return staring.seconds < STARE_SECONDS ? '' : 'next';
       if (nextStop() !== null) return 'line';
       return stared ? 'next' : 'stare';
     }
@@ -644,6 +640,7 @@ export default function setup() {
      it, and a drag sideways then moves its knob by as much as the pointer moves. */
   function onPointerDown(event) {
     const [x, y] = pointerPosition(canvas, event);
+    if (staring && staring.seconds >= STARE_SECONDS) stopStaring();   // the reader has seen the mean face
     const grabbed = grabAt(x, y);
     if (!grabbed) return;
     if (grabbed.kind === 'tile') {
@@ -1070,6 +1067,7 @@ export default function setup() {
     if (selected === 0 && moved.has(0)) lightShown = true;
   });
   personMenu.addEventListener('change', () => {
+    stopStaring();
     choosePerson(faces.people[Number(personMenu.value)]);
   });
   stareButton.addEventListener('click', startStaring);

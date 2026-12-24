@@ -105,9 +105,10 @@ body { font-size: 1rem; }
 .edges button[aria-pressed="true"] { color: var(--bg); background: var(--curve); }
 .edges button:hover:not([aria-pressed="true"]), .edges button:focus-visible { color: var(--curve); outline: none; }
 .edges .short { display: none; }
-/* the side of the switch that nobody has pressed yet (.unseen, js/main.js): a small circle beats on its corner,
-   and its words come by themselves once, and then when the mouse is on it. The switch lets them out of its
-   box, so its ends are round by themselves */
+/* the side of the switch that nobody has pressed yet (.unseen, js/stages/s0-brain.js): a small circle beats on
+   its corner. Its words show once the reader has looked at the brain (.telling), until the brain is touched
+   again, and when the mouse is on it; on a phone they are in the caption, not here. The switch lets them out of
+   its box, so its ends are round by themselves */
 .edges { overflow: visible; }
 .edges button { position: relative; }
 .edges button:first-child { border-radius: 1rem 0 0 1rem; }
@@ -127,20 +128,15 @@ body { font-size: 1rem; }
   font-size: 0.95rem; line-height: 1.3; color: var(--a1);
   background: linear-gradient(rgba(254, 172, 158, 0.12), rgba(254, 172, 158, 0.12)), var(--bg); border: 1px solid rgba(254, 172, 158, 0.45);
   pointer-events: none; opacity: 0; transform: translateY(-0.3rem); transition: opacity 0.3s ease, transform 0.3s ease;
-  animation: tip 9s ease 0.2s backwards;
 }
 .edges .unseen .tip::before {
   content: ""; position: absolute; top: -0.4rem; right: 0.25rem; width: 0.7rem; height: 0.7rem; transform: rotate(45deg);
   background: #1e3251; border: inherit; border-right: 0; border-bottom: 0;
 }
-.edges .unseen:is(:hover, :focus-visible) .tip { opacity: 1; transform: none; }
+.edges .unseen:is(.telling, :hover, :focus-visible) .tip { opacity: 1; transform: none; }
 .edges [data-edges="simple"] .tip { right: auto; left: -1rem; }       /* the side in the middle: its words begin under it */
 .edges [data-edges="simple"] .tip::before { right: auto; left: 1.7rem; }
-@keyframes tip {
-  0% { opacity: 0; transform: translateY(-0.3rem); }
-  6%, 92% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-0.3rem); }
-}
+@media (max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) { .edges .unseen .tip { display: none; } }
 @media (prefers-reduced-motion: reduce) { .edges .unseen .dot { animation: none; box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.3); } }
 .edges button { white-space: nowrap; }
 /* the matrix stage has little room for its brain: the switch of the other stages decides there too */

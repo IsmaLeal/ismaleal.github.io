@@ -1,6 +1,6 @@
 /* Stage 4 · where it starts, and the order of the Braak stages: the brain and the chart, on one time line. */
 import { BraakChart } from "../chart.js";
-import { byId, lessMotion } from "../dom.js";
+import { byId, setHighlighted } from "../dom.js";
 import { createTimeline } from "../timeline.js";
 import { DROPS_PER_STEP, RUN_SECONDS, SEED_BRAAK_I } from "./shared.js";
 
@@ -12,6 +12,7 @@ export default function setup(world) {
     frames: world.steps,
     seconds: RUN_SECONDS,
     onFrame(k) {
+      if (k > 0) setHighlighted(byId("s4play"), false);
       if (k === world.steps - 1) byId("s4").classList.add("ended");      // its conclusion may be told (.later)
       brain.show(run.c[k], { phase: k * DROPS_PER_STEP });
       chart.draw(k);
@@ -21,8 +22,9 @@ export default function setup(world) {
   return {
     brain,
     enter() {
-      // it plays by itself, unless the reader wants less motion: then the whole chart is there
-      if (lessMotion()) timeline.goTo(world.steps - 1); else timeline.start(true);
+      // it waits for the reader, who may still be reading: the play button beats until the time moves
+      setHighlighted(byId("s4play"), timeline.frame === 0);
+      timeline.refresh();
     },
     leave: timeline.pause,
     translate: timeline.refresh,

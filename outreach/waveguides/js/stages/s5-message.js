@@ -23,13 +23,15 @@ export default function setup() {
   let slot = 0;                           // the time from a digit to the next
   let one = 1;                            // the energy of a pulse
   let sentUp = 0;                         // digits already on their way
-  let rest = null;
+  let over = false;                       // the whole word has arrived: it stays there until the reader does something
   let result = null;                      // what happened to the last word: told instead of the explanation
 
   const bender = new Bender(byId("c5"), [[0.5, 0.36]], {
     speed: 12,
     onStart: begin,
     onFrame: frame,
+    // a pull once the word has arrived sends it again, through the new bend
+    onBend: () => { if (over) sim.restart(); },
     overlay(ctx, view, { scene }) {
       const e = scene.ends[0];
       const x = Math.min(view.w - 10, view.x(e.x));
@@ -47,7 +49,7 @@ export default function setup() {
   };
 
   function begin({ scene }) {
-    clearTimeout(rest);
+    over = false;
     scene.grid.clear();
     word = clean(input.value) || tr("s5default");
     digits = [...word].flatMap((c) => c.charCodeAt(0).toString(2).padStart(8, "0").split("").map((d) => d === "1"));
@@ -81,9 +83,7 @@ export default function setup() {
     if (now === shown) return;
     shown = now;
     show();
-    if (read < digits.length || rest) return;
-    // the whole word has arrived: a while to read it, and it goes out again
-    rest = setTimeout(() => { rest = null; if (active) sim.restart(); }, 3500);
+    if (read >= digits.length) over = true;
   }
 
   const bits = () => sums.map((s) => s >= BAR * one);
@@ -150,15 +150,13 @@ export default function setup() {
   byId("s5form").addEventListener("submit", (event) => {
     event.preventDefault();
     input.blur();                         // on a phone the keyboard goes away, and the figure is seen
-    clearTimeout(rest);
-    rest = null;
     sim.restart();
     showAll();
   });
 
   return {
-    enter() { active = true; if (rest || read >= digits.length) { clearTimeout(rest); rest = null; sim.restart(); } sim.play(); write(); },
-    leave() { active = false; clearTimeout(rest); rest = null; sim.pause(); },
+    enter() { active = true; sim.play(); write(); },
+    leave() { active = false; sim.pause(); },
     translate() {
       if (!typed) { input.value = tr("s5default"); if (sim.scene) sim.restart(); }
       write();

@@ -1,8 +1,8 @@
 /* Stage 0 · the title. Under the words, living scenes follow one another: planets, a pendulum,
    ripples, the butterfly of the weather, an epidemic. Each one is a differential equation stepped in
    time (js/scenes/), and each answers to the reader's finger. A row of buttons, one per scene,
-   says which one is on and takes the reader to any other; after that the scenes no longer change
-   by themselves.
+   says which one is on and takes the reader to any other; after that, or after a touch of a scene,
+   the scenes no longer change by themselves.
 
    A scene is an object with:
      name             the key of its one word in texts.js
@@ -30,7 +30,6 @@ import { createButterfly } from '../scenes/butterfly.js';
 import { createEpidemic } from '../scenes/epidemic.js';
 
 const STAY = 13;             // seconds a scene is shown
-const AFTER_TOUCH = 7;       // seconds a scene stays after the reader's last touch
 const FADE = 1.4;            // seconds a scene takes to come out of the dark, and to go back
 const FADE_CHOSEN = 0.3;     // the same, when the reader has asked for another scene
 const RING = [0.5, -0.5];    // where the ring that says "touch" is, in radii of the frame from its middle
@@ -58,10 +57,9 @@ export default function setup() {
   let measured = false;
   let showing = 0;           // index of the scene on screen
   let chosen = null;         // index of the scene the reader has asked for and is not on screen yet
-  let byThemselves = true;   // do the scenes follow one another? Until the reader chooses one
+  let byThemselves = true;   // do the scenes follow one another? Until the reader chooses or touches one
   let light = CALM ? 1 : 0;  // 0: the scene is in the dark · 1: it shows
   let shown = 0;             // seconds the scene has been on screen
-  let sinceTouch = Infinity;
   let finger = null;         // the id of the pointer that is down
   let touched = CALM;        // has the reader touched a scene? (with less motion, the scenes are still)
   let seconds = 0;
@@ -108,13 +106,12 @@ export default function setup() {
       if (finger !== null) return;
       finger = event.pointerId;
       touched = true;
-      sinceTouch = 0;
+      byThemselves = false;
       if (event.pointerType === 'mouse') element.setPointerCapture(finger);
       scenes[showing].press(...pointerPosition(element, event));
     });
     element.addEventListener('pointermove', (event) => {
       if (event.pointerId !== finger) return;
-      sinceTouch = 0;
       scenes[showing].drag(...pointerPosition(element, event));
     });
     for (const end of ['pointerup', 'pointercancel']) {
@@ -134,8 +131,7 @@ export default function setup() {
 
     seconds += dt;
     shown += dt;
-    sinceTouch += dt;
-    const tired = byThemselves && shown > STAY && sinceTouch > AFTER_TOUCH && finger === null;
+    const tired = byThemselves && shown > STAY;
     const fade = byThemselves ? FADE : FADE_CHOSEN;
     if (chosen === null && !tired) {
       light = Math.min(1, light + dt / fade);

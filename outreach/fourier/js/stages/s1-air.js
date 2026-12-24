@@ -37,7 +37,6 @@ const SEEN_DIRECTION = 0.15;       // spacings: a drag this far to one side coun
 const WAVELENGTH = 0.7;                 // as a fraction of the width of the air
 const ANGULAR_FREQUENCY = TAU * 0.55;   // radians per second, of the wave as drawn
 const AIR_TOP = 34;                     // px from the top of the canvas to the air
-const SOLVED_PAUSE = 0.9;               // seconds between the last circle and step 6
 
 /* ---------- the stage ---------- */
 
@@ -132,12 +131,13 @@ export default function setup() {
     steps.lead(nextLeads() ? steps.nextButton : null);
   }
 
-  /* Does "next" lead? In step 4, once the reader has tried both directions; never in step 5,
-     which goes on by itself, nor in the last step. */
+  /* Does "next" lead? In step 4, once the reader has tried both directions; in step 5, once every
+     point is in its place; never in the last step. */
   function nextLeads() {
     const step = steps.step;
     if (step === STEP.DRAG_ONE) return seenRight && seenLeft;
-    return step !== STEP.PLACE_ALL && step !== LAST_STEP;
+    if (step === STEP.PLACE_ALL) return solvedAt >= 0;
+    return step !== LAST_STEP;
   }
 
   function showPlayButton() {
@@ -170,7 +170,7 @@ export default function setup() {
     setVisible(playButton, isLast);
     setVisible(slowMotion, isLast);
     setVisible(againButton, isLast);
-    // step 4 goes on once the reader has tried both directions; step 5 goes on by itself
+    // step 4 goes on once the reader has tried both directions; step 5, once every point is placed
     steps.nextButton.disabled = step === STEP.DRAG_ONE || step === STEP.PLACE_ALL;
     if (isLast) {
       playing = true;
@@ -240,7 +240,10 @@ export default function setup() {
     if (steps.step === STEP.PLACE_ALL) {
       const goal = target(grabbed);
       if (Math.abs(shifts[grabbed] - goal) < TOLERANCE) shifts[grabbed] = goal;   // snaps in
-      if (columnsLeft() === 0) solvedAt = steps.seconds;
+      if (columnsLeft() === 0) {
+        solvedAt = steps.seconds;
+        steps.nextButton.disabled = false;
+      }
     }
     grabbed = -1;
     canvas.style.cursor = '';
@@ -260,8 +263,6 @@ export default function setup() {
     if (steps.step === STEP.MOVING && playing) {
       waveTime += dt * (1 - parseFloat(slowMotionSlider.value));
     }
-    const solved = steps.step === STEP.PLACE_ALL && solvedAt >= 0;
-    if (solved && steps.seconds - solvedAt > SOLVED_PAUSE) steps.goTo(STEP.CURVE);
   }
 
   /* Where everything goes: the band of air on top, between the vocal cords (left) and the ear

@@ -2,15 +2,21 @@
    no other stage has: the same thing as mathematicians see it. The regions leave the brain and stand in a
    ring (ring.js), and with them comes the matrix of the weights twice: in colours (matrix.js) and with its
    numbers (numbers.js); a point of the graph and its row in the two matrices light together.
-   The reader is led to the two other sides of the switch, one at a time: a small circle beats on the corner of
-   a side not pressed yet and a few words under it say what it shows (.unseen in alzheimers.css). The first
-   comes when the reader has moved the brain, or after a while; the second, once the first has been pressed. */
+   The reader is led to the two other sides of the switch, one at a time, and at the reader's own pace: no clock
+   decides anything. A small circle beats on the corner of a side not pressed yet (.unseen in alzheimers.css).
+   Its words come when the reader has looked at the brain: a region tapped, or the brain turned twice (LOOKED).
+   On a computer they are under that side, until the brain is touched again; on a phone they take the place of
+   what to do, over the switch, so that nothing covers the brain. */
 import { hideCard, showCard } from "../card.js";
 import { byId, fold, numberText, sayNote, tell, tr } from "../dom.js";
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
 import { NumberMatrix } from "../numbers.js";
 import { Ring } from "../ring.js";
+
+const LOOKED = 2;                  // turns of the brain that count as having looked at it; a region tapped is enough
+// the phone layouts of alzheimers.css
+const phone = window.matchMedia("(max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)");
 
 export default function setup(world) {
   const { regions, links, fibres, A, L } = world;
@@ -20,11 +26,16 @@ export default function setup(world) {
   let graph = false;               // the third side of the switch is on
   const TIPS = ["simple", "graph"];      // the sides of the switch the reader is led to, in this order
   const pending = new Set(TIPS);         // those not pressed yet
-  let leading = null;                    // the timer of the next one
+  let looked = 0;                        // turns of the brain since the last side was pressed
+  let telling = false;                   // the words of the next side are on the screen
+  let turning = false;                   // the finger on the brain is turning it
   const side = (mode) => pair.querySelector(`.edges [data-edges="${mode}"]`);
   const all = () => numberText(links.length, 0).replace(/\D/g, "");
 
-  /* The words of each side, in its button (the switch is made after this stage: js/main.js). */
+  const nextSide = () => (graph ? null : TIPS.find((mode) => pending.has(mode)) || null);
+
+  /* The circle on the next side, and the words of each side in its button (the switch is made after this
+     stage: js/main.js). */
   function writeTips() {
     for (const mode of TIPS) {
       const b = side(mode);
@@ -39,23 +50,28 @@ export default function setup(world) {
         b.append(dot, tip);
         b.addEventListener("click", () => {
           pending.delete(mode);
-          b.classList.remove("unseen");
-          lead(2500);
+          looked = 0;
+          telling = false;
+          fold(byId("s0"));        // the reader goes on: on a phone the brain takes the place of the first words
+          stage.translate();
         });
       }
       tip.textContent = tr(mode === "simple" ? "s0tipSimple" : "s0tipGraph", { all: all() });
     }
+    if (edges.mode === "simple" && pending.delete("simple")) telling = false;      // pressed in another stage
+    for (const mode of TIPS) {
+      const b = side(mode);
+      if (!b) continue;
+      b.classList.toggle("unseen", mode === nextSide());
+      b.classList.toggle("telling", telling && mode === nextSide());
+    }
   }
-  /* In `ms`, the circle and the words of the first side not pressed yet; one at a time. */
-  function lead(ms) {
-    if (leading !== null || pair.querySelector(".edges .unseen")) return;
-    leading = setTimeout(() => {
-      leading = null;
-      writeTips();
-      if (edges.mode === "simple") pending.delete("simple");
-      const mode = TIPS.find((m) => pending.has(m));
-      if (mode && side(mode) && !graph) side(mode).classList.add("unseen");
-    }, ms);
+  /* The reader has done something with the brain, and the finger is up. */
+  function look(enough) {
+    looked += 1;
+    if (telling || !nextSide() || !(enough || looked >= LOOKED)) return;
+    telling = true;
+    byId("s0").dispatchEvent(new CustomEvent("told", { bubbles: true }));        // the texts, and the card after its region
   }
 
   const card = (i, x, y, touch) => showCard(i === null ? null : regions[i], x, y, {
@@ -63,15 +79,29 @@ export default function setup(world) {
   });
   const brain = world.brain("c0", {
     onHover: card,
-    onTurn() { hideCard(); lead(1200); },
+    onTurn() { hideCard(); turning = true; },
     onTap(i, x, y, touch) {
-      lead(1200);
       brain.focus = i;
       brain.selected = i;
       brain.requestDraw();
       card(i, x, y, touch);
+      if (i !== null) look(true);
     },
   });
+  brain.canvas.addEventListener("pointerdown", () => {
+    if (!telling || phone.matches) return;
+    telling = false;               // on a computer the words are over the figure: read, and out of the way
+    looked = -Infinity;            // they do not come back by themselves: the circle stays, and the mouse on it shows them
+    writeTips();
+  });
+  for (const end of ["pointerup", "pointercancel"]) {
+    brain.canvas.addEventListener(end, () => {
+      if (!turning) return;
+      turning = false;
+      look(false);
+    });
+  }
+  phone.addEventListener("change", () => stage.translate());
 
   const ring = new Ring(byId("c0ring"), brain, {
     onTap(i, x, y, touch) {
@@ -133,7 +163,7 @@ export default function setup(world) {
       brain.draw();
       // the first time, once the surface is there, the brain turns into view
       if (!arrived && brain.cortex) { arrived = true; brain.arrive(); }
-      lead(7000);
+      writeTips();
     },
     leave() {},
     redraw() { ring.draw(); matrix.draw(); numbers.draw(); },
@@ -141,7 +171,9 @@ export default function setup(world) {
       numbers.draw();
       writeTips();
       byId("s0cap").dataset.i18n = graph ? "s0hintGraph" : "s0hint";
-      tell(byId("s0cap"), tr(byId("s0cap").dataset.i18n));
+      const [see, todo] = tr(byId("s0cap").dataset.i18n).split(" | ");
+      const next = telling && phone.matches && nextSide();
+      tell(byId("s0cap"), `${see} | ${next ? tr(next === "simple" ? "s0saySimple" : "s0sayGraph", { all: all() }) : todo}`);
       // with all the connections the note is empty: its words are those under the switch
       sayNote(byId("s0note"), graph || edges.mode === "simple" ? tr(graph ? "s0noteGraph" : "s0noteSimple", { some: fibres.mainCount }) : "");
     },
