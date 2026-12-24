@@ -123,7 +123,7 @@ export default function setup() {
       }
     }
     else if (driven[selected] < 1) say(line, 's2rule', SPEED_NOW, t(HORIZONS[selected].key), SPEED_NOW * HORIZONS[selected].ahead);
-    else say(line, 's2miss', missOf(selected));
+    else say(line, selected === 1 ? 's2missLess' : 's2miss', missOf(selected));
   }
 
   goButton.addEventListener('click', () => {
