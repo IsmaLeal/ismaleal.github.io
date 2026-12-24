@@ -235,6 +235,10 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px rgba(205, 200, 122, 0.55), 0 3px 12px rgba(0, 0, 0, 0.55);
     animation: lit-arrow 1.3s ease-in-out infinite !important;
   }
+  /* While the reader is led step by step through the stage (class guided, set by the page), the way on is the
+     stage's own button or drawing: the arrow is not there to be taken for it. Its room is kept, and prev-stage.js
+     still finds its place. */
+  .next-stage.guided { visibility: hidden; }
   @keyframes lit-arrow {
     0%, 100% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px rgba(205, 200, 122, 0.9), 0 3px 12px rgba(0, 0, 0, 0.55); }
     50% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 11px rgba(205, 200, 122, 0), 0 3px 12px rgba(0, 0, 0, 0.55); }
