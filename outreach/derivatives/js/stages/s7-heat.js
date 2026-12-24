@@ -18,7 +18,9 @@
              the hour and the place so that the thermometer stays on the mark
      hill    the temperature drawn as a ground: the hour one way, the place the other, the
              temperature as the height. It is a hill, and the two curves are its two cuts through
-             the point of now. The reader drags the sun, and drags along the ground for the place.
+             the point of now. Three parts, as before: only the hour (the point goes along one
+             cut, the place has a padlock), only the place (along the other cut), and both at
+             once (a finger drags the point anywhere over the hill).
              This is the picture the next stage begins with: a hill with two directions
 
    The temperature is one piece that depends on the hour plus one that depends on the place, and
@@ -57,7 +59,8 @@ const ENOUGH_KM = 0.8;
 const CAR_AT = 0.5;             // km: where the car stands while it is held still
 const TASK = { hour: DAWN + 0.6, place: 0.25, near: 0.5, hours: 1.5, km: 0.4 };   // the task: where it starts, how near the mark counts (°C), and how far both must have gone
 const PIECE = 0.3;              // of the width of a graph: half the length of the straight line that touches a curve
-const MOMENTS = ['drive', 'hour', 'place', 'names', 'task', 'hill'];
+const MOMENTS = ['drive', 'hour', 'place', 'names', 'task', 'hillhour', 'hillplace', 'hillboth'];
+const ON_HILL = { hour: DAWN + 1, place: 0.5 };      // where the point is when the hill comes
 const CAMERA = { yaw: -0.5, pitch: 0.5 };      // how the hill of the temperature is seen: as the hill of stage 8
 const MESH = 14;                // squares of that hill each way
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
@@ -84,6 +87,7 @@ export default function setup() {
   let lastMoved = null;         // 'sun' or 'car': what the reader dragged last
   let mark = null;              // °C: the mark on the thermometer, in the task
   let kept = false;             // has the reader done the task?
+  let crossed = null;           // [from, to]: how far the point has gone in this part of the hill
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
   let time = 0;
 
@@ -95,9 +99,12 @@ export default function setup() {
     : name() === 'hour' ? span(drawnHours) >= ENOUGH_HOURS
     : name() === 'place' ? span(drawnPlaces) >= ENOUGH_KM
       : name() === 'names' ? moved.sun && moved.car
-        : name() === 'task' ? kept : false);
+        : name() === 'task' ? kept
+          : name() === 'hillhour' ? span(crossed) >= ENOUGH_HOURS
+            : name() === 'hillplace' ? span(crossed) >= ENOUGH_KM : false);
   /* On the drive the sun is not held still, but only the car is dragged: the hour goes with the car. */
-  const free = (what) => (what === 'sun' ? name() !== 'place' && name() !== 'drive' : name() !== 'hour');
+  const free = (what) => (what === 'sun' ? !['place', 'drive', 'hillplace'].includes(name()) : !['hour', 'hillhour'].includes(name()));
+  const onHill = () => name().startsWith('hill');
 
   /* Where everything goes: the line of the sun at the top, under it the mountain, and under the
      mountain the two graphs side by side. */
@@ -145,6 +152,7 @@ export default function setup() {
     lastMoved = null;
     grabbed = null;
     kept = false;
+    crossed = null;
     mark = null;
     if (name() === 'drive') {
       hour = DAWN;
@@ -160,6 +168,9 @@ export default function setup() {
     } else if (name() === 'place') {
       carAt = CAR_AT;
       drawnPlaces = null;
+    } else if (name() === 'hillhour') {
+      hour = ON_HILL.hour;
+      carAt = ON_HILL.place;
     } else if (name() === 'task') {
       hour = TASK.hour;
       carAt = TASK.place;
@@ -187,6 +198,8 @@ export default function setup() {
         driven = widen(driven, carAt);
       }
     }
+    if (name() === 'hillhour' && what === 'sun') crossed = widen(crossed, hour);
+    if (name() === 'hillplace' && what === 'car') crossed = widen(crossed, carAt);
     moved[what] = true;
     lastMoved = what;
     // the task is done once both have gone far and the thermometer is on its mark
@@ -207,9 +220,9 @@ export default function setup() {
   element.addEventListener('pointerdown', (event) => {
     const [x, y] = pointerPosition(element, event);
     const { sunY, sunX, px, hours, places } = layout();
-    // on the hill of the temperature, a finger under the sky slides the place, from where it is
-    if (name() === 'hill' && y >= sunY + SUN + 14) {
-      grabbed = { what: 'car', slide: { from: x, start: carAt } };
+    // on the hill of the temperature, a finger under the sky slides the point, from where it is
+    if (onHill() && !(y < sunY + SUN + 14 && free('sun'))) {
+      grabbed = { slide: { from: [x, y], hour, place: carAt } };
       element.setPointerCapture?.(event.pointerId);
       return;
     }
@@ -234,7 +247,13 @@ export default function setup() {
   element.addEventListener('pointermove', (event) => {
     if (grabbed === null) return;
     if (grabbed.slide) {
-      move('car', grabbed.slide.start + ROAD_END * (pointerPosition(element, event)[0] - grabbed.slide.from) / surface().size);
+      const [x, y] = pointerPosition(element, event);
+      const { from, hour: hourBefore, place: placeBefore } = grabbed.slide;
+      const { size, onGround } = surface();
+      // one way only: the finger going right takes the point on; both at once: the point goes where the finger goes
+      const [goneT, goneX] = name() === 'hillboth' ? onGround(x - from[0], y - from[1]) : [(x - from[0]) / size, (x - from[0]) / size];
+      if (free('sun')) move('sun', hourBefore + (NOON - DAWN) * goneT);
+      if (free('car')) move('car', placeBefore + ROAD_END * goneX);
       return;
     }
     move(grabbed.what, valueAt(grabbed.what, pointerPosition(element, event)[0] + grabbed.offset, grabbed.onGraph));
@@ -292,7 +311,7 @@ export default function setup() {
     label(ctx, t('clock')(hour), x + (atLeft ? -1 : 1) * (SUN + 12), sunY + SUN + 0.9 * big(14), {
       size: 14, color: ALONG_T, align: atLeft ? 'right' : 'left', alpha: 1,
     });
-    if (name() === 'place') drawLock(ctx, x + (atLeft ? 1 : -1) * (SUN + 20), sunY, 15, ALONG_T);
+    if (name() === 'place' || name() === 'hillplace') drawLock(ctx, x + (atLeft ? 1 : -1) * (SUN + 20), sunY, 15, ALONG_T);
     if (!free('sun') || moved.sun || name() === 'names') return;
     const beat = pulseAt(time);
     stroke(ctx, { color: ALONG_T, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
@@ -430,6 +449,8 @@ export default function setup() {
     const centreX = (plot.left + plot.right) / 2, centreY = bottom - 0.68 * size * tilt;
     return {
       size,
+      /* How far on the ground a move of the finger on the canvas is. */
+      onGround: (px, py) => [(px * cos - py * sin / tilt) / size, (-px * sin - py * cos / tilt) / size],
       at: (gx, gy, height = 0) => [
         centreX + size * ((gx - 0.5) * cos - (gy - 0.5) * sin),
         centreY - size * tilt * ((gx - 0.5) * sin + (gy - 0.5) * cos) - tall * height,
@@ -474,6 +495,9 @@ export default function setup() {
     const [tX, tY] = at(0.5, -0.1), [xX, xY] = at(1.1, 0.5), [topX, topY] = at(0, 0, 1.12);
     label(ctx, 't', tX, tY, { ...letter, color: ALONG_T });
     label(ctx, 'x', xX, xY, { ...letter, color: REAL });
+    // what is held still has its padlock
+    if (!free('sun')) drawLock(ctx, tX + 18, tY, 13, ALONG_T);
+    if (!free('car')) drawLock(ctx, xX + 18, xY, 13, REAL);
     stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.8 }, () => path([at(0, 0), at(0, 0, 1.12)]));
     label(ctx, 'T', topX - 10, topY + 4, letter);
     // the two cuts through the point of now: the curves of before
@@ -482,8 +506,9 @@ export default function setup() {
       stroke(ctx, { color: COLOR.bg, width: 6, alpha: 0.55, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
       stroke(ctx, { color, width: 3.5, cap: 'round', join: 'round' }, () => path(Array.from({ length: 41 }, (_, n) => along(n / 40))));
     };
-    cut(ALONG_T, (u) => at(u, gy, high(u, gy)));
-    cut(REAL, (u) => at(gx, u, high(gx, u)));
+    // only the cut along what moves; with both free, the two
+    if (free('sun')) cut(ALONG_T, (u) => at(u, gy, high(u, gy)));
+    if (free('car')) cut(REAL, (u) => at(gx, u, high(gx, u)));
     // the line that touches each cut at the point
     const reach = 0.16, small = 0.01;
     const touch = (stepX, stepY) => {
@@ -493,15 +518,15 @@ export default function setup() {
         at(gx + reach * stepX, gy + reach * stepY, high(gx, gy) + reach * slope),
       ]));
     };
-    touch(1, 0);
-    touch(0, 1);
+    if (free('sun')) touch(1, 0);
+    if (free('car')) touch(0, 1);
     // the point, and under it its place on the ground
     const [x, y] = at(gx, gy, high(gx, gy));
     stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.7, dash: [3, 4] }, () => path([[x, y], at(gx, gy)]));
     dot(ctx, ...at(gx, gy), 3, COLOR.ink);
     dot(ctx, x, y, 8, COLOR.bg);
     dot(ctx, x, y, 6, COLOR.ink);
-    if (moved.car) return;
+    if (moved.car || moved.sun) return;
     const beat = pulseAt(time);
     stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => ctx.arc(x, y, 15 + 6 * beat, 0, TAU));
   }
@@ -510,7 +535,7 @@ export default function setup() {
     time += dt;
     clear(view);
     const where = layout();
-    if (name() === 'hill') {
+    if (onHill()) {
       drawSurface();
       drawThermometer(where);
       drawSun(where);

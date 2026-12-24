@@ -215,9 +215,17 @@ export const TEXTS = {
     en: 'Move the hour and the place so that my thermometer does not change.',
   },
   s7kept: { es: 'Un cambio deshizo el otro.', en: 'One change undid the other.' },
-  s7hill: {
-    es: 'Mi temperatura es una colina: la hora hacia un lado, el lugar hacia el otro. Mis dos curvas son dos cortes de esa colina.',
-    en: 'My temperature is a hill: the hour one way, the place the other. My two curves are two cuts of that hill.',
+  s7hillhour: {
+    es: 'Mi temperatura es una colina. Mueve solo la hora: recorro la colina hacia un lado.',
+    en: 'My temperature is a hill. Move only the hour: I cross the hill one way.',
+  },
+  s7hillplace: {
+    es: 'Ahora mueve solo el lugar: recorro la colina hacia el otro lado.',
+    en: 'Now move only the place: I cross the hill the other way.',
+  },
+  s7hillboth: {
+    es: 'Ahora las dos a la vez: arrástrame por la colina. Mis dos curvas son dos cortes de la colina.',
+    en: 'Now both at once: drag me over the hill. My two curves are two cuts of the hill.',
   },
 
   /* ---------- 8 · A hill ---------- */
