@@ -33,6 +33,21 @@ export const TEXTS = {
   distance: { es: (km) => withComma(distance(km)), en: distance },
   percent: { es: (value) => withComma(`${value.toFixed(1)} %`), en: (value) => `${value.toFixed(1)} %` },
   next: { es: 'sigue →', en: 'go on →' },
+  // numbers as written on the figures; the minus sign is the long one
+  whole: { es: (value) => `${value}`.replace('-', '−'), en: (value) => `${value}`.replace('-', '−') },
+  degrees: {
+    es: (value) => withComma(`${value.toFixed(1)} °C`).replace('-', '−'),
+    en: (value) => `${value.toFixed(1)} °C`.replace('-', '−'),
+  },
+  change: {
+    es: (value) => withComma(`${value > 0 ? '+' : ''}${value.toFixed(1)} °C`).replace('-', '−'),
+    en: (value) => `${value > 0 ? '+' : ''}${value.toFixed(1)} °C`.replace('-', '−'),
+  },
+  amount: { es: (value, unit) => withComma(`${value.toFixed(1)} ${unit}`), en: (value, unit) => `${value.toFixed(1)} ${unit}` },
+  clock: {
+    es: (hour) => `${Math.floor(hour + 1 / 120)}:${String(Math.floor(60 * hour + 0.5) % 60).padStart(2, '0')}`,
+    en: (hour) => `${Math.floor(hour + 1 / 120)}:${String(Math.floor(60 * hour + 0.5) % 60).padStart(2, '0')}`,
+  },
   metres: { es: (m) => withComma(`${m.toFixed(1)} m`), en: (m) => `${m.toFixed(1)} m` },
 
   /* ---------- 0 · The title ---------- */
@@ -150,5 +165,32 @@ export const TEXTS = {
   s5both: {
     es: 'Las dos son derivadas: dicen cuánto cambia lo de arriba por cada trocito de lo de abajo.',
     en: 'Both are derivatives: they say how much the top changes for each small piece of the bottom.',
+  },
+
+  /* ---------- 6 · Two things at once ---------- */
+  s6h: { es: '¿Y si cambian dos cosas a la vez?', en: 'What if two things change at once?' },
+  s6time0: { es: 'Llevo un termómetro. Estoy quieto: mueve el sol.', en: 'I carry a thermometer. I stand still: move the sun.' },
+  s6time: { es: 'Estoy quieto y pasa el tiempo. Mi termómetro sube.', en: 'I stand still and time goes by. My thermometer goes up.' },
+  s6space0: { es: 'Ahora el tiempo está parado: muéveme a mí.', en: 'Now time stands still: move me.' },
+  s6space: { es: 'El tiempo está parado y yo subo. Mi termómetro baja.', en: 'Time stands still and I climb. My thermometer goes down.' },
+  s6ratio: {
+    es: 'Mi termómetro cambia con el tiempo, y también con el camino.',
+    en: 'My thermometer changes with time, and also with the road.',
+  },
+  s6tiny: {
+    es: 'Con trocitos muy pequeños se escribe así: dT es un trocito de temperatura.',
+    en: 'With very small pieces it is written like this: dT is a small piece of temperature.',
+  },
+  s6partial: {
+    es: 'La temperatura depende de dos cosas. Cuando muevo solo una y dejo la otra quieta, la d se escribe ∂.',
+    en: 'The temperature depends on two things. When I move only one and keep the other still, the d is written ∂.',
+  },
+  s6name: {
+    es: 'Se llaman derivadas parciales: cada una mira solo una parte del cambio.',
+    en: 'They are called partial derivatives: each one looks at only one part of the change.',
+  },
+  s6both: {
+    es: 'Si conduzco mientras pasa el tiempo, las dos partes se suman.',
+    en: 'If I drive while time goes by, the two parts add up.',
   },
 };

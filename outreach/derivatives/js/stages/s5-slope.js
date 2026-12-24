@@ -25,7 +25,7 @@ const climbAt = (hours) => Number((speedAt(hours) / 10).toFixed(1));
 const crossed = (before, after, shown) => (shown < 0.5 ? before : after);
 
 /* The car seen from the side, on the road at this point, tilted as the road is. */
-function drawSideCar(ctx, x, y, angle, alpha) {
+export function drawSideCar(ctx, x, y, angle, alpha) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
