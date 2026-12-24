@@ -159,7 +159,7 @@ body { font-size: 1rem; }
    graph and the matrix of numbers (.duo), which the reader cannot move yet; a circle beats on the point to tap */
 .stage .pair.graph.lone { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .stage .pair.graph.duo > .cv:first-child { grid-row: 1 / 3; }
-.pair.tour #c0num { pointer-events: none; }
+.pair:is(.tour, .rows) #c0num { pointer-events: none; }        /* .rows: a finger over the matrix in colours first */
 .pair.tour :is(.zoom, .nzoom) { display: none; }
 .beacon {
   position: absolute; z-index: 2; width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; border-radius: 50%;
@@ -197,12 +197,13 @@ body { font-size: 1rem; }
 .stage .txt #s0cap[hidden], #s0cap .see:empty { display: none; }
 .stage .txt #s0go { font-size: 1.1rem; padding: 0.4rem 1.1rem; margin: 0 0 0.9rem; }
 
-/* over the picture of the matrix, until the reader has put a finger on a matrix (js/stages/s0-brain.js): a ring
-   goes from one corner towards the other and back, and under it, what to do */
+/* over the matrix the reader is led to, until a finger is there (js/stages/s0-brain.js): a ring goes down its rows and
+   back, or along a row of numbers (.along), and under it, what to do */
 .drag {
-  position: absolute; left: 32%; top: 36%; z-index: 2; margin: 0; pointer-events: none; opacity: 0;
+  position: absolute; left: 50%; top: 18%; z-index: 2; margin: 0; pointer-events: none; opacity: 0;
   animation: drag-path 3.4s ease-in-out 1.9s infinite alternate, drag-in 0.5s ease 1.9s forwards;
 }
+.drag.along { left: 25%; top: 45%; animation-name: drag-along, drag-in; }
 .drag .ring {
   display: block; width: 1.5rem; height: 1.5rem; margin: -0.75rem 0 0 -0.75rem; border-radius: 50%;
   border: 2px solid var(--a1); background: rgba(254, 172, 158, 0.28); box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.16);
@@ -213,9 +214,10 @@ body { font-size: 1rem; }
 }
 .drag .say.touch { display: none; }
 @media (pointer: coarse) { .drag .say.touch { display: block; } .drag .say.mouse { display: none; } }
-@keyframes drag-path { from { left: 32%; top: 36%; } to { left: 58%; top: 62%; } }
+@keyframes drag-path { from { top: 18%; } to { top: 72%; } }
+@keyframes drag-along { from { left: 25%; } to { left: 75%; } }
 @keyframes drag-in { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .drag { left: 50%; top: 50%; animation: drag-in 0.01s 1.9s forwards; } }
+@media (prefers-reduced-motion: reduce) { .drag, .drag.along { left: 50%; top: 50%; animation: drag-in 0.01s 1.9s forwards; } }
 
 /* what the colours mean: the scale of concColour in js/colour.js */
 .stage .scale {
@@ -339,7 +341,7 @@ body { font-size: 1rem; }
 .stage .pair.graph .cv.chart { max-height: none; }
 .stage .pair.graph #s0numbers { grid-area: 1 / 2 / 3 / 3; }
 .pair.graph .edges { top: -2.6rem; }
-.stage .pair.graph :is(#c0ring, #c0mat) { touch-action: pan-y; }   /* on a phone a finger on them scrolls to the next one */
+.stage .pair.graph #c0ring { touch-action: pan-y; }   /* on a phone a finger on it scrolls; on #c0mat it goes over the rows */
 
 /* a computer, or a window with room: the defaults of ../outreach.css plus the fixed sizes below */
 .stage .fig .cv { min-height: 0; }

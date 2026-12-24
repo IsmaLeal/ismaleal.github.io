@@ -6,7 +6,7 @@
                 region along its fibres;
      "product"  the whole model as a picture: the column of the changes = L times the column of the levels,
                 plus the column of the growth.
-   A finger on the picture chooses a cell: its row is a region, its column another one. The brighter a
+   A finger on the picture chooses a row, which is a region; the column, another one, is given from outside. The brighter a
    cell, the stronger the fibre; the scale is logarithmic, because the weights go from 1 to 0.0000002. */
 import { CHANGE, concColour, css, GROWTH, INK, mix, ROOM, SPREAD } from "./colour.js";
 import { lessMotion } from "./dom.js";
@@ -45,7 +45,7 @@ function picture(M, colour) {
 
 export class MatrixView {
   /* A: the weights; L: the Laplacian (model.js); links: [i, j, weight] of every fibre;
-     onChange(): the reader has chosen a cell (this.row, this.column). */
+     onChange(): the reader has chosen a row (this.row). */
   constructor(canvas, A, L, links, onChange) {
     this.canvas = canvas;
     this.A = A;
@@ -89,7 +89,7 @@ export class MatrixView {
       const j = Math.floor((event.clientX - box.left - x) / cell);
       // a little beyond the edge still counts: a finger is wide
       if (i < -4 || j < -4 || i > this.n + 3 || j > this.n + 3) return;
-      this.pick(Math.max(0, Math.min(this.n - 1, i)), Math.max(0, Math.min(this.n - 1, j)));
+      this.pick(Math.max(0, Math.min(this.n - 1, i)));
     };
     c.addEventListener("pointerdown", (event) => {
       if (held !== null) return;
@@ -102,18 +102,17 @@ export class MatrixView {
     c.addEventListener("pointerup", release);
     c.addEventListener("pointercancel", release);
     c.addEventListener("keydown", (event) => {
-      const move = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
+      const move = { ArrowUp: -1, ArrowDown: 1 }[event.key];
       if (!move) return;
       event.preventDefault();
-      const wrap = (v) => (v + this.n) % this.n;
-      this.pick(wrap((this.row ?? 0) + move[0]), wrap((this.column ?? this.row ?? 0) + move[1]));
+      this.pick(((this.row ?? 0) + move + this.n) % this.n);
     });
   }
 
-  pick(row, column) {
-    if (row === this.row && column === this.column) return;
+  pick(row) {
+    if (row === this.row && this.column === null) return;
     this.row = row;
-    this.column = column;
+    this.column = null;
     this.draw();
     this.onChange();
   }
@@ -162,14 +161,16 @@ export class MatrixView {
     ctx.strokeRect(x - 0.5, y - 0.5, side + 1, side + 1);
     if (view === "product") { this.drawProduct(ctx); return; }
     if (this.row === null) return;
-    // the row, the column and the cell where they cross
-    const [cy, cx] = [y + (this.row + 0.5) * cell, x + (this.column + 0.5) * cell];
+    // the row; and with a column, that one too and the cell where they cross
+    const cy = y + (this.row + 0.5) * cell;
     ctx.fillStyle = css(INK, 0.16);
     ctx.fillRect(x, cy - Math.max(cell, 3) / 2, side, Math.max(cell, 3));
     ctx.strokeStyle = css(INK, 0.9);
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 3, cy - Math.max(cell, 4) / 2 - 1.5, side + 6, Math.max(cell, 4) + 3);
     if (view === "weights") {
+      if (this.column === null) return;
+      const cx = x + (this.column + 0.5) * cell;
       ctx.fillStyle = css(INK, 0.1);
       ctx.fillRect(cx - Math.max(cell, 3) / 2, y, Math.max(cell, 3), side);
       ctx.strokeStyle = css([250, 230, 128]);

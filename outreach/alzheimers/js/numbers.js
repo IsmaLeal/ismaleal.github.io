@@ -53,6 +53,7 @@ export class NumberMatrix {
     this.onChange = onChange;
     this.row = null;
     this.column = null;
+    this.still = false;        // the page does not scroll under a finger here, not even with the whole matrix
     this.alone = false;        // the chosen number is lit without its row
     this.pointed = null;       // while the view goes along a row (sweep): the column the arrow is on, in a frame
     this.zoom = 1;
@@ -215,7 +216,7 @@ export class NumberMatrix {
   /* The page scrolls under a finger while the whole matrix shows; near, the finger moves the matrix. */
   settle() {
     this.keepInside();
-    this.canvas.style.touchAction = this.zoom > 1 ? "none" : "pan-y";
+    this.canvas.style.touchAction = this.zoom > 1 || this.still ? "none" : "pan-y";
     this.canvas.style.cursor = this.zoom > 1 ? "grab" : "pointer";
     this.draw();
   }

@@ -14,9 +14,11 @@
    point to its row, and three cards (`cards`). With the first one the view goes along the row, number by number,
    each in a frame and its fibre lit in the colour of the frame, and back, and stays close, at its left end;
    with the second one only one number of the row is lit, and its fibre, and the arrow comes from the middle of
-   that fibre; with the third one the whole matrix is seen again. 4: the matrix of numbers close to the row of that point;
+   that fibre; with the third one the whole matrix is seen again. 4: that matrix stays whole;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
-   5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
+   5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and the reader is led to
+   go over it (`guide` 1): its rows light all the fibres of a point; and then over the numbers (2): each one lights one
+   fibre. After that everything answers. The steps with no
    point to tap go on with the button #s0go, and the step of the cards with #s0on, under the last of them. */
 import { hideCard, showCard } from "../card.js";
 import { byId, fold, language, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
@@ -45,6 +47,8 @@ export default function setup(world) {
   let done = false;                      // nothing is left to be led to
   let tour = 0;                          // the step of the first visit to the graph (1 to 5), or 0: not in it
   let toured = false;                    // that visit is over
+  let guide = 0;                         // after it: 1, a finger over the matrix in colours; 2, over the numbers; or 0
+  let gone = false;                      // with 1, the finger has been there
   const HUB = degree.indexOf(Math.max(...degree));
   let picked = HUB;                      // the point the reader tapped in the first step
   let few = HUB;                         // the point of fewest fibres, other than that one: the second to tap
@@ -80,9 +84,10 @@ export default function setup(world) {
     // the graph and its matrices seen and touched: enough, whatever sides of the switch were left unpressed
     if (explored || (!pending.size && !graph)) done = true;
     setHighlighted(byId("next"), done);
-    setGuided(tour > 0 && !done);
+    setGuided((tour > 0 || guide > 0) && !done);
   }
   function explore() {
+    if (guide) return;             // first, what the reader is being led to
     explored = true;
     lead();
   }
@@ -169,8 +174,8 @@ export default function setup(world) {
         return;
       }
       card(i, x, y, touch);
-      choose(matrix, i, i);
-      choose(numbers, i, i);
+      choose(matrix, i, null);     // a point: its whole row
+      choose(numbers, i, null);
       if (i !== null) explore();
     },
     onArrive() {
@@ -327,14 +332,14 @@ export default function setup(world) {
       numbers.row = picked;
       numbers.column = null;
       numbers.settle();
-    } else if (tour === 4) {       // close to that row, lit again; and another point to tap
+    } else if (tour === 4) {       // the matrix stays whole, with that row lit again; and another point to tap
       numbers.column = null;
       numbers.alone = false;
       ring.partner = null;
       ring.draw();
       ring.only = few;
       mark = few;
-      numbers.lookAt(picked, strongest(picked));
+      numbers.whole();
     } else if (tour === 5) {       // the row of the point of few fibres
       ring.only = -1;
       numbers.row = few;
@@ -346,10 +351,11 @@ export default function setup(world) {
       ring.only = null;
       pair.classList.remove("duo", "tour");
       byId("s0matrix").hidden = false;
-      choose(matrix, few, few);
+      choose(matrix, few, null);
+      lookAcross(1);
       matrix.arrive();
       numbers.whole();
-      lead();                      // the arrow lights with the first touch of the graph or of a matrix
+      lead();
     }
     beacon();
     stage.translate();
@@ -377,14 +383,14 @@ export default function setup(world) {
     settleWords(() => numbers.along(picked, numbers.column));
     numbers.lookAt(picked, numbers.column, 900, null, SWEPT, follow);
   });
-  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 5) step(tour + 1); });
+  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 5) step(tour + 1); else if (guide === 1) { lookAcross(2); stage.translate(); } });
   byId("s0on").addEventListener("click", () => { if (tour === 3 && cards === 3) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
     ring.focus = matrix.row;
     ring.partner = null;           // a row of the picture: every fibre of its region
     ring.draw();
-    choose(numbers, matrix.row, matrix.column);
+    choose(numbers, matrix.row, null);
   });
   const numbers = new NumberMatrix(byId("c0num"), A, () => {
     hideCard();
@@ -398,8 +404,30 @@ export default function setup(world) {
     view.column = column;
     view.draw();
   }
-  // the ring that goes over the picture of the matrix, "drag your finger": until a finger is on a matrix
-  for (const id of ["c0mat", "c0num"]) byId(id).addEventListener("pointerdown", () => { byId("s0drag").hidden = true; explore(); });
+  /* The reader is led to go over the matrix in colours (1), whose rows light every fibre of a point, and then over
+     the numbers (2), each of which lights only one; 0: no more. The ring, "drag your finger", goes over that matrix
+     until a finger is there; the way on comes when the finger is up. */
+  function lookAcross(to) {
+    guide = to;
+    gone = false;
+    numbers.still = to === 2;
+    numbers.settle();
+    pair.classList.toggle("rows", to === 1);
+    const ringed = byId("s0drag");
+    ringed.hidden = to === 0;
+    ringed.classList.toggle("along", to === 2);
+    if (to === 2) byId("s0numbers").append(ringed);
+  }
+  ["c0mat", "c0num"].forEach((id, k) => {
+    const canvas = byId(id);
+    const over = () => {
+      if (guide !== k + 1) { explore(); return; }
+      if (guide === 1) gone = true; else { lookAcross(0); explore(); }
+      stage.translate();
+    };
+    canvas.addEventListener("pointerdown", () => { if (guide === k + 1) byId("s0drag").hidden = true; });
+    for (const end of ["pointerup", "pointercancel", "keyup"]) canvas.addEventListener(end, over);
+  });
   for (const b of byId("s0numbers").querySelectorAll("button")) {
     b.addEventListener("click", () => {
       if (b.dataset.nzoom === "whole") numbers.whole();
@@ -454,7 +482,7 @@ export default function setup(world) {
     translate() {
       numbers.draw();
       writeTips();
-      byId("s0go").hidden = !(graph && (tour === 2 || tour === 5));
+      byId("s0go").hidden = !(graph && (tour === 2 || tour === 5 || (guide === 1 && gone)));
       byId("s0on").hidden = cards < 3;
       byId("s0more").hidden = cards === 3 || swept !== 2;
       byId("s0row").hidden = cards > 1;
@@ -465,7 +493,7 @@ export default function setup(world) {
         // every word of the graph is to be read: with no key, a phone keeps the first part of the caption too
         delete byId("s0cap").dataset.i18n;
         const node = tour === 2 ? picked : few;
-        tell(byId("s0cap"), tr(["s0t5", "s0t1", "s0t2", "s0t2", "s0t3", "s0t4"][tour], { name: regionName(regions[node], language()), n: degree[node] }));
+        tell(byId("s0cap"), tr(tour ? ["s0t1", "s0t2", "s0t2", "s0t3", "s0t4"][tour - 1] : ["s0t7", "s0t5", "s0t6"][guide], { name: regionName(regions[node], language()), n: degree[node] }));
       } else {
         byId("s0cap").dataset.i18n = "s0hint";
         const [see, todo] = tr("s0hint").split(" | ");

@@ -1,7 +1,7 @@
 /* Stage 1 · the reader seeds a region, and the protein spreads along the connections: the model without
    clearance, which comes in the last stage, so that the colours get to the end of their scale.
-   First only words: what to try, and a dare. The button under them brings the brain (class "asking" of the
-   section, until then), with the dare again and, until the first seed, a line under the brain, where the name of the region goes later. */
+   First only words: what to try. The button under them brings the brain (class "asking" of the
+   section, until then), with a dare and, until the first seed, a line under the brain, where the name of the region goes later. */
 import { hideCard, showCard } from "../card.js";
 import { byId, language, say, setGuided, setHighlighted } from "../dom.js";
 import { regionName } from "../names.js";
