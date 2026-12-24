@@ -263,7 +263,9 @@ function bindPage() {
 
   // which stage is on screen: the one that fills most of the deck
   const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
+    // on a busy page the entries of several frames come together, grouped by section: taken in order of time,
+    // the last one to win is the section that is on screen now
+    for (const entry of [...entries].sort((a, b) => a.time - b.time)) {
       const index = STAGES.findIndex((stage) => stage.id === entry.target.id);
       if (entry.isIntersecting && entry.intersectionRatio > 0.6 && index !== active) setActive(index);
     }

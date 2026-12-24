@@ -97,7 +97,9 @@ function setActive(index) {
 /* The browser calls the observer whenever a section crosses 0 % or ACTIVE_FRACTION of visibility. */
 function watchSections() {
   const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
+    // on a busy page the entries of several frames come together, grouped by section: taken in order of time,
+    // the last one to win is the section that is on screen now
+    for (const entry of [...entries].sort((a, b) => a.time - b.time)) {
       const index = sections.indexOf(entry.target);
       if (entry.isIntersecting) indicesOnScreen.add(index);
       else indicesOnScreen.delete(index);

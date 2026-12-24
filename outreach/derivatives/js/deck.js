@@ -80,7 +80,9 @@ function setActive(index) {
    section that fills the screen does, is not on screen: it must not be drawn. */
 function watchSections() {
   const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
+    // on a busy page the entries of several frames come together, grouped by section: taken in order of time,
+    // the last one to win is the section that is on screen now
+    for (const entry of [...entries].sort((a, b) => a.time - b.time)) {
       const index = sections.indexOf(entry.target);
       if (entry.intersectionRatio >= SEEN_FRACTION) indicesOnScreen.add(index);
       else indicesOnScreen.delete(index);
