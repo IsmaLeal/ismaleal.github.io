@@ -1,4 +1,4 @@
-/* Stage 6 · two things change my temperature. The mountain road of stage 5, and on it the car with
+/* Stage 7 · two things change my temperature. The mountain road of stage 5, and on it the car with
    a thermometer. The temperature depends on two things: the hour (the sun, which the reader drags
    along its line in the sky) and the place (a car, which the reader drags along the road). Under
    the scene, two graphs: the temperature against the hour, and against the place. Each drag draws
@@ -62,11 +62,11 @@ const shade = (degrees, alpha = 1) => {
 };
 
 export default function setup() {
-  const view = openCanvas('c6');
+  const view = openCanvas('c7');
   const { ctx, element } = view;
-  const line = byId('s6line');
-  const nextButton = byId('s6next');
-  const lead = createLead('s6');
+  const line = byId('s7line');
+  const nextButton = byId('s7next');
+  const lead = createLead('s7');
 
   let moment = 0;               // index in MOMENTS
   let hour = DAWN;              // where the sun is
@@ -120,11 +120,11 @@ export default function setup() {
   function update() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
-    say(line, name() === 'task' && kept ? 's6kept' : 's6' + name());
+    say(line, name() === 'task' && kept ? 's7kept' : 's7' + name());
     parts();
   }
 
-  const parts = createParts('s6', {
+  const parts = createParts('s7', {
     canBack: () => moment > 0,
     canOn: () => !last(),
     back: () => goTo(moment - 1),

@@ -170,51 +170,51 @@ export const TEXTS = {
     en: 'Both are derivatives: they say how much the top changes for each small piece of the bottom.',
   },
 
-  /* ---------- 6 · Two things at once ---------- */
-  s6h: { es: '¿Y si cambian dos cosas a la vez?', en: 'What if two things change at once?' },
-  s6drive: {
-    es: 'Conduzco. La hora también se mueve. ¿Cuál de las dos cambió mi temperatura?',
-    en: 'I drive. The hour moves too. Which one changed my temperature?',
-  },
-  s6hour: { es: 'Me quedo. Solo se mueve la hora.', en: 'I stay. Only the hour moves.' },
-  s6place: { es: 'La hora se queda. Solo me muevo yo.', en: 'The hour stays. Only I move.' },
-  s6names: {
-    es: 'Cada una tiene su propia pendiente. La ∂ dice: la otra está quieta.',
-    en: 'Each one has its own slope. The ∂ says: the other one is locked.',
-  },
-  s6task: {
-    es: 'Mueve la hora y el lugar de modo que mi termómetro no cambie.',
-    en: 'Move the hour and the place so that my thermometer does not change.',
-  },
-  s6kept: { es: 'Un cambio deshizo el otro.', en: 'One change undid the other.' },
-
-  /* ---------- 7 · What a derivative is, exactly ---------- */
-  s7h: { es: '¿Qué es exactamente una derivada?', en: 'What exactly is a derivative?' },
-  s7curve: { es: (v) => `Esta es una curva cualquiera, f(${v}). Elijo un punto: ${v}₀.`, en: (v) => `This is any curve, f(${v}). I pick a point: ${v}₀.` },
-  s7step: { es: (v) => `Doy un paso a la derecha: Δ${v}.`, en: (v) => `I take a step to the right: Δ${v}.` },
-  s7triangle: { es: 'En ese paso la curva sube. Ya tengo un triángulo.', en: 'Over that step the curve goes up. Now I have a triangle.' },
-  s7division: { es: 'La pendiente es lo que sube dividido entre el paso.', en: 'The slope is how much it goes up divided by the step.' },
-  s7shrink0: {
+  /* ---------- 6 · What a derivative is, exactly ---------- */
+  s6h: { es: '¿Qué es exactamente una derivada?', en: 'What exactly is a derivative?' },
+  s6curve: { es: (v) => `Esta es una curva cualquiera, f(${v}). Elijo un punto: ${v}₀.`, en: (v) => `This is any curve, f(${v}). I pick a point: ${v}₀.` },
+  s6step: { es: (v) => `Doy un paso a la derecha: Δ${v}.`, en: (v) => `I take a step to the right: Δ${v}.` },
+  s6triangle: { es: 'En ese paso la curva sube. Ya tengo un triángulo.', en: 'Over that step the curve goes up. Now I have a triangle.' },
+  s6division: { es: 'La pendiente es lo que sube dividido entre el paso.', en: 'The slope is how much it goes up divided by the step.' },
+  s6shrink0: {
     es: 'Pero la recta no sigue a la curva. Haz el paso muy pequeño.',
     en: 'But the straight line does not follow the curve. Make the step very small.',
   },
-  s7shrink: {
+  s6shrink: {
     es: 'Con un paso minúsculo, la recta y la curva son la misma.',
     en: 'With a tiny step, the straight line and the curve are the same.',
   },
-  s7limit: {
+  s6limit: {
     es: 'Hacer el paso minúsculo se escribe «lim». Esto es la derivada.',
     en: 'Making the step tiny is written "lim". This is the derivative.',
   },
-  s7time: {
+  s6time: {
     es: 'Si abajo pongo el tiempo, t, la cuenta es la misma: es la derivada temporal.',
     en: 'If I put time, t, along the bottom, the calculation is the same: it is the derivative in time.',
   },
-  s7space: {
+  s6space: {
     es: 'Si abajo pongo el espacio, x, la cuenta es la misma: es la derivada espacial.',
     en: 'If I put space, x, along the bottom, the calculation is the same: it is the derivative in space.',
   },
   decimals: { es: (value) => withComma(value.toFixed(2)), en: (value) => value.toFixed(2) },
+
+  /* ---------- 7 · Two things at once ---------- */
+  s7h: { es: '¿Y si cambian dos cosas a la vez?', en: 'What if two things change at once?' },
+  s7drive: {
+    es: 'Conduzco. La hora también se mueve. ¿Cuál de las dos cambió mi temperatura?',
+    en: 'I drive. The hour moves too. Which one changed my temperature?',
+  },
+  s7hour: { es: 'Me quedo. Solo se mueve la hora.', en: 'I stay. Only the hour moves.' },
+  s7place: { es: 'La hora se queda. Solo me muevo yo.', en: 'The hour stays. Only I move.' },
+  s7names: {
+    es: 'Cada una tiene su propia pendiente. La ∂ dice: la otra está quieta.',
+    en: 'Each one has its own slope. The ∂ says: the other one is locked.',
+  },
+  s7task: {
+    es: 'Mueve la hora y el lugar de modo que mi termómetro no cambie.',
+    en: 'Move the hour and the place so that my thermometer does not change.',
+  },
+  s7kept: { es: 'Un cambio deshizo el otro.', en: 'One change undid the other.' },
 
   /* ---------- 8 · A hill ---------- */
   s8h: { es: '¿Y si el suelo cambia en dos direcciones?', en: 'What if the ground changes in two directions?' },

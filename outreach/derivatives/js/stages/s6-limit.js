@@ -1,4 +1,4 @@
-/* Stage 7 · what a derivative is, exactly. Any curve f(x), a point x₀ and a step Δx; one thing
+/* Stage 6 · what a derivative is, exactly. Any curve f(x), a point x₀ and a step Δx; one thing
    more at each press of "go on":
      curve     the curve and the point x₀
      step      the step Δx to the right, and the second point
@@ -31,12 +31,12 @@ const WORDS = 17;
 const MOMENTS = ['curve', 'step', 'triangle', 'division', 'shrink', 'limit', 'time'];
 
 export default function setup() {
-  const view = openCanvas('c7');
+  const view = openCanvas('c6');
   const { ctx, element } = view;
-  const line = byId('s7line');
-  const nextButton = byId('s7next');
-  const letterButtons = { x: byId('s7x'), t: byId('s7t') };
-  const lead = createLead('s7');
+  const line = byId('s6line');
+  const nextButton = byId('s6next');
+  const letterButtons = { x: byId('s6x'), t: byId('s6t') };
+  const lead = createLead('s6');
 
   let moment = 0;               // index in MOMENTS
   let step = FIRST_STEP;        // Δx
@@ -75,7 +75,7 @@ export default function setup() {
     for (const button of Object.values(letterButtons)) setVisible(button, name() === 'time');
     lead(canGoOn() ? nextButton : name() === 'time' && !seenTime ? letterButtons.t : undefined);
     const key = name() === 'shrink' && !tiny() ? 'shrink0' : name() === 'time' && letter === 'x' && seenTime ? 'space' : name();
-    say(line, 's7' + key, letter);
+    say(line, 's6' + key, letter);
     parts();
   }
 
@@ -83,7 +83,7 @@ export default function setup() {
     moment = Math.min(MOMENTS.length - 1, moment + 1);
     update();
   });
-  const parts = createParts('s7', {
+  const parts = createParts('s6', {
     canBack: () => moment > 0,
     canOn: () => moment < MOMENTS.length - 1,
     back() {

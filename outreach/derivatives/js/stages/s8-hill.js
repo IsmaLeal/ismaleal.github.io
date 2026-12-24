@@ -21,7 +21,7 @@
    right, or a drag, move the point along the cut; up and down they move the point away from the
    camera and back, and the cut changes with the point.
 
-   The colours: what is of x in REAL, as in stage 6; what is of y in ALONG_Y; the arrow in GUESS. */
+   The colours: what is of x in REAL, as in stage 7; what is of y in ALONG_Y; the arrow in GUESS. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, drawLock, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
@@ -339,7 +339,7 @@ export default function setup() {
     label(ctx, 'x', midX, midY + (cutAlong === 'x' ? 16 * cut : 0), { ...letter, color: REAL, align: 'center', alpha: cutAlong === 'x' ? 1 : 1 - cut });
     const [sideX, sideY] = at(1.09, 0.5);
     label(ctx, 'y', sideX, sideY + (cutAlong === 'y' ? 16 * cut : 0), { ...letter, color: ALONG_Y, align: 'center', alpha: cutAlong === 'y' ? 1 : 1 - cut });
-    // at a cut the other direction is held still: its letter with a padlock, as in stage 6
+    // at a cut the other direction is held still: its letter with a padlock, as in stage 7
     if (cut > 0) {
       const held = cutAlong === 'x' ? ['y', ALONG_Y] : ['x', REAL];
       const [lockX, lockY] = cutAlong === 'x' ? [midX + 46, midY + 16 * cut] : [sideX + 46, sideY + 16 * cut];
