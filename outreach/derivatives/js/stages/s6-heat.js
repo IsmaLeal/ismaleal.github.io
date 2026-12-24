@@ -5,10 +5,8 @@
    The moments, one after another with the button "go on"; nothing changes without a press:
      time     the car stands still and the reader moves the sun: 1 h → 2 °C
      space    the sun stands still and the reader moves the car: 1 km → −6 °C
-     ratio    the two rules of three become two fractions of numbers
-     tiny     the two fractions become dT over dt and dT over dx, with the fractions of numbers
-              small under them
-     partial  each d becomes ∂, with its name, and the line of the sun and the ground light up
+     partial  the two rules of three become ∂T over ∂t and ∂T over ∂x, with the name of the ∂,
+              and the line of the sun and the ground light up
      both     the sun and the car are back at the start and both are free; beside the thermometer,
               from the mark of the start, a bar for the part of the change that comes from the
               time and, hanging from its end, a bar for the part that comes from the place: the
@@ -53,7 +51,7 @@ const SMALL = 13;               // the size of the small row of numbers under th
 const PART = 12;                // the size of the numbers of the two parts, under their terms
 const CHANGE_SECONDS = 0.7;     // after the press of "go on": what was written goes and the next comes
 const SLIDE_SECONDS = 1.3;      // the bars going under their terms
-const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'both', 'total', 'surface'];
+const MOMENTS = ['time', 'space', 'partial', 'both', 'total', 'surface'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
 const shade = (degrees, alpha = 1) => {
@@ -359,34 +357,26 @@ export default function setup() {
     ctx.restore();
   }
 
-  /* The two derivatives side by side with their values, written with this letter (d or ∂); or,
-     with no letter, the two fractions of numbers. As large as fits in the width of the graph.
-     With `under`, the fraction of numbers of each is written small under it. */
-  function drawPair({ plot }, letter, under = false) {
+  /* The two partial derivatives side by side with their values, as large as fits in the width
+     of the graph. */
+  function drawPair({ plot }) {
     const y = plot.top + 1.5 * big(WORDS);
     const pieces = [
-      { top: `${t('whole')(WARMING)} °C`, bottom: '1 h', axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
-      { top: `${t('whole')(COOLING)} °C`, bottom: '1 km', axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
+      { axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
+      { axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
     ];
     /* Draws the two, or only measures them: returns the x where they end. */
     const write = (size, paint) => {
       let x = plot.left + 10;
       for (const piece of pieces) {
-        if (paint && under) {
-          label(ctx, `${piece.top} / ${piece.bottom}`, x, plot.top + 3 * big(WORDS) + 6 + 0.7 * big(SMALL), { size: SMALL, color: piece.color, base: 'middle', alpha: 1 });
-        }
-        if (letter === null) {
-          x += fraction(x, y, size, piece.top, piece.bottom, piece.color, false, paint) + 2.2 * big(size);
-        } else {
-          x += fraction(x, y, size, `${letter}T`, `${letter}${piece.axis}`, piece.color, true, paint);
-          const value = `= ${piece.value}`;
-          if (paint) label(ctx, value, x + 0.35 * big(size), y, { size, base: 'middle', alpha: 1 });
-          x += 0.35 * big(size) + textWidth(ctx, value, size) + 1.1 * big(size);
-        }
+        x += fraction(x, y, size, '∂T', `∂${piece.axis}`, piece.color, true, paint);
+        const value = `= ${piece.value}`;
+        if (paint) label(ctx, value, x + 0.35 * big(size), y, { size, base: 'middle', alpha: 1 });
+        x += 0.35 * big(size) + textWidth(ctx, value, size) + 1.1 * big(size);
       }
-      return x - (letter === null ? 2.2 : 1.1) * big(size);
+      return x - 1.1 * big(size);
     };
-    let size = under ? 19 : 25;      // smaller with a row of numbers under it
+    let size = 25;
     while (size > 12 && write(size, false) > plot.right) size -= 1;
     write(size, true);
   }
@@ -471,26 +461,22 @@ export default function setup() {
         { from: t('amount')(span, unit), to: t('change')(rate * span), color: COLOR.ink },
         { from: `1 ${unit}`, to: `${t('whole')(rate)} °C`, color: ofTime ? GUESS : REAL },
       ]);
-    } else if (name() === 'ratio' || name() === 'tiny' || name() === 'partial') {
-      /* One change at each press of "go on": the two rules of three become two fractions of
-         numbers; those become the letters with d; each d becomes ∂. */
-      const states = [
-        () => drawRuleOfThree(ctx, plot, [
+    } else if (name() === 'partial') {
+      // at the press of "go on" the two rules of three go and the two partial derivatives come
+      const u = since / CHANGE_SECONDS;
+      if (u < 0.5) {
+        drawRuleOfThree(ctx, plot, [
           { from: '1 h', to: `${t('whole')(WARMING)} °C`, color: GUESS },
           { from: '1 km', to: `${t('whole')(COOLING)} °C`, color: REAL },
-        ]),
-        () => drawPair(where, null),
-        () => drawPair(where, 'd', true),
-        () => drawPair(where, '∂'),
-      ];
-      const to = ['ratio', 'tiny', 'partial'].indexOf(name()) + 1;
-      const u = since / CHANGE_SECONDS;
-      states[u < 0.5 ? to - 1 : to]();
+        ]);
+      } else {
+        drawPair(where);
+      }
       veil(where, 1 - Math.abs(2 * u - 1));
     } else if (name() === 'total') {
       drawEquation(where);
     } else {
-      drawPair(where, '∂');
+      drawPair(where);
     }
   }
 
