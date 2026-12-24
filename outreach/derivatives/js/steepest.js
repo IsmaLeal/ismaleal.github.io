@@ -23,7 +23,7 @@
      others                     the derivatives of earlier stages, [{ top, bottom }], for the last step
      missWords(hours)           what the sentence of a miss says of the place chosen */
 import { TAU, clamp, mix, smoothStep } from './math.js';
-import { byId, createLead, pointerPosition, say, setVisible } from './dom.js';
+import { byId, createLead, createParts, pointerPosition, say, setVisible } from './dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pencilLine, pulseAt, stroke, textWidth } from './draw.js';
 import { FASTEST_AT, positionAt, speedAt } from './car.js';
 import { drawRuleOfThree, drawTimeAxis, placePlot } from './plot.js';
@@ -78,7 +78,38 @@ export function setupSteepest(id, scene, { intro = false } = {}) {
     else if (step >= 0) say(line, id + STEP_KEYS[step]);
     else if (answer === 'miss') say(line, id + 'miss', scene.missWords(hours));
     else say(line, id + 'start');
+    parts();
   }
+  /* The parts: the intro, if any; the question; and the steps of the ending. */
+  const parts = createParts(id, {
+    canBack: () => step >= 0 || (intro && (shown > 0 || showing)),
+    canOn: () => step < lastStep,
+    back() {
+      if (step > 0) step--;
+      else if (step === 0) {
+        step = -1;
+        answer = 'none';
+      } else {
+        shown = 0;
+        showing = false;
+      }
+      update();
+    },
+    on() {
+      if (shown < 1) {
+        shown = 1;
+        showing = false;
+      } else if (step < 0) {
+        // the answer: the knob at the right place, and the cover off
+        hours = FASTEST_AT;
+        dragged = true;
+        answer = 'hit';
+        step = 0;
+        swing = 0;
+      } else step++;
+      update();
+    },
+  });
 
   goButton?.addEventListener('click', () => {
     showing = true;

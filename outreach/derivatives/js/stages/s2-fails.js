@@ -10,7 +10,7 @@
    Inside this file times are in hours from NOW and positions in km from where the car is at
    NOW, so that enlarging the graph is dividing the numbers of its range. */
 import { clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, openCanvas, stroke } from '../draw.js';
 import { NOW, SPEED_NOW, drawSpeedometer, positionAt, speedAt } from '../car.js';
 import { drawCarAt, drawRoad, drawTimeAxis, placePlot, rangeBetween, roadMarks } from '../plot.js';
@@ -102,8 +102,39 @@ export default function setup() {
     }
     else if (driven[selected] < 1) say(line, 's2rule', SPEED_NOW, t(HORIZONS[selected].key), SPEED_NOW * HORIZONS[selected].ahead);
     else say(line, 's2miss', missOf(selected));
+    parts();
   }
 
+  /* The prediction with this index comes on screen; -1: none. */
+  function select(index) {
+    carFrom = carHoursNow();
+    rangeFrom = rangeNow();
+    selected = index;
+    if (index === HORIZONS.length - 1) lastReached = true;
+    aim = index < 0 ? 1 : 0;
+  }
+  /* The parts: before the drive up to now; now; and for each prediction, asked and then driven. */
+  const parts = createParts('s2', {
+    canBack: () => arrival > 0,
+    canOn: () => !(selected === HORIZONS.length - 1 && driven[selected] === 1),
+    back() {
+      if (selected >= 0 && driven[selected] > 0) driven[selected] = 0;
+      else if (selected >= 0) select(selected - 1);
+      else arrival = 0;
+      arriving = false;
+      driving = false;
+      update();
+    },
+    on() {
+      if (arrival < 1) arrival = 1;
+      else if (selected < 0) select(0);
+      else if (driven[selected] < 1) driven[selected] = 1;
+      else select(selected + 1);
+      arriving = false;
+      driving = false;
+      update();
+    },
+  });
   goButton.addEventListener('click', () => {
     if (arrival === 0) arriving = true;
     else driving = true;
@@ -112,11 +143,7 @@ export default function setup() {
   horizonButtons.forEach((button, index) => {
     button.addEventListener('click', () => {
       if (index === selected) return;
-      carFrom = carHoursNow();
-      rangeFrom = rangeNow();
-      selected = index;
-      if (index === HORIZONS.length - 1) lastReached = true;
-      aim = 0;
+      select(index);
       update();
     });
   });

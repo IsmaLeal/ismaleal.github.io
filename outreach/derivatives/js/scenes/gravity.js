@@ -14,6 +14,7 @@ const CALMING = 0.002;         // the fraction of its speed the net loses in a t
 const SHORE = { cells: 16, calming: 0.1 };   // near an edge it loses more: no wave comes back
 const STAR = 2.4;              // cells: the size of a star
 const PULL = 0.0022;           // how much a star sinks the net in a tick
+const FINGER = { pull: 9, size: 1.8 };     // the star under the finger: so many times the pull and the size of the others
 const TURN = 4;                // seconds the two stars take to go around
 const APART = 0.2;             // how far each star is from the middle, in radii of the frame
 const THREAD = 3;              // cells between two threads of the net
@@ -38,7 +39,7 @@ export function createGravity() {
     const [column, row] = cellAt(frame.x, frame.y);
     const far = APART * frame.radius / frame.width * columns;
     const two = [[column + far * Math.cos(angle), row + far * Math.sin(angle)], [column - far * Math.cos(angle), row - far * Math.sin(angle)]];
-    return finger ? [...two, finger] : two;
+    return finger ? [...two, [...finger, FINGER.pull, FINGER.size]] : two;
   }
 
   function tick() {
@@ -50,11 +51,11 @@ export function createGravity() {
         next[i] = now[i] + kept[i] * (now[i] - before[i]) + COURANT * (4 * beside + corners - 20 * now[i]) / 6;
       }
     }
-    for (const [column, row] of stars()) {
-      const reach = Math.ceil(3 * STAR);
+    for (const [column, row, pull = 1, size = 1] of stars()) {
+      const reach = Math.ceil(3 * STAR * size);
       for (let j = Math.max(1, Math.floor(row - reach)); j <= Math.min(rows - 2, row + reach); j++) {
         for (let i = Math.max(1, Math.floor(column - reach)); i <= Math.min(columns - 2, column + reach); i++) {
-          next[j * columns + i] -= PULL * Math.exp(-((i - column) ** 2 + (j - row) ** 2) / STAR ** 2);
+          next[j * columns + i] -= pull * PULL * Math.exp(-((i - column) ** 2 + (j - row) ** 2) / (STAR * size) ** 2);
         }
       }
     }

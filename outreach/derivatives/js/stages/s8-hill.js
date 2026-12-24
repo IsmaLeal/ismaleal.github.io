@@ -23,7 +23,7 @@
 
    The colours: what is of x in REAL, as in stage 6; what is of y in ALONG_Y; the arrow in GUESS. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 
@@ -170,16 +170,44 @@ export default function setup() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
     say(line, 's8' + (name() === 'hill' && dragged === 0 ? 'hill0' : name()), TOUCH);
+    parts();
   }
 
+  /* The fog comes: another hill, and the point lost on it. */
+  function enterFog() {
+    land = 'crater';
+    [x, y] = LOST;
+    way = [[x, y]];
+  }
   nextButton.addEventListener('click', () => {
     moment = Math.min(MOMENTS.length - 1, moment + 1);
-    if (name() === 'fog') {
-      land = 'crater';
-      [x, y] = LOST;
-      way = [[x, y]];
-    }
+    if (name() === 'fog') enterFog();
     update();
+  });
+  const parts = createParts('s8', {
+    canBack: () => moment > 0,
+    canOn: () => moment < MOMENTS.length - 1,
+    back() {
+      grabbed = null;
+      moment--;
+      if (name() === 'fog') enterFog();
+      else if (name() === 'arrow') {      // out of the fog: the first hill again
+        land = 'hill';
+        [x, y] = START;
+        way = [];
+      }
+      update();
+    },
+    on() {
+      grabbed = null;
+      if (name() === 'fog') {             // the top, reached
+        [x, y] = TOPS[land];
+        way.push([x, y]);
+      }
+      moment++;
+      if (name() === 'fog') enterFog();
+      update();
+    },
   });
 
   /* The point goes this far on the ground. */

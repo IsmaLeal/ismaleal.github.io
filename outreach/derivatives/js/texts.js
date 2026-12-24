@@ -25,6 +25,8 @@ export const TEXTS = {
   stages: { es: 'Etapas', en: 'Stages' },
   stage: { es: 'etapa', en: 'stage' },
   nextStage: { es: 'siguiente etapa', en: 'next stage' },
+  partBack: { es: 'parte anterior', en: 'previous part' },
+  partOn: { es: 'parte siguiente', en: 'next part' },
   arrowNext: { es: '↓ siguiente', en: '↓ next' },
 
   /* ---------- What several stages use ---------- */
@@ -479,11 +481,135 @@ export const TEXTS = {
     es: 'Más arriba todavía: mucho cansancio. Pulsa ▶.',
     en: 'Higher still: a lot of tiredness. Press ▶.',
   },
+  s9waves1: {
+    es: 'Una cuerda tensa. Cada trozo de la cuerda tiene una altura y una velocidad.',
+    en: 'A tight string. Each bit of the string has a height and a speed.',
+  },
+  s9waves2: {
+    es: 'La bola es el trozo del medio: más a la derecha, más alto; más arriba, sube más deprisa. Muévela.',
+    en: 'The ball is the bit in the middle: further right, higher; further up, rising faster. Move it.',
+  },
+  s9waves3: {
+    es: 'Las flechas son su regla: los trozos de al lado tiran de él. Por eso las flechas cambian. Pulsa ▶.',
+    en: 'The arrows are its rule: the bits beside it pull it. That is why the arrows change. Press ▶.',
+  },
+  s9waves4: {
+    es: 'Suelta la bola en el aro. El medio de la cuerda está un poco levantado, y quieto. Pulsa ▶.',
+    en: 'Let the ball go in the ring. The middle of the string is lifted a little, and still. Press ▶.',
+  },
+  s9waves5: {
+    es: 'Ahora más a la derecha. La bola no sube: el medio sigue quieto. Solo está más levantado. Pulsa ▶.',
+    en: 'Now further right. The ball is no higher: the middle is still not moving. It is only lifted more. Press ▶.',
+  },
+  s9waves6: {
+    es: 'Ahora hacia arriba. Levantado como al principio, pero el medio ya sube. Pulsa ▶.',
+    en: 'Now upwards. Lifted as at the beginning, but the middle is already rising. Press ▶.',
+  },
+  s9waves7: {
+    es: 'Más arriba todavía: el medio sube muy deprisa. Pulsa ▶.',
+    en: 'Higher still: the middle rises very fast. Press ▶.',
+  },
+  s9butterfly1: {
+    es: 'El clima, en pequeño: aire que gira porque abajo hace calor. Tiene tres números; la hoja enseña dos.',
+    en: 'The weather, made small: air that turns because it is warm below. It has three numbers; the sheet shows two.',
+  },
+  s9butterfly2: {
+    es: 'La bola es el aire: más a la derecha, gira más deprisa hacia un lado; más arriba, más calor ha subido. Muévela.',
+    en: 'The ball is the air: further right, it turns faster one way; further up, more heat has risen. Move it.',
+  },
+  s9butterfly3: {
+    es: 'Las flechas son su regla. Cambian con el tercer número, que la hoja no enseña. Pulsa ▶.',
+    en: 'The arrows are its rule. They change with the third number, which the sheet does not show. Press ▶.',
+  },
+  s9butterfly4: {
+    es: 'Suelta la bola en el aro. Pulsa ▶, y mira el camino.',
+    en: 'Let the ball go in the ring. Press ▶, and watch the way.',
+  },
+  s9butterfly5: {
+    es: 'Ahora un pelo más a la derecha: casi el mismo lugar. Pulsa ▶. ¿El camino es el mismo?',
+    en: 'Now a hair further right: almost the same place. Press ▶. Is the way the same?',
+  },
+  s9butterfly6: {
+    es: 'Ahora hacia arriba: más calor ha subido. Pulsa ▶.',
+    en: 'Now upwards: more heat has risen. Press ▶.',
+  },
+  s9butterfly7: {
+    es: 'Más arriba todavía. Pulsa ▶.',
+    en: 'Higher still. Press ▶.',
+  },
+  s9quantum1: {
+    es: 'Una partícula cuántica en una caja. No está en un lugar: es una onda, más alta donde es más fácil encontrarla.',
+    en: 'A quantum particle in a box. It is not at one place: it is a wave, higher where the particle is more likely to be found.',
+  },
+  s9quantum2: {
+    es: 'En cada lugar, la onda tiene dos números. La bola son los dos números en el medio de la caja. Muévela.',
+    en: 'At each place the wave has two numbers. The ball is the two numbers at the middle of the box. Move it.',
+  },
+  s9quantum3: {
+    es: 'Las flechas son su regla: la onda de al lado manda. Por eso las flechas cambian. Pulsa ▶.',
+    en: 'The arrows are its rule: the wave beside it decides. That is why the arrows change. Press ▶.',
+  },
+  s9quantum4: {
+    es: 'Suelta la bola en el aro. La onda es baja en el medio. Pulsa ▶.',
+    en: 'Let the ball go in the ring. The wave is low at the middle. Press ▶.',
+  },
+  s9quantum5: {
+    es: 'Ahora más a la derecha. Solo cambia el primer número: la onda es más alta. Pulsa ▶.',
+    en: 'Now further right. Only the first number changes: the wave is higher. Press ▶.',
+  },
+  s9quantum6: {
+    es: 'Ahora hacia arriba. Cambia el segundo número. Pulsa ▶.',
+    en: 'Now upwards. The second number changes. Press ▶.',
+  },
+  s9quantum7: {
+    es: 'Más arriba todavía: el segundo número es grande. Pulsa ▶.',
+    en: 'Higher still: the second number is large. Press ▶.',
+  },
+  s9gravity1: {
+    es: 'Una estrella junto a un agujero negro. Tiene una distancia al agujero y una velocidad con la que se aleja.',
+    en: 'A star beside a black hole. It has a distance to the hole and a speed at which it moves away.',
+  },
+  s9gravity2: {
+    es: 'La bola es la estrella: más a la derecha, más lejos del agujero; más arriba, se aleja más deprisa. Muévela.',
+    en: 'The ball is the star: further right, farther from the hole; further up, moving away faster. Move it.',
+  },
+  s9gravity3: {
+    es: 'Las flechas son su regla: el agujero curva el espacio, y muy cerca nada frena la caída. Pulsa ▶.',
+    en: 'The arrows are its rule: the hole bends space, and very near it nothing stops the fall. Press ▶.',
+  },
+  s9gravity4: {
+    es: 'Suelta la bola en el aro. La estrella está lejos del agujero, y no se aleja. Pulsa ▶.',
+    en: 'Let the ball go in the ring. The star is far from the hole, and not moving away. Press ▶.',
+  },
+  s9gravity5: {
+    es: 'Ahora muy a la izquierda. Misma altura: no se aleja. Solo está muy cerca del agujero. Pulsa ▶.',
+    en: 'Now far to the left. Same height: not moving away. It is only very near the hole. Press ▶.',
+  },
+  s9gravity6: {
+    es: 'Ahora hacia arriba. Lejos como al principio, pero se aleja despacio. Pulsa ▶.',
+    en: 'Now upwards. As far as at the beginning, but moving away slowly. Press ▶.',
+  },
+  s9gravity7: {
+    es: 'Más arriba todavía: se aleja deprisa. Pulsa ▶.',
+    en: 'Higher still: moving away fast. Press ▶.',
+  },
   s9end: {
     es: 'El mundo no sabe a dónde va. Solo sabe cómo cambia a corto plazo. A infinitamente corto plazo. Eso es una ecuación diferencial.',
     en: 'The world does not know where it is going. It only knows how it changes in the short run. In the infinitely short run. That is a differential equation.',
   },
   s9step: { es: 'un paso', en: 'one step' },
+  s9high: { es: 'altura del medio', en: 'height of the middle' },
+  s9rise: { es: 'velocidad del medio', en: 'speed of the middle' },
+  s9spin: { es: 'giro del aire', en: 'turning of the air' },
+  s9warm: { es: 'calor que ha subido', en: 'heat that has risen' },
+  s9first: { es: 'primer número', en: 'first number' },
+  s9second: { es: 'segundo número', en: 'second number' },
+  s9hole: { es: 'distancia al agujero', en: 'distance to the hole' },
+  s9flat: { es: 'cuerda en calma', en: 'string at rest' },
+  s9never: { es: 'nunca repite el camino', en: 'it never repeats its way' },
+  s9none: { es: 'aquí no hay onda', en: 'no wave here' },
+  s9orbits: { es: 'da vueltas', en: 'goes round' },
+  s9falls: { es: 'cae al agujero', en: 'falls into the hole' },
   s9swings: { es: 'va y vuelve', en: 'back and forth' },
   s9turnsRight: { es: 'da vueltas hacia un lado', en: 'round and round one way' },
   s9turnsLeft: { es: 'da vueltas hacia el otro', en: 'round and round the other way' },

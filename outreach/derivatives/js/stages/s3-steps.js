@@ -6,7 +6,7 @@
                 which starts where the link before it ended and goes as fast as the speedometer says
                 at its start. The reader chooses with the slider how many links the chain has, and
                 the chain closes on the curve */
-import { byId, createLead, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, say, setVisible } from '../dom.js';
 import { GUESS, REAL, big, clear, dot, openCanvas, penStroke, stroke } from '../draw.js';
 import { drawSpeedometer, positionAt, speedAt } from '../car.js';
 import { drawCarAt, drawRoad, drawTimeAxis, placePlot } from '../plot.js';
@@ -71,7 +71,44 @@ export default function setup() {
     slider.classList.toggle('hint', phase === 'comparing' && !smoothSeen);
     say(askWords, 's3ask', LINK_COUNTS[Number(slider.value)]);
     say(line, smoothSeen && Number(slider.value) === LINK_COUNTS.length - 1 ? 's3smooth' : 's3line');
+    parts();
   }
+  /* The slider goes to this number of links. */
+  function setLinks(index) {
+    slider.value = index;
+    chain = createChain(LINK_COUNTS[index]);
+    runner = 0;
+    if (index === LINK_COUNTS.length - 1) smoothSeen = true;
+  }
+  /* The parts: the car parked, its trip driven, and one for each number of links. */
+  const parts = createParts('s3', {
+    canBack: () => phase !== 'parked',
+    canOn: () => !(phase === 'comparing' && Number(slider.value) === LINK_COUNTS.length - 1),
+    back() {
+      if (phase === 'comparing' && Number(slider.value) > 0) setLinks(Number(slider.value) - 1);
+      else if (phase === 'comparing') {
+        phase = 'driven';
+        firstRun = true;
+      } else {
+        phase = 'parked';
+        carHours = 0;
+      }
+      update();
+    },
+    on() {
+      if (phase === 'parked' || phase === 'driving') {
+        phase = 'driven';
+        carHours = TRIP;
+      } else if (phase === 'driven') {
+        phase = 'comparing';
+        runner = 0;
+      } else {
+        setLinks(Number(slider.value) + 1);
+        firstRun = false;
+      }
+      update();
+    },
+  });
 
   goButton.addEventListener('click', () => {
     phase = 'driving';

@@ -36,3 +36,35 @@ export function say(element, key, ...args) {
   const text = t(key);
   element.textContent = typeof text === 'function' ? text(...args) : text;
 }
+
+/* The two small buttons of a stage that go back one part and on one part (.parts in
+   ../../outreach.css), at the right of the stage's title. `moves` says what they do and when
+   they can: { back(), on(), canBack(), canOn() }. Returns a function to call whenever the part
+   may have changed: it turns off the button that has nowhere to go. */
+export function createParts(stageId, moves) {
+  const holder = document.createElement('div');
+  holder.className = 'parts';
+  const backButton = document.createElement('button'), onButton = document.createElement('button');
+  backButton.type = onButton.type = 'button';
+  backButton.className = 'part-back';
+  onButton.className = 'part-on';
+  backButton.textContent = '‹';
+  onButton.textContent = '›';
+  holder.append(backButton, onButton);
+  byId(stageId).querySelector('h2').append(holder);
+  const refresh = () => {
+    backButton.disabled = !moves.canBack();
+    onButton.disabled = !moves.canOn();
+    backButton.setAttribute('aria-label', t('partBack'));
+    onButton.setAttribute('aria-label', t('partOn'));
+  };
+  backButton.addEventListener('click', () => {
+    if (moves.canBack()) moves.back();
+    refresh();
+  });
+  onButton.addEventListener('click', () => {
+    if (moves.canOn()) moves.on();
+    refresh();
+  });
+  return refresh;
+}

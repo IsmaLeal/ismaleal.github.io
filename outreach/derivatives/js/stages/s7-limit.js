@@ -12,7 +12,7 @@
    The colours are those of stages 4 and 5: the curve REAL, what goes up GUESS, the step in ink;
    the straight line through the two points has its own colour, LINE. */
 import { TAU, clamp } from '../math.js';
-import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 
@@ -76,11 +76,26 @@ export default function setup() {
     lead(canGoOn() ? nextButton : name() === 'time' && !seenTime ? letterButtons.t : undefined);
     const key = name() === 'shrink' && !tiny() ? 'shrink0' : name() === 'time' && letter === 'x' && seenTime ? 'space' : name();
     say(line, 's7' + key, letter);
+    parts();
   }
 
   nextButton.addEventListener('click', () => {
     moment = Math.min(MOMENTS.length - 1, moment + 1);
     update();
+  });
+  const parts = createParts('s7', {
+    canBack: () => moment > 0,
+    canOn: () => moment < MOMENTS.length - 1,
+    back() {
+      moment--;
+      letter = 'x';             // the time comes only in the last part
+      update();
+    },
+    on() {
+      if (name() === 'shrink') step = TINY;      // the part after it needs the step shrunk
+      moment++;
+      update();
+    },
   });
   for (const [which, button] of Object.entries(letterButtons)) {
     button.addEventListener('click', () => {

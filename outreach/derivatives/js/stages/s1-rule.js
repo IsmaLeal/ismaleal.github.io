@@ -5,7 +5,7 @@
    line, extended. Meanwhile the rule of three is written as at school, in the corner of the graph:
    "1 h → 100 km" over "3 h → ?", and the "?" becomes the km of the ghost as the reader drags. */
 import { TAU, clamp } from '../math.js';
-import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { GUESS, REAL, clear, openCanvas, pencilLine, pulseAt, stroke } from '../draw.js';
 import { CAR_LENGTH } from '../car.js';
 import { drawCarAt, drawRoad, drawRuleOfThree, drawTimeAxis, placePlot } from '../plot.js';
@@ -44,7 +44,38 @@ export default function setup() {
     setVisible(goButton, canGo);
     setVisible(againButton, phase === 'miss');
     lead(canGo ? goButton : phase === 'miss' ? againButton : undefined);
+    parts();
   }
+  /* The parts: the car parked, the question, the answer. */
+  const asked = () => phase === 'watching' || phase === 'predicting';
+  const parts = createParts('s1', {
+    canBack: () => phase !== 'parked',
+    canOn: () => phase === 'parked' || asked(),
+    back() {
+      if (asked()) {
+        phase = 'parked';
+        hours = 0;
+        guess = SPEED * WATCHED;
+        dragged = false;
+      } else {
+        phase = 'predicting';
+        hours = WATCHED;
+      }
+      update();
+    },
+    on() {
+      if (phase === 'parked' || phase === 'watching') {
+        phase = 'predicting';
+        hours = WATCHED;
+      } else {
+        // the answer, with the ghost at the right place if the reader has not moved it
+        if (!dragged) guess = SPEED * ASKED;
+        hours = ASKED;
+        phase = Math.abs(guess - SPEED * ASKED) <= NEAR ? 'hit' : 'miss';
+      }
+      update();
+    },
+  });
 
   goButton.addEventListener('click', () => {
     phase = phase === 'parked' ? 'watching' : 'driving';

@@ -23,7 +23,7 @@
 
    What is of time is drawn in the colour GUESS, what is of space in the colour REAL. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { positionAt, speedAt } from '../car.js';
 import { drawRuleOfThree, placePlot } from '../plot.js';
@@ -103,10 +103,18 @@ export default function setup() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
     say(line, 's6' + (name() === 'time' && !sunMoved ? 'time0' : name() === 'space' && !carMoved ? 'space0' : name()));
+    parts();
   }
 
-  nextButton.addEventListener('click', () => {
-    moment = Math.min(MOMENTS.length - 1, moment + 1);
+  const parts = createParts('s6', {
+    canBack: () => moment > 0,
+    canOn: () => !last(),
+    back: () => goTo(moment - 1),
+    on: () => goTo(moment + 1),
+  });
+  nextButton.addEventListener('click', () => goTo(moment + 1));
+  function goTo(index) {
+    moment = Math.max(0, Math.min(MOMENTS.length - 1, index));
     since = 0;
     if (name() === 'both') {      // back at the start: dawn, at the foot of the road
       hour = DAWN;
@@ -114,7 +122,7 @@ export default function setup() {
       carAt = 0;
     }
     update();
-  });
+  }
 
   /* ---------- dragging the sun and the car ---------- */
 

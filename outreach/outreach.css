@@ -260,3 +260,35 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
     .next-stage.hint { animation: none !important; }
   }
 }
+
+/* ---------- the parts of a stage: one back, one on ----------
+   A stage that the reader goes through part by part has these two small buttons, so that any
+   part can be reached again, or passed, without loading the page anew:
+     <div class="parts"><button type="button" class="part-back">‹</button><button type="button" class="part-on">›</button></div>
+   They sit in the row of the stage's title, at its right, where nothing else is: they move
+   nothing and take no room from the figure. The element they are in must be positioned. A
+   button with nowhere to go (the first part, the last) is disabled. */
+.parts {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 0.35rem;
+  z-index: 3;
+}
+.parts button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.parts button:hover { opacity: 1; }
+.parts button:disabled { opacity: 0.2; cursor: default; }

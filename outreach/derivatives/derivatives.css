@@ -45,8 +45,13 @@ html {
 }
 
 .stage h2 {
+  position: relative;          /* for the two buttons of the parts, at its right */
   margin: 0;
+  padding-right: 4.9rem;
   font-size: 1.7rem;
+}
+#s0 h2 {
+  padding-right: 0;
 }
 
 /* its room is there before its words: the figure does not move when they change */

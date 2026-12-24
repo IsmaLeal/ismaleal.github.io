@@ -25,12 +25,13 @@
      end      once three of them are seen whole: the last sentence. The seven are still there
    Nothing moves unless the reader has pressed the button that starts the flow. */
 import { TAU, clamp } from '../math.js';
-import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 import { createTrail } from '../scenes/trail.js';
 import { hillAt } from './s8-hill.js';
 import { drawCar } from '../car.js';
+import { MORE_MARKS, MORE_RULES, MORE_TRIES, drawSpeed } from './s9-more.js';
 
 const MOMENTS = ['hill', 'many', 'flow', 'bare', 'comb', 'world', 'end'];
 const VIOLET = '#E1AFED';       // --a3 of ../../outreach.css
@@ -86,6 +87,9 @@ const RULES = {
       const far = NEAR + SPAN * x, leaving = (y - 0.5) * 2.4;
       return [1.3 * leaving / SPAN, 1.3 * (1 / far ** 3 - 1 / far ** 2) / 2.4];
     },
+    far: true,                                               // it may go farther than the sheet shows, and come back
+    turn: (x) => 1.3 / (NEAR + SPAN * x) ** 2,               // how fast it goes around its sun
+    reach: (x) => 0.95 * (NEAR + SPAN * x) / (NEAR + SPAN),  // how far from the sun it is drawn, in radii of the frame
   },
   /* An epidemic: x is the part of the people who are healthy, y the part who are ill. The two
      parts cannot be more than everybody: the sheet is the triangle under its diagonal. */
@@ -217,7 +221,10 @@ const MARKS = {
   },
 };
 
-const WORLD = ['pendulum', 'planets', 'epidemic', 'spring', 'skydiver', 'hares', 'heart'];
+Object.assign(RULES, MORE_RULES);
+Object.assign(MARKS, MORE_MARKS);
+// the seven of the title, in its order, and four more
+const WORLD = ['planets', 'pendulum', 'waves', 'butterfly', 'epidemic', 'quantum', 'gravity', 'spring', 'skydiver', 'hares', 'heart'];
 const SEEN_ENOUGH = 3;          // things of the world seen whole before the last sentence
 const ARROWS = 2;               // the step at which the arrows come
 /* The places the reader is asked to let the ball go from, one after another: two on one line from
@@ -233,6 +240,7 @@ const TRIES = {
   heart: [[0.15, 0.2], [0.85, 0.2], [0.85, 0.5], [0.85, 0.9]],
 };
 const ACROSS = 2;               // the tries that go from left to right
+Object.assign(TRIES, MORE_TRIES);
 const STEPS = 7;                // the steps of each thing: the thing, the ball, the arrows, four tries
 const NEAR_ENOUGH = 0.12;       // of the side: a ball let go this near the ring goes to the ring
 const FIELD = 36;               // the most hares, and the most foxes, drawn in the field
@@ -309,6 +317,7 @@ export default function setup() {
             : target() && placed && !tried ? playButton
               : from('world') && shown === STEPS - 1 && tried ? ruleButtons[nextUnseen()] : undefined);
     say(line, 's9' + (closing ? 'end' : from('world') ? rule + (shown + 1) : name() === 'hill' && dropped === 0 ? 'hill0' : name()));
+    parts();
   }
 
   /* ---------- the arrows ---------- */
@@ -365,7 +374,7 @@ export default function setup() {
       ball.way.push(null, [ball.x, ball.y]);
     }
     // a planet may go farther than the sheet shows, and come back
-    ball.x = clamp(ball.x, 0, rule === 'planets' ? 9 : 1);
+    ball.x = clamp(ball.x, 0, RULES[rule]?.far ? 9 : 1);
     ball.y = clamp(ball.y, 0, 1);
     if (RULES[rule]?.triangle && ball.x + ball.y > 1) {
       const over = (ball.x + ball.y - 1) / 2;
@@ -395,13 +404,19 @@ export default function setup() {
     for (const ball of balls) {
       if (finger?.ball === ball) continue;
       for (let i = 0; i < count && !ball.gone; i++) {
-        const [fastX, fastY] = flow(ball.x, ball.y);
-        const [midX, midY] = flow(ball.x + fastX * each / 2, ball.y + fastY * each / 2);
         const at = [ball.x, ball.y];
-        ball.x += midX * each;
-        ball.y += midY * each;
+        if (RULES[rule]?.step) {
+          // a thing with more numbers than the sheet shows moves them all, and says where the ball is
+          [ball.x, ball.y] = RULES[rule].step(each);
+        } else {
+          const [fastX, fastY] = flow(ball.x, ball.y);
+          const [midX, midY] = flow(ball.x + fastX * each / 2, ball.y + fastY * each / 2);
+          ball.x += midX * each;
+          ball.y += midY * each;
+        }
         keepOn(ball);
-        if (rule === 'planets') around += 1.3 * each / (NEAR + SPAN * at[0]) ** 2;
+        if (RULES[rule]?.turn) around += RULES[rule].turn(at[0]) * each;
+        if (RULES[rule]?.lost?.(ball)) ball.gone = true;
         // a weight that stretches the spring as far as SNAP breaks it
         if (rule === 'spring' && ball.x >= SNAP) ball.gone = true;
         const last = ball.way[ball.way.length - 1];
@@ -411,7 +426,7 @@ export default function setup() {
         }
       }
     }
-    if (rule === 'planets' && balls.length > 0) orbit.add(...planetAt(balls[0]));
+    if (RULES[rule]?.turn && balls.length > 0 && !balls[0].gone) orbit.add(...planetAt(balls[0]));
   }
 
   /* The arrows of one of the things of the world, with its one ball. */
@@ -426,6 +441,7 @@ export default function setup() {
     past = [];
     balls = [];
     drop(...RULES[key].start);
+    RULES[key].place?.(...RULES[key].start);
     around = 0;
     orbit = createTrail(260);
   }
@@ -452,7 +468,53 @@ export default function setup() {
     });
   }
   nextButton.addEventListener('click', () => {
-    if (!canGoOn()) return;
+    if (canGoOn()) goOn();
+  });
+  /* A try begins, or begins again: the ball waits where it is, in the colour of the try. */
+  function beginTry() {
+    balls[0].way = [[balls[0].x, balls[0].y]];
+    balls[0].color = BALL_COLORS[Math.max(0, shown - ARROWS) % BALL_COLORS.length];
+    flowing = false;
+    placed = false;
+    tried = false;
+  }
+  const parts = createParts('s9', {
+    canBack: () => moment > 0 || shown > 0,
+    canOn: () => name() !== 'end',
+    on: () => goOn(),
+    back() {
+      finger = null;
+      flowing = false;
+      if (name() === 'world' && shown > 0) {
+        // the step before of the thing of the world: the way of the try that is left goes
+        if (shown > ARROWS) past.pop();
+        shown--;
+        beginTry();
+      } else if (name() === 'end') {
+        moment--;
+        closing = false;
+      } else {
+        moment--;
+        if (name() === 'comb') {
+          rule = 'comb';
+          balls = [];
+          dropped = 0;
+        } else {
+          // the hill again: with its arrows whole, and no car on it but in the part of the many
+          rule = 'hill';
+          fade = 0;
+          if (name() !== 'many') {
+            balls = [];
+            dropped = 0;
+          }
+          if (name() === 'hill') steps = 0;
+          stepsMany = 0;
+        }
+      }
+      update();
+    },
+  });
+  function goOn() {
     if (from('world') && shown < STEPS - 1) {
       // the next step of the thing of the world
       shown++;
@@ -460,11 +522,7 @@ export default function setup() {
       if (shown > ARROWS) {
         // a try: the way so far stays, faint; the ball waits, in another colour, for the reader
         past.push({ way: [...balls[0].way, [balls[0].x, balls[0].y]], color: balls[0].color });
-        balls[0].way = [[balls[0].x, balls[0].y]];
-        balls[0].color = BALL_COLORS[(shown - ARROWS) % BALL_COLORS.length];
-        flowing = false;
-        placed = false;
-        tried = false;
+        beginTry();
       }
       update();
       return;
@@ -478,7 +536,7 @@ export default function setup() {
     }
     if (name() === 'world') choose(WORLD[0]);
     update();
-  });
+  }
 
   /* ---------- the finger ---------- */
 
@@ -501,6 +559,7 @@ export default function setup() {
     keepOn(ball);
     ball.way = [[ball.x, ball.y]];
     ball.gone = false;
+    RULES[rule]?.place?.(ball.x, ball.y);
     around = 0;                 // the planet always starts at the same side of its sun
     orbit = createTrail(260);
   }
@@ -639,6 +698,11 @@ export default function setup() {
       }
     }
     if (rule === 'comb') fastest = COMB_SPEED;
+    if (RULES[rule]?.tame) {
+      // a few huge arrows: the longest is drawn as three times the one in the middle of them all
+      const sorted = arrows.map((arrow) => arrow[4]).sort((a, b) => a - b);
+      fastest = Math.min(fastest, 3 * sorted[sorted.length >> 1]);
+    }
     for (const [x, y, fastX, fastY, fast] of withArrows ? arrows : []) {
       const [px, py] = at(x, y);
       // on the hill an arrow is as long as the step along it
@@ -768,7 +832,7 @@ export default function setup() {
 
   /* Where the planet is around its sun, in radii of the frame of its drawing. */
   function planetAt(ball) {
-    const far = (NEAR + SPAN * ball.x) / (NEAR + SPAN) * 0.95;
+    const far = RULES[rule].reach(ball.x);
     return [far * Math.cos(around), -far * Math.sin(around)];
   }
 
@@ -776,6 +840,10 @@ export default function setup() {
   function drawThing({ frame }) {
     const ball = balls[0];
     const { x, y, radius } = frame;
+    if (RULES[rule].draw) {
+      RULES[rule].draw(ctx, frame, ball, { orbit, at: planetAt });
+      return;
+    }
     if (rule === 'pendulum') {
       const angle = (ball.x - 0.5) * TAU, rod = 0.8 * radius;
       const pivot = [x, y - 0.1 * radius], weight = [pivot[0] + rod * Math.sin(angle), pivot[1] + rod * Math.cos(angle)];
@@ -785,11 +853,17 @@ export default function setup() {
       });
       dot(ctx, ...pivot, 3, COLOR.ink);
       dot(ctx, ...weight, 0.11 * radius, ball.color);
+      // its speed: along its swing, the way the angle grows
+      const fast = 0.9 * radius * (ball.y - 0.5);
+      drawSpeed(ctx, ...weight, fast * Math.cos(angle), -fast * Math.sin(angle));
     } else if (rule === 'planets') {
       orbit.draw(ctx, frame, ball.color, 1.6);
       dot(ctx, x, y, 0.09 * radius, REAL);
       const [px, py] = planetAt(ball);
       dot(ctx, x + radius * px, y + radius * py, 0.05 * radius, COLOR.ink);
+      // its speed away from its sun
+      const far = Math.hypot(px, py) || 1, leaving = 0.6 * radius * (ball.y - 0.5);
+      drawSpeed(ctx, x + radius * px, y + radius * py, leaving * px / far, leaving * py / far);
     } else if (rule === 'spring') {
       // a wall at the left, the spring, the weight, on a floor
       const wall = x - 0.85 * radius, weight = x + 0.1 * radius + 0.55 * radius * (ball.x - 0.5) * 2, half = 0.13 * radius;
@@ -807,6 +881,7 @@ export default function setup() {
       });
       ctx.fillStyle = ball.color;
       ctx.fillRect(weight - half, y - half, 2 * half, 2 * half);
+      if (!ball.gone) drawSpeed(ctx, weight, y - half - 8, 0.7 * radius * (ball.y - 0.5), 0);
     } else if (rule === 'skydiver') {
       // the ground, and the one who falls: faster, longer lines of air above
       const floor = y + 0.85 * radius, py = floor - 1.7 * radius * ball.y - 0.04 * radius, fast = 2 * ball.x;
@@ -832,6 +907,7 @@ export default function setup() {
       // larger the more tension it has
       const size = radius * (0.5 + 0.1 * (ball.x - 0.5) * 5);
       ctx.save();
+      ctx.globalAlpha = 1 - 0.75 * clamp(ball.y, 0, 1);      // the more tired, the paler
       ctx.fillStyle = GUESS;
       ctx.beginPath();
       ctx.moveTo(x, y + 0.75 * size);
