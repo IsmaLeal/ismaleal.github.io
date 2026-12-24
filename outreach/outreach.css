@@ -184,6 +184,22 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
   .counter { display: none; }
 }
 
+/* ---------- phones: a thin top row ----------
+   The link home and the two language buttons take one thin row at the top of the screen, the same on every
+   page, and a stage begins right under it. The buttons are small to the eye; a finger still has a larger
+   area around each one. */
+@media (max-width: 860px), (pointer: coarse) {
+  .chrome { font-size: 0.78rem !important; }
+  .home { top: 0.25rem !important; padding: 0.1rem 0 !important; line-height: 1.3 !important; }
+  .lang { top: 0.25rem !important; }
+  .lang button {
+    position: relative; min-width: 0 !important; min-height: 0 !important;
+    padding: 0 0.4rem !important; line-height: 1.3 !important;
+  }
+  .lang button::after { content: ""; position: absolute; inset: -0.5rem -0.1rem; }
+  .stage { padding-top: 1.75rem !important; }
+}
+
 /* Touch screens: two fingers do not enlarge the page, nor does a double tap; a finger scrolls it as always.
    Only the drawings with a zoom of their own answer to two fingers. :where() leaves every other touch-action
    of the site above this one. On every element, not only on the page: in Safari what scrolls by itself starts

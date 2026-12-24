@@ -188,9 +188,9 @@ body { font-size: 1.1rem; }
 @media (max-width: 860px) and (min-height: 501px) {
   html { font-size: 18px; }
   body { font-size: 1.05rem; }
-  body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 2.8rem; background: var(--bg); z-index: 40; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 1.6rem; background: var(--bg); z-index: 40; }
   body::after { content: ""; position: fixed; inset: auto 0 0 0; height: calc(2.2rem + var(--bar)); background: var(--bg); z-index: 40; }
-  .stage { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.4rem 1rem 0; border-top: 2.8rem solid transparent; border-bottom: 2.2rem solid transparent; overflow-y: auto; scrollbar-width: none; }
+  .stage { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.4rem 1rem 0; border-top: 1.6rem solid transparent; border-bottom: 2.2rem solid transparent; overflow-y: auto; scrollbar-width: none; }
   .stage .fig { display: contents; }
   .stage .fig > * { flex: none; }
   /* the figure is as tall as its basis when the words fit under it; when they do not, it gives them up to a
@@ -237,11 +237,13 @@ body { font-size: 1.1rem; }
   .ctl input[type="text"] { width: 9rem; }
 
   .chrome { font-size: 1rem; }
-  .home { left: 1rem; width: 1.6rem; overflow: hidden; white-space: nowrap; font-size: 1.3rem; top: 0.45rem; padding: 0; }
+  .home { left: 1rem; width: 0.95rem; overflow: hidden; white-space: nowrap; }
+  /* the room for the top row is the border of the stage, which does not scroll with its words */
+  .deck .stage { padding-top: 0.4rem !important; }
   .lang { right: 0.8rem; top: 0.25rem; }
-  .dots { flex-direction: row; top: 0; left: 2.9rem; right: 6.6rem; transform: none; gap: 0; height: 2.8rem; align-items: center; justify-content: center; }
+  .dots { flex-direction: row; top: 0; left: 2.9rem; right: 5.2rem; transform: none; gap: 0; height: 1.9rem; align-items: center; justify-content: center; }
   .dots li { flex: 0 1 1.7rem; }
-  .dots button { width: 100%; height: 2.6rem; position: relative; background: transparent; border: 0; }
+  .dots button { width: 100%; height: 1.9rem; position: relative; background: transparent; border: 0; }
   .dots button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 0.62rem; height: 0.62rem; margin: -0.31rem 0 0 -0.31rem; border: 1px solid var(--ink); border-radius: 50%; box-sizing: border-box; }
   .dots button[aria-current="true"] { background: transparent; }
   .dots button[aria-current="true"]::before { background: var(--curve); border-color: var(--curve); }
