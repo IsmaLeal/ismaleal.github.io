@@ -135,8 +135,8 @@ body { font-size: 1rem; }
 .edges button:hover:not([aria-pressed="true"]), .edges button:focus-visible { color: var(--curve); outline: none; }
 .edges .short { display: none; }
 /* the side of the switch that nobody has pressed yet (.unseen, js/stages/s0-brain.js): a small circle beats on
-   its corner. Its words show once the reader has looked at the brain (.telling), until the brain is touched
-   again, and when the mouse is on it; on a phone they are in the caption, not here. The switch lets them out of
+   its corner. Its words show once the reader has touched the brain (.telling), until that side is pressed, and
+   when the mouse is on it; on a phone they are in the caption, not here. The switch lets them out of
    its box, so its ends are round by themselves */
 .edges { overflow: visible; }
 .edges button { position: relative; }

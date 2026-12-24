@@ -4,8 +4,8 @@
    numbers (numbers.js); a point of the graph and its row in the two matrices light together.
    The reader is led to the two other sides of the switch, one at a time, and at the reader's own pace: no clock
    decides anything. A small circle beats on the corner of a side not pressed yet (.unseen in alzheimers.css).
-   Its words come when the reader has looked at the brain: a region tapped, or the brain turned twice (LOOKED).
-   On a computer they are under that side, until the brain is touched again; on a phone they take the place of
+   Its words come when the reader has touched the brain, and stay until that side is pressed.
+   On a computer they are under that side; on a phone they take the place of
    what to do, over the switch, so that nothing covers the brain.
    The first time, the graph and the matrices do not come all at once: the reader is led (`tour`), and nothing
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
@@ -28,7 +28,6 @@ import { regionName } from "../names.js";
 import { NumberMatrix, SWEPT } from "../numbers.js";
 import { Ring } from "../ring.js";
 
-const LOOKED = 2;                  // turns of the brain that count as having looked at it; a region tapped is enough
 // the phone layouts of alzheimers.css
 const phone = window.matchMedia("(max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)");
 
@@ -40,7 +39,6 @@ export default function setup(world) {
   let graph = false;               // the third side of the switch is on
   const TIPS = ["simple", "graph"];      // the sides of the switch the reader is led to, in this order
   const pending = new Set(TIPS);         // those not pressed yet
-  let looked = 0;                        // turns of the brain since the last side was pressed
   let telling = false;                   // the words of the next side are on the screen
   let turning = false;                   // the finger on the brain is turning it
   let explored = false;                  // a point of the graph or a matrix has been touched
@@ -108,7 +106,6 @@ export default function setup(world) {
         b.append(dot, tip);
         b.addEventListener("click", () => {
           pending.delete(mode);
-          looked = 0;
           telling = false;
           fold(byId("s0"));        // the reader goes on: on a phone the brain takes the place of the first words
           stage.translate();
@@ -125,10 +122,10 @@ export default function setup(world) {
       b.classList.toggle("telling", telling && mode === nextSide());
     }
   }
-  /* The reader has done something with the brain, and the finger is up. */
-  function look(enough) {
-    looked += 1;
-    if (telling || !nextSide() || !(enough || looked >= LOOKED)) return;
+  /* The reader has touched the brain, anywhere, and the finger is up: the words of the next side come, and they stay
+     until that side is pressed, whatever region is selected or not. */
+  function look() {
+    if (telling || !nextSide()) return;
     telling = true;
     byId("s0").dispatchEvent(new CustomEvent("told", { bubbles: true }));        // the texts, and the card after its region
   }
@@ -145,25 +142,19 @@ export default function setup(world) {
       brain.selected = i;
       brain.requestDraw();
       card(i, x, y, touch);
-      if (i !== null) look(true);
+      look();
     },
-  });
-  brain.canvas.addEventListener("pointerdown", () => {
-    if (!telling || phone.matches) return;
-    telling = false;               // on a computer the words are over the figure: read, and out of the way
-    looked = -Infinity;            // they do not come back by themselves: the circle stays, and the mouse on it shows them
-    writeTips();
   });
   for (const end of ["pointerup", "pointercancel"]) {
     brain.canvas.addEventListener(end, () => {
       if (!turning) return;
       turning = false;
-      look(false);
+      look();
     });
   }
   phone.addEventListener("change", () => stage.translate());
   // the zoom buttons too: any touch of the brain, and on a phone it takes the place of the first words
-  for (const b of pair.querySelectorAll(".zoom button")) b.addEventListener("click", () => fold(byId("s0"), true));
+  for (const b of pair.querySelectorAll(".zoom button")) b.addEventListener("click", () => { fold(byId("s0"), true); look(); });
 
   const ring = new Ring(byId("c0ring"), brain, {
     onTap(i, x, y, touch) {
