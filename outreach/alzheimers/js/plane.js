@@ -219,6 +219,11 @@ export class Plane {
     return new Set(over.map(({ trail }) => trail.ill)).size > 1;
   }
 
+  /* How many points have been let go one by one, if all of them have ended ill; if not, 0. */
+  get onlyIll() {
+    return this.runs.every(({ trail }) => trail.ill) ? this.runs.length : 0;
+  }
+
   move(seconds) {
     const goal = this.scene === POINT || this.scene === TRAILS ? 1 : 0;
     this.beside += (goal - this.beside) * (lessMotion() ? 1 : 1 - Math.exp(-seconds * 5));

@@ -14,6 +14,7 @@ const PACE = 7;                    // of the model's time, per second, at the be
 const FASTER = 2.6;                // seconds in which that pace is multiplied by e: the last regions take very long
 const ENOUGH = 260;                // of the model's time: by then, if only the seeds are ill, that is how it stays
 const LONGEST = 4000;
+const TRIES = 3;                   // points let go, none of them clean at its end, before the reader is told where to try
 
 export default function setup(world) {
   const { regions, volumes, L } = world;
@@ -109,7 +110,7 @@ export default function setup(world) {
     const { state } = scene === BRAIN ? small : plane;
     if (state === "held") return;       // the words stay as they are: the map must not move under the finger
     let told = state;
-    if (scene === TRAILS && state === "rest" && !plane.bothEnds) told = "one";
+    if (scene === TRAILS && state === "rest" && !plane.bothEnds) told = plane.onlyIll >= TRIES ? "hint" : "one";
     if (scene === BRAIN && state === "rest") told = last;
     tell(caption, tr(`s5c${scene}${told}`));
     const idea = {
