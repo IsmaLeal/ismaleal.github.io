@@ -9,7 +9,7 @@ import { lessMotion, tr } from "./dom.js";
 import { drawDrain, drawDropAt } from "./drain.js";
 import { createLoop } from "./loop.js";
 import { BEST, borderAt, endOf, fallsIll, ILL, LCRIT, lightOf, openingOf, stepRegion } from "./region.js";
-import { atMost, drawGlass, prepare, text } from "./vessel.js";
+import { atMost, drawGlass, glassWidth, prepare, text } from "./vessel.js";
 
 export const [POINT, TRAILS, RAIN, TWINS, STAIRS, BRAIN] = [0, 1, 2, 3, 4, 5];
 const TOP = 0.7;                   // the most protein on the map
@@ -512,7 +512,7 @@ export class Plane {
     const { c, l } = this.point;
     const there = at([c, l]);
     const own = this.beside;
-    const full = { x: left + 4, y: box.y, w: Math.min(110, atMost(820) * 0.19, (box.w + aside) * 0.19), h: box.h };
+    const full = { x: left + 4, y: box.y, w: Math.min(glassWidth(110, box.h), atMost(820) * 0.19, (box.w + aside) * 0.19), h: box.h };
     const size = 0.04 + 0.96 * own;
     const glass = { w: full.w * size, h: full.h * size };
     glass.x = there[0] + (full.x - there[0]) * own - (glass.w / 2) * (1 - own);

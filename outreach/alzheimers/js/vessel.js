@@ -29,8 +29,16 @@ export function wordSize(size) {
   return Math.max(16, size) * Math.max(1, page / 18);
 }
 
-/** A largest size for a drawing, in px, that grows with the words on a large screen. */
-export const atMost = (size) => size * (wordSize(16) / 16);
+/* A window of a computer: the drawing has the whole height at the right of the words (alzheimers.css, "a computer"). */
+const computer = window.matchMedia("(min-width: 861px) and (min-height: 501px)");
+export const onComputer = () => computer.matches;
+
+/** A largest size for a drawing, in px, that grows with the words. On a computer there is none: the drawing fills
+    its place. */
+export const atMost = (size) => (onComputer() ? Infinity : size * (wordSize(16) / 16));
+
+/** How wide a glass of this height may be: `size` px, and on a computer more if it is tall, so that it keeps its shape. */
+export const glassWidth = (size, high) => (onComputer() ? Math.max(size, 0.3 * high) : size);
 
 export function text(ctx, words, x, y, { size = 16, colour = INK, alpha = 1, align = "center" } = {}) {
   ctx.font = `${wordSize(size)}px ${FONT}`;

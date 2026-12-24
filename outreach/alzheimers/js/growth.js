@@ -7,7 +7,7 @@ import { css, GROWTH, INK } from "./colour.js";
 import { tr } from "./dom.js";
 import { logistic } from "./line.js";
 import { fisherStep, laplacian, PARAMS } from "./model.js";
-import { atMost, arrow, bindLevels, drawGlass, heightOf, prepare, text } from "./vessel.js";
+import { atMost, arrow, bindLevels, drawGlass, glassWidth, heightOf, prepare, text } from "./vessel.js";
 
 const ALONE = { L: laplacian([[0]]), volumes: [1] };   // a network of one region
 const UNITS_PER_SECOND = 0.6;                          // of the model's time
@@ -88,7 +88,7 @@ export class Growth {
     const top = 44;
     const high = Math.max(60, Math.min(h - top - 30, atMost(430)));
     const y = top + Math.max(0, (h - top - 30 - high) / 2);
-    const glass = { x: left, y, w: Math.min(130, across * 0.22), h: high };
+    const glass = { x: left, y, w: Math.min(glassWidth(130, high), across * 0.22), h: high };
     this.glass = glass;
     const level = heightOf(glass, this.level);
     const size = 16;

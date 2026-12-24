@@ -9,7 +9,7 @@ import { css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { drawFoldWords, drawString, ringOf, spoiledString } from "./misfold.js";
-import { atMost, prepare, text } from "./vessel.js";
+import { atMost, onComputer, prepare, text } from "./vessel.js";
 
 const COUNT = 140;
 const RADIUS = 0.012;              // of a protein, in box widths; they hit each other where they are seen to touch
@@ -147,10 +147,13 @@ export class Meetings {
     if (!page) return;
     const { ctx, w, h } = page;
     // the curve goes beside the box, or under it, also where beside it the box would be tiny. On a wide
-    // canvas always beside: it must not change places when the canvas gets lower (the yellow box, .lesson)
-    const beside = w > 560 || (w > 1.25 * h && w > 320);
-    const under = beside ? 0 : Math.min(150, h * 0.36);
-    const side = beside ? Math.min(h - 8, w * 0.52, w - 206, atMost(480)) : Math.min(w - 8, h - under - 34);
+    // canvas always beside: it must not change places when the canvas gets lower (the yellow box, .lesson); but on a
+    // computer, where nothing makes it lower, where the box comes out larger
+    const large = Math.min(h - 8, w * 0.52, w - 206, atMost(480));                     // the box, beside the curve
+    const low = onComputer() ? Math.max(150, h * 0.24) : Math.min(150, h * 0.36);      // the height of the curve under it
+    const beside = onComputer() ? large >= h - low - 34 : w > 560 || (w > 1.25 * h && w > 320);
+    const under = beside ? 0 : low;
+    const side = beside ? large : Math.min(w - 8, h - under - 34);
     const across = beside ? Math.min(w - side - 60, atMost(400)) : 0;
     const x = beside ? (w - side - across - 48) / 2 : (w - side) / 2;
     const y = beside ? (h - side) / 2 : 4;

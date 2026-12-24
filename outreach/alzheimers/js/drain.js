@@ -4,7 +4,7 @@ import { concColour, css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { BASE, BEST, endOf, openingOf, stepRegion } from "./region.js";
-import { atMost, bindLevels, drawGlass, prepare, text } from "./vessel.js";
+import { atMost, bindLevels, drawGlass, glassWidth, prepare, text } from "./vessel.js";
 
 export const [OPEN, BLOCK, DROPS] = [0, 1, 2];
 const PACE = 2.2;                  // of the model's time, per second
@@ -264,7 +264,7 @@ export class DrainGlasses {
     const top = 40;
     const high = Math.max(50, Math.min(h - top - long - 30, atMost(400)));
     const y = top + Math.max(0, (h - top - long - 30 - high) / 2);
-    const wide = Math.min(140, across * 0.29);
+    const wide = Math.min(glassWidth(140, high), across * 0.29);
     this.place = { x: left + view.middle * across - wide / 2, y, w: wide, h: high };
     if (view.graph > 0.01) {
       ctx.save();

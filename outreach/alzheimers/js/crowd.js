@@ -6,12 +6,13 @@ import { hit } from "./collide.js";
 import { concColour, CHANGE, css, INK, SPREAD } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { createLoop } from "./loop.js";
-import { atMost, arrow, prepare, text, wordSize } from "./vessel.js";
+import { atMost, arrow, onComputer, prepare, text, wordSize } from "./vessel.js";
 
-const SPEED = 1;             // room widths per second (each room is 1 x 1)
+const SPEED = 1;             // room widths per second (each room is 1 wide, and this.tall high)
 const SIZE = 1 / 70;         // the radius of a dot, in room widths; they hit each other where they are seen to touch
 const FOLLOWED = 1.7;        // the dot that is followed is this much larger
 const GAP = 0.6;             // of the height of the wall
+const TALLEST = 1.7;         // a room on a computer: up to this much taller than wide, to fill the height
 const HANDFUL = 100;
 const MOST = 401;            // four handfuls and the dot that was alone
 const LOPSIDED = 0.3;        // the rooms differ by more than this part of the dots: they are uneven
@@ -24,6 +25,7 @@ export class Crowd {
     this.canvas = canvas;
     this.onChange = onChange;
     this.rooms = { x: 0, y: 0, side: 1 };
+    this.tall = 1;
     this.loop = createLoop((seconds) => this.move(seconds));
     this.clear();
     canvas.addEventListener("pointerdown", (event) => {
@@ -40,7 +42,7 @@ export class Crowd {
 
   /* Back to one dot alone: the first of the list, the one that is followed. */
   clear() {
-    this.dots = [{ x: 0.5, y: 0.5, vx: SPEED * Math.cos(0.6), vy: SPEED * Math.sin(0.6), r: SIZE * FOLLOWED }];
+    this.dots = [{ x: 0.5, y: this.tall / 2, vx: SPEED * Math.cos(0.6), vy: SPEED * Math.sin(0.6), r: SIZE * FOLLOWED }];
     this.trail = [];
     this.lead = 0;             // how many more there are on the left, smoothed: the green arrow
     this.state = "idle";
@@ -64,7 +66,7 @@ export class Crowd {
       const far = Math.min(0.48, 0.3 + tries / 1000) * Math.sqrt(Math.random());
       const angle = Math.random() * 2 * Math.PI;
       const x = room + 0.5 + far * Math.cos(angle);
-      const y = 0.5 + far * Math.sin(angle);
+      const y = this.tall / 2 + far * Math.sin(angle);
       if (tries > 2000 || this.dots.every((dot) => Math.hypot(dot.x - x, dot.y - y) > dot.r + SIZE)) return { x, y };
     }
   }
@@ -99,15 +101,16 @@ export class Crowd {
   }
 
   step(dt) {
-    const { dots } = this;
+    const { dots, tall } = this;
     for (const dot of dots) {
       dot.x += dot.vx * dt;
       dot.y += dot.vy * dt;
       if (dot.x < dot.r) dot.vx = Math.abs(dot.vx); else if (dot.x > 2 - dot.r) dot.vx = -Math.abs(dot.vx);
-      if (dot.y < dot.r) dot.vy = Math.abs(dot.vy); else if (dot.y > 1 - dot.r) dot.vy = -Math.abs(dot.vy);
+      if (dot.y < dot.r) dot.vy = Math.abs(dot.vy); else if (dot.y > tall - dot.r) dot.vy = -Math.abs(dot.vy);
       // the wall between the rooms, from both sides, and its two ends at the gap
-      const half = GAP / 2;
-      const nearest = Math.abs(dot.y - 0.5) >= half ? dot.y : 0.5 + (dot.y < 0.5 ? -half : half);
+      const half = (GAP * tall) / 2;
+      const middle = tall / 2;
+      const nearest = Math.abs(dot.y - middle) >= half ? dot.y : middle + (dot.y < middle ? -half : half);
       const [dx, dy] = [1 - dot.x, nearest - dot.y];
       if (dx * dx + dy * dy < dot.r * dot.r) {
         const back = 2 * hit(dx, dy, dot.vx, dot.vy);
@@ -139,6 +142,14 @@ export class Crowd {
     this.loop.stop();
   }
 
+  /* The rooms take another height: what is in them keeps its place in it. */
+  stretch(tall) {
+    if (Math.abs(tall - this.tall) < 0.001) return;
+    for (const dot of this.dots) dot.y = Math.min(tall - dot.r, Math.max(dot.r, (dot.y * tall) / this.tall));
+    this.trail = this.trail.map(([x, y]) => [x, (y * tall) / this.tall]);
+    this.tall = tall;
+  }
+
   /* The dot alone moves by itself, unless the reader has asked for less motion. */
   resume() {
     this.draw();
@@ -154,7 +165,9 @@ export class Crowd {
     const foot = 6;
     const side = Math.max(60, Math.min((w - 12) / 2, h - head - foot, atMost(330)));
     const x = w / 2 - side;
-    const y = head + Math.max(0, (h - head - foot - side) / 2);
+    this.stretch(onComputer() ? Math.min(TALLEST, Math.max(1, (h - head - foot) / side)) : 1);
+    const high = side * this.tall;
+    const y = head + Math.max(0, (h - head - foot - high) / 2);
     this.rooms = { x, y, side };
     const counts = this.counts();
     const alone = this.state === "idle";
@@ -162,19 +175,19 @@ export class Crowd {
     counts.forEach((count, k) => {
       const share = count / (HANDFUL * 2);
       ctx.fillStyle = css(concColour(share), alone ? 0.06 : 0.08 + 0.2 * Math.min(1, share));
-      ctx.fillRect(x + k * side, y, side, side);
+      ctx.fillRect(x + k * side, y, side, high);
       if (!alone) text(ctx, String(count), x + (k + 0.5) * side, y - 15, { size: 21 });
     });
     ctx.strokeStyle = css(INK, 0.6);
     ctx.lineWidth = 1.8;
-    ctx.strokeRect(x, y, 2 * side, side);
-    const wall = (side * (1 - GAP)) / 2;
+    ctx.strokeRect(x, y, 2 * side, high);
+    const wall = (high * (1 - GAP)) / 2;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(x + side, y);
     ctx.lineTo(x + side, y + wall);
-    ctx.moveTo(x + side, y + side - wall);
-    ctx.lineTo(x + side, y + side);
+    ctx.moveTo(x + side, y + high - wall);
+    ctx.lineTo(x + side, y + high);
     ctx.stroke();
 
     const size = side * SIZE;

@@ -7,7 +7,7 @@
 import { concColour, css, INK, SPREAD } from "./colour.js";
 import { lessMotion, numberText, tr } from "./dom.js";
 import { fisherStep, laplacian } from "./model.js";
-import { atMost, arrow, bindLevels, drawGlass, heightOf, prepare, text } from "./vessel.js";
+import { atMost, arrow, bindLevels, drawGlass, glassWidth, heightOf, prepare, text } from "./vessel.js";
 
 const EVEN = 0.012;        // levels closer than this count as equal
 const LONGEST_STEP = 0.04; // seconds: a late frame does not make the sum jump
@@ -105,11 +105,11 @@ export class Vessels {
     const wide = this.volumes.reduce((a, b) => a + b, 0);
     const across = Math.min(w - 16, atMost(640));
     const gap = count === 2 ? Math.max(104, across * 0.3) : across * 0.13;
-    const unit = Math.min(count === 2 ? 120 : 110, (across - gap * (count - 1)) / wide);
-    const used = unit * wide + gap * (count - 1);
-    let x = (w - used) / 2;
     const top = 34;
     const high = Math.max(60, Math.min(h - top - 46, atMost(430)));
+    const unit = Math.min(glassWidth(count === 2 ? 120 : 110, high), (across - gap * (count - 1)) / wide);
+    const used = unit * wide + gap * (count - 1);
+    let x = (w - used) / 2;
     const y = top + Math.max(0, (h - top - 46 - high) / 2);
     this.glasses = this.volumes.map((v) => {
       const glass = { x, y, w: unit * v, h: high };
