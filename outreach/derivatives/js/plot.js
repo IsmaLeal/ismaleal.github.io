@@ -50,13 +50,14 @@ export function drawRoad(ctx, plot, marks) {
   }
 }
 
-/* The axis of time under the graph, with a mark and its words for each of ticks: [{ t, text, color }]. */
-export function drawTimeAxis(ctx, plot, ticks) {
+/* The axis of time under the graph, with a mark and its words for each of ticks: [{ t, text, color }],
+   and its letter at its end. */
+export function drawTimeAxis(ctx, plot, ticks, letter = 't') {
   stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.6 }, () => {
     ctx.moveTo(plot.left, plot.bottom);
     ctx.lineTo(plot.right, plot.bottom);
   });
-  label(ctx, 't', plot.right + 3, plot.bottom, { size: 14, base: 'middle', italic: true, alpha: 0.75 });
+  label(ctx, letter, plot.right + 3, plot.bottom, { size: 14, base: 'middle', italic: true, alpha: 0.75 });
   for (const { t, text, color = COLOR.ink } of ticks) {
     const x = plot.px(t);
     stroke(ctx, { color, width: 1.2, alpha: 0.8 }, () => {

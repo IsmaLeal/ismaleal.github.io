@@ -7,6 +7,7 @@
      stages/sN-….js     the figure and the controls of stage N
      scenes/            the living scenes under the title (stage 0), one differential equation each
      plot.js            the road and, beside it, the graph of the car's position against t
+     steepest.js        what stages 4 and 5 share: finding where the curve is steepest, and naming the derivative
      car.js             the car: how it moves when its speed changes, its drawing, its speedometer
      deck.js            moving between stages, and the animation loop
      draw.js            drawing on a canvas: palette, strokes, labels
@@ -25,6 +26,7 @@ import setupRule from './stages/s1-rule.js';
 import setupFails from './stages/s2-fails.js';
 import setupSteps from './stages/s3-steps.js';
 import setupSpeed from './stages/s4-speed.js';
+import setupSlope from './stages/s5-slope.js';
 
 startDeck({
   s0: setupTitle(),
@@ -32,4 +34,5 @@ startDeck({
   s2: setupFails(),
   s3: setupSteps(),
   s4: setupSpeed(),
+  s5: setupSlope(),
 });

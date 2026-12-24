@@ -31,6 +31,8 @@ export const TEXTS = {
   go: { es: '▶', en: '▶' },
   now: { es: 'ahora', en: 'now' },
   distance: { es: (km) => withComma(distance(km)), en: distance },
+  percent: { es: (value) => withComma(`${value.toFixed(1)} %`), en: (value) => `${value.toFixed(1)} %` },
+  next: { es: 'sigue →', en: 'go on →' },
   metres: { es: (m) => withComma(`${m.toFixed(1)} m`), en: (m) => `${m.toFixed(1)} m` },
 
   /* ---------- 0 · The title ---------- */
@@ -105,8 +107,48 @@ export const TEXTS = {
     es: (speed) => `Aquí voy a ${speed} km/h. En otro momento voy más rápido.`,
     en: (speed) => `Here I go at ${speed} km/h. At another moment I go faster.`,
   },
-  s4hit: {
-    es: 'Cuanto más inclinada está la curva, más rápido voy. Esa inclinación es la derivada.',
-    en: 'The steeper the curve, the faster I go. That steepness is the derivative.',
+  // the ending, step by step
+  s4hit: { es: 'Cuanto más inclinada está la curva, más rápido voy.', en: 'The steeper the curve, the faster I go.' },
+  s4ratio: {
+    es: 'Mi velocidad es lo que avanzo dividido entre el tiempo que tardo.',
+    en: 'My speed is how far I go divided by the time it takes me.',
+  },
+  s4tiny: {
+    es: 'Con trocitos muy pequeños se escribe así: dx es un trocito de camino y dt es un trocito de tiempo.',
+    en: 'With very small pieces it is written like this: dx is a small piece of road and dt is a small piece of time.',
+  },
+  s4axis: {
+    es: 'Abajo está el tiempo, t. Por eso esta derivada se llama derivada temporal.',
+    en: 'Time, t, is along the bottom. That is why this derivative is called a derivative in time.',
+  },
+
+  /* ---------- 5 · The curve as a road ---------- */
+  s5h: { es: '¿Y si la curva fuera una carretera?', en: 'What if the curve were a road?' },
+  s5intro: { es: 'Esta es la curva de mi viaje. Ahora la miro como una montaña.', en: 'This is the curve of my trip. Now I look at it as a mountain.' },
+  s5start: { es: '¿Dónde me cuesta más subir?', en: 'Where is it hardest for me to climb?' },
+  s5here: { es: 'Aquí me cuesta más', en: 'Here it is hardest' },
+  s5miss: {
+    es: (slope) => `Aquí la pendiente es del ${slope}. En otro sitio me cuesta más.`,
+    en: (slope) => `Here the slope is ${slope}. Somewhere else it is harder.`,
+  },
+  s5hit: {
+    es: 'Cuanto más inclinada está la carretera, más me cuesta subir.',
+    en: 'The steeper the road, the harder it is for me to climb.',
+  },
+  s5ratio: {
+    es: 'La pendiente es lo que subo dividido entre lo que avanzo.',
+    en: 'The slope is how much I climb divided by how far I go.',
+  },
+  s5tiny: {
+    es: 'Con trocitos muy pequeños se escribe así: dh es un trocito de altura y dx es un trocito de camino.',
+    en: 'With very small pieces it is written like this: dh is a small piece of height and dx is a small piece of road.',
+  },
+  s5axis: {
+    es: 'Abajo está el espacio, x. Por eso esta derivada se llama derivada espacial.',
+    en: 'Space, x, is along the bottom. That is why this derivative is called a derivative in space.',
+  },
+  s5both: {
+    es: 'Las dos son derivadas: dicen cuánto cambia lo de arriba por cada trocito de lo de abajo.',
+    en: 'Both are derivatives: they say how much the top changes for each small piece of the bottom.',
   },
 };
