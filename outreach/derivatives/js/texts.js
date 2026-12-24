@@ -89,7 +89,7 @@ export const TEXTS = {
     es: '¿Y si parto el tiempo cada vez más, concatenando muchas reglas de 3?',
     en: 'What if I split the time more and more, chaining many rules of 3?',
   },
-  s3two: { es: 'Usar dos reglas de 3', en: 'Use two rules of 3' },
+  s3one: { es: 'Usar 1 regla de 3', en: 'Use 1 rule of 3' },
   s3ask: {
     es: (count) => `¿Cuántas reglas de 3 quieres usar? ${count}`,
     en: (count) => `How many rules of 3 do you want to use? ${count}`,

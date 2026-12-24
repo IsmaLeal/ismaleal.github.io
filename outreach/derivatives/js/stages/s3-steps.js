@@ -1,7 +1,7 @@
 /* Stage 3 · from rule of three to rule of three. The same car as in stage 2, over its whole trip.
      parked     the car has not set off
      driving    the real car drives its trip, and its curve is drawn
-     driven     the trip is whole; a button offers to predict it with two rules of three
+     driven     the trip is whole; a button offers to predict it with one rule of three
      comparing  the trip is predicted as a chain of straight links: each link is one rule of three,
                 which starts where the link before it ended and goes as fast as the speedometer says
                 at its start. The reader chooses with the slider how many links the chain has, and
@@ -18,7 +18,7 @@ const TICKS = [1, 2].map((hour) => ({ t: hour, text: `${hour} h` }));
 
 /* How many links the chain has at each place of the slider. Each chain has the joints of the one
    before it, and the last one cannot be told from the curve. */
-const LINK_COUNTS = [2, 4, 8, 16, 32, 64, 128, 256];
+const LINK_COUNTS = [1, 2, 4, 8, 16, 32, 64, 128, 256];
 
 const DRIVE_SECONDS = 3.5;      // the real trip
 const RUN_SECONDS = 1.8;        // the ghost running along a chain that has just been made
@@ -49,7 +49,7 @@ export default function setup() {
   const { ctx } = view;
   const line = byId('s3line');
   const goButton = byId('s3go');
-  const twoButton = byId('s3two');
+  const oneButton = byId('s3one');
   const ask = byId('s3ask');
   const askWords = byId('s3askwords');
   const slider = byId('s3count');
@@ -65,9 +65,9 @@ export default function setup() {
 
   function update() {
     setVisible(goButton, phase === 'parked');
-    setVisible(twoButton, phase === 'driven');
+    setVisible(oneButton, phase === 'driven');
     setVisible(ask, phase === 'comparing');
-    lead(phase === 'parked' ? goButton : phase === 'driven' ? twoButton : undefined);
+    lead(phase === 'parked' ? goButton : phase === 'driven' ? oneButton : undefined);
     slider.classList.toggle('hint', phase === 'comparing' && !smoothSeen);
     say(askWords, 's3ask', LINK_COUNTS[Number(slider.value)]);
     say(line, smoothSeen && Number(slider.value) === LINK_COUNTS.length - 1 ? 's3smooth' : 's3line');
@@ -77,7 +77,7 @@ export default function setup() {
     phase = 'driving';
     update();
   });
-  twoButton.addEventListener('click', () => {
+  oneButton.addEventListener('click', () => {
     phase = 'comparing';
     runner = 0;
     update();
