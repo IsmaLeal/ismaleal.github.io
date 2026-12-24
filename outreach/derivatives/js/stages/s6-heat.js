@@ -15,6 +15,9 @@
               that comes from the place
      total    the whole change written as one equation, dT = ∂T/∂t dt + ∂T/∂x dx, large, and
               under it, small, the same with the numbers of the trip
+     surface  the temperature at every place and every hour, drawn as a sheet over the two axes
+              x and t; the point of the car on it, and through the point the line of the sheet
+              along t and the line along x: the two slopes are the two partial derivatives
 
    What is of time is drawn in the colour GUESS, what is of space in the colour REAL. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
@@ -44,7 +47,7 @@ const DRIVE_TO = 1.5;           // km: where the drive of the last moment ends
 const DRIVE_SECONDS = 6;
 const WORDS = 17;
 const SMALL = 13;               // the size of the small row of numbers under the equation
-const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'name', 'both', 'total'];
+const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'name', 'both', 'total', 'surface'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
 const shade = (degrees, alpha = 1) => {
@@ -206,6 +209,12 @@ export default function setup() {
      the thing to move. */
   function drawSun({ plot, sunY, sunX }) {
     const x = sunX(hour);
+    if (name() === 'surface') {      // the mountain and its axes are not drawn: the line of the sun here
+      stroke(ctx, { color: GUESS, width: 3, alpha: 0.8, cap: 'round' }, () => {
+        ctx.moveTo(plot.left, sunY);
+        ctx.lineTo(plot.right, sunY);
+      });
+    }
     stroke(ctx, { color: GUESS, width: 2, cap: 'round' }, () => {
       for (let ray = 0; ray < 8; ray++) {
         const angle = TAU * ray / 8;
@@ -372,7 +381,7 @@ export default function setup() {
       }
       return;
     }
-    const letter = name() === 'ratio' ? null : name() === 'tiny' ? 'd' : '∂';
+    const letter = name() === 'ratio' ? null : name() === 'tiny' ? 'd' : '∂';      // also at the sheet
     const pieces = [
       { top: `${t('whole')(WARMING)} °C`, bottom: '1 h', axis: 't', value: `${t('whole')(WARMING)} °C/h`, color: GUESS },
       { top: `${t('whole')(COOLING)} °C`, bottom: '1 km', axis: 'x', value: `${t('whole')(COOLING)} °C/km`, color: REAL },
@@ -399,6 +408,68 @@ export default function setup() {
     write(size, true);
   }
 
+  /* The temperature at every place and every hour, as a sheet seen from the side and a little
+     from above: x runs to the right, t runs away from the reader, T runs up. On it, the point
+     of the car at this hour, and the two lines of the sheet through the point. Above it stays
+     the line of the sun, which the reader still drags; a drag below moves the car. */
+  function drawSheet({ plot, sunY }) {
+    const top = sunY + SUN + 1.6 * big(14);
+    const wide = plot.right - plot.left, high = plot.bottom - top;
+    const originX = plot.left + 0.04 * wide, originY = plot.bottom - 0.04 * high;
+    // the place on the canvas of a place (km), an hour and a temperature
+    const at = (km, h, degrees) => {
+      const u = km / ROAD_END, v = (h - DAWN) / (NOON - DAWN), w = (degrees - COLDEST) / (WARMEST - COLDEST);
+      return [originX + 0.62 * wide * u + 0.3 * wide * v, originY - 0.26 * high * v - 0.6 * high * w];
+    };
+    const onSheet = (km, h) => at(km, h, temperature(h, km));
+    const path = (points) => {
+      points.forEach(([x, y], index) => (index ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    };
+    // the floor, with its two axes, and the axis of T
+    const floor = (km, h) => at(km, h, COLDEST);
+    stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.35 }, () => {
+      path([floor(0, DAWN), floor(ROAD_END, DAWN), floor(ROAD_END, NOON), floor(0, NOON), floor(0, DAWN)]);
+    });
+    stroke(ctx, { color: REAL, width: 2.5, cap: 'round' }, () => path([floor(0, DAWN), floor(ROAD_END, DAWN)]));
+    stroke(ctx, { color: GUESS, width: 2.5, cap: 'round' }, () => path([floor(ROAD_END, DAWN), floor(ROAD_END, NOON)]));
+    stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.8 }, () => path([floor(0, DAWN), at(0, DAWN, WARMEST + 3)]));
+    const letter = { size: 17, italic: true, alpha: 1, base: 'middle' };
+    const [xEndX, xEndY] = floor(ROAD_END / 2, DAWN);
+    label(ctx, 'x', xEndX, xEndY + big(13), { ...letter, color: REAL, align: 'center' });
+    const [tEndX, tEndY] = floor(ROAD_END, (DAWN + NOON) / 2);
+    label(ctx, 't', tEndX + 10, tEndY + 4, { ...letter, color: GUESS });
+    const [topX, topY] = at(0, DAWN, WARMEST + 3);
+    label(ctx, 'T', topX + 8, topY + 4, letter);
+    // the sheet, in pieces from the farthest hour to the nearest
+    const ACROSS = 8, DEEP = 6;
+    for (let j = DEEP - 1; j >= 0; j--) {
+      for (let i = 0; i < ACROSS; i++) {
+        const km0 = ROAD_END * i / ACROSS, km1 = ROAD_END * (i + 1) / ACROSS;
+        const h0 = mix(DAWN, NOON, j / DEEP), h1 = mix(DAWN, NOON, (j + 1) / DEEP);
+        ctx.save();
+        ctx.fillStyle = shade(temperature((h0 + h1) / 2, (km0 + km1) / 2), 0.6);
+        ctx.strokeStyle = COLOR.bg;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        path([onSheet(km0, h0), onSheet(km1, h0), onSheet(km1, h1), onSheet(km0, h1)]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // through the point of the car: the line of the sheet along x and the line along t
+    stroke(ctx, { color: REAL, width: 3.5, cap: 'round' }, () => path([onSheet(0, hour), onSheet(ROAD_END, hour)]));
+    stroke(ctx, { color: GUESS, width: 3.5, cap: 'round' }, () => path([onSheet(place, DAWN), onSheet(place, NOON)]));
+    const [x, y] = onSheet(place, hour);
+    const [footX, footY] = floor(place, hour);
+    stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.6, dash: [4, 4] }, () => path([[x, y], [footX, footY]]));
+    dot(ctx, footX, footY, 3, COLOR.ink);
+    dot(ctx, x, y, 7, COLOR.ink);
+    dot(ctx, x, y, 4.5, shade(temperature(hour, place)));
+    label(ctx, t('degrees')(temperature(hour, place)), x, y - 13, { size: 15, align: 'center', alpha: 1 });
+  }
+
   function draw(dt) {
     time += dt;
     if (driving) {
@@ -416,6 +487,12 @@ export default function setup() {
     }
     clear(view);
     const where = layout();
+    if (name() === 'surface') {
+      drawSheet(where);
+      drawCorner(where);
+      drawSun(where);
+      return;
+    }
     drawMountain(where);
     drawAxes(where);
     drawThermometer(where);

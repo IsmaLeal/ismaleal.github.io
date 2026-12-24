@@ -197,8 +197,40 @@ export const TEXTS = {
     es: 'Da igual el orden: mi termómetro acaba igual. Las dos partes se suman.',
     en: 'The order does not matter: my thermometer ends the same. The two parts add up.',
   },
+  s6surface: {
+    es: 'Esta es mi temperatura en cada sitio y a cada hora. Cada derivada parcial es su pendiente en una dirección.',
+    en: 'This is my temperature at every place and every hour. Each partial derivative is its slope in one direction.',
+  },
   s6total: {
     es: 'El cambio total de mi termómetro, dT, es la suma de las dos partes.',
     en: 'The total change of my thermometer, dT, is the sum of the two parts.',
   },
+
+  /* ---------- 7 · What a derivative is, exactly ---------- */
+  s7h: { es: '¿Qué es exactamente una derivada?', en: 'What exactly is a derivative?' },
+  s7curve: { es: (v) => `Esta es una curva cualquiera, f(${v}). Elijo un punto: ${v}₀.`, en: (v) => `This is any curve, f(${v}). I pick a point: ${v}₀.` },
+  s7step: { es: (v) => `Doy un paso a la derecha: Δ${v}.`, en: (v) => `I take a step to the right: Δ${v}.` },
+  s7triangle: { es: 'En ese paso la curva sube. Ya tengo un triángulo.', en: 'Over that step the curve goes up. Now I have a triangle.' },
+  s7division: { es: 'La pendiente es lo que sube dividido entre el paso.', en: 'The slope is how much it goes up divided by the step.' },
+  s7shrink0: {
+    es: 'Pero la recta no sigue a la curva. Haz el paso muy pequeño.',
+    en: 'But the straight line does not follow the curve. Make the step very small.',
+  },
+  s7shrink: {
+    es: 'Con un paso minúsculo, la recta y la curva son la misma.',
+    en: 'With a tiny step, the straight line and the curve are the same.',
+  },
+  s7limit: {
+    es: 'Hacer el paso minúsculo se escribe «lim». Esto es la derivada.',
+    en: 'Making the step tiny is written "lim". This is the derivative.',
+  },
+  s7time: {
+    es: 'Si abajo pongo el tiempo, t, la cuenta es la misma: es la derivada temporal.',
+    en: 'If I put time, t, along the bottom, the calculation is the same: it is the derivative in time.',
+  },
+  s7space: {
+    es: 'Si abajo pongo el espacio, x, la cuenta es la misma: es la derivada espacial.',
+    en: 'If I put space, x, along the bottom, the calculation is the same: it is the derivative in space.',
+  },
+  decimals: { es: (value) => withComma(value.toFixed(2)), en: (value) => value.toFixed(2) },
 };
