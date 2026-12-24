@@ -257,7 +257,7 @@ export const TEXTS = {
     es: 'Juntas dan una flecha: señala hacia donde más se sube.',
     en: 'Together they give an arrow: it points to where the climb is steepest.',
   },
-  s8fog: { es: 'Hay niebla. Sigue la flecha hasta la cima.', en: 'There is fog. Follow the arrow to the top.' },
+  s8fog: { es: 'Otra colina, con niebla. Sigue la flecha hasta la cima.', en: 'Another hill, in fog. Follow the arrow to the top.' },
   s8top: {
     es: 'En la cima la hoja está plana: las dos derivadas valen cero.',
     en: 'At the top the sheet is flat: both derivatives are zero.',
