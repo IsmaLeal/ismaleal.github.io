@@ -7,7 +7,7 @@ import { hit } from "./collide.js";
 import { concColour, css, CHANGE, INK, SPREAD } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
-import { drawString, spoiledString } from "./misfold.js";
+import { drawProtein, proteinPictures } from "./misfold.js";
 import { atMost, arrow, FONT, onComputer, prepare, text, wordSize } from "./vessel.js";
 
 const SPEED = 1.3;           // room widths per second (each room is 1 wide, and this.tall high)
@@ -16,7 +16,6 @@ const TOUCH = 1.1 * SIZE;    // two hit each other when their middles are this n
 const NORMAL = 80;           // well folded ones, in the two rooms together
 const GAP = 0.6;             // of the height of the wall
 const TALLEST = 1.7;         // a room on a computer: up to this much taller than wide, to fill the height
-const EDGE = 1.3;            // the edge of the drawing of one, from its middle, in radii
 const HANDFUL = 100;
 const MOST = 300;            // misfolded ones: three handfuls; with more, there is no room to move on a phone
 const LOPSIDED = 0.3;        // the rooms differ by more than this part of the misfolded ones: they are uneven
@@ -77,24 +76,6 @@ export class Crowd {
     for (let tries = 1; tries < 2000 && this.dots.some((dot) => Math.hypot(dot.x - x, dot.y - y) < TOUCH); tries += 1) [x, y] = place(tries);
     const way = Math.random() * 2 * Math.PI;
     this.dots.push({ x, y, vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), bad, angle: Math.random() * 2 * Math.PI });
-  }
-
-  /* The two drawings, well folded and misfolded, made once for each size: hundreds of strings of beads would be too
-     many to draw bead by bead at every frame. */
-  pictures(size) {
-    if (this.drawn && this.drawn.size === size) return this.drawn.pictures;
-    const pictures = [0, 1].map((done) => {
-      const picture = document.createElement("canvas");
-      const scale = 2 * (window.devicePixelRatio || 1);
-      picture.width = Math.ceil(2 * EDGE * size * scale);
-      picture.height = picture.width;
-      const ctx = picture.getContext("2d");
-      ctx.scale(scale, scale);
-      drawString(ctx, spoiledString(done), done, { x: EDGE * size, y: EDGE * size, angle: 0 }, size);
-      return picture;
-    });
-    this.drawn = { size, pictures };
-    return pictures;
   }
 
   /* How many misfolded ones there are in each room. */
@@ -219,14 +200,9 @@ export class Crowd {
     ctx.stroke();
 
     const size = side * SIZE;
-    const pictures = this.pictures(size);
+    if (this.drawn?.size !== size) this.drawn = proteinPictures(size);
     for (const dot of this.dots) {
-      const picture = pictures[dot.bad ? 1 : 0];
-      ctx.save();
-      ctx.translate(x + dot.x * side, y + dot.y * side);
-      ctx.rotate(dot.angle);
-      ctx.drawImage(picture, -EDGE * size, -EDGE * size, 2 * EDGE * size, 2 * EDGE * size);
-      ctx.restore();
+      drawProtein(ctx, this.drawn, dot.bad, x + dot.x * side, y + dot.y * side, dot.angle);
     }
     if (alone) return;
 

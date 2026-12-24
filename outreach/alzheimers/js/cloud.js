@@ -1,7 +1,7 @@
-/* Stage 2 · how long it takes to get far, from one collision to the next: a drop of particles let go in the middle
-   of a room. Every one goes straight until it hits a wall or one of the molecules in grey, much heavier, which do
-   not move (collide.js); that alone makes the crowd of them follow the diffusion equation. They do not hit each
-   other: all at one point, they would burst. The green circle holds half of them. A clock runs over the room, and
+/* Stage 2 · how long it takes to get far, from one collision to the next: a drop of misfolded proteins let go in the
+   middle of a room, drawn as in the first step (crowd.js). Every one goes straight until it hits a wall or one of the
+   well folded ones, which here do not move (collide.js); that alone makes the crowd of them follow the diffusion
+   equation. They do not hit each other: all at one point, they would burst. The green circle holds half of them. A clock runs over the room, and
    when the circle gets to each of the two rings, the second one twice as far, the time stays written on the ring.
    Then the room becomes a piece of the brain: three regions, one in the middle and one on each ring, and the two
    fibres that join them. Twice as far, four times as slow: the fibre to the far one is four times as thin, which is
@@ -10,6 +10,7 @@ import { hit } from "./collide.js";
 import { CHANGE, css, INK, SPREAD } from "./colour.js";
 import { lessMotion, numberText } from "./dom.js";
 import { createLoop } from "./loop.js";
+import { drawProtein, proteinPictures } from "./misfold.js";
 import { atMost, prepare, text, wordSize } from "./vessel.js";
 
 const DOTS = 1000;
@@ -17,12 +18,13 @@ const RINGS = 2;
 // lengths are in radii of the first ring
 const HALF = 3;                                // from the middle of the room to its nearest walls
 const WIDEST = 1.5;                            // the room is at most this many times as wide as it is high, or the reverse
-const HEAVY = 0.05;                            // the radius of a grey molecule
-const LIGHT = 0.022;                           // that of a particle
-const APART = 2 * (HEAVY + LIGHT) + 0.01;      // between two grey ones, at least: a particle fits, and is never caught
-const PER_SQUARE = 22;                         // grey ones in a square of side 1: from one hit to the next, about 0.3
-const PACE = 2.8;                              // the speed of the particles, per second: the second ring takes some 8 s
-const CELL = APART + 0.01;                     // the grey ones are looked up in squares of about this side
+const SIZE = 0.08;                             // the radius of the drawing of a protein
+const TOUCH = 1.1 * SIZE;                      // two hit each other when their middles are this near, as in crowd.js
+const APART = 2 * TOUCH + 0.01;                // between two well folded ones, at least: another fits, and is never caught
+const DROP = APART - TOUCH;                    // the misfolded ones are let go inside this circle, where they touch no other
+const PER_SQUARE = 17.5;                       // well folded ones in a square of side 1: from one hit to the next, about 0.3
+const PACE = 2.8;                              // the speed of the misfolded ones, per second: the second ring takes some 8 s
+const CELL = APART + 0.01;                     // the well folded ones are looked up in squares of about this side
 const READ = 0.8;                              // seconds between the arrival and the fibres: the key idea is read first (.lesson in alzheimers.css)
 const GROW = 1.2;                              // seconds that the fibres take to come out
 const THICK = 0.24;                            // the width of the near fibre, on the same scale as the lengths
@@ -47,8 +49,9 @@ export class Cloud {
 
   clear() {
     this.dots = Array.from({ length: DOTS }, () => {
-      const way = Math.random() * 2 * Math.PI;
-      return { x: 0, y: 0, vx: PACE * Math.cos(way), vy: PACE * Math.sin(way) };
+      const [way, from, angle] = Array.from({ length: 3 }, () => Math.random() * 2 * Math.PI);
+      const far = DROP * Math.sqrt(Math.random());
+      return { x: far * Math.cos(from), y: far * Math.sin(from), vx: PACE * Math.cos(way), vy: PACE * Math.sin(way), angle };
     });
     this.fill();
     this.trail = [];
@@ -59,7 +62,7 @@ export class Cloud {
     this.state = "idle";
   }
 
-  /* The grey molecules, all over the room but in its middle, where the particles are let go. */
+  /* The well folded ones, all over the room but in its middle, where the others are let go. */
   fill() {
     const [wide, high] = this.room;
     this.columns = Math.floor(wide / CELL);
@@ -68,10 +71,10 @@ export class Cloud {
     this.others = [];
     const count = Math.round(wide * high * PER_SQUARE);
     for (let tries = 0; this.others.length < count && tries < 60 * count; tries += 1) {
-      const x = (Math.random() - 0.5) * (wide - 2 * HEAVY);
-      const y = (Math.random() - 0.5) * (high - 2 * HEAVY);
+      const x = (Math.random() - 0.5) * (wide - 2 * SIZE);
+      const y = (Math.random() - 0.5) * (high - 2 * SIZE);
       if (Math.hypot(x, y) < APART || this.near(x, y, APART)) continue;
-      this.others.push({ x, y });
+      this.others.push({ x, y, angle: Math.random() * 2 * Math.PI });
       this.cells[this.column(x) + this.columns * this.row(y)].push({ x, y });
     }
   }
@@ -84,7 +87,7 @@ export class Cloud {
     return Math.min(this.rows - 1, Math.max(0, Math.floor((y / this.room[1] + 0.5) * this.rows)));
   }
 
-  /* The way [dx, dy] from (x, y) to a grey one nearer than `reach`, or null. */
+  /* The way [dx, dy] from (x, y) to a well folded one nearer than `reach`, or null. */
   near(x, y, reach) {
     const [i, j] = [this.column(x), this.row(y)];
     for (let row = Math.max(0, j - 1); row <= Math.min(this.rows - 1, j + 1); row += 1) {
@@ -99,21 +102,36 @@ export class Cloud {
     return null;
   }
 
-  /* The particles go on for dt seconds. */
+  /* The misfolded ones go on for dt seconds. */
   step(dt) {
-    const right = this.room[0] / 2 - LIGHT;
-    const bottom = this.room[1] / 2 - LIGHT;
+    const right = this.room[0] / 2 - SIZE;
+    const bottom = this.room[1] / 2 - SIZE;
     for (const dot of this.dots) {
       dot.x += dot.vx * dt;
       dot.y += dot.vy * dt;
       if (Math.abs(dot.x) > right) dot.vx = -Math.sign(dot.x) * Math.abs(dot.vx);
       if (Math.abs(dot.y) > bottom) dot.vy = -Math.sign(dot.y) * Math.abs(dot.vy);
-      const met = this.near(dot.x, dot.y, HEAVY + LIGHT);
+      const met = this.near(dot.x, dot.y, TOUCH);
       if (!met) continue;
-      const back = 2 * hit(...met, dot.vx, dot.vy);        // twice: what it hits is so heavy that it sends all of it back
+      const back = 2 * hit(...met, dot.vx, dot.vy);        // twice: what it hits does not move, and sends all of it back
       dot.vx -= back * met[0];
       dot.vy -= back * met[1];
     }
+  }
+
+  /* The well folded ones, which do not move, all in one picture at this scale: drawn once, not at every frame. */
+  background(scale) {
+    if (this.still && this.still.scale === scale && this.still.others === this.others) return this.still.canvas;
+    const canvas = document.createElement("canvas");
+    const sharp = 1.27 * (window.devicePixelRatio || 1);       // it is seen that much closer at the end (draw)
+    canvas.width = Math.round(this.room[0] * scale * sharp);
+    canvas.height = Math.round(this.room[1] * scale * sharp);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale * sharp, scale * sharp);
+    ctx.translate(this.room[0] / 2, this.room[1] / 2);
+    for (const { x, y, angle } of this.others) drawProtein(ctx, this.drawn, false, x, y, angle, SIZE);
+    this.still = { scale, others: this.others, canvas };
+    return canvas;
   }
 
   release() {
@@ -131,7 +149,7 @@ export class Cloud {
       return this.after < READ + GROW;
     }
     this.time += seconds;
-    const pieces = Math.max(1, Math.ceil((PACE * seconds) / LIGHT));      // short: none jumps over a grey one
+    const pieces = Math.max(1, Math.ceil((PACE * seconds) / (TOUCH / 4)));      // short: none jumps over another
     for (let k = 0; k < pieces; k += 1) this.step(seconds / pieces);
     this.trail.push([this.dots[0].x, this.dots[0].y]);
     if (this.trail.length > TRAIL) this.trail.shift();
@@ -167,7 +185,7 @@ export class Cloud {
       }
     }
     const [wide, high] = this.room;
-    // how far the fibres have come out: 0, only particles; 1, whole, and the particles faint behind them
+    // how far the fibres have come out: 0, only proteins; 1, whole, and the proteins faint behind them
     let out = Math.min(1, Math.max(0, (this.after - READ) / GROW));
     if (lessMotion()) out = Math.ceil(out);
     const faint = 1 - 0.75 * out;
@@ -187,10 +205,12 @@ export class Cloud {
     if (this.state === "run") text(ctx, seconds(this.time), cx, top - 16, { size: 21, colour: SPREAD });
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = css(INK, 0.17 * faint);
-    ctx.beginPath();
-    for (const other of this.others) disc(cx + other.x * unit, cy + other.y * unit, HEAVY * unit);
-    ctx.fill();
+    const size = SIZE * unit;
+    if (this.drawn?.size !== SIZE * whole) this.drawn = proteinPictures(SIZE * whole);
+    ctx.globalAlpha = faint;
+    const [across, down] = [wide * unit, high * unit];
+    ctx.drawImage(this.background(whole), cx - across / 2, cy - down / 2, across, down);
+    ctx.globalAlpha = 1;
     // the two rings: dashed until the circle gets to them
     const rings = () => {
       for (let k = 1; k <= RINGS; k += 1) {
@@ -204,21 +224,15 @@ export class Cloud {
       }
       ctx.setLineDash([]);
     };
-    const size = Math.max(1.5, LIGHT * unit);
+    ctx.globalAlpha = faint;
+    for (const dot of this.dots) drawProtein(ctx, this.drawn, true, cx + dot.x * unit, cy + dot.y * unit, dot.angle, size);
+    ctx.globalAlpha = 1;
     if (this.state === "idle") {
       rings();
-      ctx.fillStyle = css(CHANGE, 0.9);
-      ctx.beginPath();
-      disc(cx, cy, size * 3.5);
-      ctx.fill();
       ctx.restore();
       return;
     }
-    ctx.fillStyle = css(CHANGE, 0.9 * faint);
-    ctx.beginPath();
-    for (const dot of this.dots) disc(cx + dot.x * unit, cy + dot.y * unit, size);
-    ctx.fill();
-    // the one that is followed, and where it has been
+    // the one that is followed, in a white circle, and where it has been
     ctx.lineWidth = 1.6;
     ctx.lineJoin = "round";
     for (let k = 1; k < this.trail.length; k += 1) {
@@ -228,10 +242,11 @@ export class Cloud {
       ctx.lineTo(cx + this.trail[k][0] * unit, cy + this.trail[k][1] * unit);
       ctx.stroke();
     }
-    ctx.fillStyle = css(INK, 1 - out);
+    ctx.strokeStyle = css(INK, 1 - out);
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    disc(cx + this.dots[0].x * unit, cy + this.dots[0].y * unit, size * 1.7);
-    ctx.fill();
+    disc(cx + this.dots[0].x * unit, cy + this.dots[0].y * unit, size * 1.3);
+    ctx.stroke();
 
     rings();
     ctx.strokeStyle = css(SPREAD);

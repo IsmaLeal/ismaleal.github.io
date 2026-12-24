@@ -5,11 +5,11 @@
    and in the same places, but none is wrong yet. The reader spoils one, and then the camera goes back in one
    movement: the strings of beads get smaller until each one is a dot, and the seven are a corner of the box. */
 import { hit } from "./collide.js";
-import { css, GROWTH, INK, ROOM } from "./colour.js";
+import { CHANGE, css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { drawFoldWords, drawString, ringOf, spoiledString } from "./misfold.js";
-import { atMost, onComputer, prepare, text } from "./vessel.js";
+import { arrow, atMost, onComputer, prepare, text, wordSize } from "./vessel.js";
 
 const COUNT = 140;
 const RADIUS = 0.012;              // of a protein, in box widths; they hit each other where they are seen to touch
@@ -20,6 +20,7 @@ const BACK = 3.6;                  // seconds that the camera takes to go back
 const AROUND = 0.085;              // of the box: nobody else is this near the seven at the beginning
 const [STRING, DOT] = [16, 7];     // from this size on a string of beads is seen whole; up to this one, a dot
 const SPAN = 12;                   // seconds that the drawing over time holds
+const OPENS = 1;                   // seconds that the finished curve takes to open out
 
 export class Meetings {
   /* onChange(state, share): "idle", "run" or "full". */
@@ -250,7 +251,10 @@ export class Meetings {
 
   /* The share of misfolded ones over time. */
   drawTime(ctx, { x, y, w, h }) {
-    const span = Math.max(SPAN, this.past[this.past.length - 1][0]);
+    const end = this.past[this.past.length - 1][0];
+    // once the box is full, the curve opens out to the whole width, and then come the words on it
+    const open = this.state === "full" ? Math.min(1, (this.time - end) / OPENS) : 0;
+    const span = Math.max(SPAN, end) + (1.03 * end - Math.max(SPAN, end)) * open * open * (3 - 2 * open);
     const at = (t) => x + (t / span) * w;
     const up = (c) => y + h * (1 - c);
     ctx.strokeStyle = css(INK, 0.4);
@@ -269,5 +273,37 @@ export class Meetings {
     ctx.lineWidth = 3;
     ctx.lineJoin = "round";
     ctx.stroke();
+    if (open === 1) this.drawPaces(ctx, at, up, x + w);
+  }
+
+  /* On the finished curve, a word with an arrow to each of its three parts: slow, fast and slow again. */
+  drawPaces(ctx, at, up, right) {
+    const end = this.past[this.past.length - 1][0];
+    const when = (share) => this.past.find(([, c]) => c >= share)[0];
+    const line = wordSize(17);
+    // where the curve is steep and near, it passes behind the word
+    const write = (key, x, y, align = "center") => {
+      ctx.save();
+      text(ctx, "", x, y, { size: 17, align });          // the letters and their place, for the edge of the word
+      ctx.strokeStyle = "rgb(0,33,71)";
+      ctx.lineWidth = 7;
+      ctx.lineJoin = "round";
+      ctx.strokeText(tr(key), x, y);
+      ctx.restore();
+      text(ctx, tr(key), x, y, { size: 17, colour: CHANGE, align });
+    };
+    ctx.globalAlpha = Math.min(1, (this.time - end - OPENS) / FLASH);
+    const slow = 0.6 * when(0.1);                      // in the middle of the slow beginning
+    const word = Math.max(at(0) + 2.2 * line, Math.min(at(slow), at(when(0.6)) - 2.8 * line));      // clear of the curve
+    write("paceSlow", word, up(0.72));
+    arrow(ctx, word, up(0.72) + 0.8 * line, at(slow), up(0.06) - 6, CHANGE);
+    const fast = at(when(0.4)) + 5;
+    arrow(ctx, fast + 1.3 * line, up(0.3), fast, up(0.4), CHANGE);
+    write("paceFast", fast + 1.5 * line, up(0.3), "left");
+    const last = at((when(0.93) + end) / 2);
+    const there = this.past.filter(([t]) => at(t) <= last).pop()[1];
+    write("paceSlow", Math.min(last, right - 2.2 * line), up(0.62));
+    arrow(ctx, last, up(0.62) - 0.8 * line, last, up(there) + 6, CHANGE);
+    ctx.globalAlpha = 1;
   }
 }

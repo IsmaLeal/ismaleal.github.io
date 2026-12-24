@@ -198,6 +198,32 @@ export function drawString(ctx, points, done, { x, y, angle }, size) {
   return at;
 }
 
+/* The two drawings of a protein of this size, well folded and misfolded, made once: hundreds of strings of beads would
+   be too many to draw bead by bead at every frame. */
+const EDGE = 1.3;                // the edge of a drawing, from its middle, in radii of the protein
+export function proteinPictures(size) {
+  const pictures = [0, 1].map((done) => {
+    const canvas = document.createElement("canvas");
+    const scale = 2 * (window.devicePixelRatio || 1);
+    canvas.width = Math.ceil(2 * EDGE * size * scale);
+    canvas.height = canvas.width;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    drawString(ctx, spoiledString(done), done, { x: EDGE * size, y: EDGE * size, angle: 0 }, size);
+    return canvas;
+  });
+  return { size, pictures };
+}
+
+/* One protein, from those drawings; `size` other than theirs draws it larger or smaller. */
+export function drawProtein(ctx, { size: made, pictures }, bad, x, y, angle, size = made) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.drawImage(pictures[bad ? 1 : 0], -EDGE * size, -EDGE * size, 2 * EDGE * size, 2 * EDGE * size);
+  ctx.restore();
+}
+
 /* What each colour is, in one line under the proteins. */
 export function drawFoldWords(ctx, middle, y) {
   const words = [[tr("foldWell"), ROOM], [tr("foldWrong"), GROWTH]];
