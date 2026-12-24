@@ -8,9 +8,10 @@
    On a computer they are under that side, until the brain is touched again; on a phone they take the place of
    what to do, over the switch, so that nothing covers the brain.
    The first time, the graph and the matrices do not come all at once: the reader is led (`tour`), and nothing
-   but the next thing to do answers. 1: the graph alone, and one point to tap, that of most fibres (HUB).
-   2: the regions go back into the brain, where that point is a region, with its fibres. 3: the graph again and
-   the matrix of numbers, close to the row of that point; another point to tap, that of fewest fibres (SPARSE).
+   but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
+   fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
+   is a region, with its fibres. 3: the graph again and the matrix of numbers, close to the row of that point;
+   another point to tap, that of fewest fibres (`few`), and this time no other one answers.
    4: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
    point to tap go on with the button #s0go. */
 import { hideCard, showCard } from "../card.js";
@@ -41,7 +42,9 @@ export default function setup(world) {
   let tour = 0;                          // the step of the first visit to the graph (1 to 4), or 0: not in it
   let toured = false;                    // that visit is over
   const HUB = degree.indexOf(Math.max(...degree));
-  const SPARSE = degree.indexOf(Math.min(...degree.filter((d) => d > 0)));
+  let picked = HUB;                      // the point the reader tapped in the first step
+  let few = HUB;                         // the point of fewest fibres, other than that one: the second to tap
+  let mark = null;                       // the point the circle beats on, or null
   const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
   /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
   const SEEN = 9;
@@ -62,7 +65,8 @@ export default function setup(world) {
   /* The arrow to the next stage: once the two sides have been pressed, and the graph or a matrix touched
      (or left for the brain). */
   function lead() {
-    if (!pending.size && (explored || !graph)) done = true;
+    // the graph and its matrices seen and touched: enough, whatever sides of the switch were left unpressed
+    if (explored || (!pending.size && !graph)) done = true;
     setHighlighted(byId("next"), done);
   }
   function explore() {
@@ -145,7 +149,12 @@ export default function setup(world) {
 
   const ring = new Ring(byId("c0ring"), brain, {
     onTap(i, x, y, touch) {
-      if (tour) { step(tour + 1); return; }        // the point that was asked for: no other one answers
+      if (tour) {
+        if (i === null) return;    // a tap on no point
+        if (tour === 1) picked = i;
+        step(tour + 1);
+        return;
+      }
       card(i, x, y, touch);
       choose(matrix, i, i);
       choose(numbers, i, i);
@@ -158,7 +167,7 @@ export default function setup(world) {
   });
   /* The circle on the point to tap, once the points stand in the ring. */
   function beacon() {
-    const node = tour && ring.s === 1 && ring.only !== null && ring.only >= 0 ? ring.nodes[ring.only] : null;
+    const node = tour && ring.s === 1 && mark !== null ? ring.nodes[mark] : null;
     byId("s0beacon").hidden = !node;
     if (!node) return;
     byId("s0beacon").style.left = `${ring.canvas.offsetLeft + node[0]}px`;
@@ -167,11 +176,12 @@ export default function setup(world) {
   /* The first visit goes on to its step `to`; after the last one, everything is there and answers. */
   function step(to) {
     tour = to > 4 ? 0 : to;
+    mark = null;
     hideCard();
     if (tour === 2) {              // the regions go back into the brain: the point is one of them
       ring.only = -1;
-      brain.focus = HUB;
-      brain.selected = HUB;
+      brain.focus = picked;
+      brain.selected = picked;
       brain.draw();
       ring.go(false, true);
     } else if (tour === 3) {       // the graph again, and beside it the numbers, close to the row of that point
@@ -181,26 +191,28 @@ export default function setup(world) {
       byId("s0numbers").hidden = false;
       brain.draw();                // at its new size
       pair.classList.add("loose");
-      ring.only = SPARSE;
+      few = degree.reduce((best, d, i) => (i !== picked && d > 0 && (best < 0 || d < degree[best]) ? i : best), -1);
+      ring.only = few;
+      mark = few;
       ring.go(true, true);
-      numbers.row = HUB;
+      numbers.row = picked;
       numbers.column = null;
-      numbers.lookAt(HUB, strongest(HUB));
+      numbers.lookAt(picked, strongest(picked));
     } else if (tour === 4) {       // the row of the point of few fibres
       ring.only = -1;
-      numbers.row = SPARSE;
+      numbers.row = few;
       numbers.column = null;
       // its few numbers first, and then along the row to where there are none
-      numbers.lookAt(SPARSE, strongest(SPARSE), 900, () => numbers.lookAt(SPARSE, emptiest(SPARSE), 3200));
+      numbers.lookAt(few, strongest(few), 900, () => numbers.lookAt(few, emptiest(few), 3200));
     } else {                       // over: the matrix in colours, and the numbers whole
       toured = true;
       ring.only = null;
       pair.classList.remove("duo", "tour");
       byId("s0matrix").hidden = false;
-      choose(matrix, SPARSE, SPARSE);
+      choose(matrix, few, few);
       matrix.arrive();
       numbers.whole();
-      explore();
+      lead();                      // the arrow lights with the first touch of the graph or of a matrix
     }
     beacon();
     stage.translate();
@@ -253,7 +265,8 @@ export default function setup(world) {
     brain.selected = null;
     brain.draw();                  // at its new size: the ring begins where the brain has its regions
     pair.classList.add("loose");
-    ring.only = led ? HUB : null;
+    ring.only = null;              // in the first step every point answers
+    mark = led ? HUB : null;
     ring.go(on);
     if (on && !led) { matrix.row = null; matrix.column = null; matrix.arrive(); numbers.open(); } else numbers.stop();
     beacon();
@@ -284,7 +297,7 @@ export default function setup(world) {
       if (graph) {
         // every word of the graph is to be read: with no key, a phone keeps the first part of the caption too
         delete byId("s0cap").dataset.i18n;
-        const node = tour === 2 ? HUB : SPARSE;
+        const node = tour === 2 ? picked : few;
         tell(byId("s0cap"), tr(tour ? `s0t${tour}` : "s0t5", { name: regionName(regions[node], language()), n: degree[node] }));
       } else {
         byId("s0cap").dataset.i18n = "s0hint";
