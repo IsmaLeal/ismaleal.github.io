@@ -43,7 +43,7 @@ export const TEXTS = {
   pendulum: { es: 'péndulo', en: 'pendulum' },
   waves: { es: 'ondas', en: 'waves' },
   butterfly: { es: 'clima', en: 'weather' },
-  heat: { es: 'calor', en: 'heat' },
+  epidemic: { es: 'epidemia', en: 'epidemic' },
 
   /* ---------- 1 · Rule of three ---------- */
   s1h: { es: 'Regla de tres', en: 'Rule of three' },
