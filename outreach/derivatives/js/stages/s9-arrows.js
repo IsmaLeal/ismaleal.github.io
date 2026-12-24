@@ -637,8 +637,10 @@ export default function setup() {
   function layout() {
     const edge = 12, words = from('world') ? big(13) + 10 : 0;
     const height = view.height - HEAD;      // under the button to go on
-    // beside the sheet, the drawing of the thing has the left half; a third on a narrow canvas, where the sheet needs the room
-    const beside = (view.width < 700 ? 0.32 : 0.5) * view.width;
+    // beside the sheet, the drawing of the thing has the left half, or a little less on a high canvas, where the
+    // sheet can grow; a third on a narrow canvas, where the sheet needs the room
+    const tallest = height - 2 * edge - words;      // the largest sheet that the height allows
+    const beside = view.width < 700 ? 0.32 * view.width : clamp(view.width - tallest - words - edge, 0.44 * view.width, 0.5 * view.width);
     let side, left, top, frame = null;
     if (!from('world')) {
       side = Math.min(view.width - 2 * edge, height - 2 * edge);

@@ -375,6 +375,62 @@ html {
   }
 }
 
+/* ---------- a computer ----------
+   The figure has all the height at the right. The title and the sentence are at its left, and the
+   buttons at the foot of the words, always in the same place, with the arrow to the next stage
+   under them. --words is the width of the column of the words, --foot the room of the arrow. */
+@media (min-width: 861px) and (min-height: 521px) and (orientation: landscape) {
+  .stage:not(.title) {
+    --words: clamp(17rem, 27vw, 24rem);
+    --foot: 2.6rem;
+    grid-template-columns: var(--words) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.9rem 2rem;
+    max-width: none;
+    padding: 3.4rem 3.2rem 1.2rem 2.6rem;
+  }
+
+  .stage:not(.title) .line {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(205, 200, 122, 0.5) transparent;
+  }
+
+  .stage:not(.title) .cv {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+
+  /* the first buttons are in the lowest row, and the others over it */
+  .stage:not(.title) .ctl {
+    grid-row: 3;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    margin-bottom: var(--foot);
+  }
+
+  /* the three times of stage 2 and the button to play stay in one row */
+  #s2 .ctl {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  #s2 .ctl button {
+    padding: 0.3rem 0.6rem;
+  }
+
+  /* the buttons of the things of stage 9 are read from the top */
+  #s9 .ctl {
+    flex-wrap: wrap;
+  }
+
+  /* centred under the words; on the title, which the first dot stands for, under the page */
+  body:not(:has(.dots li:first-child [aria-current="true"])) .next-stage {
+    left: calc(2.6rem + clamp(17rem, 27vw, 24rem) / 2);
+  }
+}
+
 /* ---------- stage 3: the slider of the number of rules of three ----------
    Its question, with the number chosen, over it. Wide, so that each of its places is a clear move
    of the finger, with a knob a finger can hold. */
