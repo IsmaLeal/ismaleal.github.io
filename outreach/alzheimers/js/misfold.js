@@ -1,39 +1,64 @@
-/* A short film that repeats · seven proteins drawn as strings of beads. The one in the middle is still
-   stretched out; it begins to fold as the others did, goes wrong and ends up crooked. Then it touches a well
-   folded one, which goes crooked too, and those two touch others: 1, 2, 4 and all 7. It is a drawing that
-   follows a script (TOUCHES), not a sum: the sums of the model are in model.js. */
+/* A short film that repeats · seven proteins drawn as strings of beads. The one in the middle is still loose; it
+   begins to fold as the others did, goes wrong and ends up flat, in straight stretches side by side. Then it
+   touches a well folded one and serves as its mould: from the place of contact on, bead after bead, the string of
+   the other lies down in the same shape. They separate, and those two touch others: 1, 2, 4 and all 7.
+   It is a drawing that follows a script (TOUCHES), not a sum: the sums of the model are in model.js. The
+   strings keep the distance between neighbouring beads and do not cross themselves; how they bend is worked
+   out once, before the film (layDown). */
 import { css, GROWTH, INK, mix, ROOM } from "./colour.js";
 import { tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { FONT, prepare, text, wordSize } from "./vessel.js";
 
 const BEADS = 24;
-const FOLDS = [0.9, 2.5];          // seconds: the middle one folds, and gets this far (HALF) the right way
-const HALF = 0.55;
-const GOES_WRONG = [2.5, 3.4];     // and here it takes the wrong shape
-const TOUCHES = [                  // who touches whom, and when it sets off; 0 is the middle, 1 to 6 the ring
-  { from: 0, to: 1, at: 4.4 },
-  { from: 0, to: 3, at: 6.4 }, { from: 1, to: 2, at: 6.4 },
-  { from: 0, to: 5, at: 8.4 }, { from: 1, to: 6, at: 8.4 }, { from: 3, to: 4, at: 8.4 },
+const FOLDS = [0.4, 2.1];          // seconds: the middle one folds, and gets this far (HALF) the right way
+const HALF = 0.5;
+const GOES_WRONG = [2.1, 3.6];     // and here it takes the wrong shape
+const TOUCHES = [                  // who touches whom, when it sets off and how long they stay together (the
+  { from: 0, to: 1, at: 4.1, stay: 2.4 },          // first time slowly); 0 is the middle, 1 to 6 the ring
+  { from: 0, to: 3, at: 8.3, stay: 1.7 }, { from: 1, to: 2, at: 8.3, stay: 1.7 },
+  { from: 0, to: 5, at: 11.6, stay: 1.7 }, { from: 1, to: 6, at: 11.6, stay: 1.7 }, { from: 3, to: 4, at: 11.6, stay: 1.7 },
 ];
-const TRIP = 1.5;                  // seconds to go and come back; they touch half way
-const CHANGES = 0.7;               // seconds that a touched one takes to go wrong
-const END = 12.4;
+const TRIP = 0.8;                  // seconds to go, and the same to come back
+const END = 16;
 const FADE = 0.5;                  // seconds, at both ends of the film
-const STILL = 5.9;                 // the moment shown to a reader who has asked for less motion
+const STILL = 6.1;                 // the moment shown to a reader who has asked for less motion: half copied
 
-const beads = Array.from({ length: BEADS }, (_, k) => k / (BEADS - 1));
-const STRETCHED = beads.map((s) => [2.3 * (s - 0.5), 0.16 * Math.sin(s * 15)]);
-const WELL = beads.map((s) => {    // a neat coil, with its beads evenly spaced
-  const r = Math.sqrt(0.03 + 0.8 * s);
-  return [r * Math.cos(14.5 * r), r * Math.sin(14.5 * r)];
-});
-const CORNERS = [[-1.05, 0.2], [-0.5, -0.85], [-0.3, 0.6], [0.3, -0.75], [0.1, 0.9], [0.75, -0.2], [0.6, 0.75], [1.1, 0.35]];
-const WRONG = beads.map((s) => {   // sharp corners, one after another
-  const place = s * (CORNERS.length - 1);
-  const k = Math.min(CORNERS.length - 2, Math.floor(place));
-  return [0, 1].map((v) => CORNERS[k][v] + (CORNERS[k + 1][v] - CORNERS[k][v]) * (place - k));
-});
+/* The shapes. Lengths are in halves of a protein, and a shape is seen with the mould at its left. */
+const STEP = 0.25;                 // from one bead to the next, always
+const THICK = 0.23;                // two strings do not come closer than this
+const APART = 0.43;                // between two straight stretches side by side
+
+const centred = (points) => {
+  const [mx, my] = [0, 1].map((v) => points.reduce((sum, p) => sum + p[v], 0) / points.length);
+  return points.map(([x, y]) => [x - mx, y - my]);
+};
+
+/* The string whose steps go in these directions. */
+function string(directions) {
+  const points = [[0, 0]];
+  for (const a of directions) {
+    const [x, y] = points[points.length - 1];
+    points.push([x + STEP * Math.cos(a), y + STEP * Math.sin(a)]);
+  }
+  return centred(points);
+}
+
+const steps = Array.from({ length: BEADS - 1 }, (_, k) => k);
+const LOOSE = steps.map((k) => Math.PI / 2 + 1.4 * Math.cos(k * 0.6 + 4));
+const COIL = [];                   // a neat coil, from its outer end, at the lower left, inwards
+for (let k = 0, angle = -2.2, r = 0.93; k < BEADS - 1; k++) {
+  const turn = STEP / r;
+  COIL.push(angle - Math.PI / 2 - turn / 2 - 0.07 / r);
+  angle -= turn;
+  r -= (0.433 * turn) / (2 * Math.PI);
+}
+const WELL = string(COIL);
+const BEND = Math.acos(APART / 2 / STEP);
+const UP = Math.PI / 2;
+const WRONG = string([             // three straight stretches, there and back and there again
+  ...Array(6).fill(UP), BEND, -BEND, ...Array(7).fill(-UP), -BEND, BEND, ...Array(6).fill(UP),
+]);
 
 /* From 0 to 1 while t goes from a to b, slow at both ends. */
 function ease(t, a, b) {
@@ -41,10 +66,93 @@ function ease(t, a, b) {
   return s * s * (3 - 2 * s);
 }
 
-const between = (one, other, s) => one.map(([x, y], k) => [x + (other[k][0] - x) * s, y + (other[k][1] - y) * s]);
+/* On the way from loose to a coil: the string bends, it does not stretch, and it winds up from its inner end. */
+function folding(s) {
+  let angle = LOOSE[0];
+  return string(LOOSE.map((a, k) => {
+    if (k === 0) return angle;
+    const [loose, coiled] = [a - LOOSE[k - 1], COIL[k] - COIL[k - 1]];
+    angle += loose + (coiled - loose) * ease(s * (BEADS + 6) - (BEADS - 1 - k), 0, 6);
+    return angle;
+  }));
+}
 
-/* When a protein of the ring is touched. */
-const touchedAt = (i) => TOUCHES.find(({ to }) => to === i).at + TRIP / 2;
+/* How wrong bead k is when this part of the change is done: it runs along the string from its first bead. */
+const wrongBead = (done, k) => ease(done * (BEADS + 4) - k, 0, 4);
+
+/* The pictures of a string that passes from the shape start to the wrong one, bead after bead. In each picture the
+   beads already reached are drawn to their place in goal and the rest follows, with every step of its length
+   and without going over itself or over the mould. */
+const PICTURES = 90;
+const ROUNDS = 16;
+const HOLD = 0.05;                 // how firmly what is not reached yet keeps its coil
+const FARTHEST = 1.25;               // from the middle: beyond is the edge of the drawing
+const SLOW = 0.012;                // the most that a bead is drawn in one round, of the ROUNDS of a picture
+function layDown(start, goal, mould) {
+  const now = start.map((p) => [...p]);
+  const pictures = [start];
+  const push = (p, q, apart, share) => {           // p, and q too if share is a half, to that distance
+    const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+    const far = (apart / (Math.hypot(dx, dy) || 1) - 1) * share;
+    p[0] -= dx * far; p[1] -= dy * far;
+    if (share < 1) { q[0] += dx * far; q[1] += dy * far; }
+  };
+  const held = [];                                 // what is not reached yet keeps its coil: these distances
+  for (let k = 0; k < BEADS; k++) {
+    for (let j = k + 2; j < Math.min(BEADS, k + 9); j++) held.push([k, j, Math.hypot(start[j][0] - start[k][0], start[j][1] - start[k][1])]);
+  }
+  const near = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < THICK * THICK;
+  for (let n = 1; n <= PICTURES; n++) {
+    const front = Math.max(0, Math.min(BEADS - 1, Math.floor((n / PICTURES) * (BEADS + 4)) - 1));
+    const clear = goal[front][0] + APART;          // the rest waits beyond, off the place of the next stretch
+    for (let round = 0; round < ROUNDS; round++) {
+      for (const [k, j, apart] of held) if (k > front + 1) push(now[k], now[j], apart, HOLD);
+      now.forEach((p, k) => {
+        const [dx, dy] = [goal[k][0] - p[0], goal[k][1] - p[1]];
+        const pull = wrongBead(n / PICTURES, k) * Math.min(0.12, SLOW / (Math.hypot(dx, dy) || 1));
+        p[0] += dx * pull;
+        p[1] += dy * pull;
+        if (k > front + 1 && p[0] < clear) p[0] += Math.min(SLOW, 0.12 * (clear - p[0]));
+        const out = Math.hypot(...p);
+        if (out > FARTHEST) { p[0] *= FARTHEST / out; p[1] *= FARTHEST / out; }
+        for (const q of mould) if (near(p, q)) push(p, q, THICK, 1);
+        for (let j = k + 2; j < BEADS; j++) if (near(p, now[j])) push(p, now[j], THICK, 0.5);
+      });
+      for (let again = 0; again < 4; again++) {
+        for (let k = 1; k < BEADS; k++) push(now[k - 1], now[k], STEP, 0.5);
+      }
+    }
+    pictures.push(now.map((p) => [...p]));
+  }
+  return pictures;
+}
+
+const shifted = (points, x) => points.map(([px, py]) => [px + x, py]);
+const edge = (points) => Math.max(...points.map(([x]) => x));
+/* From the middle of the mould to the middle of the one it touches, when they meet and when it is copied. */
+const MEET = edge(WRONG) + THICK - Math.min(...WELL.map(([x]) => x));
+const COPIED = 2 * edge(WRONG) + APART;
+const DRAWN = MEET - COPIED;       // so much is the copy drawn to its mould
+const ALONE = layDown(folding(HALF), WRONG, []);
+const COPY = layDown(WELL, shifted(WRONG, -DRAWN), shifted(WRONG, -MEET));
+
+/* The picture of a change when this part of it is done. */
+function picture(pictures, done) {
+  const place = done * PICTURES;
+  const k = Math.min(PICTURES - 1, Math.floor(place));
+  return pictures[k].map(([x, y], j) => [
+    x + (pictures[k + 1][j][0] - x) * (place - k), y + (pictures[k + 1][j][1] - y) * (place - k),
+  ]);
+}
+
+const part = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+
+/* When the string of protein i goes from right to wrong: alone the middle one, while it is touched the others. */
+function changes(i) {
+  if (i === 0) return GOES_WRONG;
+  const { at, stay } = TOUCHES.find(({ to }) => to === i);
+  return [at + TRIP, at + TRIP + stay - 0.3];      // copied, they stay together a little longer
+}
 
 export class Misfold {
   constructor(canvas) {
@@ -68,15 +176,12 @@ export class Misfold {
     this.loop.stop();
   }
 
-  /* The beads of protein i at this moment, and how wrong it is, from 0 to 1. */
+  /* The beads of protein i at this moment, and how much of its change is done, from 0 to 1. */
   shape(i) {
-    if (i > 0) {
-      const wrong = ease(this.time, touchedAt(i), touchedAt(i) + CHANGES);
-      return { points: between(WELL, WRONG, wrong), wrong };
-    }
-    const wrong = ease(this.time, ...GOES_WRONG);
-    const folding = between(STRETCHED, WELL, HALF * ease(this.time, ...FOLDS));
-    return { points: between(folding, WRONG, wrong), wrong };
+    const done = part(this.time, ...changes(i));
+    if (i === 0 && done === 0) return { points: folding(HALF * ease(this.time, ...FOLDS)), done };
+    if (i === 0) return { points: picture(ALONE, done), done };
+    return { points: shifted(picture(COPY, done), DRAWN * done), done };     // about its own middle, to turn on it
   }
 
   draw() {
@@ -100,43 +205,62 @@ export class Misfold {
     this.drawWords(ctx, w / 2, h - 0.8 * line);
   }
 
-  /* Where protein i is now: on its way to the one it touches, or at its place. */
+  /* Where protein i is now, and how it is turned: the mould goes to the one it touches with its flat side ahead,
+     stays while it is copied and comes back; the copy, drawn to the mould, goes back to its place then too. */
   moved(i, places, size) {
     let [x, y] = places[i];
-    for (const { from, to, at } of TOUCHES) {
-      if (from !== i || this.time < at || this.time > at + TRIP) continue;
-      const [dx, dy] = [places[to][0] - places[i][0], places[to][1] - places[i][1]];
+    let angle = -UP;                               // the middle one, flat side up: the first it touches is there
+    let still = 0;                                 // 1 while they are together
+    for (const { from, to, at, stay } of TOUCHES) {
+      if (from !== i && to !== i) continue;
+      const [dx, dy] = [places[to][0] - places[from][0], places[to][1] - places[from][1]];
       const far = Math.hypot(dx, dy);
-      const way = ease(this.time, at, at + TRIP / 2) - ease(this.time, at + TRIP / 2, at + TRIP);
-      x += (dx / far) * Math.max(0, far - 1.75 * size) * way;
-      y += (dy / far) * Math.max(0, far - 1.75 * size) * way;
+      const towards = Math.atan2(dy, dx);
+      const leaves = at + TRIP + stay;
+      const back = ease(this.time, leaves, leaves + TRIP);
+      let way;
+      if (from === i) {
+        way = (far - MEET * size) * (ease(this.time, at, at + TRIP) - back);
+        // half a turn leaves the wrong shape as it was: the shorter way round is enough
+        const turn = towards - angle;
+        angle += (turn - Math.PI * Math.round(turn / Math.PI)) * ease(this.time, at - 0.3, at + 0.6 * TRIP);
+      } else {
+        way = -DRAWN * size * (part(this.time, ...changes(i)) - back);
+        angle = towards;
+      }
+      x += (dx / far) * way;
+      y += (dy / far) * way;
+      still = Math.max(still, ease(this.time, at, at + TRIP) - back);
     }
-    return [x, y];
+    const [, wrong] = changes(i);
+    const sway = 0.1 - 0.06 * ease(this.time, wrong - 1, wrong);   // a wrong one is stiffer
+    return { x, y, angle: angle + sway * Math.sin(1.3 * this.time + i) * (1 - still) };
   }
 
-  drawProtein(ctx, i, [x, y], size) {
-    const { points, wrong } = this.shape(i);
-    const turn = i === 0 ? 0 : i * 1.9;
-    const angle = turn + 0.12 * Math.sin(1.3 * this.time + i) * (1 - wrong) + 0.05 * Math.sin(11 * this.time + 2 * i) * wrong;
+  drawProtein(ctx, i, { x, y, angle }, size) {
+    const { points, done } = this.shape(i);
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
     const at = points.map(([px, py]) => [x + size * (px * c - py * s), y + size * (px * s + py * c)]);
-    const colour = mix(ROOM, GROWTH, wrong);
-    const since = this.time - (i === 0 ? GOES_WRONG[0] : touchedAt(i));
+    const colours = at.map((_, k) => mix(ROOM, GROWTH, wrongBead(done, k)));
+    const since = this.time - changes(i)[1];       // the ring: this one is wrong now
     if (since > 0 && since < 1) {
+      const middle = [0, 1].map((v) => at.reduce((sum, p) => sum + p[v], 0) / BEADS);
       ctx.strokeStyle = css(GROWTH, 0.8 * (1 - since));
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(x, y, size * (1 + 0.3 * since), 0, Math.PI * 2);
+      ctx.arc(...middle, size * (1 + 0.3 * since), 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.strokeStyle = css(colour, 0.55);
     ctx.lineWidth = size * 0.1;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    for (const [px, py] of at) ctx.lineTo(px, py);
-    ctx.stroke();
-    for (const [px, py] of at) {
-      ctx.fillStyle = css(colour);
+    for (let k = 1; k < BEADS; k++) {              // each step has the colour of its bead
+      ctx.strokeStyle = css(colours[k], 0.55);
+      ctx.beginPath();
+      ctx.moveTo(...at[k - 1]);
+      ctx.lineTo(...at[k]);
+      ctx.stroke();
+    }
+    for (const [k, [px, py]] of at.entries()) {
+      ctx.fillStyle = css(colours[k]);
       ctx.beginPath();
       ctx.arc(px, py, size * 0.105, 0, Math.PI * 2);
       ctx.fill();
