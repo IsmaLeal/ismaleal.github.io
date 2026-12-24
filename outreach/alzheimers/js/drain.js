@@ -122,7 +122,8 @@ export class DrainGlasses {
   /* The glasses as the scene begins, but with the protein that they have if the hand is on them. */
   begin(state) {
     const kept = state === "held" ? this.glasses.map(({ c }) => c) : null;
-    this.glasses = START[this.scene].map(([c, l], i) => ({ c: kept ? kept[i] : c, l, best: openingOf(l), travel: 0, end: null }));
+    const clean = openingOf(START[this.scene][0][1]);         // of two drains, the second begins with something in it
+    this.glasses = START[this.scene].map(([c, l], i) => ({ c: kept ? kept[i] : c, l, best: clean, travel: 0, end: null }));
     this.past = [];
     this.time = 0;
     this.state = state;
