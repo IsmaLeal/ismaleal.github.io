@@ -2,10 +2,11 @@
    is a straight line. After the first hour the reader drags a ghost of the car along the road to
    where the car will be at a later hour; a faint line on the graph goes from the present to the
    ghost. Then the car drives there: the prediction was right if the faint line was the straight
-   line, extended. */
+   line, extended. Meanwhile the rule of three is written as at school, in the corner of the graph:
+   "1 h → 100 km" over "3 h → ?", and the "?" becomes the km of the ghost as the reader drags. */
 import { TAU, clamp } from '../math.js';
 import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
-import { GUESS, REAL, clear, openCanvas, pencilLine, pulseAt, stroke } from '../draw.js';
+import { COLOR, GUESS, REAL, big, clear, label, openCanvas, pencilLine, pulseAt, stroke } from '../draw.js';
 import { CAR_LENGTH } from '../car.js';
 import { drawCarAt, drawRoad, drawTimeAxis, placePlot } from '../plot.js';
 
@@ -112,6 +113,31 @@ export default function setup() {
     });
   }
 
+  /* The rule of three as written at school, in the top left corner of the graph: what was seen,
+     in the colour of the car, over what is asked, in the colour of the ghost. */
+  function drawRule(plot) {
+    const size = 17;
+    const row = big(size) * 1.5;
+    const gap = big(size) * 0.45;
+    const rows = [
+      { hours: WATCHED, km: `${SPEED * WATCHED} km`, color: REAL },
+      { hours: ASKED, km: phase === 'hit' ? `${SPEED * ASKED} km` : dragged ? `${Math.round(guess)} km` : '?', color: GUESS },
+    ];
+    const unit = big(size);
+    const arrowX = plot.left + 2.6 * unit;       // "3 h" ends at its left, "400 km" starts at its right
+    ctx.save();
+    ctx.fillStyle = COLOR.bg;
+    ctx.fillRect(plot.left + 2, plot.top - 4, 7.2 * unit, 2 * row + 8);
+    ctx.restore();
+    rows.forEach(({ hours: hour, km, color }, index) => {
+      const y = plot.top + row * (index + 0.5);
+      const options = { size, color, base: 'middle', alpha: 1 };
+      label(ctx, `${hour} h`, arrowX - gap - unit * 0.5, y, { ...options, align: 'right' });
+      label(ctx, '→', arrowX, y, { ...options, align: 'center' });
+      label(ctx, km, arrowX + gap + unit * 0.5, y, options);
+    });
+  }
+
   function draw(dt) {
     time += dt;
     advance(dt);
@@ -136,9 +162,15 @@ export default function setup() {
     });
     drawCarAt(ctx, plot, SPEED * hours, hours, REAL);
     if (asking) drawCarAt(ctx, plot, guess, ASKED, GUESS, true);
+    if (asking) drawRule(plot);
     if (phase === 'predicting' && !dragged) drawDragHint(plot);
   }
 
   update();
-  return { draw, translate: update, done: () => phase === 'hit' };
+  return {
+    draw,
+    translate: update,
+    done: () => phase === 'hit',
+    guided: () => phase === 'parked' || phase === 'watching',    // the last part is the prediction
+  };
 }
