@@ -228,6 +228,10 @@ export const TEXTS = {
     en: 'My height changes if I go along x, and also if I go along y.',
   },
   s8close: { es: 'Justo donde estoy, la colina es como una hoja plana.', en: 'Right where I am, the hill is like a flat sheet.' },
+  s8plane: {
+    es: 'La pendiente en 3 dimensiones es un plano, no una recta.',
+    en: 'The slope in 3 dimensions is a plane, not a line.',
+  },
   s8cutX: {
     es: 'Corto la colina por donde estoy, a lo largo de x. El corte es una cuesta, con su pendiente.',
     en: 'I cut the hill where I am, along x. The cut is a climb, with its slope.',

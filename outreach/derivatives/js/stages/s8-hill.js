@@ -3,7 +3,9 @@
    the hill, a drag that starts anywhere else turns the camera. One thing more at each press of
    "go on":
      hill     the hill and the point
-     close    the flat sheet that touches the hill at the point
+     close    the camera goes very close to the point, and there the flat sheet that touches the
+              hill comes: so close, the hill is as flat as the sheet
+     plane    the camera goes back, and the sheet stays
      cutX     the camera goes to the side and closer, and the hill is cut through the point along
               x: the cut is a climb of one direction, with its straight line at the point
      lineX    the camera goes back: that straight line is one line of the sheet, and its slope is
@@ -32,10 +34,12 @@ const LOST = [0.12, 0.85];      // where the point is when the fog comes
 const ENOUGH = 0.3;             // how far the reader must drag the point before going on
 const REACHED = 0.05;           // this near the top, the point is at the top
 const WORDS = 17;
-const MOMENTS = ['hill', 'close', 'cutX', 'lineX', 'cutY', 'slopes', 'arrow', 'fog', 'top'];
+const MOMENTS = ['hill', 'close', 'plane', 'cutX', 'lineX', 'cutY', 'slopes', 'arrow', 'fog', 'top'];
 const YAW = -0.5, PITCH = 0.5;  // the camera at first: turned a little, looking a little from above
 const LOWEST = 0.2, HIGHEST = 1.3;      // how far from above the camera may look
 const POINT_REACH = 44;         // px: a drag that starts this near the point moves the point
+const CLOSE = 14;               // how many times larger the hill is seen from very close
+const CLOSE_SECONDS = 1.6;      // the camera going very close to the point, or back
 const CUT_SECONDS = 1.3;        // the camera going to the side of a cut, or back
 /* Where the camera goes for each cut: x, or y, to the right, and the ground seen from its edge. */
 const SIDE = { x: 0, y: -TAU / 4 };
@@ -67,6 +71,7 @@ export default function setup() {
   let grabbed = null;           // { what: 'point' | 'camera', at: where the finger was last }, while dragging
   let yaw = YAW, pitch = PITCH; // where the reader has put the camera
   let cutAlong = 'x';           // the direction of the cut being made or undone
+  let nearing = 0;              // how far the camera is on its way to very close to the point, from 0 to 1
   let cutting = 0;              // how far the camera is on its way to the side of the cut, from 0 to 1
   let way = [];                 // the places gone through in the fog
   let time = 0;
@@ -95,16 +100,24 @@ export default function setup() {
     const centreX = left + wide / 2;
     const centreY = mix(top + high / 2 + 0.5 * tall * Math.cos(pitch), bottom - 0.12 * high, cut);
     const cos = Math.cos(angle), sin = Math.sin(angle), tilt = Math.sin(above);
+    const far = (gx, gy, height = 0) => {
+      const cx = gx - 0.5, cy = gy - 0.5;
+      return [centreX + size * (cx * cos - cy * sin), centreY - size * tilt * (cx * sin + cy * cos) - tall * Math.cos(above) * height];
+    };
+    // from very close: everything larger around the point, and the point in the middle of the scene
+    const near = smoothStep(nearing), closer = Math.exp(Math.log(CLOSE) * near);
+    const [pointX, pointY] = far(x, y, hillAt(x, y).height);
+    const middleX = mix(pointX, centreX, near), middleY = mix(pointY, top + high / 2, near);
     return {
-      right, cut, size,
+      right, cut, near, closer, size: size * closer, canvas: [view.width, view.height],
       at: (gx, gy, height = 0) => {
-        const cx = gx - 0.5, cy = gy - 0.5;
-        return [centreX + size * (cx * cos - cy * sin), centreY - size * tilt * (cx * sin + cy * cos) - tall * Math.cos(above) * height];
+        const [px, py] = far(gx, gy, height);
+        return [middleX + closer * (px - pointX), middleY + closer * (py - pointY)];
       },
       /* How far from the camera a place of the ground is: larger is farther. */
       depth: (gx, gy) => (gx - 0.5) * sin + (gy - 0.5) * cos,
       /* How far on the ground a move of the finger on the canvas is. */
-      onGround: (px, py) => [(px * cos - py * sin / tilt) / size, (-px * sin - py * cos / tilt) / size],
+      onGround: (px, py) => [(px * cos - py * sin / tilt) / (size * closer), (-px * sin - py * cos / tilt) / (size * closer)],
     };
   }
 
@@ -210,12 +223,20 @@ export default function setup() {
      and a little by how it faces the light. At a cut, the pieces between the camera and the
      point go, those behind fade, and between them stands the face of the cut: the climb along
      one direction, with its edge in the colour of that direction. */
-  function drawHill({ at, depth, cut }) {
-    const corner = (i, j) => at(i / GRID, j / GRID, hillAt(i / GRID, j / GRID).height);
+  function drawHill({ at, depth, cut, closer, size, canvas }) {
+    // from close the pieces are smaller, twice at a time, and only those on the canvas are drawn
+    const each = GRID * 2 ** Math.floor(Math.log2(closer) + 0.001);
+    const corner = (i, j) => at(i / each, j / each, hillAt(i / each, j / each).height);
+    const reach = Math.hypot(...canvas) / size;      // no farther from the point than this, on the ground
+    const first = (value) => Math.max(0, Math.floor((value - reach) * each));
+    const last = (value) => Math.min(each, Math.ceil((value + reach) * each));
     const pieces = [];
-    for (let j = 0; j < GRID; j++) {
-      for (let i = 0; i < GRID; i++) {
-        const gx = (i + 0.5) / GRID, gy = (j + 0.5) / GRID;
+    for (let j = first(y); j < last(y); j++) {
+      for (let i = first(x); i < last(x); i++) {
+        const gx = (i + 0.5) / each, gy = (j + 0.5) / each;
+        const [px, py] = at(gx, gy, hillAt(gx, gy).height);
+        const margin = 2 * size / each;
+        if (px < -margin || px > canvas[0] + margin || py < -margin || py > canvas[1] + margin) continue;
         const near = cutAlong === 'x' ? gy < y : gx > x;      // between the camera at the side and the point
         pieces.push({ i, j, gx, gy, near, far: depth(gx, gy) });
       }
@@ -224,7 +245,7 @@ export default function setup() {
     const paint = (piece, alpha) => {
       if (alpha <= 0.01) return;
       const { height, alongX, alongY } = hillAt(piece.gx, piece.gy);
-      const light = clamp(0.82 + 0.12 * (alongY - alongX), 0.55, 1.1);
+      const light = clamp(0.9 + 0.06 * (alongY - alongX), 0.75, 1.06);      // gentle: no side of the hill goes grey
       const colour = LOW.map((low, k) => Math.round(clamp(mix(low, HIGH[k], height) * light, 0, 255)));
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -274,9 +295,11 @@ export default function setup() {
   /* The point on the hill, its place on the ground under it; from "close" on, the flat sheet
      that touches the hill there; from "slopes" on, the two lines of the sheet; from "arrow" on,
      the arrow on the sheet. */
-  function drawPoint({ at, cut }) {
+  function drawPoint({ at, cut, near, closer }) {
     const { height, alongX, alongY } = hillAt(x, y);
     const onSheet = (dx, dy) => at(x + dx, y + dy, height + alongX * dx + alongY * dy);
+    // the sheet is as large on the canvas from close as from far; it comes while the camera goes close
+    const half = SHEET / closer, shown = name() === 'close' ? near : 1;
     const [px, py] = at(x, y, height);
     const [footX, footY] = at(x, y);
     stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.6, dash: [4, 4] }, () => path([[px, py], [footX, footY]]));
@@ -284,14 +307,14 @@ export default function setup() {
     if (from('close') && cut < 1) {
       ctx.save();
       ctx.fillStyle = COLOR.ink;
-      ctx.globalAlpha = 0.3 * (1 - cut);
+      ctx.globalAlpha = 0.3 * (1 - cut) * shown;
       ctx.beginPath();
-      path([onSheet(-SHEET, -SHEET), onSheet(SHEET, -SHEET), onSheet(SHEET, SHEET), onSheet(-SHEET, SHEET)]);
+      path([onSheet(-half, -half), onSheet(half, -half), onSheet(half, half), onSheet(-half, half)]);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.9 * (1 - cut), join: 'round' }, () => {
-        path([onSheet(-SHEET, -SHEET), onSheet(SHEET, -SHEET), onSheet(SHEET, SHEET), onSheet(-SHEET, SHEET), onSheet(-SHEET, -SHEET)]);
+      stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.9 * (1 - cut) * shown, join: 'round' }, () => {
+        path([onSheet(-half, -half), onSheet(half, -half), onSheet(half, half), onSheet(-half, half), onSheet(-half, -half)]);
       });
     }
     // each line of the sheet comes with its cut, as the straight line of the climb, and stays
@@ -366,6 +389,7 @@ export default function setup() {
     } else {
       cutting = Math.max(0, cutting - dt / CUT_SECONDS);
     }
+    nearing = clamp(nearing + (name() === 'close' ? 1 : -1) * dt / CLOSE_SECONDS, 0, 1);
     clear(view);
     const where = layout();
     drawGround(where);
