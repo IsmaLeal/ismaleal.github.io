@@ -111,7 +111,17 @@ export default function setup() {
 
     if (arrival < 1) say(line, 's2start');
     else if (selected < 0) say(line, 's2now', SPEED_NOW);
-    else if (selected === 0) say(line, 's2brake', missOf(0));     // the hour: one sentence, from the button to the end of the drive
+    else if (selected === 0) {
+      // the hour: one sentence, from the button to the end of the drive; then, in a paragraph of
+      // its own, what the button that comes with it is for
+      say(line, 's2brake', missOf(0));
+      if (driven[0] === 1) {
+        const more = document.createElement('span');
+        more.className = 'more';
+        say(more, 's2shorter');
+        line.append(more);
+      }
+    }
     else if (driven[selected] < 1) say(line, 's2rule', SPEED_NOW, t(HORIZONS[selected].key), SPEED_NOW * HORIZONS[selected].ahead);
     else say(line, 's2miss', missOf(selected));
   }

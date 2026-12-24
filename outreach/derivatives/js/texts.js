@@ -73,6 +73,7 @@ export const TEXTS = {
     es: (km) => `¿Pero y si piso el freno? Mi predicción falla por ${withComma(distance(km))}.`,
     en: (km) => `But what if I step on the brake? My prediction misses by ${distance(km)}.`,
   },
+  s2shorter: { es: 'Puedo hacer mi regla de 3 a más corto plazo.', en: 'I can make my rule of 3 over a shorter time.' },
   s2rule: {
     es: (speed, time, km) => `A ${speed} km/h, en ${time}: ${withComma(distance(km))}.`,
     en: (speed, time, km) => `At ${speed} km/h, in ${time}: ${distance(km)}.`,

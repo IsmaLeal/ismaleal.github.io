@@ -58,6 +58,17 @@ html {
   color: var(--curve);
 }
 
+/* a second paragraph of the sentence, which calls for the eye: what the button that has just
+   come is for */
+.stage .line .more {
+  display: block;
+  margin-top: 0.35em;
+  padding-left: 0.6em;
+  border-left: 3px solid var(--a1);
+  color: var(--a1);
+  font-size: 1.12em;
+}
+
 .stage .cv {
   position: relative;
   min-height: 0;
