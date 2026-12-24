@@ -106,8 +106,6 @@ export const T = {
     s2c5flow: "Son las mismas cuentas que en los vasos, en todas las fibras a la vez. | Mira cómo se apaga.",
     s2c5even: "Repartida entre 83, casi ni se ve. | Toca otra región, o baja con la flecha ↓.",
     s2k5: "Repartirse, sin más, solo diluye.",
-    s2most: "La más llena: {max} · Si todas fueran iguales: {even}",
-    s2note5: "Este reparto se llama difusión, y la operación que lo calcula, laplaciano. Aquí la proteína solo se reparte, no crece, y lo hace un millón de veces más rápido que en el modelo para que puedas verlo.",
 
     // the optional maths: mXt... title of a step, mXc... captions, mXk... key idea (X: 2 and 3, the stage)
     mOptional: "opcional",
@@ -500,8 +498,6 @@ export const T = {
     s2c5flow: "The same sums as in the glasses, in every fibre at once. | Watch it fade.",
     s2c5even: "Shared among 83, you can hardly see it. | Tap another region, or go down with the arrow ↓.",
     s2k5: "Spreading, by itself, only dilutes.",
-    s2most: "The fullest: {max} · If all were equal: {even}",
-    s2note5: "This spreading is called diffusion, and the operation that computes it, the Laplacian. Here the protein only spreads, it does not grow, and it does so a million times faster than in the model so that you can see it.",
 
     // the optional maths: mXt... title of a step, mXc... captions, mXk... key idea (X: 2 and 3, the stage)
     mOptional: "optional",

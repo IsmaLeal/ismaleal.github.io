@@ -13,7 +13,7 @@ import setupSpreadMaths from "./s2-maths.js";
 const [CROWD, TWO, SIZES, FOUR, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5];
 const CHAIN_OF_STEP = { [TWO]: "two", [SIZES]: "sizes", [FOUR]: "four" };
 const MATHS_STEPS = 6;             // the optional steps after it
-const FASTER = 1e6;                // the brain of this stage spreads this many times faster (s2note5 says so)
+const FASTER = 1e6;                // the brain of this stage spreads this many times faster
 const DT_FAST = 0.02;              // a shorter step, so that the sum stays stable at that speed
 const UNITS_PER_SECOND = 2;        // of the model's time
 const FADED = 0.06;                // when even the fullest region is below this, it has been diluted
@@ -135,12 +135,7 @@ export default function setup(world) {
     if (step === CROWD) key.classList.remove("seen");
     showKeyIdea(byId("s2lesson"), step === CROWD && evened ? tr("s2lesson") : "");
     sayNote(byId("s2note"), tr(`s2note${step}`));
-    let readout = "";
-    if (step === SIZES) readout = tr("s2total", { n: numberText(vessels.total()) });
-    if (step === BRAIN && shown !== "idle") {
-      readout = tr("s2most", { max: numberText(Math.max(...conc)), even: numberText(evenLevel(), 3) });
-    }
-    say(byId("s2read"), readout);
+    say(byId("s2read"), step === SIZES ? tr("s2total", { n: numberText(vessels.total()) }) : "");
   }
 
   byId("s2clear").addEventListener("click", () => {
