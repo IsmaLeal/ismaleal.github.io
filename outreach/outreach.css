@@ -65,6 +65,19 @@ a:hover { color: var(--a1); }
   border: 1px solid var(--ink); background: transparent; display: block;
 }
 .dots button[aria-current="true"] { background: var(--curve); border-color: var(--curve); }
+/* a finger that slides along the dots (prev-stage.js): those near it grow, and the name of the stage it is on is
+   beside them */
+.dots li { transition: transform 0.14s ease-out; }
+.dots.sliding { cursor: grabbing; }
+.dots.sliding li { transition-duration: 0.05s; }
+.dots li.to { position: relative; z-index: 1; }
+.dots li.to button, .dots li.to button::before { border-color: var(--curve) !important; }
+.dots-label {
+  position: fixed; z-index: 60; margin: 0; width: max-content; max-width: 68vw; padding: 0.3rem 0.8rem; pointer-events: none;
+  border: 1px solid var(--curve); border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 1.05rem; line-height: 1.25;
+}
+.dots-label[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .dots li { transition: none; } }
 .counter {
   position: fixed; z-index: 50; right: 1rem; bottom: 0.8rem;
   font-size: 0.85rem; opacity: 0.7; font-variant-numeric: oldstyle-nums;
