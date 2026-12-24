@@ -134,7 +134,7 @@ export default function setup(world) {
     showKeyIdea(key, (step === CROWD ? shown === "even" : done.has(step)) ? tr(`s2k${step}`) : "");
     if (step === CROWD) key.classList.remove("seen");
     showKeyIdea(byId("s2lesson"), step === CROWD && evened ? tr("s2lesson") : "");
-    sayNote(byId("s2note"), step === CROWD ? "" : tr(`s2note${step}`) || tr("s2note"));
+    sayNote(byId("s2note"), tr(`s2note${step}`));
     let readout = "";
     if (step === SIZES) readout = tr("s2total", { n: numberText(vessels.total()) });
     if (step === BRAIN && shown !== "idle") {
