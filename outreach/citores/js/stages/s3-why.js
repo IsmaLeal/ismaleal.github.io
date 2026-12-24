@@ -149,6 +149,21 @@ export default function setup() {
     }
     if (step === CLOSE && !won) slider.value = YOUR_ANGLE;
     update();
+  }, (step) => {
+    // the step as the reader first found it (see createSteps)
+    if (step === TEAR) {
+      torn = [false, false, false];
+      flown = [0, 0, 0];
+    } else if (step === FACE) {
+      START.forEach((point, i) => {
+        free[i] = [...point];
+      });
+      [faceMoved, faceSeen, faceDone, faceTrying] = [false, false, false, 0];
+    } else if (step === SHARE) {
+      along = PINNED_ARM;
+      beaten.clear();
+      [shareMoved, shareDone, shareTrying] = [false, false, 0];
+    }
   });
 
   /* ---------- what the reader is told ---------- */
@@ -193,7 +208,6 @@ export default function setup() {
     const done = isDone(step);
     setVisible(sliderLine, step === CLOSE);
     byId('s3value').textContent = t('degrees')(Number(slider.value));
-    steps.nextButton.disabled = !done;
     if (done && step < CLOSE) steps.lead(steps.nextButton);
     else if (step === CLOSE && !done) steps.lead(sliderLine);
     else steps.lead();

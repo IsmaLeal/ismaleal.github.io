@@ -60,6 +60,11 @@ export default function setup() {
   const steps = createSteps('s6', TRUE, () => {
     press = null;
     update();
+  }, (step) => {
+    // the step as the reader first found it (see createSteps)
+    crowds[step].clear();
+    [since[step], settled[step], finished[step]] = [0, true, false];
+    if (step === SKY) guess = 0;
   });
 
   /* ---------- what the reader is told ---------- */
@@ -94,12 +99,15 @@ export default function setup() {
     setVisible(addButton, canAdd);
     setVisible(againButton, step !== TRUE && isOver(step) && settled[step]);
     setVisible(joinButton, canJoin);
-    setVisible(steps.nextButton, step < TRUE && done);
     if (guessing) steps.lead(...guessButtons);
     else if (canAdd) steps.lead(addButton);
     else if (done && step < TRUE) steps.lead(steps.nextButton);
     else if (canJoin) steps.lead(joinButton);
     else steps.lead();
+    // in the sky the row has more buttons: until next leads, back is only its arrow too (class short in ../../citores.css)
+    steps.backButton.classList.toggle('short', step === SKY && !done);
+    // back, the four guesses and next: on a small phone the row is tighter (class crowded in ../../citores.css)
+    steps.backButton.parentNode.classList.toggle('crowded', guessing);
     showKeyIdea(key, done ? `s6k${step}` : '');
     steps.see(`s6see${step}`);
     steps.say(caption(), guessing || canAdd || canJoin);

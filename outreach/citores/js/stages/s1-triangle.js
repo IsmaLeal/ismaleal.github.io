@@ -63,8 +63,6 @@ export default function setup() {
     const last = steps.step === PAIRS.length - 1;
     setVisible(themButton, asking);
     setVisible(meButton, asking);
-    setVisible(steps.nextButton, !asking && !last);
-    steps.nextButton.disabled = !told;
     if (asking) steps.lead(themButton, meButton);
     else if (told && !last) steps.lead(steps.nextButton);
     else steps.lead();

@@ -1355,3 +1355,94 @@ summary {
     font-size: 0.95rem;
   }
 }
+
+/* ---------- back and next, on a phone ----------
+   The two buttons of a stage told step by step are always there (createSteps in js/dom.js). Next has
+   the class "short" until it is what the reader should do, and back has it in stage 6 while the row
+   holds more buttons: on a phone a short button is only its arrow, as the back of stage 4 always is,
+   so that the row stays one row and the figure keeps its height. Their names are still read aloud. */
+@media (max-width: 860px) and (orientation: portrait), (max-height: 520px) {
+  .stage .ctl button.short {
+    flex: none;
+    width: 2.6rem;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .stage .ctl button.short::before {
+    font-size: 1.15rem;
+  }
+
+  .stage .ctl button[id$="prev"].short::before {
+    content: "←";
+  }
+
+  .stage .ctl button[id$="next"].short::before {
+    content: "→";
+  }
+}
+
+/* as wide as the back of stage 4 on each phone */
+@media (orientation: landscape) and (max-height: 520px), (min-width: 351px) and (max-width: 400px) and (orientation: portrait) {
+  .stage .ctl button.short {
+    width: 2.3rem;
+  }
+}
+
+@media (max-width: 350px) and (orientation: portrait) {
+  .stage .ctl button.short {
+    width: 2.1rem;
+  }
+}
+
+/* in stage 4 every button stretches along the row: not the arrow */
+#s4 .ctl #s4next.short {
+  flex: none;
+}
+
+/* stage 4, the second pair: back, the two answers and next fit in the row of a small phone; and so
+   do, in stage 6, back, the four guesses and next */
+@media (max-width: 385px) and (orientation: portrait) {
+  #s4 .ctl.crowded {
+    gap: 0.3rem;
+    font-size: 0.88rem;
+  }
+
+  #s4 .ctl.crowded #s4prev,
+  #s4 .ctl.crowded #s4next {
+    width: 2.1rem;
+  }
+}
+
+@media (max-width: 350px) and (orientation: portrait) {
+  #s4 .ctl.crowded {
+    gap: 0.2rem;
+    font-size: 0.78rem;
+  }
+
+  #s4 .ctl.crowded #s4prev,
+  #s4 .ctl.crowded #s4next,
+  #s6 .ctl.crowded button.short {
+    width: 1.9rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #s4 .ctl.crowded,
+  #s6 .ctl.crowded {
+    gap: 0.3rem;
+  }
+
+  #s4 .ctl.crowded {
+    font-size: 0.84rem;
+  }
+
+  #s4 .ctl.crowded #s4prev,
+  #s4 .ctl.crowded #s4next {
+    width: 2.1rem;
+  }
+
+  #s6 .ctl.crowded button.short {
+    width: 1.9rem;
+  }
+}

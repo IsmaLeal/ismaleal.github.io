@@ -4,6 +4,7 @@
 
    createHundred(view) gives an object with
      skip()                they are all counted at once
+     restart()             none is counted, as at the start
      draw(dt, area, yours, counting)
                            area: { x, y, width, height } free for them; yours: how many are lilac;
                            counting: are they being counted? They come out mixed, as the pairs do,
@@ -47,6 +48,11 @@ export function createHundred(view) {
     skip() {
       out = COUNT;
       sinceLast = SORT_AFTER;
+    },
+    restart() {
+      out = 0;
+      sinceLast = 0;
+      dots = null;
     },
     draw(dt, area, yours, counting) {
       if (counting) out = Math.min(COUNT, out + COUNT * dt / COUNT_SECONDS);

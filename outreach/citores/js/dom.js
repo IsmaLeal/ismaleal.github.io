@@ -121,6 +121,12 @@ export function createFold(id) {
    ← back (id + 'prev') and next → (id + 'next').
    What has been read goes away as the reader moves on (see createFold).
 
+   The two buttons reach any step without reloading the page, and without doing what the steps ask:
+   back goes to the step before, put back as it was when the reader first reached it (restart(step)
+   does that, for what onStep does not), and next goes to the next step as it is. Back is not there
+   on the first step, nor next on the last.
+   A stage must call lead on every change, with no control if none leads.
+
    Returns an object with:
      step             the current step, from 0 to lastStep
      guided           true until the last step is reached for the first time (see guided in deck.js)
@@ -129,7 +135,7 @@ export function createFold(id) {
      say(text, isAsking)   writes the caption (see say)
      lead(control)    makes that control the lead of the stage (see createLead)
      see(key)         the line that says what the figure shows (see createFold) */
-export function createSteps(id, lastStep, onStep) {
+export function createSteps(id, lastStep, onStep, restart = () => {}) {
   const caption = byId(id + 'cap');
   const fold = createFold(id);
   const steps = {
@@ -137,8 +143,13 @@ export function createSteps(id, lastStep, onStep) {
     guided: true,
     backButton: byId(id + 'prev'),
     nextButton: byId(id + 'next'),
-    lead: createLead(id),
     see: fold.see,
+  };
+  // until next is what the reader should do, it is only its arrow on a phone (class short in ../citores.css)
+  const lead = createLead(id);
+  steps.lead = (...leading) => {
+    lead(...leading);
+    steps.nextButton.classList.toggle('short', !leading.includes(steps.nextButton));
   };
 
   steps.goTo = (step) => {
@@ -156,7 +167,11 @@ export function createSteps(id, lastStep, onStep) {
 
   steps.say = (text, isAsking) => say(caption, text, isAsking);
 
-  steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1));
+  steps.backButton.addEventListener('click', () => {
+    if (steps.step === 0) return;
+    restart(steps.step - 1);
+    steps.goTo(steps.step - 1);
+  });
   steps.nextButton.addEventListener('click', () => steps.goTo(steps.step + 1));
   return steps;
 }

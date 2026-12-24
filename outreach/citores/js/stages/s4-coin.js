@@ -74,6 +74,20 @@ export default function setup() {
     }
     view.stale = true;
     update();
+  }, (step) => {
+    // the step as the reader first found it (see createSteps)
+    if (!stars) return;
+    if (step <= SECOND) Object.assign(shown[step], { guess: '', reveal: 0 });
+    else if (step === PULL) {
+      pulled = { ...shown[SECOND].pair };
+      [pullSpan, crossed] = [1, false];
+    } else if (step === TOSS) {
+      tosses = [];
+      [reveal, queued, hurried, coinSaid] = [1, 0, false, false];
+    } else if (step === COUNT) {
+      counting = false;
+      hundred.restart();
+    }
   });
 
   /* Out of every 100 pairs this far apart, in how many you are closer to one of the two. Below
@@ -160,6 +174,8 @@ export default function setup() {
     const done = Boolean(stars) && isDone(step);
     setVisible(themButton, asking);
     setVisible(meButton, asking);
+    // back, the two answers and next: on a small phone the row is tighter (class crowded in ../../citores.css)
+    steps.backButton.parentNode.classList.toggle('crowded', asking && step === SECOND);
     setVisible(tossButton, canToss);
     tossButton.textContent = t(tosses.length === 0 ? 's4toss' : 's4tossAgain');
     tossButton.disabled = queued > 0;
@@ -167,8 +183,6 @@ export default function setup() {
     tenButton.disabled = queued > 0;
     setVisible(countButton, canCount);
     setVisible(sliderLine, Boolean(stars) && step === SLIDE);
-    setVisible(steps.nextButton, step < SLIDE && !asking);
-    steps.nextButton.disabled = !done;
     if (asking) steps.lead(themButton, meButton);
     else if (step === TOSS && isTossing()) steps.lead();
     else if (canTakeTen && !coinSaid) steps.lead(tenButton);
