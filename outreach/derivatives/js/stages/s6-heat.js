@@ -9,9 +9,12 @@
      tiny     the two fractions with their letters: dT over dt, dT over dx
      partial  the d written ∂, and the line of the sun and the ground lit
      name     partial derivatives
-     both     with ▶ the car drives while the sun moves; two bars beside the thermometer show
-              the part of the change that comes from the time and the part that comes from the place
-     total    the whole change written as one equation: dT = ∂T/∂t dt + ∂T/∂x dx
+     both     the same trip in three ways, each with its button: first the sun and then the car,
+              first the car and then the sun, the two at once; the thermometer ends the same, and
+              two bars beside it show the part of the change that comes from the time and the part
+              that comes from the place
+     total    the whole change written as one equation, dT = ∂T/∂t dt + ∂T/∂x dx, large, and
+              under it, small, the same with the numbers of the trip
 
    What is of time is drawn in the colour GUESS, what is of space in the colour REAL. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
@@ -40,6 +43,7 @@ const ENOUGH_KM = 0.5;
 const DRIVE_TO = 1.5;           // km: where the drive of the last moment ends
 const DRIVE_SECONDS = 6;
 const WORDS = 17;
+const SMALL = 13;               // the size of the small row of numbers under the equation
 const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'name', 'both', 'total'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
@@ -53,7 +57,8 @@ export default function setup() {
   const { ctx, element } = view;
   const line = byId('s6line');
   const nextButton = byId('s6next');
-  const goButton = byId('s6go');
+  const WAYS = ['sun', 'car', 'pair'];      // the three ways of the trip: which goes first
+  const wayButtons = WAYS.map((way) => byId('s6' + way));
   const lead = createLead('s6');
 
   let moment = 0;               // index in MOMENTS
@@ -61,7 +66,9 @@ export default function setup() {
   let place = 0;                // km: where the car is
   let sunMoved = false, carMoved = false;
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
-  let driving = false, driven = false;
+  let driving = false;
+  let way = 'pair';             // the way of the trip being driven
+  const tried = new Set();      // the ways the reader has seen whole
   let drive = 0;                // the drive of the last moment, from 0 to 1
   let time = 0;
 
@@ -69,13 +76,13 @@ export default function setup() {
   const last = () => moment === MOMENTS.length - 1;
   const driveMoment = () => name() === 'both' || name() === 'total';
   const canGoOn = () => (name() === 'time' ? hour - DAWN >= ENOUGH_HOURS
-    : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? driven : !last());
+    : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? tried.size === WAYS.length : !last());
 
   /* Where everything goes: the corner for the words at the top, under it the line of the sun,
      and under that the mountain. */
   function layout() {
     const plot = placePlot(view, RANGE);
-    const sunY = plot.top + 3 * big(WORDS) + 10 + SUN + 6;
+    const sunY = plot.top + 3 * big(WORDS) + 10 + SUN + 6 + 1.4 * big(SMALL);      // room for the small row
     const peak = sunY + SUN + 16;      // the height on the canvas of 100 m
     return {
       plot, sunY,
@@ -87,9 +94,11 @@ export default function setup() {
 
   function update() {
     setVisible(nextButton, canGoOn() && !driving);
-    setVisible(goButton, driveMoment() && !driving);
-    lead(name() === 'both' && !driven && !driving ? goButton : canGoOn() && !driving ? nextButton : undefined);
-    const key = name() === 'time' && !sunMoved ? 'time0' : name() === 'space' && !carMoved ? 'space0' : name();
+    for (const button of wayButtons) setVisible(button, driveMoment() && !driving);
+    const untried = wayButtons.find((button, index) => !tried.has(WAYS[index]));
+    lead(driving ? undefined : name() === 'both' && untried ? untried : canGoOn() ? nextButton : undefined);
+    const key = name() === 'time' && !sunMoved ? 'time0' : name() === 'space' && !carMoved ? 'space0'
+      : name() === 'both' && !canGoOn() ? 'both0' : name();
     say(line, 's6' + key);
   }
 
@@ -97,12 +106,15 @@ export default function setup() {
     moment = Math.min(MOMENTS.length - 1, moment + 1);
     update();
   });
-  goButton.addEventListener('click', () => {
-    hour = DAWN;
-    place = 0;
-    drive = 0;
-    driving = true;
-    update();
+  wayButtons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      way = WAYS[index];
+      hour = DAWN;
+      place = 0;
+      drive = 0;
+      driving = true;
+      update();
+    });
   });
 
   /* ---------- dragging the sun and the car ---------- */
@@ -229,7 +241,7 @@ export default function setup() {
      two bars: how much of the change since dawn at the foot of the road comes from the time,
      and how much from the place. */
   function drawThermometer({ plot }) {
-    const withBars = driveMoment() && (driving || driven);
+    const withBars = driveMoment() && (driving || tried.size > 0);
     // with the bars the box is larger on a small screen, for their numbers to fit
     const side = clamp(0.24 * Math.min(plot.right - plot.left, plot.bottom - plot.top), withBars ? 88 : 58, 120);
     const width = withBars ? 2.3 * side : side;
@@ -342,6 +354,22 @@ export default function setup() {
       let size = 25;
       while (size > 12 && write(size, false) > plot.right) size -= 1;
       write(size, true);
+      /* Under it, small: the same equation with the numbers of the trip since dawn at the foot
+         of the road. */
+      const numbers = [
+        { text: `${t('change')(temperature(hour, place) - AT_DAWN)} =`, color: COLOR.ink },
+        { text: `${t('whole')(WARMING)} °C/h · ${t('amount')(hour - DAWN, 'h')}`, color: GUESS },
+        { text: `${COOLING < 0 ? '−' : '+'} ${Math.abs(COOLING)} °C/km · ${t('amount')(place, 'km')}`, color: REAL },
+      ];
+      let small = SMALL;
+      const gap = () => 0.35 * big(small);
+      const width = () => numbers.reduce((sum, { text }) => sum + textWidth(ctx, text, small) + gap(), -gap());
+      while (small > 9 && width() > plot.right - 8) small -= 0.5;
+      let x = Math.max(8, Math.min(plot.left + 10, plot.right - width()));
+      for (const { text, color } of numbers) {
+        label(ctx, text, x, plot.top + 3 * big(WORDS) + 6 + 0.7 * big(SMALL), { size: small, color, base: 'middle', alpha: 1 });
+        x += textWidth(ctx, text, small) + gap();
+      }
       return;
     }
     const letter = name() === 'ratio' ? null : name() === 'tiny' ? 'd' : '∂';
@@ -375,12 +403,14 @@ export default function setup() {
     time += dt;
     if (driving) {
       drive = Math.min(1, drive + dt / DRIVE_SECONDS);
-      const eased = smoothStep(drive);
-      hour = mix(DAWN, NOON, eased);
-      place = DRIVE_TO * eased;
+      // which goes in the first half of the trip and which in the second; or the two all along
+      const first = smoothStep(Math.min(1, 2 * drive)), second = smoothStep(Math.max(0, 2 * drive - 1));
+      const whole = smoothStep(drive);
+      hour = mix(DAWN, NOON, way === 'sun' ? first : way === 'car' ? second : whole);
+      place = DRIVE_TO * (way === 'car' ? first : way === 'sun' ? second : whole);
       if (drive === 1) {
         driving = false;
-        driven = true;
+        tried.add(way);
         update();
       }
     }

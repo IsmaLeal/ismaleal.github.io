@@ -189,9 +189,13 @@ export const TEXTS = {
     es: 'Se llaman derivadas parciales: cada una mira solo una parte del cambio.',
     en: 'They are called partial derivatives: each one looks at only one part of the change.',
   },
+  s6sun: { es: 'primero el sol', en: 'the sun first' },
+  s6car: { es: 'primero yo', en: 'me first' },
+  s6pair: { es: 'los dos a la vez', en: 'both at once' },
+  s6both0: { es: 'El mismo viaje, de tres formas. Pruébalas.', en: 'The same trip, in three ways. Try them.' },
   s6both: {
-    es: 'Si conduzco mientras pasa el tiempo, las dos partes se suman.',
-    en: 'If I drive while time goes by, the two parts add up.',
+    es: 'Da igual el orden: mi termómetro acaba igual. Las dos partes se suman.',
+    en: 'The order does not matter: my thermometer ends the same. The two parts add up.',
   },
   s6total: {
     es: 'El cambio total de mi termómetro, dT, es la suma de las dos partes.',
