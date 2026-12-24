@@ -1,5 +1,5 @@
-/* Stage 2 · what "to spread" means, step by step: dots that wander between two rooms; two glasses and a pipe;
-   glasses of different sizes; four in a row; how far the wandering dots get; and the real brain with the
+/* Stage 2 · what "to spread" means, step by step: molecules that collide, in two rooms; two glasses and a pipe;
+   glasses of different sizes; four in a row; how far the marked ones get among others; and the real brain with the
    spreading term alone, much faster than in the model.
    After the last step, for the reader who asks for them, the maths of it: s2-maths.js. */
 import { hideCard, showCard } from "../card.js";
@@ -126,7 +126,7 @@ export default function setup(world) {
       a: numberText(cloud.reached[0] || 0, 1), b: numberText(cloud.reached[1] || 0, 1), c: numberText(cloud.reached[2] || 0, 1),
     }) || tr("s2c1held"));
     showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
-    sayNote(byId("s2note"), tr(`s2note${step}`) || tr("s2note"));
+    sayNote(byId("s2note"), step === CROWD ? "" : tr(`s2note${step}`) || tr("s2note"));
     let readout = "";
     if (step === SIZES) readout = tr("s2total", { n: numberText(vessels.total()) });
     if (step === BRAIN && shown !== "idle") {

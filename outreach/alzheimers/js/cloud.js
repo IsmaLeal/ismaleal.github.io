@@ -1,7 +1,10 @@
-/* Stage 2 · how far wandering takes you: a drop of dots let go at one point of a plane. In each frame every dot
-   takes a step in a direction of its own, drawn at random (the steps of a random walk whose crowd follows the
-   diffusion equation). The green circle holds half of the dots; three rings, 1, 2 and 3 steps of the ruler
+/* Stage 2 · how far a molecule gets from one collision to the next: a drop of marked molecules let go at one point
+   among others much heavier (in grey), which do not move. Every one goes straight until it hits a grey one, and
+   bounces (collide.js); that alone makes the crowd of them follow the diffusion equation. The grey ones are a tile
+   that repeats beyond the drawing, so that no wall is near. The marked ones do not hit each other: 900 at one
+   point would burst. The green circle holds half of the dots; three rings, 1, 2 and 3 steps of the ruler
    away, tell when it gets there; and the drawing beside it is its radius over time. */
+import { hit } from "./collide.js";
 import { CHANGE, css, INK, SPREAD } from "./colour.js";
 import { numberText, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
@@ -9,21 +12,21 @@ import { atMost, arrow, FONT, prepare, text, wordSize } from "./vessel.js";
 
 const DOTS = 900;
 const RINGS = 3;
-const FIRST = 0.9;                             // seconds that half of the dots need, on average, to be past ring 1
-const D = 1 / (4 * Math.LN2 * FIRST);          // in a plane, half of the dots are within sqrt(4 ln 2 D t)
+const HEAVY = 0.032;                           // the radius of a grey molecule, in steps of the ruler, as all these
+const LIGHT = 0.018;                           // that of a marked one
+const APART = 2 * (HEAVY + LIGHT) + 0.01;      // between two grey ones, at least: a marked one fits, and is never caught
+const PER_SQUARE = 42;                         // grey ones in a square of side 1: from one hit to the next, about 0.16
+const PACE = 6;                                // the speed of the marked ones, per second
+const CELL = APART + 0.01;                     // the grey ones are looked up in squares of about this side
 const SPAN = 9.6;                              // seconds that the drawing over time holds
 const TRAIL = 500;
-
-/* A number at random from the bell curve, with spread 1 (Box and Muller). */
-function bell() {
-  return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-}
 
 export class Cloud {
   /* onChange(state): "idle", "run" or "rest" (the circle has reached the last ring). */
   constructor(canvas, onChange) {
     this.canvas = canvas;
     this.onChange = onChange;
+    this.tile = [7, 7];
     this.loop = createLoop((seconds) => this.move(seconds));
     this.clear();
     canvas.addEventListener("pointerdown", () => this.release());
@@ -35,12 +38,76 @@ export class Cloud {
   }
 
   clear() {
-    this.dots = Array.from({ length: DOTS }, () => ({ x: 0, y: 0 }));
+    this.dots = Array.from({ length: DOTS }, () => {
+      const way = Math.random() * 2 * Math.PI;
+      return { x: 0, y: 0, vx: PACE * Math.cos(way), vy: PACE * Math.sin(way) };
+    });
+    this.fill();
     this.trail = [[0, 0]];
     this.past = [[0, 0]];          // [time, radius of the circle]
     this.reached = [];             // when it got to each ring
     this.time = 0;
     this.state = "idle";
+  }
+
+  /* The grey molecules, over a tile as large as the drawing (this.tile, in steps of the ruler); none is where the
+     marked ones are let go, the corner of the tile. */
+  fill() {
+    const [wide, high] = this.tile;
+    this.columns = Math.floor(wide / CELL);
+    this.rows = Math.floor(high / CELL);
+    this.cells = Array.from({ length: this.columns * this.rows }, () => []);
+    this.others = [];
+    const count = Math.round(wide * high * PER_SQUARE);
+    for (let tries = 0; this.others.length < count && tries < 40 * count; tries += 1) {
+      const [x, y] = [Math.random() * wide, Math.random() * high];
+      const corner = Math.hypot(Math.min(x, wide - x), Math.min(y, high - y));
+      if (corner < APART || this.near(x, y, APART)) continue;
+      const one = { x, y };
+      this.others.push(one);
+      this.cells[this.cellOf(x, y)].push(one);
+    }
+  }
+
+  /* The square of the tile where (x, y), a place in the tile, is. */
+  cellOf(x, y) {
+    const [wide, high] = this.tile;
+    return Math.min(this.columns - 1, Math.floor((x / wide) * this.columns))
+      + this.columns * Math.min(this.rows - 1, Math.floor((y / high) * this.rows));
+  }
+
+  /* The way [dx, dy] from (x, y) to a grey one nearer than `reach`, or null. */
+  near(x, y, reach) {
+    const [wide, high] = this.tile;
+    const { columns, rows } = this;
+    x -= wide * Math.floor(x / wide);
+    y -= high * Math.floor(y / high);
+    const [i, j] = [Math.floor((x / wide) * columns), Math.floor((y / high) * rows)];
+    for (let row = j - 1; row <= j + 1; row += 1) {
+      for (let column = i - 1; column <= i + 1; column += 1) {
+        for (const other of this.cells[((column + columns) % columns) + columns * ((row + rows) % rows)]) {
+          let dx = other.x - x;
+          let dy = other.y - y;
+          if (dx > wide / 2) dx -= wide; else if (dx < -wide / 2) dx += wide;
+          if (dy > high / 2) dy -= high; else if (dy < -high / 2) dy += high;
+          if (dx * dx + dy * dy < reach * reach) return [dx, dy];
+        }
+      }
+    }
+    return null;
+  }
+
+  /* The marked ones go on for dt seconds. */
+  step(dt) {
+    for (const dot of this.dots) {
+      dot.x += dot.vx * dt;
+      dot.y += dot.vy * dt;
+      const met = this.near(dot.x, dot.y, HEAVY + LIGHT);
+      if (!met) continue;
+      const back = 2 * hit(...met, dot.vx, dot.vy);        // twice: what it hits is so heavy that it sends all of it back
+      dot.vx -= back * met[0];
+      dot.vy -= back * met[1];
+    }
   }
 
   release() {
@@ -53,11 +120,8 @@ export class Cloud {
   move(seconds) {
     if (this.state !== "run") return false;
     this.time += seconds;
-    const step = Math.sqrt(2 * D * seconds);
-    for (const dot of this.dots) {
-      dot.x += step * bell();
-      dot.y += step * bell();
-    }
+    const pieces = Math.max(1, Math.ceil((PACE * seconds) / (LIGHT + HEAVY / 2)));      // short: none jumps over another
+    for (let k = 0; k < pieces; k += 1) this.step(seconds / pieces);
     this.trail.push([this.dots[0].x, this.dots[0].y]);
     if (this.trail.length > TRAIL) this.trail.shift();
     const far = this.dots.map((dot) => Math.hypot(dot.x, dot.y)).sort((a, b) => a - b);
@@ -98,10 +162,29 @@ export class Cloud {
     const unit = (Math.min(w, h) / 2 - 16) / RINGS;
     const cx = x + w / 2;
     const cy = y + h / 2;
+    if (this.state === "idle" && (Math.abs(w / unit - this.tile[0]) > 0.01 || Math.abs(h / unit - this.tile[1]) > 0.01)) {
+      this.tile = [w / unit, h / unit];
+      this.fill();
+    }
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w, h);
     ctx.clip();
+    // the grey ones; a drawing that has grown since they were let go shows the tile again beside itself
+    const size = HEAVY * unit;
+    const [wide, high] = this.tile;
+    const spot = (px, py, r) => { ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, Math.PI * 2); };
+    ctx.fillStyle = css(INK, 0.24);
+    ctx.beginPath();
+    for (const one of this.others) {
+      for (let px = cx + (one.x - wide * Math.ceil(w / unit / wide / 2 + 0.5)) * unit; px < x + w + size; px += wide * unit) {
+        if (px < x - size) continue;
+        for (let py = cy + (one.y - high * Math.ceil(h / unit / high / 2 + 0.5)) * unit; py < y + h + size; py += high * unit) {
+          if (py > y - size) spot(px, py, size);
+        }
+      }
+    }
+    ctx.fill();
     for (let k = 1; k <= RINGS; k += 1) {
       const there = this.reached.length >= k;
       ctx.strokeStyle = css(INK, there ? 0.75 : 0.3);
@@ -114,7 +197,9 @@ export class Cloud {
     ctx.setLineDash([]);
     ctx.fillStyle = css(CHANGE, 0.75);
     if (this.state !== "idle") {
-      for (const dot of this.dots) ctx.fillRect(cx + dot.x * unit - 1.2, cy + dot.y * unit - 1.2, 2.4, 2.4);
+      ctx.beginPath();
+      for (const dot of this.dots) spot(cx + dot.x * unit, cy + dot.y * unit, Math.max(1.2, LIGHT * unit));
+      ctx.fill();
     }
     ctx.strokeStyle = css(INK, 0.55);
     ctx.lineWidth = 1.1;

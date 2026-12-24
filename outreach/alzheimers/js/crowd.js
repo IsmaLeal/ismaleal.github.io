@@ -1,17 +1,19 @@
-/* Stage 2, the first step · why anything spreads at all: two rooms joined by a gap, and dots that wander
-   with no aim. A dot goes straight for a moment, forgets where it was going, and starts again in any
-   direction; the walls send it back. Nothing in the sum compares the two rooms: that more dots cross from
+/* Stage 2, the first step · why anything spreads at all: two rooms joined by a gap, and molecules in them.
+   A molecule goes straight until it hits a wall or another molecule, as a billiard ball: alone, only the walls
+   turn it. Nothing in the sum compares the two rooms: that more dots cross from
    the fuller one comes out by itself. A tap on a room lets a handful of dots fall there. */
+import { hit } from "./collide.js";
 import { concColour, CHANGE, css, INK, SPREAD } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { atMost, arrow, prepare, text, wordSize } from "./vessel.js";
 
 const SPEED = 1;             // room widths per second (each room is 1 x 1)
-const FORGETS = 3;           // times per second that a dot takes a new direction
+const SIZE = 1 / 70;         // the radius of a dot, in room widths; they hit each other where they are seen to touch
+const FOLLOWED = 1.7;        // the dot that is followed is this much larger
 const GAP = 0.6;             // of the height of the wall
-const HANDFUL = 60;
-const MOST = 240;
+const HANDFUL = 100;
+const MOST = 401;            // four handfuls and the dot that was alone
 const LOPSIDED = 0.3;        // the rooms differ by more than this part of the dots: they are uneven
 const EVEN = 0.1;            // and by less than this: as good as even
 const TRAIL = 70;            // how many of its last places the followed dot shows
@@ -38,7 +40,7 @@ export class Crowd {
 
   /* Back to one dot alone: the first of the list, the one that is followed. */
   clear() {
-    this.dots = [{ x: 0.5, y: 0.5, way: 0.6 }];
+    this.dots = [{ x: 0.5, y: 0.5, vx: SPEED * Math.cos(0.6), vy: SPEED * Math.sin(0.6), r: SIZE * FOLLOWED }];
     this.trail = [];
     this.lead = 0;             // how many more there are on the left, smoothed: the green arrow
     this.state = "idle";
@@ -47,18 +49,24 @@ export class Crowd {
   pour(room) {
     const count = Math.min(HANDFUL, MOST - this.dots.length);
     for (let k = 0; k < count; k += 1) {
-      const far = 0.3 * Math.sqrt(Math.random());
-      const angle = Math.random() * 2 * Math.PI;
-      this.dots.push({
-        x: room + 0.5 + far * Math.cos(angle),
-        y: 0.5 + far * Math.sin(angle),
-        way: Math.random() * 2 * Math.PI,
-      });
+      const way = Math.random() * 2 * Math.PI;
+      this.dots.push({ ...this.freePlace(room), vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), r: SIZE });
     }
     this.judge();
     this.onChange(this.state);
     this.draw();
     this.loop.start();
+  }
+
+  /* A place near the middle of a room where a new dot is on no other one; further out if there is none. */
+  freePlace(room) {
+    for (let tries = 0; ; tries += 1) {
+      const far = Math.min(0.48, 0.3 + tries / 1000) * Math.sqrt(Math.random());
+      const angle = Math.random() * 2 * Math.PI;
+      const x = room + 0.5 + far * Math.cos(angle);
+      const y = 0.5 + far * Math.sin(angle);
+      if (tries > 2000 || this.dots.every((dot) => Math.hypot(dot.x - x, dot.y - y) > dot.r + SIZE)) return { x, y };
+    }
   }
 
   /* How many dots there are in each room. */
@@ -76,16 +84,10 @@ export class Crowd {
   }
 
   move(seconds) {
-    for (const dot of this.dots) {
-      if (Math.random() < FORGETS * seconds) dot.way = Math.random() * 2 * Math.PI;
-      const x = dot.x + SPEED * seconds * Math.cos(dot.way);
-      const y = dot.y + SPEED * seconds * Math.sin(dot.way);
-      const crosses = (x < 1) !== (dot.x < 1);
-      if (y < 0 || y > 1) dot.way = -dot.way;
-      else dot.y = y;
-      if (x < 0 || x > 2 || (crosses && Math.abs(dot.y - 0.5) > GAP / 2)) dot.way = Math.PI - dot.way;
-      else dot.x = x;
-    }
+    // pieces of time so short that no dot goes further than half its size in one: none jumps over another
+    const fastest = Math.max(...this.dots.map((dot) => Math.hypot(dot.vx, dot.vy)));
+    const pieces = Math.max(1, Math.ceil((fastest * seconds) / (SIZE / 2)));
+    for (let k = 0; k < pieces; k += 1) this.step(seconds / pieces);
     const [left, right] = this.counts();
     this.lead += (left - right - this.lead) * Math.min(1, 6 * seconds);
     this.trail.push([this.dots[0].x, this.dots[0].y]);
@@ -96,11 +98,48 @@ export class Crowd {
     return true;
   }
 
+  step(dt) {
+    const { dots } = this;
+    for (const dot of dots) {
+      dot.x += dot.vx * dt;
+      dot.y += dot.vy * dt;
+      if (dot.x < dot.r) dot.vx = Math.abs(dot.vx); else if (dot.x > 2 - dot.r) dot.vx = -Math.abs(dot.vx);
+      if (dot.y < dot.r) dot.vy = Math.abs(dot.vy); else if (dot.y > 1 - dot.r) dot.vy = -Math.abs(dot.vy);
+      // the wall between the rooms, from both sides, and its two ends at the gap
+      const half = GAP / 2;
+      const nearest = Math.abs(dot.y - 0.5) >= half ? dot.y : 0.5 + (dot.y < 0.5 ? -half : half);
+      const [dx, dy] = [1 - dot.x, nearest - dot.y];
+      if (dx * dx + dy * dy < dot.r * dot.r) {
+        const back = 2 * hit(dx, dy, dot.vx, dot.vy);
+        dot.vx -= back * dx;
+        dot.vy -= back * dy;
+      }
+    }
+    // from left to right, each one is compared only with those near it
+    const row = [...dots].sort((a, b) => a.x - b.x);
+    const reach = SIZE * (1 + FOLLOWED);
+    for (let i = 0; i < row.length; i += 1) {
+      const a = row[i];
+      for (let j = i + 1; j < row.length && row[j].x - a.x < reach; j += 1) {
+        const b = row[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const touch = a.r + b.r;
+        if (dx * dx + dy * dy >= touch * touch) continue;
+        const given = hit(dx, dy, a.vx - b.vx, a.vy - b.vy);
+        a.vx -= given * dx;
+        a.vy -= given * dy;
+        b.vx += given * dx;
+        b.vy += given * dy;
+      }
+    }
+  }
+
   pause() {
     this.loop.stop();
   }
 
-  /* The dot alone wanders by itself, unless the reader has asked for less motion. */
+  /* The dot alone moves by itself, unless the reader has asked for less motion. */
   resume() {
     this.draw();
     if (this.dots.length > 1 || !lessMotion()) this.loop.start();
@@ -138,7 +177,7 @@ export class Crowd {
     ctx.lineTo(x + side, y + side);
     ctx.stroke();
 
-    const size = Math.max(2.4, side / 90);
+    const size = side * SIZE;
     ctx.fillStyle = css(CHANGE, 0.9);
     for (const dot of this.dots.slice(1)) {
       ctx.beginPath();
@@ -157,7 +196,7 @@ export class Crowd {
     }
     ctx.fillStyle = css(INK);
     ctx.beginPath();
-    ctx.arc(x + this.dots[0].x * side, y + this.dots[0].y * side, size * 1.7, 0, Math.PI * 2);
+    ctx.arc(x + this.dots[0].x * side, y + this.dots[0].y * side, size * FOLLOWED, 0, Math.PI * 2);
     ctx.fill();
     if (alone) return;
 
