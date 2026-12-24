@@ -94,6 +94,7 @@ const LEGEND_SIZE = 12;       // px, the type of the two lines that explain step
 const LEGEND_LINE = 15;       // px from one line of them to the next
 const LEGEND_INDENT = 38;     // px, where the second starts, after a sample of the bar
 const LINE_ROOM = 66;         // px under the face of step 3 for the line
+const NARROW_LINE_ROOM = 82;  // the same where its names take three rows, on a narrow figure
 const NEEDLE_ROOM = 50;       // px under the faces of step 4 for the needle
 const PHONE_MIX_SHARE = 0.3;   // the same on a phone, where the tiles need the room
 const MIX_SHARE = 0.42;       // step 2: the part under the sliders taken by the mix
@@ -856,7 +857,7 @@ export default function setup() {
   }
 
   /* Step 3, under the face: the line, its four stops with their names, and its knob. A name
-     stays inside the panel; one that would touch the name before it goes a line lower. */
+     stays inside the panel; one that would touch a name before it goes a row lower. */
   function drawLine(line, at, panel) {
     const { left, right, y } = line;
     const xOf = (value) => left + (right - left) * (value - LINE_FROM) / (LINE_TO - LINE_FROM);
@@ -864,8 +865,7 @@ export default function setup() {
       ctx.moveTo(left, y);
       ctx.lineTo(right, y);
     });
-    let lastRight = -Infinity;
-    let lowered = false;
+    const rowEnds = [-Infinity, -Infinity, -Infinity];   // where the last name of each row ends
     for (const stop of lineStops()) {
       const x = xOf(stop.at);
       stroke(ctx, { color: stop.color, alpha: 0.9, width: 1.6 }, () => {
@@ -874,11 +874,12 @@ export default function setup() {
       });
       const halfWidth = labelWidth(ctx, stop.name, 13) / 2;
       const nameX = clamp(x, panel.x + halfWidth, panel.x + panel.width - halfWidth);
-      lowered = !lowered && nameX - halfWidth < lastRight + 6;
-      label(ctx, stop.name, nameX, y + 24 + (lowered ? 16 : 0), {
+      const free = rowEnds.findIndex((end) => nameX - halfWidth >= end + 6);
+      const row = free < 0 ? rowEnds.length - 1 : free;
+      label(ctx, stop.name, nameX, y + 24 + 16 * row, {
         size: 13, color: stop.color, align: 'center', alpha: 0.95,
       });
-      lastRight = nameX + halfWidth;
+      rowEnds[row] = nameX + halfWidth;
     }
     const knobX = xOf(at);
     dot(ctx, knobX, y, 8, COLOR.curve);
@@ -952,7 +953,7 @@ export default function setup() {
      opposite, the real person who looks most like it. */
   function drawIdentity({ facePanel, photos: photoPanel, sideBySide }) {
     const at = shownLineAt();
-    const spot = fitFace(facePanel, LINE_ROOM);
+    const spot = fitFace(facePanel, view.width < 420 ? NARROW_LINE_ROOM : LINE_ROOM);
     const picture = cachedPicture('line', `${person.index} ${at.toFixed(3)}`,
       () => faces.faceFrom(lineCoords(at)));
     const stops = lineStops();

@@ -75,7 +75,7 @@ function drawFilling(ctx, image, imageWidth, imageHeight, x, y, width, height) {
 /* ---------- names ---------- */
 
 /* px: a name is shrunk down to this size to fit, and no further */
-const smallestName = () => (isPhone() ? 13 : 11);
+const smallestName = () => (isPhone() ? 12 : 11);
 
 /* A name centred under a picture, on one line if it fits, else on two (the first word, then
    the rest), each line shrunk until it fits maxWidth. Returns the height it took. */

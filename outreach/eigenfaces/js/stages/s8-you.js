@@ -64,6 +64,7 @@ const PLAIN_BELOW = 0.12;
 
 const PAD = 10;                  // px around the figure
 const EYE_REACH = 22;            // px: a press this near an eye's circle drags it
+const SMALLEST_NAME = 12;        // px: a name over a picture shrinks no further
 const FACE_SHAPE = 0.8;          // width / height of a face picture (64 x 80)
 
 /* A number from 0 to 1 that is always the same for the same index: how high above the line
@@ -544,10 +545,17 @@ export default function setup() {
     label(ctx, text, x, y, { size: 12, alpha: 0.85, align: 'center', ...options });
   }
 
+  /* A name above a picture: its letters shrink until it fits the room between its neighbours. */
+  function nameOver(name, x, y, room, color = COLOR.ink) {
+    let size = textSize(12);
+    while (size > SMALLEST_NAME && labelWidth(ctx, name, size, true) > room) size -= 0.5;
+    centredLabel(name, x, y, { size, exact: true, color });
+  }
+
   /* A picture with its name above it. */
-  function drawNamedPicture(pixels, name, box, color = COLOR.ink) {
+  function drawNamedPicture(pixels, name, box, color = COLOR.ink, room = Infinity) {
     drawPicture(ctx, pixels, faces, box.x, box.y, box.width, box.height);
-    centredLabel(name, box.x + box.width / 2, box.y - 7, { color });
+    nameOver(name, box.x + box.width / 2, box.y - 7, room, color);
   }
 
   /* A face-shaped box of this height, centred on (centreX, centreY). */
@@ -847,13 +855,13 @@ export default function setup() {
     outlineRect(ctx, photo.x + object.box.x * photo.scale, photo.y + object.box.y * photo.scale,
       object.box.width * photo.scale, object.box.height * photo.scale,
       { color: COLOR.a1, width: 2, dash: [6, 4] });
-    centredLabel(t(object.kind === 'mine' ? 's8yours' : object.kind), photo.x + photo.width / 2,
-      photo.y - 9);
+    nameOver(t(object.kind === 'mine' ? 's8yours' : object.kind), photo.x + photo.width / 2,
+      photo.y - 9, third - 6);
 
     const cut = faceBoxInside(PAD + third + 10, top, third - 20, panelsBottom - top);
-    drawNamedPicture(object.normalized, t('s8cut'), cut);
+    drawNamedPicture(object.normalized, t('s8cut'), cut, COLOR.ink, third - 6);
     const remade = faceBoxInside(PAD + 2 * third + 10, top, third - 20, panelsBottom - top);
-    drawNamedPicture(object.rebuilt, t('s8remade'), remade, COLOR.curve);
+    drawNamedPicture(object.rebuilt, t('s8remade'), remade, COLOR.curve, third - 6);
     for (const [from, to] of [[photo, cut], [cut, remade]]) {
       const y = cut.y + cut.height / 2;
       if (to.x - (from.x + from.width) > 12) {

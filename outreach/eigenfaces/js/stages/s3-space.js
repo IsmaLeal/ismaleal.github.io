@@ -25,6 +25,7 @@
 import { TAU, clamp, smoothStep, seededRandom } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, outlineRect, fillRect, pencilLine, dot, label, labelWidth,
+  textSize, isPhone,
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, showKeyIdea, createSteps,
@@ -74,6 +75,7 @@ const FRAME = 3;                   // a picture's frame reaches out this far fro
 const LABEL_ROOM = 36;             // under a picture, for its label (up to two lines)
 const SKETCH_LABEL_ROOM = 34;      // under the sketch, for its name
 const LABEL_SIZE = 13;
+const SMALLEST_ON_PHONE = 13;      // px; the same on a phone
 const SMALLEST_LABEL = 10;         // a label too wide for its place shrinks down to this size
 const NAMED_SKETCH = 140;          // a sketch this wide or more names the two faces at their dots
 const DOT_ROW = 24;                // step 2: the height of the line of a marked dot
@@ -507,6 +509,7 @@ export default function setup() {
   /* A line of text at (x, y), shrunk down to SMALLEST_LABEL to fit maxWidth, and put in two
      lines if it still does not fit. Returns the y of the line that would come next. */
   function fittedLabel(text, x, y, maxWidth, options = {}) {
+    if (isPhone()) return fittedOnPhone(text, x, y, maxWidth, options);
     let size = options.size || LABEL_SIZE;
     while (size > SMALLEST_LABEL && labelWidth(ctx, text, size) > maxWidth) size--;
     const lines = labelWidth(ctx, text, size) > maxWidth ? inTwoLines(text) : [text];
@@ -514,6 +517,28 @@ export default function setup() {
       label(ctx, line, x, y + index * size * 1.2, { ...options, size });
     });
     return y + lines.length * size * 1.2;
+  }
+
+  /* The same on a phone, where the letters are larger (textSize): they shrink down to
+     SMALLEST_ON_PHONE to go in one line, or else in two. */
+  function fittedOnPhone(text, x, y, maxWidth, options) {
+    const usual = textSize(options.size || LABEL_SIZE);
+    const sizeFor = (lines) => {
+      let size = usual;
+      while (size > SMALLEST_ON_PHONE
+        && lines.some((line) => labelWidth(ctx, line, size, true) > maxWidth)) size -= 0.5;
+      return size;
+    };
+    let lines = [text];
+    let size = sizeFor(lines);
+    if (labelWidth(ctx, text, size, true) > maxWidth) {
+      lines = inTwoLines(text);
+      size = sizeFor(lines);
+    }
+    lines.forEach((line, index) => {
+      label(ctx, line, x, y + index * size, { ...options, size, exact: true });
+    });
+    return y + lines.length * size;
   }
 
   /* A line of text under a picture, in its middle, in this colour. */
@@ -646,16 +671,17 @@ export default function setup() {
      (in step 3, for the faces not drawn). aRoom and bRoom are the room the piles have. */
   function blendLayout(region) {
     const rows = region.h >= TWO_DOT_ROWS ? 2 : 1;
+    const labelRoom = LABEL_ROOM + (isPhone() ? 8 : 0);   // the names of the faces clear the band
     const bandHeight = rows * DOT_ROW + (rows - 1) * 6;
     const [aCell, mixCell, bCell] = split({ ...region, h: region.h - bandHeight - 6 },
       [1, 1.7, 1], true);
-    const mixBox = pictureBox(mixCell);
+    const mixBox = pictureBox(mixCell, labelRoom);
     // the pictures and the band, together, in the middle of the region
-    const fromMixToBand = mixBox.h + LABEL_ROOM - 6;
+    const fromMixToBand = mixBox.h + labelRoom - 6;
     mixBox.y = region.y + (region.h - fromMixToBand - bandHeight) / 2;
     const middleY = mixBox.y + mixBox.h / 2;
     const [aBox, bBox] = [aCell, bCell].map((cell) => {
-      const box = pictureBox(cell);
+      const box = pictureBox(cell, labelRoom);
       return { ...box, y: middleY - box.h / 2 };
     });
     const band = { x: region.x, y: mixBox.y + fromMixToBand, w: region.w, h: bandHeight };

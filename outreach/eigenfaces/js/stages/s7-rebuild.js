@@ -24,6 +24,7 @@
 import { TAU, clamp } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, fillRect, pencilLine, dot, label, labelWidth, pulseAt,
+  textSize,
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
@@ -56,6 +57,7 @@ const ALIKE_LEVEL = 2;          // from this level on, the caption sends the rea
 const SEARCH_PER_FRAME = 2;     // counts of numbers the computer tries per frame (searchFurther)
 
 /* The ID card */
+const SMALLEST_TITLE = 12;    // px: the title of the ID card shrinks no further
 const SLIDER_REACH = 3;         // a slider goes from -3 to 3 times the spread of its number
 const CARD_SHARE = 0.3;         // of the figure's height, at the bottom
 const CARD_HEIGHTS = [72, 170]; // px, the least and the most
@@ -111,6 +113,7 @@ export default function setup() {
   let mysteryIndex = 0;       // the game is mysteries[mysteryIndex]
   let playMode = 'mystery';   // free play shows a 'mystery' (the game) or a 'face' (`face`)
   let edited = false;         // free play: the reader has changed the ID card on show
+  let lastTitleEnd = 0;       // px: where the title of the ID card ended in the last frame
   let dragging = false;       // free play: the pointer is changing the ID card
   let lastSlot = 0;           // … and was last over this number
   let lastCard = null;        // the ID card as last drawn: { area, slot, shown }, for the pointer
@@ -530,7 +533,11 @@ export default function setup() {
     stroke(ctx, { color: COLOR.ink, alpha: 0.7, width: 1.4 }, () => {
       ctx.roundRect(box.x, box.y, box.width, box.height, 8);
     });
-    label(ctx, title, box.x + 12, box.y + 19, { size: 13, color: COLOR.curve });
+    // a long name on a narrow card: smaller letters
+    let size = textSize(13);
+    while (size > SMALLEST_TITLE && labelWidth(ctx, title, size, true) > box.width - 24) size -= 0.5;
+    label(ctx, title, box.x + 12, box.y + 19, { size, exact: true, color: COLOR.curve });
+    lastTitleEnd = box.x + 12 + labelWidth(ctx, title, size, true);
 
     const area = {
       left: box.x + 24,
@@ -555,9 +562,12 @@ export default function setup() {
     lastCard = { area, slot, shown };
   }
 
-  /* Free play, until the reader has dragged: "↕ drag" pulses at the right of the card's title. */
+  /* Free play, until the reader has dragged: "↕ drag" pulses at the right of the card's title, or over the
+     card if the title leaves no room. */
   function drawDragHint(card) {
-    label(ctx, t('s7drag'), card.x + card.width - 12, card.y + 19, {
+    const right = card.x + card.width - 12;
+    const fits = right - labelWidth(ctx, t('s7drag'), 14) > lastTitleEnd + 8;
+    label(ctx, t('s7drag'), right, fits ? card.y + 19 : card.y - 6, {
       size: 14, color: COLOR.a1, align: 'right', alpha: 0.5 + 0.5 * pulseAt(steps.seconds),
     });
   }
