@@ -75,6 +75,23 @@ export function drawDrain(ctx, glass, { opening, best, level, travel, long = 48 
   }
 }
 
+/* A drop with its middle there; lit: "touch me", with a light of that radius around it. */
+export function drawDropAt(ctx, x, y, lit = 0) {
+  if (lit) {
+    ctx.fillStyle = css(GROWTH, 0.25);
+    ctx.beginPath();
+    ctx.arc(x, y, lit, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = css(GROWTH);
+  ctx.beginPath();
+  ctx.moveTo(x, y - 13);
+  ctx.bezierCurveTo(x + 3, y - 6, x + 8, y - 1, x + 8, y + 4);
+  ctx.arc(x, y + 4, 8, 0, Math.PI);
+  ctx.bezierCurveTo(x - 8, y - 1, x - 3, y - 6, x, y - 13);
+  ctx.fill();
+}
+
 export class DrainGlasses {
   /* onChange(state), after every change: "idle", "held", "run"; then "clean" or "ill"; with the drain in the hand "open" or "empty". */
   constructor(canvas, onChange) {
@@ -269,17 +286,7 @@ export class DrainGlasses {
     const x = place.x + place.w / 2;
     const from = place.y - 22;
     const y = from + (place.y + place.h * (1 - this.glass.c) - from) * share * share;
-    ctx.fillStyle = css(GROWTH, waiting ? 0.25 : 0);
-    ctx.beginPath();
-    ctx.arc(x, y, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = css(GROWTH);
-    ctx.beginPath();
-    ctx.moveTo(x, y - 13);
-    ctx.bezierCurveTo(x + 3, y - 6, x + 8, y - 1, x + 8, y + 4);
-    ctx.arc(x, y + 4, 8, 0, Math.PI);
-    ctx.bezierCurveTo(x - 8, y - 1, x - 3, y - 6, x, y - 13);
-    ctx.fill();
+    drawDropAt(ctx, x, y, waiting ? 20 : 0);
   }
 
   /* The protein and the drain over time. */

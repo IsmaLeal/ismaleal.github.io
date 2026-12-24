@@ -68,6 +68,11 @@ export default function setup(world) {
     last = count === 0 ? "none" : count === regions.length ? "all" : "two";
     ends.add(last);
     if (last === "all") brain.marked = [];
+    if (last === "none") {                          // the last trace of the protein goes
+      now.c.fill(0);
+      small.track(now.c, now.l);
+      brain.show(now.c, { smooth: true });
+    }
     now = null;
     if (ends.size > 1) steps.ready();
     small.mark({ none: ROOM, two: CHANGE, all: GROWTH }[last]);
@@ -111,7 +116,7 @@ export default function setup(world) {
     if (state === "held") return;       // the words stay as they are: the map must not move under the finger
     let told = state;
     if (scene === TRAILS && state === "rest" && !plane.bothEnds) told = plane.onlyIll >= TRIES ? "hint" : "one";
-    if (scene === BRAIN && state === "rest") told = last;
+    if (scene === BRAIN && state === "rest") told = last === "all" || ends.has("all") ? last : `${last}left`;      // where to try
     tell(caption, tr(`s5c${scene}${told}`));
     const idea = {
       [TRAILS]: state === "rest" && plane.bothEnds, [RAIN]: state === "rest", [TWINS]: state === "rest", [STAIRS]: state === "rest",

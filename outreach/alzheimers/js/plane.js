@@ -2,11 +2,11 @@
    Its scenes follow one another on one canvas: the point beside the glass that it stands for; that point let go
    anywhere, and the glass that lives its time while its point draws the trail; hundreds at once, whose trails take the colour of where they end, until the border between the
    two colours is seen; two points almost together, one on each side of the border; and the same small drop again and
-   again. The trails are those of the model for one region (region.js), run beforehand; the points go along them at
+   again, with the glass that it falls into beside the map. The trails are those of the model for one region (region.js), run beforehand; the points go along them at
    about the same pace everywhere, not at the pace of the model. */
 import { CHANGE, concColour, css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
-import { drawDrain } from "./drain.js";
+import { drawDrain, drawDropAt } from "./drain.js";
 import { createLoop } from "./loop.js";
 import { BEST, borderAt, endOf, fallsIll, ILL, LCRIT, lightOf, openingOf, stepRegion } from "./region.js";
 import { atMost, drawGlass, prepare, text } from "./vessel.js";
@@ -23,7 +23,7 @@ const DROP = 0.1;
 const SLOWER = 0.6;                // of that pace, while the glass is seen beside its point
 const STRIDE = 0.012;              // of the map, between two places of the trail of a region of the brain
 const ARRIVE = 0.9;                // seconds that the glass of the scene before takes to its place beside the map
-const JUMP = 0.45;                 // seconds that a drop takes to lift the point
+const JUMP = 0.45;                 // seconds that a drop takes to fall into the glass, and then to lift the point
 const colourOf = (ill) => (ill ? GROWTH : ROOM);
 
 /* The way of a region from its start to its end: { points: [[c, l]…], ill }, evenly along the map. */
@@ -61,7 +61,7 @@ export class Plane {
     this.scene = scene;
     this.state = "idle";
     // the one that the hand moves; it stays where it is when the glass goes into it
-    if ((scene !== TRAILS && scene !== RAIN) || !this.point || (scene === TRAILS && this.point.c < 0.02)) this.point = { c: 0.42, l: 0.55 };
+    if ((scene !== TRAILS && scene !== RAIN && scene !== TWINS) || !this.point || (scene === TRAILS && this.point.c < 0.02)) this.point = { c: 0.42, l: 0.55 };
     this.from = null;                                    // the glass that comes from another drawing: see comeFrom
     this.clock = 0;                                      // seconds that the glass has lived
     this.brain = null;                                   // the trails of the regions: see startBrain
@@ -69,7 +69,8 @@ export class Plane {
     this.time = 0;
     this.travel = 0;
     this.border = scene > RAIN ? 1 : 0;                  // how much of it is drawn
-    this.stairs = { c: 0, l: 1.4, drops: 0, jump: null };
+    this.stairs = { c: 0, l: 1.4, drops: 0, jump: null };          // jump: from -1, the drop falls; from 0 to 1, the point goes up
+    if (scene === STAIRS) this.point = { c: this.stairs.c, l: this.stairs.l };
     this.marks = [];                                     // { c, l, colour }: the brains already seen
     if (scene > RAIN) this.runs = this.rain().map((run) => ({ ...run, at: Infinity, wait: 0 }));
     this.old = this.runs.length;                         // the runs of the rain, which stay behind the rest
@@ -188,7 +189,7 @@ export class Plane {
     } else if (this.scene === STAIRS) {
       if (this.state === "run") return;
       if (this.state === "rest") { this.use(STAIRS); }
-      this.stairs.jump = 0;
+      this.stairs.jump = -1;
       this.change("run");
     } else {
       this.chosen = { c, l };
@@ -225,12 +226,12 @@ export class Plane {
   }
 
   move(seconds) {
-    const goal = this.scene === POINT || this.scene === TRAILS ? 1 : 0;
+    const goal = this.scene === POINT || this.scene === TRAILS || this.scene === STAIRS ? 1 : 0;
     this.beside += (goal - this.beside) * (lessMotion() ? 1 : 1 - Math.exp(-seconds * 5));
     const moving = Math.abs(goal - this.beside) > 0.002;
     if (!moving) this.beside = goal;
     else this.fresh = true;
-    const flows = this.scene === POINT || (this.scene === TRAILS && this.state !== "held");
+    const flows = this.scene === POINT || (this.scene === TRAILS && this.state !== "held") || (this.scene === STAIRS && this.point.c > 0.003);
     if (flows) this.travel += seconds * 90 * (0.25 + this.point.c);
     if (this.from) {
       this.from.share += seconds / ARRIVE;
@@ -253,6 +254,7 @@ export class Plane {
       this.point = { c, l };
     }
     if (this.scene === STAIRS && this.stairs.jump !== null) going = this.climb(seconds);
+    if (this.scene === STAIRS) this.point = this.onStairs;                      // and its glass goes with it
     if (this.scene === RAIN && this.state === "run" && !going) {
       this.border = lessMotion() ? 1 : Math.min(1, this.border + seconds / DRAW);
       going = this.border < 1;
@@ -269,7 +271,16 @@ export class Plane {
     return going || moving || (flows && !lessMotion());
   }
 
-  /* A drop lifts the point, and from there it goes along its trail. */
+  /* Where the point of the drops is now. */
+  get onStairs() {
+    const { c, l, jump } = this.stairs;
+    if (jump === null) return { c, l };
+    if (jump < 1) return { c: c + DROP * Math.max(0, jump), l };
+    const [c1, l1] = placeOn(this.runs[this.runs.length - 1]);
+    return { c: c1, l: l1 };
+  }
+
+  /* A drop falls into the glass and lifts the point, and from there it goes along its trail. */
   climb(seconds) {
     const { stairs } = this;
     if (stairs.jump < 1) {
@@ -347,12 +358,22 @@ export class Plane {
     const many = this.scene === RAIN ? this.runs : this.runs.slice(0, this.old);
     if (!many.length) return;
     const dpr = window.devicePixelRatio || 1;
-    const { layer } = this;
+    const { layer, box } = this;
+    if (this.scene > RAIN && this.layerBox && this.beside > 0 && this.beside < 1) {       // the glass comes or goes: the picture is stretched
+      const was = this.layerBox;
+      const [sx, sy] = [box.w / was.w, box.h / was.h];
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(layer, box.x - was.x * sx, box.y - was.y * sy, w * sx, h * sy);
+      ctx.restore();
+      return;
+    }
     if (this.fresh || layer.width !== Math.round(w * dpr) || layer.height !== Math.round(h * dpr)) {
       layer.width = Math.round(w * dpr);
       layer.height = Math.round(h * dpr);
       for (const run of many) { run.drawn = 0; run.told = false; }
       this.fresh = false;
+      this.layerBox = box;
     }
     const paint = layer.getContext("2d");
     paint.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -472,7 +493,7 @@ export class Plane {
     ctx.lineWidth = 2;
     ctx.setLineDash([3, 5]);
     const lifts = drops ? this.lifts : [];
-    const now = jump !== null && jump < 1 ? [{ c, l, share: jump }] : [];
+    const now = jump !== null && jump >= 0 && jump < 1 ? [{ c, l, share: jump }] : [];
     for (const lift of [...lifts, ...now]) {
       ctx.beginPath();
       ctx.moveTo(...at([lift.c, lift.l]));
@@ -481,7 +502,7 @@ export class Plane {
     }
     ctx.setLineDash([]);
     if (now.length) dot(ctx, at([c + DROP * jump, l]), 5.5, INK);
-    else if (jump === null && this.state !== "rest") dot(ctx, at([c, l]), 6.5, INK, true);
+    else if (jump === null ? this.state !== "rest" : jump < 0) dot(ctx, at([c, l]), 6.5, INK, jump === null);
   }
 
   /* The glass that the point stands for: its level is as high as the point. When the reader goes on, the glass gets
@@ -518,9 +539,21 @@ export class Plane {
     drawGlass(ctx, glass, c / top, 0);
     drawDrain(ctx, glass, { opening: openingOf(l), best: 1, level: c, travel: this.travel, long: drain });
     ctx.globalAlpha = seen;
-    dot(ctx, there, 9, INK, this.state === "idle" || this.state === "held");
+    if (this.scene === STAIRS) this.drawDrop(ctx, glass, own);
+    else if (this.scene !== TWINS) dot(ctx, there, 9, INK, this.state === "idle" || this.state === "held");
     if (this.scene === TRAILS) drawClock(ctx, glass.x + glass.w / 2, box.y - 16, this.clock);
     ctx.restore();
+  }
+
+  /* The drop: waiting over the glass, or on its way to the level. */
+  drawDrop(ctx, glass, own) {
+    const { jump } = this.stairs;
+    if (jump !== null && jump >= 0) return;
+    const share = jump === null ? 0 : 1 + jump;
+    const from = glass.y - 11;
+    const y = from + (glass.y + glass.h * (1 - this.point.c / TOP) - from) * share * share;
+    ctx.globalAlpha = own ** 4;
+    drawDropAt(ctx, glass.x + glass.w / 2, y, jump === null ? 18 : 0);
   }
 }
 
