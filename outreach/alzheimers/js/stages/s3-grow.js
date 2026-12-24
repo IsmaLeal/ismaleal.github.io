@@ -3,7 +3,7 @@
    and the brain with a switch for each rule.
    On the brain, everything is the model without clearance (Fisher-KPP, eq. 7 of the report), at its own pace. */
 import { hideCard, showCard } from "../card.js";
-import { byId, createSteps, lessMotion, numberText, say, sayNote, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
+import { byId, createSteps, lessMotion, numberText, say, setHighlighted, setPressed, showKeyIdea, tell, tr } from "../dom.js";
 import { Dishes } from "../dishes.js";
 import { Growth } from "../growth.js";
 import { Meetings } from "../meetings.js";
@@ -147,26 +147,21 @@ export default function setup(world) {
       showKeyIdea(key, full ? tr("s3k0") : "");
       key.classList.remove("seen");
       showKeyIdea(byId("s3lesson"), full ? tr("s3lesson0") : "");
-      sayNote(byId("s3note"), "");
     } else if (step === GROWS) {
       tell(caption, tr(`s3dgrow${grows.state}`));
       showKeyIdea(key, "");
-      sayNote(byId("s3note"), "");
     } else if (step === DISH) {
       tell(caption, tr(`s3c2${dishes.state}`));
       showKeyIdea(key, dishesDone.has(DISH) ? tr("s3k2") : "");
-      sayNote(byId("s3note"), dishesDone.has(DISH) ? tr("s3note2") : "");
       say(byId("s3dDval"), numberText(dishes.D, 1));
       say(byId("s3dAval"), numberText(dishes.alpha, 1));
     } else if (step === ONE) {
       tell(caption, tr(`s3c1${toyState}`));
       showKeyIdea(key, toyDone ? tr("s3k1") : "");
-      sayNote(byId("s3note"), "");
     } else {
       tell(caption, switchesText());
       showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
       showKeyIdea(byId("s3lesson"), seen.has("both") ? tr("s3lesson5") : "");
-      sayNote(byId("s3note"), "");
     }
     const next = nextSwitch();
     for (const name of ["grow", "spread"]) {

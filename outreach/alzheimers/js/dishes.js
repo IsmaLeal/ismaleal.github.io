@@ -3,8 +3,7 @@
    comes out of the 83 glasses of many.js); then a large dish has both,
    beside the other two in small, and the same drop falls in the three at the same moment:
    du/dt = D (d²u/dx² + d²u/dy²) + alpha u (1 - u), by Euler steps on a grid; nothing crosses the edge of a dish.
-   With the three, how far the protein has got in each one: the radius of a circle as large as the part of the
-   dish that is above SEEN, the level that the page counts as reached (stages/shared.js). */
+   With the three, how much protein there is in each one over time: the mean level of the dish, 1 when it is full. */
 import { concColour, css, GROWTH, INK, SPREAD } from "./colour.js";
 import { tr } from "./dom.js";
 import { createLoop } from "./loop.js";
@@ -63,7 +62,13 @@ function dishStep({ dx, inside, beside }, u, D, alpha, dt) {
   return next;
 }
 
-/* How far the protein has got: 1 when all of the dish is above SEEN. */
+/* How much protein there is: 1 when all of the dish is full. */
+function amountOf({ inside }, u) {
+  return inside.reduce((sum, k) => sum + u[k], 0) / inside.length;
+}
+
+/* How far the protein has got: 1 when all of the dish is above SEEN, the level that the page counts as reached
+   (stages/shared.js). */
 function reachOf({ inside }, u) {
   return Math.sqrt(inside.filter((k) => u[k] >= SEEN).length / inside.length);
 }
@@ -179,7 +184,7 @@ export class Dishes {
   }
 
   note() {
-    this.levels.forEach((u, d) => this.past[d].push([this.time, reachOf(this.grid, u)]));
+    this.levels.forEach((u, d) => this.past[d].push([this.time, amountOf(this.grid, u)]));
   }
 
   move(seconds) {
@@ -215,7 +220,7 @@ export class Dishes {
     const { ctx, w, h } = page;
     const graph = this.dishes.length > 1 ? this.placeThree(ctx, w, h) : this.placeOne(w, h);
     this.dishes.forEach((_, d) => this.drawDish(ctx, d));
-    if (graph) this.drawReach(ctx, graph);
+    if (graph) this.drawAmount(ctx, graph);
   }
 
   drawDish(ctx, d) {
@@ -252,8 +257,8 @@ export class Dishes {
     return null;
   }
 
-  /* The large dish, the two small ones in a column at its right, and the place of the drawing of how far each
-     one has got: under them, or at their right when its words fit there and the dishes come out larger. */
+  /* The large dish, the two small ones in a column at its right, and the place of the drawing of how much each
+     one has: under them, or at their right when its words fit there and the dishes come out larger. */
   placeThree(ctx, w, h) {
     const words = wordSize(16) * 1.6;
     const gap = Math.max(10, w * 0.02);
@@ -269,7 +274,7 @@ export class Dishes {
     const foot = Math.max(low ? 36 : 84, h * (low ? 0.17 : 0.24)) + (low ? 3.2 : 3.6) * wordSize(16);
     const under = fit(Math.min(w, atMost(860)) - 4, h - foot - 4);
     const beside = fit(w * 0.6, h - 6);
-    const title = low ? halves(tr("dishReach")) : [tr("dishReach")];
+    const title = low ? halves(tr("dishAmount")) : [tr("dishAmount")];
     const aside = beside > under && w * 0.4 - 2 * gap - 8 > Math.max(...title.map((words) => ctx.measureText(words).width));
     const R = aside ? beside : under;
     const r = Math.max(10, (2 * R - words - gap) / 4);
@@ -290,7 +295,7 @@ export class Dishes {
       return { x: from, y: top + head, w: w - from - 6, h: 2 * R - 1.4 * line - head, title };
     }
     const y = top + 2 * R + 2 * line;
-    return { x: left, y, w: wide, h: h - y - 1.6 * line, title: [tr("dishReach")] };
+    return { x: left, y, w: wide, h: h - y - 1.6 * line, title: [tr("dishAmount")] };
   }
 
   /* The levels of a dish as a small picture, lit from the upper left as if they were a relief. */
@@ -311,10 +316,10 @@ export class Dishes {
     ctx.putImageData(image, 0, 0);
   }
 
-  drawReach(ctx, { x, y, w, h, title }) {
+  drawAmount(ctx, { x, y, w, h, title }) {
     const span = Math.max(SPAN, this.time);
     const at = (t) => x + (t / span) * w;
-    const up = (reach) => y + h * (1 - reach);
+    const up = (amount) => y + h * (1 - amount);
     ctx.strokeStyle = css(INK, 0.4);
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -328,15 +333,15 @@ export class Dishes {
       const past = this.past[d];
       if (!past.length) return;
       ctx.beginPath();
-      for (const [t, reach] of past) ctx.lineTo(at(t), up(reach));
+      for (const [t, amount] of past) ctx.lineTo(at(t), up(amount));
       ctx.strokeStyle = css(dish.colour);
       ctx.lineWidth = dish.name === "both" ? 3.5 : 2.5;
       ctx.lineJoin = "round";
       ctx.stroke();
-      const [t, reach] = past[past.length - 1];
+      const [t, amount] = past[past.length - 1];
       ctx.fillStyle = css(dish.colour);
       ctx.beginPath();
-      ctx.arc(at(t), up(reach), 4.5, 0, Math.PI * 2);
+      ctx.arc(at(t), up(amount), 4.5, 0, Math.PI * 2);
       ctx.fill();
     });
   }
