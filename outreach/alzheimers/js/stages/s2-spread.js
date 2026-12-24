@@ -25,6 +25,7 @@ export default function setup(world) {
   const done = new Set();          // the steps whose idea the reader has seen happen
   const allVolume = volumes.reduce((a, b) => a + b, 0);
   let shown = "idle";              // the state that the caption tells
+  let evened = false;              // the two rooms have evened out since they were last emptied
   let conc = new Float64Array(regions.length);
   let time = 0;
   let running = false;
@@ -37,7 +38,10 @@ export default function setup(world) {
   });
   const crowd = new Crowd(byId("c2crowd"), (state) => {
     if (steps.step !== CROWD) return;
-    if (state === "even" && shown === "flow") finish();
+    if (state === "even" && shown === "flow") {
+      evened = true;
+      finish();
+    }
     shown = state;
     write();
   });
@@ -65,6 +69,7 @@ export default function setup(world) {
     hideCard();
     running = false;
     shown = "idle";
+    evened = false;
     for (const toy of [crowd, vessels, cloud]) toy.pause();
     if (step > BRAIN) {
       maths.show(step - BRAIN - 1);
@@ -126,6 +131,7 @@ export default function setup(world) {
       a: numberText(cloud.reached[0] || 0, 1), b: numberText(cloud.reached[1] || 0, 1), c: numberText(cloud.reached[2] || 0, 1),
     }) || tr("s2c1held"));
     showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
+    showKeyIdea(byId("s2lesson"), step === CROWD && evened ? tr("s2lesson") : "");
     sayNote(byId("s2note"), step === CROWD ? "" : tr(`s2note${step}`) || tr("s2note"));
     let readout = "";
     if (step === SIZES) readout = tr("s2total", { n: numberText(vessels.total()) });
@@ -138,6 +144,7 @@ export default function setup(world) {
   byId("s2clear").addEventListener("click", () => {
     crowd.clear();
     shown = "idle";
+    evened = false;
     crowd.resume();
     write();
   });

@@ -74,6 +74,13 @@ body { font-size: 1rem; }
 }
 .stage .txt .key.on { opacity: 1; transform: none; }
 .stage .txt .key:empty { display: none; }
+/* what a step was for, on a colour of its own between the figure and the buttons: it cannot be missed */
+.stage .fig .lesson {
+  flex: none; color: var(--bg); background: var(--curve); border-radius: 0.6rem; font-size: 1.35rem; line-height: 1.3; text-align: center;
+  padding: 0.7rem 1.1rem 0.8rem; margin: 0.5rem 0; opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.stage .fig .lesson.on { opacity: 1; transform: none; }
+.stage .fig .lesson:empty { display: none; }
 .stage .txt .hintline { color: var(--a2); }
 .stage .txt .region { font-size: 0.95rem; opacity: 0.85; min-height: 1.5em; }
 .stage .txt .end { font-size: 0.95rem; opacity: 0.9; margin-top: 1.2em; }
@@ -411,7 +418,7 @@ body { font-size: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   .hint { animation: none; box-shadow: 0 0 0 3px rgba(254, 172, 158, 0.6); }
   .next-stage.hint { animation: none; box-shadow: none; }
-  .stage .txt .key, .switch b, .switch b::after { transition: none; }
+  .stage .txt .key, .stage .fig .lesson, .switch b, .switch b::after { transition: none; }
 }
 
 /* the first stage as mathematicians see it: the graph over the matrix in colours, and beside them the matrix of
@@ -457,6 +464,7 @@ body { font-size: 1rem; }
   .caption .do { margin-top: 0.35rem; padding: 0.35rem 0.6rem 0.4rem 2.2rem; }
   .caption .do::before { left: 0.45rem; top: 0.25rem; }
   .stage .txt .key { font-size: 1.15rem; padding-left: 0.7rem; margin: 0; }
+  .stage .fig .lesson { font-size: 1.12rem; line-height: 1.28; padding: 0.45rem 0.7rem 0.55rem; margin: 0; }
   .stage .txt .note, .stage .txt .end { font-size: 0.92rem; }
   .stage .fig .cv { flex: 1 1 14rem; min-height: 7.5rem; height: auto; }
   .stage .fig .cv:has(#c3meet), .stage .fig .cv:has(#c3dish), .stage .fig .cv:has(#c2cloud), .stage .fig .cv:has(#c3front) { flex-basis: 18rem; min-height: 9rem; }
@@ -667,6 +675,7 @@ body { font-size: 1rem; }
   .stage .txt h2 { font-size: 1.15rem; margin-bottom: 0.25rem; }
   .stage .txt p { font-size: 0.94rem; line-height: 1.28; margin-bottom: 0.35rem; }
   .stage .txt .key { font-size: 1.1rem; margin: 0.4rem 0; padding-left: 0.7rem; }
+  .stage .fig .lesson { font-size: 1.02rem; line-height: 1.25; padding: 0.3rem 0.7rem 0.4rem; margin: 0; }
   .stage .txt .end, .stage .txt .note { font-size: 0.95rem; margin-top: 0.4em; }
   .caption .do { margin-top: 0.3rem; padding: 0.3rem 0.5rem 0.35rem 2.1rem; }
   .caption .do::before { left: 0.4rem; top: 0.18rem; }
