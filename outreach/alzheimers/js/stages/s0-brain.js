@@ -46,6 +46,7 @@ export default function setup(world) {
   let picked = HUB;                      // the point the reader tapped in the first step
   let few = HUB;                         // the point of fewest fibres, other than that one: the second to tap
   let mark = null;                       // the point the circle beats on, or null
+  let more = false;                      // in the step of the arrow: its second card has been asked for
   const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
   /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
   const SEEN = 9;
@@ -200,7 +201,7 @@ export default function setup(world) {
     el.querySelector("polygon").setAttribute("points", [
       end, [neck[0] - dir[1] * 6, neck[1] + dir[0] * 6], [neck[0] + dir[1] * 6, neck[1] - dir[0] * 6],
     ].map((p) => p.join(",")).join(" "));
-    const words = el.querySelector("p");
+    const words = el.querySelector(".say");
     // beside the arrow, not over it: off its middle, across it, by as much as the box of the words needs,
     // to the side where the middle of the figure is
     const mid = [(from[0] + end[0]) / 2, (from[1] + end[1]) / 2];
@@ -232,6 +233,7 @@ export default function setup(world) {
       few = degree.reduce((best, d, i) => (i !== picked && d > 0 && (best < 0 || d < degree[best]) ? i : best), -1);
       ring.only = -1;
       mark = picked;
+      more = false;
       ring.go(true, true);
       numbers.stop();
       numbers.zoom = 1;
@@ -263,7 +265,12 @@ export default function setup(world) {
     beacon();
     stage.translate();
   }
-  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 3 || tour === 5) step(tour + 1); });
+  byId("s0more").addEventListener("click", () => {
+    more = true;
+    stage.translate();
+    link();                        // the box of the words is taller now
+  });
+  byId("s0go").addEventListener("click", () => { if (tour === 2 || (tour === 3 && more) || tour === 5) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
     ring.focus = matrix.row;
@@ -340,6 +347,10 @@ export default function setup(world) {
       numbers.draw();
       writeTips();
       byId("s0go").hidden = !(graph && (tour === 2 || tour === 3 || tour === 5));
+      byId("s0go").classList.toggle("waiting", graph && tour === 3 && !more);
+      byId("s0go").classList.toggle("beating", graph && tour === 3);
+      byId("s0more").hidden = more;
+      byId("s0all").hidden = !more;
       byId("s0cap").hidden = graph && tour === 3;          // the words of that step are beside its arrow
       if (graph) {
         // every word of the graph is to be read: with no key, a phone keeps the first part of the caption too
