@@ -1,10 +1,10 @@
-/* Stage 2 · what "to spread" means, step by step: molecules that collide, in two rooms; two glasses and a pipe;
+/* Stage 2 · what "to spread" means, step by step: proteins that collide, in two rooms; two glasses and a pipe;
    four in a row, one of them larger; 83 of them, which turn into a dish seen from above; how long they take to get far; and the real brain with the
    spreading term alone, much faster than in the model. */
 import { hideCard, showCard } from "../card.js";
 import { Cloud } from "../cloud.js";
 import { Crowd } from "../crowd.js";
-import { byId, createSteps, sayNote, showKeyIdea, tell, tr } from "../dom.js";
+import { byId, createSteps, fold, sayNote, showKeyIdea, tell, tr } from "../dom.js";
 import { Many } from "../many.js";
 import { fisherStep, PARAMS } from "../model.js";
 import { Vessels } from "../vessels.js";
@@ -25,6 +25,7 @@ export default function setup(world) {
   const done = new Set();          // the steps whose idea the reader has seen happen
   const allVolume = volumes.reduce((a, b) => a + b, 0);
   let shown = "idle";              // the state that the caption tells
+  let led = false;                 // the first words have been read: what to do in the two rooms is on the screen
   let evened = false;              // the two rooms have evened out since they were last emptied
   let conc = new Float64Array(regions.length);
   let time = 0;
@@ -39,6 +40,7 @@ export default function setup(world) {
   });
   const crowd = new Crowd(byId("c2crowd"), (state) => {
     if (steps.step !== CROWD) return;
+    if (state !== "idle") led = true;            // a room touched before the button
     if (state === "even" && shown === "flow") {
       evened = true;
       finish();
@@ -134,7 +136,10 @@ export default function setup(world) {
     // that of the brain is always the same, and the 83 glasses have one and their dish another: they never go while
     // the reader plays
     const said = { [MANY]: many.turned ? "dish" : "idle", [BRAIN]: "idle" }[step] || shown;
-    tell(caption, tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held")));
+    const waits = step === CROWD && !led;
+    byId("s2go").hidden = !waits;
+    byId("s2clear").parentElement.hidden = step !== CROWD || waits;         // nothing to empty yet
+    tell(caption, waits ? tr("s2c0idle").split(" | ")[0] : tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held")));
     // those of the particles are there only while they can be seen to be true, and then always, also on a phone;
     // the 83 glasses have none
     const holds = shown === "even" || shown === "rest";
@@ -145,6 +150,11 @@ export default function setup(world) {
     sayNote(byId("s2note"), tr(`s2note${step}`));
   }
 
+  byId("s2go").addEventListener("click", () => {
+    led = true;
+    fold(byId("s2"), true);
+    write();
+  });
   byId("s2clear").addEventListener("click", () => {
     crowd.clear();
     shown = "idle";

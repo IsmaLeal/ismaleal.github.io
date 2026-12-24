@@ -208,7 +208,7 @@ body { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .go.beating { animation: none; box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.4); } }
 .stage .txt #s0cap[hidden], #s0cap .see:empty { display: none; }
-.stage .txt #s0go { font-size: 1.1rem; padding: 0.4rem 1.1rem; margin: 0 0 0.9rem; }
+.stage .txt :is(#s0go, #s2go) { font-size: 1.1rem; padding: 0.4rem 1.1rem; margin: 0 0 0.9rem; }
 
 /* over the matrix the reader is led to, until a finger is there (js/stages/s0-brain.js): a ring goes down its rows and
    back, or along a row of numbers (.along), and under it, what to do */
@@ -419,7 +419,7 @@ body { font-size: 1rem; }
   .stage .pair.graph.lone { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
   .stage .pair.graph.duo > .cv:first-child { grid-row: auto; grid-column: 1 / 3; }
   .stage .pair.graph.tour #s0numbers canvas { top: 0; height: 100%; }        /* no buttons over it yet */
-  .stage .txt #s0go { order: 1; align-self: flex-start; margin: 0; font-size: 1rem; min-height: 44px; }
+  .stage .txt :is(#s0go, #s2go) { order: 1; align-self: flex-start; margin: 0; font-size: 1rem; min-height: 44px; }
   .nzoom { top: 0; }
   .stage .scale { left: 0; top: 0; bottom: auto; }
   .stage .scale b { width: 4rem; }

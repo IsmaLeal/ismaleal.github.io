@@ -1,26 +1,29 @@
-/* Stage 2, the first step · why anything spreads at all: two rooms joined by a gap, and molecules in them.
-   A molecule goes straight until it hits a wall or another molecule, as a billiard ball: alone, only the walls
-   turn it. Nothing in the sum compares the two rooms: that more dots cross from
-   the fuller one comes out by itself. A tap on a room lets a handful of dots fall there. */
+/* Stage 2, the first step · why anything spreads at all: two rooms joined by a gap, and proteins in them, drawn as
+   in the film about folding (misfold.js). The well folded ones are there from the start, and go straight until they
+   hit a wall or another protein, as billiard balls. A tap on a room lets a hundred misfolded ones fall there: they
+   are the ones that are counted. Nothing in the sum compares the two rooms: that more of them cross from the fuller
+   one comes out by itself. Here nobody misfolds anybody: that is the next stage. */
 import { hit } from "./collide.js";
-import { concColour, CHANGE, css, INK, SPREAD } from "./colour.js";
+import { concColour, css, INK, SPREAD } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { createLoop } from "./loop.js";
+import { drawString, spoiledString } from "./misfold.js";
 import { atMost, arrow, onComputer, prepare, text, wordSize } from "./vessel.js";
 
-const SPEED = 1;             // room widths per second (each room is 1 wide, and this.tall high)
-const SIZE = 1 / 70;         // the radius of a dot, in room widths; they hit each other where they are seen to touch
-const FOLLOWED = 1.7;        // the dot that is followed is this much larger
+const SPEED = 1.3;           // room widths per second (each room is 1 wide, and this.tall high)
+const SIZE = 1 / 30;         // the radius of the drawing of a protein, in room widths: it turns at a wall when it touches it
+const TOUCH = 1.1 * SIZE;    // two hit each other when their middles are this near: a misfolded one is narrow
+const NORMAL = 80;           // well folded ones, in the two rooms together
 const GAP = 0.6;             // of the height of the wall
 const TALLEST = 1.7;         // a room on a computer: up to this much taller than wide, to fill the height
+const EDGE = 1.3;            // the edge of the drawing of one, from its middle, in radii
 const HANDFUL = 100;
-const MOST = 401;            // four handfuls and the dot that was alone
-const LOPSIDED = 0.3;        // the rooms differ by more than this part of the dots: they are uneven
+const MOST = 300;            // misfolded ones: three handfuls; with more, there is no room to move on a phone
+const LOPSIDED = 0.3;        // the rooms differ by more than this part of the misfolded ones: they are uneven
 const EVEN = 0.1;            // and by less than this: as good as even
-const TRAIL = 70;            // how many of its last places the followed dot shows
 
 export class Crowd {
-  /* onChange(state): "idle" (one dot alone), "flow" (one room has more) or "even". */
+  /* onChange(state): "idle" (no misfolded protein yet), "flow" (one room has more) or "even". */
   constructor(canvas, onChange) {
     this.canvas = canvas;
     this.onChange = onChange;
@@ -40,60 +43,80 @@ export class Crowd {
     });
   }
 
-  /* Back to one dot alone: the first of the list, the one that is followed. */
+  /* Only the well folded ones, all over the two rooms. */
   clear() {
-    this.dots = [{ x: 0.5, y: this.tall / 2, vx: SPEED * Math.cos(0.6), vy: SPEED * Math.sin(0.6), r: SIZE * FOLLOWED }];
-    this.trail = [];
-    this.lead = 0;             // how many more there are on the left, smoothed: the green arrow
+    this.dots = [];
+    this.bad = 0;
+    for (let k = 0; k < NORMAL; k += 1) {
+      this.add(() => [SIZE + Math.random() * (2 - 2 * SIZE), SIZE + Math.random() * (this.tall - 2 * SIZE)], false);
+    }
+    this.lead = 0;             // how many more misfolded ones there are on the left, smoothed: the green arrow
     this.state = "idle";
   }
 
   pour(room) {
-    const count = Math.min(HANDFUL, MOST - this.dots.length);
+    const count = Math.min(HANDFUL, MOST - this.bad);
     for (let k = 0; k < count; k += 1) {
-      const way = Math.random() * 2 * Math.PI;
-      this.dots.push({ ...this.freePlace(room), vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), r: SIZE });
+      this.add((tries) => {    // near the middle of the room; further out if there is no place
+        const far = Math.min(0.47, 0.3 + tries / 1000) * Math.sqrt(Math.random());
+        const angle = Math.random() * 2 * Math.PI;
+        return [room + 0.5 + far * Math.cos(angle), this.tall / 2 + this.tall * far * Math.sin(angle)];
+      }, true);
     }
+    this.bad += count;
     this.judge();
     this.onChange(this.state);
     this.draw();
     this.loop.start();
   }
 
-  /* A place near the middle of a room where a new dot is on no other one; further out if there is none. */
-  freePlace(room) {
-    for (let tries = 0; ; tries += 1) {
-      const far = Math.min(0.48, 0.3 + tries / 1000) * Math.sqrt(Math.random());
-      const angle = Math.random() * 2 * Math.PI;
-      const x = room + 0.5 + far * Math.cos(angle);
-      const y = this.tall / 2 + far * Math.sin(angle);
-      if (tries > 2000 || this.dots.every((dot) => Math.hypot(dot.x - x, dot.y - y) > dot.r + SIZE)) return { x, y };
-    }
+  /* One more protein, in the first of the places that place(tries) gives where it is on no other one. */
+  add(place, bad) {
+    let [x, y] = place(0);
+    for (let tries = 1; tries < 2000 && this.dots.some((dot) => Math.hypot(dot.x - x, dot.y - y) < TOUCH); tries += 1) [x, y] = place(tries);
+    const way = Math.random() * 2 * Math.PI;
+    this.dots.push({ x, y, vx: SPEED * Math.cos(way), vy: SPEED * Math.sin(way), bad, angle: Math.random() * 2 * Math.PI });
   }
 
-  /* How many dots there are in each room. */
+  /* The two drawings, well folded and misfolded, made once for each size: hundreds of strings of beads would be too
+     many to draw bead by bead at every frame. */
+  pictures(size) {
+    if (this.drawn && this.drawn.size === size) return this.drawn.pictures;
+    const pictures = [0, 1].map((done) => {
+      const picture = document.createElement("canvas");
+      const scale = 2 * (window.devicePixelRatio || 1);
+      picture.width = Math.ceil(2 * EDGE * size * scale);
+      picture.height = picture.width;
+      const ctx = picture.getContext("2d");
+      ctx.scale(scale, scale);
+      drawString(ctx, spoiledString(done), done, { x: EDGE * size, y: EDGE * size, angle: 0 }, size);
+      return picture;
+    });
+    this.drawn = { size, pictures };
+    return pictures;
+  }
+
+  /* How many misfolded ones there are in each room. */
   counts() {
-    const left = this.dots.filter((dot) => dot.x < 1).length;
-    return [left, this.dots.length - left];
+    const left = this.dots.filter((dot) => dot.bad && dot.x < 1).length;
+    return [left, this.bad - left];
   }
 
   judge() {
-    if (this.dots.length < HANDFUL) return;
+    if (!this.bad) return;
     const [left, right] = this.counts();
-    const uneven = Math.abs(left - right) / this.dots.length;
+    const uneven = Math.abs(left - right) / this.bad;
     if (uneven > LOPSIDED) this.state = "flow";
     else if (uneven < EVEN || this.state === "idle") this.state = "even";
   }
 
   move(seconds) {
-    // pieces of time so short that no dot goes further than half its size in one: none jumps over another
+    // pieces of time so short that no dot goes further than a quarter of TOUCH in one: none jumps over another
     const fastest = Math.max(...this.dots.map((dot) => Math.hypot(dot.vx, dot.vy)));
-    const pieces = Math.max(1, Math.ceil((fastest * seconds) / (SIZE / 2)));
+    const pieces = Math.max(1, Math.ceil((fastest * seconds) / (TOUCH / 4)));
     for (let k = 0; k < pieces; k += 1) this.step(seconds / pieces);
     const [left, right] = this.counts();
     this.lead += (left - right - this.lead) * Math.min(1, 6 * seconds);
-    this.trail.push([this.dots[0].x, this.dots[0].y]);
-    if (this.trail.length > TRAIL) this.trail.shift();
     this.judge();
     this.draw();
     this.onChange(this.state);
@@ -105,14 +128,14 @@ export class Crowd {
     for (const dot of dots) {
       dot.x += dot.vx * dt;
       dot.y += dot.vy * dt;
-      if (dot.x < dot.r) dot.vx = Math.abs(dot.vx); else if (dot.x > 2 - dot.r) dot.vx = -Math.abs(dot.vx);
-      if (dot.y < dot.r) dot.vy = Math.abs(dot.vy); else if (dot.y > tall - dot.r) dot.vy = -Math.abs(dot.vy);
+      if (dot.x < SIZE) dot.vx = Math.abs(dot.vx); else if (dot.x > 2 - SIZE) dot.vx = -Math.abs(dot.vx);
+      if (dot.y < SIZE) dot.vy = Math.abs(dot.vy); else if (dot.y > tall - SIZE) dot.vy = -Math.abs(dot.vy);
       // the wall between the rooms, from both sides, and its two ends at the gap
       const half = (GAP * tall) / 2;
       const middle = tall / 2;
       const nearest = Math.abs(dot.y - middle) >= half ? dot.y : middle + (dot.y < middle ? -half : half);
       const [dx, dy] = [1 - dot.x, nearest - dot.y];
-      if (dx * dx + dy * dy < dot.r * dot.r) {
+      if (dx * dx + dy * dy < SIZE * SIZE) {
         const back = 2 * hit(dx, dy, dot.vx, dot.vy);
         dot.vx -= back * dx;
         dot.vy -= back * dy;
@@ -120,15 +143,13 @@ export class Crowd {
     }
     // from left to right, each one is compared only with those near it
     const row = [...dots].sort((a, b) => a.x - b.x);
-    const reach = SIZE * (1 + FOLLOWED);
     for (let i = 0; i < row.length; i += 1) {
       const a = row[i];
-      for (let j = i + 1; j < row.length && row[j].x - a.x < reach; j += 1) {
+      for (let j = i + 1; j < row.length && row[j].x - a.x < TOUCH; j += 1) {
         const b = row[j];
         const dx = b.x - a.x;
         const dy = b.y - a.y;
-        const touch = a.r + b.r;
-        if (dx * dx + dy * dy >= touch * touch) continue;
+        if (dx * dx + dy * dy >= TOUCH * TOUCH) continue;
         const given = hit(dx, dy, a.vx - b.vx, a.vy - b.vy);
         a.vx -= given * dx;
         a.vy -= given * dy;
@@ -145,15 +166,14 @@ export class Crowd {
   /* The rooms take another height: what is in them keeps its place in it. */
   stretch(tall) {
     if (Math.abs(tall - this.tall) < 0.001) return;
-    for (const dot of this.dots) dot.y = Math.min(tall - dot.r, Math.max(dot.r, (dot.y * tall) / this.tall));
-    this.trail = this.trail.map(([x, y]) => [x, (y * tall) / this.tall]);
+    for (const dot of this.dots) dot.y = Math.min(tall - SIZE, Math.max(SIZE, (dot.y * tall) / this.tall));
     this.tall = tall;
   }
 
-  /* The dot alone moves by itself, unless the reader has asked for less motion. */
+  /* The proteins move by themselves, unless the reader has asked for less motion. */
   resume() {
     this.draw();
-    if (this.dots.length > 1 || !lessMotion()) this.loop.start();
+    if (this.bad || !lessMotion()) this.loop.start();
   }
 
   draw() {
@@ -191,33 +211,22 @@ export class Crowd {
     ctx.stroke();
 
     const size = side * SIZE;
-    ctx.fillStyle = css(CHANGE, 0.9);
-    for (const dot of this.dots.slice(1)) {
-      ctx.beginPath();
-      ctx.arc(x + dot.x * side, y + dot.y * side, size, 0, Math.PI * 2);
-      ctx.fill();
+    const pictures = this.pictures(size);
+    for (const dot of this.dots) {
+      const picture = pictures[dot.bad ? 1 : 0];
+      ctx.save();
+      ctx.translate(x + dot.x * side, y + dot.y * side);
+      ctx.rotate(dot.angle);
+      ctx.drawImage(picture, -EDGE * size, -EDGE * size, 2 * EDGE * size, 2 * EDGE * size);
+      ctx.restore();
     }
-    // the dot that is followed, and where it has been
-    ctx.lineWidth = 1.6;
-    ctx.lineJoin = "round";
-    for (let k = 1; k < this.trail.length; k += 1) {
-      ctx.strokeStyle = css(INK, (0.75 * k) / this.trail.length);
-      ctx.beginPath();
-      ctx.moveTo(x + this.trail[k - 1][0] * side, y + this.trail[k - 1][1] * side);
-      ctx.lineTo(x + this.trail[k][0] * side, y + this.trail[k][1] * side);
-      ctx.stroke();
-    }
-    ctx.fillStyle = css(INK);
-    ctx.beginPath();
-    ctx.arc(x + this.dots[0].x * side, y + this.dots[0].y * side, size * FOLLOWED, 0, Math.PI * 2);
-    ctx.fill();
     if (alone) return;
 
     // between the two counts, their subtraction, and an arrow as long as what is left of it
     const [more, less] = [Math.max(...counts), Math.min(...counts)];
     const middle = x + side;
     text(ctx, `${more} − ${less} = ${more - less}`, middle, y - 15 - 1.5 * line, { size: 18, colour: SPREAD });
-    const half = (this.lead / this.dots.length) * (side / 2 - 1.6 * line);
+    const half = (this.lead / this.bad) * (side / 2 - 1.6 * line);
     arrow(ctx, middle - half, y - 15, middle + half, y - 15, SPREAD, 5);
   }
 }
