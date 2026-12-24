@@ -1,22 +1,22 @@
-/* Stage 4 · the glass that fills by itself, with a drain. Four scenes on one canvas, and the glass goes from each one
-   to the next: the reader opens the drain; the protein blocks it; two glasses with the same protein and different
-   drains; and the same small drop again and again. The numbers are those of region.js. */
+/* Stage 4 · the glass that fills by itself, with a drain. Three scenes on one canvas, and the glass goes from each one
+   to the next: the reader opens the drain; the protein blocks it; and the same small drop again and again. The numbers are those of region.js. */
 import { concColour, css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { BASE, BEST, endOf, openingOf, stepRegion } from "./region.js";
 import { atMost, bindLevels, drawGlass, prepare, text } from "./vessel.js";
 
-export const [OPEN, BLOCK, TWO, DROPS] = [0, 1, 2, 3];
+export const [OPEN, BLOCK, DROPS] = [0, 1, 2];
 const PACE = 2.2;                  // of the model's time, per second
 const SLOW = 0.07;                 // when all changes more slowly than this, the time goes faster
 const FASTEST = 7;                 // this many times, at most
 const DT = 0.02;
 const DROP = 0.1;                  // the protein of a drop
 const FALL = 0.55;                 // seconds that it takes to fall
+const CHANGEOVER = 0.8;            // seconds that the glass takes to be as the next scene begins
 const SPAN = 22;                   // of the model's time, in the drawing over time
 const LEAST = 0.002;               // with the drain in the hand the glass is never quite empty: it can fill again
-const START = { [OPEN]: [[1, -BASE]], [BLOCK]: [[0.15, 1.4]], [TWO]: [[0.2, 1.4], [0.2, 0.95]], [DROPS]: [[0, 1.4]] };
+const START = { [OPEN]: [1, -BASE], [BLOCK]: [0.15, 1.4], [DROPS]: [0, 1.4] };
 
 /* The drain under a glass. opening, best: from 0 to 1, how open it is and how open it has been; flow: how much runs. */
 export function drawDrain(ctx, glass, { opening, best, level, travel, long = 48 }) {
@@ -76,25 +76,24 @@ export function drawDrain(ctx, glass, { opening, best, level, travel, long = 48 
 }
 
 export class DrainGlasses {
-  /* onChange(state), after every change: "idle", "held", "run"; then "clean" or "ill"; with two glasses "clean",
-     "ill" (both the same) or "split"; with the drain in the hand "open" or "empty". */
+  /* onChange(state), after every change: "idle", "held", "run"; then "clean" or "ill"; with the drain in the hand "open" or "empty". */
   constructor(canvas, onChange) {
     this.canvas = canvas;
     this.onChange = onChange;
-    this.places = [{ x: 0, y: 0, w: 1, h: 1 }];
+    this.place = { x: 0, y: 0, w: 1, h: 1 };
     this.view = null;              // where everything is now, on its way to where the scene wants it
     this.loop = createLoop((seconds) => this.move(seconds));
     this.use(OPEN);
     bindLevels(canvas, {
-      glasses: () => this.places.slice(0, this.glasses.length),
-      level: (i) => this.glasses[i].c,
+      glasses: () => [this.place],
+      level: () => this.glass.c,
       onTake: () => {
         if (this.scene === DROPS) this.letFall();
-        if (this.scene === BLOCK || this.scene === TWO) this.begin("held");
+        if (this.scene === BLOCK) this.begin("held");
       },
-      onLevel: (i, level) => {
-        if (this.scene !== BLOCK && this.scene !== TWO) return;
-        for (const glass of this.glasses) glass.c = level;           // two glasses always get the same
+      onLevel: (_, level) => {
+        if (this.scene !== BLOCK) return;
+        this.glass.c = level;
         this.draw();
         this.onChange(this.state);
       },
@@ -113,17 +112,19 @@ export class DrainGlasses {
   }
 
   use(scene) {
+    const { glass } = this;
     this.scene = scene;
     this.begin("idle");
     this.drops = 0;                // that have fallen
     this.falling = null;           // seconds since the drop in the air was let go
+    this.before = glass && !lessMotion() ? { ...glass, share: 0 } : null;       // the glass of the scene before
   }
 
-  /* The glasses as the scene begins, but with the protein that they have if the hand is on them. */
+  /* The glass as the scene begins, but with the protein that it has if the hand is on it. */
   begin(state) {
-    const kept = state === "held" ? this.glasses.map(({ c }) => c) : null;
-    const clean = openingOf(START[this.scene][0][1]);         // of two drains, the second begins with something in it
-    this.glasses = START[this.scene].map(([c, l], i) => ({ c: kept ? kept[i] : c, l, best: clean, travel: 0, end: null }));
+    const [c, l] = START[this.scene];
+    this.glass = { c: state === "held" ? this.glass.c : c, l, best: openingOf(l), travel: 0, end: null };
+    this.before = null;
     this.past = [];
     this.time = 0;
     this.state = state;
@@ -131,8 +132,9 @@ export class DrainGlasses {
 
   /* The drain in the hand of the reader: from 0 to 1. */
   open(share) {
-    this.glasses[0].l = share * (BASE + BEST) - BASE;
-    this.glasses[0].best = openingOf(this.glasses[0].l);
+    this.glass.l = share * (BASE + BEST) - BASE;
+    this.glass.best = openingOf(this.glass.l);
+    this.before = null;
     this.state = "open";
     this.onChange(this.state);
     this.loop.start();
@@ -141,6 +143,7 @@ export class DrainGlasses {
   letFall() {
     if (this.falling !== null || this.state === "run") return;
     if (this.state === "ill") { this.use(DROPS); }
+    this.before = null;
     this.falling = 0;
     this.state = "run";
     this.onChange(this.state);
@@ -150,48 +153,48 @@ export class DrainGlasses {
   move(seconds) {
     const settled = this.follow(seconds);
     let going = false;
+    if (this.before) {
+      this.before.share += seconds / CHANGEOVER;
+      if (this.before.share >= 1) this.before = null;
+    }
     if (this.falling !== null) {
       this.falling += seconds;
       going = true;
       if (this.falling >= FALL) {
         this.falling = null;
         this.drops += 1;
-        this.glasses[0].c += DROP;
-        this.glasses[0].end = null;
+        this.glass.c += DROP;
+        this.glass.end = null;
       }
     } else if (this.state === "run" || this.state === "open" || this.state === "empty") going = this.flow(seconds);
     this.draw();
-    return going || !settled;
+    return going || !settled || this.before !== null;
   }
 
   flow(seconds) {
     const hand = this.scene === OPEN;
-    const changes = this.glasses.filter(({ end }) => !end).flatMap(({ c, l }) => {
-      const [c1, l1] = stepRegion([c, l], 1, !hand);
-      return [Math.abs(c1 - c), Math.abs(l1 - l)];
-    });
-    const faster = hand ? 1 : Math.max(1, Math.min(FASTEST, SLOW / Math.max(1e-9, ...changes)));
+    const { glass } = this;
+    const [c1, l1] = stepRegion([glass.c, glass.l], 1, !hand);
+    const change = Math.max(1e-9, Math.abs(c1 - glass.c), Math.abs(l1 - glass.l));
+    const faster = hand ? 1 : Math.max(1, Math.min(FASTEST, SLOW / change));
     const units = seconds * PACE * faster;
     const pieces = Math.max(1, Math.ceil(units / DT));
-    for (const glass of this.glasses) {
-      for (let p = 0; p < pieces && !glass.end; p += 1) {
-        [glass.c, glass.l] = stepRegion([glass.c, glass.l], units / pieces, !hand);
-        if (hand) glass.c = Math.max(LEAST, glass.c);
-        else glass.end = endOf([glass.c, glass.l]);
-      }
-      if (glass.end === "clean") glass.c = 0;
-      glass.travel += seconds * 130 * Math.min(1, 0.25 + 2.2 * glass.c);
+    for (let p = 0; p < pieces && !glass.end; p += 1) {
+      [glass.c, glass.l] = stepRegion([glass.c, glass.l], units / pieces, !hand);
+      if (hand) glass.c = Math.max(LEAST, glass.c);
+      else glass.end = endOf([glass.c, glass.l]);
     }
+    if (glass.end === "clean") glass.c = 0;
+    glass.travel += seconds * 130 * Math.min(1, 0.25 + 2.2 * glass.c);
     if (hand) {
-      const state = this.glasses[0].c < 0.02 ? "empty" : "open";
+      const state = glass.c < 0.02 ? "empty" : "open";
       if (state !== this.state) { this.state = state; this.onChange(state); }
       return true;
     }
     this.time += units;
-    this.past.push([this.time, this.glasses[0].c, openingOf(this.glasses[0].l)]);
-    if (this.glasses.some(({ end }) => !end)) return true;
-    const ends = new Set(this.glasses.map(({ end }) => end));
-    this.state = ends.size > 1 ? "split" : [...ends][0];
+    this.past.push([this.time, glass.c, openingOf(glass.l)]);
+    if (!glass.end) return true;
+    this.state = glass.end;
     this.onChange(this.state);
     return false;
   }
@@ -211,18 +214,15 @@ export class DrainGlasses {
     return true;
   }
 
-  /* Where the middle of each glass is, in widths of the drawing; and how much the second one and the drawing over
-     time are there. */
+  /* Where the middle of the glass is, in widths of the drawing; and how much the drawing over time is there. */
   goal() {
-    if (this.scene === OPEN) return { first: 0.5, second: 1.2, both: 0, graph: 0 };
-    if (this.scene === TWO) return { first: 0.27, second: 0.73, both: 1, graph: 0 };
-    return { first: 0.16, second: 1.2, both: 0, graph: 1 };
+    return this.scene === OPEN ? { middle: 0.5, graph: 0 } : { middle: 0.16, graph: 1 };
   }
 
-  /* The first glass, for the drawing that takes it on: plane.js, comeFrom. */
-  get first() {
-    const { c, l } = this.glasses[0];
-    return { c, l, place: this.places[0], long: this.long };
+  /* The glass, for the drawing that takes it on: plane.js, comeFrom. */
+  get now() {
+    const { c, l } = this.glass;
+    return { c, l, place: this.place, long: this.long };
   }
 
   pause() {
@@ -248,35 +248,27 @@ export class DrainGlasses {
     const high = Math.max(50, Math.min(h - top - long - 30, atMost(400)));
     const y = top + Math.max(0, (h - top - long - 30 - high) / 2);
     const wide = Math.min(140, across * 0.29);
-    this.places = [view.first, view.second].map((x) => ({ x: left + x * across - wide / 2, y, w: wide, h: high }));
+    this.place = { x: left + view.middle * across - wide / 2, y, w: wide, h: high };
     if (view.graph > 0.01) {
       ctx.save();
       ctx.globalAlpha = view.graph;
       this.drawTimes(ctx, { x: left + across * 0.4, y, w: across * 0.6, h: high });
       ctx.restore();
     }
-    const glasses = this.glasses.length > 1 ? this.glasses : [this.glasses[0]];
-    glasses.forEach((glass, i) => {
-      const place = this.places[i];
-      ctx.save();
-      if (i) ctx.globalAlpha = view.both;
-      const hold = this.scene === BLOCK || this.scene === TWO ? (this.state === "idle" ? 2 : 1) : 0;
-      drawGlass(ctx, place, glass.c, hold);
-      drawDrain(ctx, place, { opening: openingOf(glass.l), best: glass.best, level: glass.c, travel: glass.travel, long });
-      if (this.scene === TWO) {
-        text(ctx, tr(i ? "drainWorse" : "drainGood"), place.x + place.w / 2, y - 26, { size: 16, colour: ROOM });
-      }
-      ctx.restore();
-    });
-    if (this.scene === DROPS && this.state !== "run") this.drawDrop(ctx, this.places[0], 0, true);
-    if (this.falling !== null) this.drawDrop(ctx, this.places[0], this.falling / FALL, false);
+    const { glass, before, place } = this;
+    const s = before ? before.share * before.share * (3 - 2 * before.share) : 1;
+    const seen = (key) => (before ? before[key] + (glass[key] - before[key]) * s : glass[key]);
+    drawGlass(ctx, place, seen("c"), this.scene === BLOCK ? (this.state === "idle" ? 2 : 1) : 0);
+    drawDrain(ctx, place, { opening: openingOf(seen("l")), best: seen("best"), level: seen("c"), travel: glass.travel, long });
+    if (this.scene === DROPS && this.state !== "run") this.drawDrop(ctx, place, 0, true);
+    if (this.falling !== null) this.drawDrop(ctx, place, this.falling / FALL, false);
   }
 
   /* The drop: waiting over the glass, or on its way to the level. */
   drawDrop(ctx, place, share, waiting) {
     const x = place.x + place.w / 2;
     const from = place.y - 22;
-    const y = from + (place.y + place.h * (1 - this.glasses[0].c) - from) * share * share;
+    const y = from + (place.y + place.h * (1 - this.glass.c) - from) * share * share;
     ctx.fillStyle = css(GROWTH, waiting ? 0.25 : 0);
     ctx.beginPath();
     ctx.arc(x, y, 20, 0, Math.PI * 2);
@@ -303,8 +295,7 @@ export class DrainGlasses {
     text(ctx, tr("growthTimeAxis"), x + w, y + h + 16, { size: 16, alpha: 0.7, align: "right" });
     text(ctx, tr("drainProtein"), x, y - 26, { size: 16, colour: GROWTH, align: "left" });
     text(ctx, tr("drainWord"), x + w, y - 26, { size: 16, colour: ROOM, align: "right" });
-    const first = this.glasses[0];
-    const past = this.past.length ? this.past : [[0, first.c, openingOf(first.l)]];
+    const past = this.past.length ? this.past : [[0, this.glass.c, openingOf(this.glass.l)]];
     for (const [k, colour] of [[2, ROOM], [1, GROWTH]]) {
       const at = (p) => [x + (p[0] / span) * w, y + h * (1 - p[k])];
       ctx.beginPath();
