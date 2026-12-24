@@ -4,8 +4,8 @@
    are the ones that are counted. Nothing in the sum compares the two rooms: that more of them cross from the fuller
    one comes out by itself. Here nobody misfolds anybody: that is the next stage. */
 import { hit } from "./collide.js";
-import { concColour, css, CHANGE, INK, SPREAD } from "./colour.js";
-import { lessMotion, tr } from "./dom.js";
+import { css, CHANGE, GROWTH, INK, SPREAD } from "./colour.js";
+import { cornerOf, lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { drawProtein, proteinPictures } from "./misfold.js";
 import { atMost, arrow, FONT, onComputer, prepare, text, wordSize } from "./vessel.js";
@@ -20,6 +20,9 @@ const HANDFUL = 100;
 const MOST = 300;            // misfolded ones: three handfuls; with more, there is no room to move on a phone
 const LOPSIDED = 0.3;        // the rooms differ by more than this part of the misfolded ones: they are uneven
 const EVEN = 0.1;            // and by less than this: as good as even
+
+/* How much of the colour of the misfolded ones a room with so many has. */
+const tintOf = (count) => 0.08 + 0.2 * Math.min(1, count / (HANDFUL * 2));
 
 export class Crowd {
   /* onChange(state): "idle" (no misfolded protein yet), "flow" (one room has more) or "even". */
@@ -158,6 +161,18 @@ export class Crowd {
     if (this.bad || !lessMotion()) this.loop.start();
   }
 
+  /* The two rooms as they are now, for the glasses that they become (becomeglasses.js). */
+  get now() {
+    const { x, y, side } = this.rooms;
+    const counts = this.counts();
+    const [more, less] = [Math.max(...counts), Math.min(...counts)];
+    return {
+      x, y, side, high: side * this.tall, tall: this.tall, gap: GAP, size: side * SIZE, corner: this.corner, bad: this.bad,
+      dots: this.dots.map((dot) => ({ ...dot })), words: { counts, lead: `${more} − ${less} = ${more - less}` },
+      tints: counts.map(tintOf),
+    };
+  }
+
   draw() {
     const page = prepare(this.canvas);
     if (!page) return;
@@ -175,6 +190,7 @@ export class Crowd {
     const high = side * this.tall;
     const y = head + Math.max(0, (h - head - foot - high) / 2);
     this.rooms = { x, y, side };
+    this.corner = cornerOf(this.canvas);
     const counts = this.counts();
     const alone = this.state === "idle";
 
@@ -182,8 +198,7 @@ export class Crowd {
       words.forEach((line, k) => text(ctx, line, w / 2, y + high + 6 + (k + 0.6) * 1.3 * wordSize(21), { size: 21, colour: CHANGE }));
     }
     counts.forEach((count, k) => {
-      const share = count / (HANDFUL * 2);
-      ctx.fillStyle = css(concColour(share), alone ? 0.06 : 0.08 + 0.2 * Math.min(1, share));
+      ctx.fillStyle = alone ? css(INK, 0.06) : css(GROWTH, tintOf(count));
       ctx.fillRect(x + k * side, y, side, high);
       if (!alone) text(ctx, String(count), x + (k + 0.5) * side, y - 15, { size: 21 });
     });

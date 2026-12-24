@@ -1,6 +1,8 @@
-/* One region drawn as a glass: how high the liquid stands is its concentration, from 0 to 1. And the hand
+/* One region drawn as a glass: how high the liquid stands is its concentration, from 0 to 1, and the liquid is
+   misfolded proteins (liquid.js). And the hand
    that moves the levels: a finger, the mouse, or the arrow keys. Used by vessels.js and growth.js. */
-import { concColour, css, INK } from "./colour.js";
+import { css, GROWTH, INK, mix } from "./colour.js";
+import { drawLiquid } from "./liquid.js";
 
 export const FONT = "\"Berenis ADF Pro\", Georgia, serif";
 
@@ -76,23 +78,19 @@ export function heightOf(glass, level) {
 }
 
 /* The glass, its liquid, and the grip on the surface of the liquid.
-   grip: 0 hidden, 1 shown, 2 shown and lit ("take me"). */
-export function drawGlass(ctx, glass, level, grip) {
+   grip: 0 hidden, 1 shown, 2 shown and lit ("take me"). full: how many proteins fill it; time: that of their small
+   movements, in seconds, if it is not that of the clock. */
+export function drawGlass(ctx, glass, level, grip, { full, time } = {}) {
   const { x, y, w, h } = glass;
   const r = Math.min(18, w / 3);
   const top = heightOf(glass, level);
-  const colour = concColour(level);
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y - 10, w, h + 10, [0, 0, r, r]);
   ctx.fillStyle = css(INK, 0.04);
   ctx.fill();
   ctx.clip();
-  const liquid = ctx.createLinearGradient(0, top, 0, y + h);
-  liquid.addColorStop(0, css(colour, 0.95));
-  liquid.addColorStop(1, css(colour, 0.5));
-  ctx.fillStyle = liquid;
-  ctx.fillRect(x, top, w, y + h - top);
+  drawLiquid(ctx, glass, level, { full, time });
   // the light on the glass
   const light = ctx.createLinearGradient(x, 0, x + w, 0);
   light.addColorStop(0, css(INK, 0.16));
@@ -104,9 +102,10 @@ export function drawGlass(ctx, glass, level, grip) {
   ctx.restore();
   // the surface of the liquid, shining
   ctx.save();
-  ctx.shadowColor = css(colour);
+  ctx.globalAlpha *= Math.min(1, 0.25 + 20 * level);
+  ctx.shadowColor = css(GROWTH);
   ctx.shadowBlur = 14;
-  ctx.strokeStyle = css(colour.map((v) => v + (255 - v) * 0.4));
+  ctx.strokeStyle = css(mix(GROWTH, [255, 255, 255], 0.4));
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(x + 2, top);

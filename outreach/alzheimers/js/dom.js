@@ -252,3 +252,9 @@ export function createSteps(id, lastStep, onStep) {
   next.addEventListener("click", () => steps.goTo(steps.step + 1));
   return steps;
 }
+
+/* Where a canvas is in its stage: what one canvas draws can go on in another one from the same place. */
+export function cornerOf(canvas) {
+  const [own, stage] = [canvas, canvas.closest(".stage")].map((e) => e.getBoundingClientRect());
+  return [own.left - stage.left, own.top - stage.top];
+}

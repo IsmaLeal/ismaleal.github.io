@@ -4,13 +4,16 @@
    made up, so that it fits the screen and takes a few seconds.
    What flows along a pipe is RHO x its strength x the difference of the two levels; the green arrows
    show it. */
-import { concColour, css, INK, SPREAD } from "./colour.js";
-import { lessMotion, numberText, tr } from "./dom.js";
+import { drawBecoming, shown, WHOLE } from "./becomeglasses.js";
+import { css, GROWTH, INK, SPREAD } from "./colour.js";
+import { cornerOf, lessMotion, numberText, tr } from "./dom.js";
+import { FULL, picturesFor, sizeIn } from "./liquid.js";
+import { createLoop } from "./loop.js";
+import { drawProtein } from "./misfold.js";
 import { fisherStep, laplacian } from "./model.js";
 import { atMost, arrow, bindLevels, drawGlass, glassWidth, heightOf, prepare, text } from "./vessel.js";
 
 const EVEN = 0.012;        // levels closer than this count as equal
-const LONGEST_STEP = 0.04; // seconds: a late frame does not make the sum jump
 
 /* A chain of glasses. volumes: their widths; pipes: the strength of the connection of each glass with the
    next; levels: where they begin; rho: how fast they even out, per second. */
@@ -24,14 +27,14 @@ export class Vessels {
   constructor(canvas, onChange) {
     this.canvas = canvas;
     this.onChange = onChange;
-    this.running = false;
+    this.loop = createLoop((seconds) => this.move(seconds));
     this.travel = [];
     this.glasses = [];
     this.use("two");
     bindLevels(canvas, {
       glasses: () => this.glasses,
       level: (i) => this.levels[i],
-      onTake: () => { this.state = "held"; },
+      onTake: () => { this.from = null; this.state = "held"; },
       onLevel: (i, level) => { this.levels[i] = level; this.draw(); this.onChange("held"); },
       onDrop: () => this.release(),
     });
@@ -50,7 +53,8 @@ export class Vessels {
     this.levels = Float64Array.from(levels);
     this.travel = pipes.map(() => 0);
     this.state = "idle";
-    this.running = false;
+    this.from = null;              // the two rooms on their way to be the glasses: see comeFrom
+    this.loop.stop();
   }
 
   /* The largest difference between two glasses. */
@@ -62,36 +66,42 @@ export class Vessels {
     this.state = this.difference() < EVEN ? "even" : "flow";
     this.onChange(this.state);
     this.draw();
-    if (this.state === "flow") this.run();
+    this.loop.start();
   }
 
-  run() {
-    if (this.running) return;
-    this.running = true;
-    let before = performance.now();
-    const tick = (now) => {
-      if (this.state !== "flow") this.running = false;
-      if (!this.running) return;
-      const dt = Math.min(LONGEST_STEP, Math.max(0, (now - before) / 1000));
-      before = now;
-      this.pipes.forEach((w, i) => { this.travel[i] += 220 * this.flow(i) * dt / Math.sqrt(w); });
-      this.levels = fisherStep(this.L, this.volumes, this.levels, { rho: this.rho, alpha: 0 }, dt);
-      if (this.difference() < EVEN) this.state = "even";
-      this.draw();
-      this.onChange(this.state);
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+  /* The glasses even out, also before the reader touches them; and what is in them never stands quite still. */
+  move(seconds) {
+    if (this.from) {
+      this.from.time += seconds;
+      if (this.from.time >= WHOLE) this.from = null;
+    } else if (this.state !== "held") {
+      this.pipes.forEach((w, i) => { this.travel[i] += 220 * this.flow(i) * seconds / Math.sqrt(w); });
+      this.levels = fisherStep(this.L, this.volumes, this.levels, { rho: this.rho, alpha: 0 }, seconds);
+      if (this.state === "flow") {
+        if (this.difference() < EVEN) this.state = "even";
+        this.onChange(this.state);
+      }
+    }
+    this.draw();
+    return this.state === "flow" || this.from !== null || !lessMotion();
+  }
+
+  /* The two rooms of crowd.js, { corner, bad, … }, become the two glasses (becomeglasses.js): what they had is what
+     the glasses have. */
+  comeFrom(rooms) {
+    if (!rooms || !rooms.bad) return;
+    this.levels = Float64Array.from([0, 1], (k) => rooms.dots.filter((dot) => dot.bad && (dot.x < 1 ? 0 : 1) === k).length / FULL);
+    if (!lessMotion()) this.from = { rooms, time: 0 };
   }
 
   /* The stage leaves the screen: the liquid waits. */
   pause() {
-    this.running = false;
+    this.loop.stop();
   }
 
   resume() {
     this.draw();
-    if (this.state === "flow") this.run();
+    this.loop.start();
   }
 
   /* What flows along pipe i: positive to the right. */
@@ -124,25 +134,39 @@ export class Vessels {
     const { ctx, w, h } = page;
     this.layout(w, h);
     const { glasses, levels } = this;
-    this.pipes.forEach((strength, i) => this.drawPipe(ctx, i, strength));
+    if (this.from) {
+      const { rooms, time } = this.from;
+      const [left, top] = cornerOf(this.canvas);
+      const place = { ...rooms, x: rooms.x + rooms.corner[0] - left, y: rooms.y + rooms.corner[1] - top };
+      drawBecoming(ctx, time, place, glasses, levels, this.pipeOf(0));
+      if (shown(time) === 0) return;
+      ctx.globalAlpha = shown(time);
+    }
+    this.pipes.forEach((_, i) => this.drawPipe(ctx, i));
     glasses.forEach((glass, i) => {
       const untouched = this.state === "idle" && i === 0;
-      drawGlass(ctx, glass, levels[i], untouched ? 2 : 1);
-      text(ctx, numberText(levels[i]), glass.x + glass.w / 2, glass.y - 24, { size: 18, colour: concColour(levels[i]) });
+      drawGlass(ctx, glass, levels[i], untouched ? 2 : 1, { full: FULL * this.volumes[i] });
+      text(ctx, numberText(levels[i]), glass.x + glass.w / 2, glass.y - 24, { size: 18, colour: GROWTH });
     });
     if (glasses.length === 2) this.drawDifference(ctx);
+    ctx.globalAlpha = 1;
   }
 
-  drawPipe(ctx, i, strength) {
+  /* The height and the thickness of pipe i. */
+  pipeOf(i) {
+    const { y, h } = this.glasses[i];
+    return { y: y + h - 26, thick: 13 * Math.sqrt(this.pipes[i]) };
+  }
+
+  drawPipe(ctx, i) {
     const [a, b] = [this.glasses[i], this.glasses[i + 1]];
-    const thick = 13 * Math.sqrt(strength);
-    const y = a.y + a.h - 26;
+    const { y, thick } = this.pipeOf(i);
     const x0 = a.x + a.w;
     const x1 = b.x;
-    const [ca, cb] = [concColour(this.levels[i]), concColour(this.levels[i + 1])];
+    const [la, lb] = [this.levels[i], this.levels[i + 1]];
     const fill = ctx.createLinearGradient(x0, 0, x1, 0);
-    fill.addColorStop(0, css(ca, 0.5));
-    fill.addColorStop(1, css(cb, 0.5));
+    fill.addColorStop(0, css(GROWTH, Math.min(0.4, 0.8 * Math.sqrt(la))));
+    fill.addColorStop(1, css(GROWTH, Math.min(0.4, 0.8 * Math.sqrt(lb))));
     ctx.fillStyle = fill;
     ctx.fillRect(x0 - 2, y - thick / 2, x1 - x0 + 4, thick);
     ctx.strokeStyle = css(INK, 0.5);
@@ -153,17 +177,16 @@ export class Vessels {
       ctx.lineTo(x1, y + (s * thick) / 2);
       ctx.stroke();
     }
-    // the drops, which move as fast as the protein flows
-    const flow = this.state === "flow" ? this.flow(i) : 0;
+    // the proteins in it, which move as fast as the protein flows
+    const flow = this.state === "held" ? 0 : this.flow(i);
     const size = Math.abs(flow) / this.rho;
     if (size > 0.004 && !lessMotion()) {
       const every = 17;
       const start = ((this.travel[i] % every) + every) % every;
-      ctx.fillStyle = css(INK, Math.min(0.95, 0.35 + size));
+      const own = Math.min(0.62 * thick, sizeIn(a, FULL * this.volumes[i]));
+      const pictures = picturesFor(own);
       for (let x = x0 + start; x < x1; x += every) {
-        ctx.beginPath();
-        ctx.arc(x, y, Math.max(1.6, thick * 0.2), 0, Math.PI * 2);
-        ctx.fill();
+        drawProtein(ctx, pictures, true, x, y, (x / every) * 0.9, own);
       }
     }
     // the arrow under the pipe: as long as the flow is large (the short pipes need a longer arrow)

@@ -475,7 +475,7 @@ export class Plane {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = Math.min(1, own * 5);
-    drawGlass(ctx, glass, c / top, 0);
+    drawGlass(ctx, glass, c / top, 0, { time: this.travel / 45 });
     drawDrain(ctx, glass, { opening: openingOf(l), best: 1, level: c, travel: this.travel, long: drain });
     ctx.globalAlpha = seen;
     if (this.scene === STAIRS) this.drawDrop(ctx, glass, own);

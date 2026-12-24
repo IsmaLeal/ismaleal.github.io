@@ -1,8 +1,10 @@
 /* Stage 4 · the glass that fills by itself, with a drain. Three scenes on one canvas, and the glass goes from each one
    to the next: the reader opens the drain; the protein blocks it; and the same small drop again and again. The numbers are those of region.js. */
-import { concColour, css, GROWTH, INK, ROOM } from "./colour.js";
+import { css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
+import { picturesFor } from "./liquid.js";
 import { createLoop } from "./loop.js";
+import { drawProtein } from "./misfold.js";
 import { BASE, BEST, endOf, openingOf, stepRegion } from "./region.js";
 import { atMost, bindLevels, drawGlass, glassWidth, prepare, text } from "./vessel.js";
 
@@ -24,7 +26,6 @@ export function drawDrain(ctx, glass, { opening, best, level, travel, long = 48 
   const wide = Math.min(glass.w * 0.62, 70);
   const [y0, y1] = [glass.y + glass.h, glass.y + glass.h + long];
   const half = (wide / 2) * opening;
-  const colour = concColour(level);
   // what blocks it, or the lid that the reader opens
   for (const side of [-1, 1]) {
     const inner = middle + side * half;
@@ -47,21 +48,23 @@ export function drawDrain(ctx, glass, { opening, best, level, travel, long = 48 
     ctx.fillStyle = "rgb(0,33,71)";                      // the foot of the glass is open there
     ctx.fillRect(middle - half, y0 - 2, 2 * half, 4);
     if (level > 0.003) {
-      ctx.fillStyle = css(colour, 0.25 + 0.35 * Math.min(1, level * 4));
+      ctx.fillStyle = css(GROWTH, 0.16);
       ctx.fillRect(middle - half, y0 - 2, 2 * half, long + 2);
       if (!lessMotion()) {
-        const every = 15;
-        ctx.fillStyle = css(colour, Math.min(0.95, 0.35 + 3 * level));
-        const size = Math.max(1.5, Math.min(4, half * 0.35));
+        const size = Math.max(2, Math.min(7, half * 0.8));
+        const pictures = picturesFor(size);
+        const every = 2.2 * size;
+        const beside = Math.max(1, Math.floor(half / size));      // how many go through side by side
+        const much = Math.min(1, 0.35 + 3 * level);
+        const seen = ctx.globalAlpha;
         for (let y = y0 + (travel % every); y < y1 + 26; y += every) {
-          ctx.globalAlpha = Math.max(0, Math.min(1, (y1 + 26 - y) / 26));
-          for (const at of half > 8 ? [-0.5, 0.5] : [0]) {
-            ctx.beginPath();
-            ctx.arc(middle + at * half, y + (at > 0 ? every / 2 : 0), size, 0, Math.PI * 2);
-            ctx.fill();
+          ctx.globalAlpha = seen * much * Math.max(0, Math.min(1, (y1 + 26 - y) / 26));
+          for (let k = 0; k < beside; k += 1) {
+            const at = ((2 * k + 1) / beside - 1) * half;
+            drawProtein(ctx, pictures, true, middle + at, y + (k % 2 ? every / 2 : 0), 1.7 * k + travel / 60, size);
           }
         }
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = seen;
       }
     }
   }
@@ -185,7 +188,7 @@ export class DrainGlasses {
       }
     } else if (this.state === "run" || this.state === "open" || this.state === "empty") going = this.flow(seconds);
     this.draw();
-    return going || !settled || this.before !== null;
+    return going || !settled || this.before !== null || !lessMotion();       // what is in the glass never stands quite still
   }
 
   flow(seconds) {

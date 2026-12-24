@@ -2,7 +2,8 @@
    until it looks at the glasses from above, where each one is a disc with the colour of its level, it goes away from
    them, so that they get smaller and more and more of them come into sight, until they are too many to tell apart.
    The protein does not wait for them to pass: it stays around the place where the reader left it. */
-import { concColour, css, INK, mix } from "./colour.js";
+import { concColour, css, GROWTH, INK, mix } from "./colour.js";
+import { drawLiquid } from "./liquid.js";
 
 const PAGE = [0, 33, 71];          // the colour behind the drawing
 export const WHOLE = 5;            // seconds that it all takes
@@ -84,12 +85,22 @@ function drawTilted(ctx, x, y, r, h, level, up, edge) {
     ctx.lineTo(x + r, from);
   };
   body(top);
-  ctx.fillStyle = css(mix(PAGE, concColour(level), Math.min(0.4, 0.8 * Math.sqrt(level)) * (1 - up)));
+  // from the side the liquid is proteins, as in the glasses; from above, the colour of its level, as in the dish
+  const colour = mix(GROWTH, concColour(level), up);
+  ctx.fillStyle = css(mix(PAGE, colour, Math.min(0.4, 0.8 * Math.sqrt(level)) * (1 - up)));
   ctx.fill();
   if (level > 0.004) {
     body(surface);
-    ctx.fillStyle = css(mix(PAGE, concColour(level), 0.95));
+    ctx.fillStyle = css(colour, 0.95 * up);
     ctx.fill();
+    const near = 1 - 2 * up;
+    if (near > 0 && level > 0.01) {
+      ctx.save();
+      ctx.clip();
+      ctx.globalAlpha *= near;
+      drawLiquid(ctx, { x: x - r, y: top, w: 2 * r, h: tall }, level);
+      ctx.restore();
+    }
   }
   ctx.beginPath();
   ctx.ellipse(x, surface, r, Math.max(0.01, open), 0, 0, Math.PI * 2);

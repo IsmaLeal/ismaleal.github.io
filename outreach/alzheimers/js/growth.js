@@ -4,14 +4,14 @@
    Whatever the level it starts from, the curve over time is a part of one and the same S: the part before the
    start is drawn too, as if in pencil. */
 import { css, GROWTH, INK } from "./colour.js";
-import { tr } from "./dom.js";
+import { lessMotion, tr } from "./dom.js";
 import { logistic } from "./line.js";
+import { createLoop } from "./loop.js";
 import { fisherStep, laplacian, PARAMS } from "./model.js";
 import { atMost, arrow, bindLevels, drawGlass, glassWidth, heightOf, prepare, text } from "./vessel.js";
 
 const ALONE = { L: laplacian([[0]]), volumes: [1] };   // a network of one region
 const UNITS_PER_SECOND = 0.6;                          // of the model's time
-const LONGEST_STEP = 0.04;
 const FULL = 0.995;
 const EMPTY = 0.004;
 const REACH = 2.9;                                     // the drawing over time goes from this long before the level is one half to this long after
@@ -31,7 +31,7 @@ export class Growth {
     this.level = 0.5;
     this.state = "idle";
     this.past = [];            // [time, level] since the hand let go; time 0 is where the S is at one half
-    this.running = false;
+    this.loop = createLoop((seconds) => this.move(seconds));
     this.glass = { x: 0, y: 0, w: 1, h: 1 };
     bindLevels(canvas, {
       glasses: () => [this.glass],
@@ -48,35 +48,28 @@ export class Growth {
     this.past = [[timeOf(this.level), this.level]];
     this.draw();
     this.onChange(this.state, this.level);
-    if (this.state === "grow") this.run();
+    this.loop.start();
   }
 
-  run() {
-    if (this.running) return;
-    this.running = true;
-    let before = performance.now();
-    const tick = (now) => {
-      if (this.state !== "grow") this.running = false;
-      if (!this.running) return;
-      const dt = Math.min(LONGEST_STEP, Math.max(0, (now - before) / 1000)) * UNITS_PER_SECOND;
-      before = now;
+  move(seconds) {
+    if (this.state === "grow") {
+      const dt = seconds * UNITS_PER_SECOND;
       [this.level] = fisherStep(ALONE.L, ALONE.volumes, [this.level], { rho: 0, alpha: PARAMS.alpha }, dt);
       this.past.push([this.past[this.past.length - 1][0] + dt, this.level]);
       if (this.level > FULL) this.state = "full";
-      this.draw();
       this.onChange(this.state, this.level);
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    }
+    this.draw();
+    return this.state === "grow" || !lessMotion();     // what is in the glass never stands quite still
   }
 
   pause() {
-    this.running = false;
+    this.loop.stop();
   }
 
   resume() {
     this.draw();
-    if (this.state === "grow") this.run();
+    this.loop.start();
   }
 
   draw() {

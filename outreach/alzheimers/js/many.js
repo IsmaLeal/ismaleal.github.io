@@ -2,13 +2,14 @@
    to those beside, over and under it. The reader fills any of them, and what was in it ends up shared among all.
    The levels change by fisherStep() of model.js with the growth switched off, as in vessels.js; the network is made
    up. The glasses are small: the one that the hand holds is drawn larger, over the rest, and shrinks back when it is
-   let go; and a glass is tinted with the colour of its level, so that what little it has is seen too.
+   let go; and a glass is tinted, more the higher its level, so that what little it has is seen too.
    When what the reader poured into a glass has thinned out, or as soon as a second one is let go, the glasses turn
    into a dish seen from above (fromabove.js), where a drop only spreads (dishes.js) and the reader can pour more. */
-import { concColour, css, INK } from "./colour.js";
+import { css, GROWTH, INK } from "./colour.js";
 import { Dishes } from "./dishes.js";
-import { lessMotion } from "./dom.js";
+import { cornerOf, lessMotion } from "./dom.js";
 import { drawFromAbove, levelsOfDish, WHOLE } from "./fromabove.js";
+import { drawLiquid } from "./liquid.js";
 import { createLoop } from "./loop.js";
 import { fisherStep, laplacian } from "./model.js";
 import { atMost, drawGlass, prepare } from "./vessel.js";
@@ -112,16 +113,10 @@ export class Many {
     if (dish && focused) this.dish.canvas.focus({ preventScroll: true });
   }
 
-  /* Where the canvas is in its stage: the words over it change when the glasses begin to turn, and it moves. */
-  corner() {
-    const [canvas, stage] = [this.canvas, this.canvas.closest(".stage")].map((e) => e.getBoundingClientRect());
-    return [canvas.left - stage.left, canvas.top - stage.top];
-  }
-
   turn() {
     this.dish.pour(levelsOfDish(this.levels, this.rows));
     this.dish.paint(0);
-    this.stood = this.corner();
+    this.stood = cornerOf(this.canvas);
     this.state = "turn";
     this.time = lessMotion() ? WHOLE : 0;
   }
@@ -226,7 +221,7 @@ export class Many {
     if (this.state === "turn") {
       this.dish.placeOne(w, h);
       // the glasses begin where the reader saw them last
-      const [left, top] = this.corner();
+      const [left, top] = cornerOf(this.canvas);
       const [x, y] = [this.stood[0] - left, this.stood[1] - top];
       const rows = { ...this.rows, x0: this.rows.x0 + x, y0: this.rows.y0 + y };
       const place = this.dish.places[0];
@@ -245,13 +240,12 @@ export class Many {
       ctx.roundRect(glass.x, glass.y, glass.w, glass.h, [0, 0, r, r]);
       ctx.fillStyle = "rgb(0,33,71)";
       ctx.fill();
-      ctx.fillStyle = css(concColour(levels[i]), Math.min(0.4, 0.8 * Math.sqrt(levels[i])) * faint);
+      ctx.fillStyle = css(GROWTH, Math.min(0.4, 0.8 * Math.sqrt(levels[i])) * faint);
       ctx.fill();
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = css(concColour(levels[i]), 0.95 * faint);
-      const high = levels[i] * glass.h;
-      ctx.fillRect(glass.x, glass.y + glass.h - high, glass.w, high);
+      ctx.globalAlpha = faint;
+      drawLiquid(ctx, glass, levels[i]);
       ctx.restore();
       ctx.strokeStyle = css(INK, 0.55 * faint);
       ctx.lineWidth = 1.3;
@@ -287,7 +281,7 @@ export class Many {
     for (const [i, j] of this.pipes) {
       const [a, b] = [glasses[i], glasses[j]];
       const level = (levels[i] + levels[j]) / 2;
-      ctx.fillStyle = css(level > STILL ? concColour(level) : INK, (level > STILL ? 0.6 : 0.2) * faint);
+      ctx.fillStyle = css(level > STILL ? GROWTH : INK, (level > STILL ? 0.6 : 0.2) * faint);
       const thick = Math.max(2, a.w * 0.14);
       if (j === i + 1) ctx.fillRect(a.x + a.w, a.y + a.h * 0.78, b.x - a.x - a.w, thick);
       else ctx.fillRect(a.x + a.w / 2 - thick / 2, a.y + a.h, thick, b.y - a.y - a.h);
