@@ -4,11 +4,11 @@
    are the ones that are counted. Nothing in the sum compares the two rooms: that more of them cross from the fuller
    one comes out by itself. Here nobody misfolds anybody: that is the next stage. */
 import { hit } from "./collide.js";
-import { concColour, css, INK, SPREAD } from "./colour.js";
-import { lessMotion } from "./dom.js";
+import { concColour, css, CHANGE, INK, SPREAD } from "./colour.js";
+import { lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { drawString, spoiledString } from "./misfold.js";
-import { atMost, arrow, onComputer, prepare, text, wordSize } from "./vessel.js";
+import { atMost, arrow, FONT, onComputer, prepare, text, wordSize } from "./vessel.js";
 
 const SPEED = 1.3;           // room widths per second (each room is 1 wide, and this.tall high)
 const SIZE = 1 / 30;         // the radius of the drawing of a protein, in room widths: it turns at a wall when it touches it
@@ -29,6 +29,7 @@ export class Crowd {
     this.onChange = onChange;
     this.rooms = { x: 0, y: 0, side: 1 };
     this.tall = 1;
+    this.reminds = false;      // the words under the rooms are there (js/stages/s2-spread.js)
     this.loop = createLoop((seconds) => this.move(seconds));
     this.clear();
     canvas.addEventListener("pointerdown", (event) => {
@@ -182,7 +183,11 @@ export class Crowd {
     const { ctx, w, h } = page;
     const line = wordSize(18);
     const head = 28 + 2.2 * line;                      // over the rooms: the counts, and their subtraction
-    const foot = 6;
+    // under the rooms, in one line or two: here the proteins do not multiply
+    ctx.font = `${wordSize(21)}px ${FONT}`;
+    const whole = tr("crowdOnly");
+    const words = ctx.measureText(whole).width <= w - 8 ? [whole] : whole.split(/(?<=:) /);
+    const foot = 8 + words.length * 1.3 * wordSize(21);
     const side = Math.max(60, Math.min((w - 12) / 2, h - head - foot, atMost(330)));
     const x = w / 2 - side;
     this.stretch(onComputer() ? Math.min(TALLEST, Math.max(1, (h - head - foot) / side)) : 1);
@@ -192,6 +197,9 @@ export class Crowd {
     const counts = this.counts();
     const alone = this.state === "idle";
 
+    if (this.reminds) {
+      words.forEach((line, k) => text(ctx, line, w / 2, y + high + 6 + (k + 0.6) * 1.3 * wordSize(21), { size: 21, colour: CHANGE }));
+    }
     counts.forEach((count, k) => {
       const share = count / (HANDFUL * 2);
       ctx.fillStyle = css(concColour(share), alone ? 0.06 : 0.08 + 0.2 * Math.min(1, share));

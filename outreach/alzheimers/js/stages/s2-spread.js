@@ -137,6 +137,7 @@ export default function setup(world) {
     // the reader plays
     const said = { [MANY]: many.turned ? "dish" : "idle", [BRAIN]: "idle" }[step] || shown;
     const waits = step === CROWD && !led;
+    if (led && !crowd.reminds) { crowd.reminds = true; crowd.draw(); }
     byId("s2go").hidden = !waits;
     byId("s2clear").parentElement.hidden = step !== CROWD || waits;         // nothing to empty yet
     tell(caption, waits ? tr("s2c0idle").split(" | ")[0] : tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held")));
