@@ -140,7 +140,6 @@
     <div class="txt">
       <h2 id="s2h"><span class="num">3</span><span data-i18n="s2h"></span></h2>
       <p class="first" data-i18n="s2p"></p>
-      <p class="mhead" id="s2mhead" data-step="7 8 9 10 11 12" hidden></p>
       <p class="caption" id="s2cap" aria-live="polite"></p>
       <p class="key" id="s2key" aria-live="polite"></p>
       <p class="note" id="s2note"></p>
@@ -167,46 +166,15 @@
         </div>
         <p class="scale" aria-hidden="true"><span data-i18n="protein"></span><i>0</i><b></b><i>1</i></p>
       </div>
-      <!-- the optional maths (js/stages/s2-maths.js): a row of points that the reader shapes, and its formulas -->
-      <div class="cv" data-step="7 8 9 10 11 12" hidden>
-        <canvas id="c2math" role="img" data-i18n-label="aria2math" aria-label="Una fila de puntos: el nivel en cada sitio" tabindex="0"></canvas>
-      </div>
-      <div class="fx" data-step="7 8 9" hidden>
-        <p data-step="7" hidden><span class="frac"><span><i>du</i></span><span><i>dx</i></span></span> <span class="op">≈</span> <span class="frac"><span>Δ<i>u</i></span><span>Δ<i>x</i></span></span> <span class="op">=</span> <b class="change" id="s2mslope"></b></p>
-        <p data-step="8" hidden><span class="frac"><span><i>d</i>²<i>u</i></span><span><i>dx</i>²</span></span> <span class="op">≈</span>
-          <span class="t change"><b id="s2mright"></b><span class="w" data-i18n="m2right"></span></span> <span class="op">−</span>
-          <span class="t change"><b id="s2mleft"></b><span class="w" data-i18n="m2left"></span></span> <span class="op">=</span> <b class="spread" id="s2mbend"></b></p>
-        <p data-step="9" hidden><span class="frac"><span><i>d</i>²<i>u</i></span><span><i>dx</i>²</span></span> <span class="op">≈</span>
-          <span class="t change"><span class="nb">(<i>u</i><sub data-i18n="m2r"></sub> − <i>u</i>)</span><span class="w" data-i18n="m2right"></span></span> <span class="op">−</span>
-          <span class="t change"><span class="nb">(<i>u</i> − <i>u</i><sub data-i18n="m2l"></sub>)</span><span class="w" data-i18n="m2left"></span></span></p>
-        <p data-step="9" hidden><span class="op">=</span>
-          <span class="t spread"><span class="nb">(<i>u</i><sub data-i18n="m2l"></sub> − <i>u</i>)</span><span class="w" data-i18n="m2moreL"></span></span> <span class="op">+</span>
-          <span class="t spread"><span class="nb">(<i>u</i><sub data-i18n="m2r"></sub> − <i>u</i>)</span><span class="w" data-i18n="m2moreR"></span></span>
-          <span class="nb"><span class="op">=</span> 2 · (<span data-i18n="m2mean"></span> − <i>u</i>)</span></p>
-      </div>
-      <div class="eqn" id="s2meq" data-step="11" hidden>
-        <button type="button" class="change" data-piece="change"><span class="m"><span class="frac"><span>∂<i>u</i></span><span>∂<i>t</i></span></span></span><span class="w" data-i18n="m2tchange"></span></button>
-        <span class="op">=</span>
-        <button type="button" data-piece="speed"><span class="m"><i>D</i></span><span class="w" data-i18n="m2tspeed"></span></button>
-        <button type="button" class="spread" data-piece="bend"><span class="m"><span class="frac"><span>∂²<i>u</i></span><span>∂<i>x</i>²</span></span></span><span class="w" data-i18n="m2tbend"></span></button>
-      </div>
       <p class="readout" id="s2read" data-step="2" hidden></p>
       <p class="lesson" id="s2lesson" data-step="0 5" aria-live="polite" hidden></p>
       <div class="ctl run" data-step="0">
         <button type="button" id="s2clear" data-i18n="m3clear"></button>
       </div>
-      <div class="ctl run" data-step="9 10 11 12" hidden>
-        <button type="button" id="s2mplay" data-step="10 11 12" hidden></button>
-        <button type="button" id="s2mshape" data-i18n="m2shape" data-step="9 10 12" hidden></button>
-        <label data-step="11" hidden><i>D</i> <input type="range" id="s2mD" min="0.5" max="6" step="0.5" value="2" aria-label="D"> <span class="val" id="s2mDval"></span></label>
-        <span class="readout" id="s2mtotal" data-step="10" hidden></span>
-      </div>
       <div class="ctl nav">
         <button type="button" id="s2prev" data-i18n="prev"></button>
         <span class="val" id="s2count"></span>
-        <button type="button" class="close" id="s2close" data-i18n-label="mClose" aria-label="Cerrar las matemáticas" hidden>✕</button>
         <button type="button" id="s2next" data-i18n="next"></button>
-        <button type="button" class="maths" id="s2maths" hidden><small data-i18n="mOptional"></small><span class="long" data-i18n="mOpen"></span><span class="short" data-i18n="mOpenShort"></span></button>
       </div>
     </div>
   </section>

@@ -3,10 +3,10 @@
      "weights"  the reader touches a fibre and its weight flies to its two cells: the matrix of weights A;
      "laplace"  the same matrix as A, as D (the sum of each row, on the diagonal) or as L = D - A (`phase`),
                 with the sum of every row beside it;
-     "line"     the five regions as the row of points of stage 2: each joined to the ones beside it by a
+     "line"     the five regions as a row of points: each joined to the ones beside it by a
                 fibre of weight 1, and as high as its level, which the reader moves by hand. Beside it, the L
                 of that row (-1, 2, -1) and what it does to the levels, -L c: the second difference of
-                line.js, the second derivative of stage 2, drawn as the same green arrows. Then the row is
+                line.js, the second derivative, drawn as green arrows. Then the row is
                 bent (`bent`) into the graph, with two more fibres and other weights, and its L comes back;
      "row"      every region has a level c, shown by its colour: beside L, the column of the levels and what
                 L does to them, -L c, the spreading term of each region (fisherTerms of model.js, with rho = 1
@@ -453,9 +453,9 @@ export class ToyGraph {
     });
   }
 
-  /* The five regions as the row of points of stage 2, on their way to the graph, or in it. In the row a
+  /* The five regions as a row of points, on their way to the graph, or in it. In the row a
      point is as high as its level, and its green arrow goes to the middle of its two neighbours: half of
-     its second difference, the arrow that profile.js draws in the maths of stage 2 (a point at an end has
+     its second difference (a point at an end has
      one neighbour: the wall counts as another at its own level). Under the floor, the number of each point
      and, between two of them, the weight of their fibre. On the way the points grow into the regions of the
      graph, with their numbers inside. In the graph the arrows are those of the view "row". */

@@ -310,9 +310,8 @@ body { font-size: 1rem; }
 .stage.extra .first { display: none; }
 .stage h2 .tag { display: inline-block; vertical-align: middle; margin-left: 0.6rem; padding: 0.05rem 0.5rem; font-size: 0.89rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--a3); border: 1px dashed var(--a3); border-radius: 1rem; }
 .stage h2 .num.opt { color: var(--a3); }
-.stage #c2math, .stage #c3math, .stage #c3wave, .stage #cmtoy, .stage #cmmat { cursor: pointer; outline: none; }
-.stage #c2math { cursor: ns-resize; }
-.stage #c2math:focus-visible, .stage #c3math:focus-visible, .stage #c3wave:focus-visible, .stage #cmtoy:focus-visible, .stage #cmmat:focus-visible { outline: 1px dashed var(--curve); }
+.stage #c3math, .stage #c3wave, .stage #cmtoy, .stage #cmmat { cursor: pointer; outline: none; }
+.stage #c3math:focus-visible, .stage #c3wave:focus-visible, .stage #cmtoy:focus-visible, .stage #cmmat:focus-visible { outline: 1px dashed var(--curve); }
 
 /* the optional stage: its dot; and its brain, alone (.solo), beside the matrix, or under the ring of regions
    that are let loose from it (.loose) */
@@ -474,7 +473,7 @@ body { font-size: 1rem; }
   .stage .fig .cv:is(:has(#c2cloud), :has(#c2many)) { min-height: 14rem; }
   .stage .fig .cv:has(#c3meet) { min-height: 11rem; }
   .stage .fig .cv:has(#c2crowd) { min-height: 10.5rem; }
-  .stage .fig .cv:has(#c2math), .stage .fig .cv:has(#c3math) { flex-basis: 12.5rem; }
+  .stage .fig .cv:has(#c3math) { flex-basis: 12.5rem; }
   /* the switch and the zoom are a row under the brain, not buttons over it */
   .stage .fig .cv:has(.zoom) { flex-basis: 17rem; min-height: 10rem; }
   .stage .fig .cv:has(.zoom) canvas, .stage#s4 .fig .cv.small canvas { height: calc(100% - 2.9rem); }
@@ -714,9 +713,9 @@ body { font-size: 1rem; }
   .stage.steps .ctl.nav { gap: 0.3rem; justify-self: end; }
   .stage.steps .ctl.nav [id$="prev"] { font-size: 0; }
   .stage.steps .ctl.nav [id$="prev"]::before { content: "←"; font-size: 1.1rem; }
-  .stage.steps .ctl.run #s2mplay, .stage.steps .ctl.run #s3mplay { font-size: 0; }
-  .stage #s2mplay::before, .stage #s3mplay::before { content: "▶"; font-size: 1rem; }
-  .stage #s2mplay[aria-pressed="true"]::before, .stage #s3mplay[aria-pressed="true"]::before { content: "❚❚"; }
+  .stage.steps .ctl.run #s3mplay { font-size: 0; }
+  .stage #s3mplay::before { content: "▶"; font-size: 1rem; }
+  .stage #s3mplay[aria-pressed="true"]::before { content: "❚❚"; }
   .stage .ctl.run.two { flex-direction: column; align-items: stretch; gap: 0; }
   .stage .ctl.run.two label { min-height: 1.4rem; white-space: nowrap; justify-content: space-between; }
   .stage .ctl.run.two input { height: 1.4rem; }
@@ -755,7 +754,6 @@ body { font-size: 1rem; }
   .stage .ctl.run button { padding-left: 0.55rem; padding-right: 0.55rem; white-space: nowrap; }
   .stage .ctl.run .readout { font-size: 0.95rem; line-height: 1.2; }
   .stage .ctl.run button { flex: none; }
-  .stage.steps .ctl.run #s2mtotal { position: absolute; right: 0; top: 0; }
   .stage .ctl.run input { width: 4.5rem; }
   .stage .ctl.nav .maths small { display: none; }
   /* the last step shares its line with the time: a shorter name, and the slider says the time by its place */

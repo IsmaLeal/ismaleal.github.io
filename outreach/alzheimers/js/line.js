@@ -1,6 +1,6 @@
 /* The model in one dimension: points in a row, each one joined to the two beside it. The same two terms as
-   model.js (what spreads, what multiplies), for the optional maths of the stages 2 and 3: the profile that
-   evens out (profile.js), the growth of one level (logistic.js) and the wave on a line (wave.js).
+   model.js (what spreads, what multiplies), for the optional maths: a row of points that evens
+   out (toygraph.js), the growth of one level (logistic.js) and the wave on a line (wave.js).
    Pure functions: no DOM, so the same file runs in the page and in node for the checks. */
 
 /* How a point compares with its two neighbours: u[i-1] - 2 u[i] + u[i+1], the second derivative for points

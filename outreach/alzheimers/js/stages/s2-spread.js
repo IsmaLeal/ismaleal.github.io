@@ -1,7 +1,6 @@
 /* Stage 2 · what "to spread" means, step by step: molecules that collide, in two rooms; two glasses and a pipe;
    glasses of different sizes; four in a row; 83 of them; how long they take to get far; and the real brain with the
-   spreading term alone, much faster than in the model.
-   After the last step, for the reader who asks for them, the maths of it: s2-maths.js. */
+   spreading term alone, much faster than in the model. */
 import { hideCard, showCard } from "../card.js";
 import { Cloud } from "../cloud.js";
 import { Crowd } from "../crowd.js";
@@ -9,11 +8,9 @@ import { byId, createSteps, numberText, say, sayNote, showKeyIdea, tell, tr } fr
 import { Many } from "../many.js";
 import { fisherStep, PARAMS } from "../model.js";
 import { Vessels } from "../vessels.js";
-import setupSpreadMaths from "./s2-maths.js";
 
 const [CROWD, TWO, SIZES, FOUR, MANY, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5, 6];
 const CHAIN_OF_STEP = { [TWO]: "two", [SIZES]: "sizes", [FOUR]: "four" };
-const MATHS_STEPS = 6;             // the optional steps after it
 const FASTER = 1e6;                // the brain of this stage spreads this many times faster
 const DT_FAST = 0.02;              // a shorter step, so that the sum stays stable at that speed
 const UNITS_PER_SECOND = 2;        // of the model's time
@@ -71,18 +68,12 @@ export default function setup(world) {
       run();
     },
   });
-  const maths = setupSpreadMaths(() => steps.ready());
   const steps = createSteps("s2", BRAIN, (step) => {
     hideCard();
     running = false;
     shown = "idle";
     evened = false;
     for (const toy of [crowd, vessels, many, cloud]) toy.pause();
-    if (step > BRAIN) {
-      maths.show(step - BRAIN - 1);
-      return;
-    }
-    maths.hide();
     if (step < BRAIN) {
       if (step === CROWD) crowd.clear();
       else if (step === MANY) many.clear();
@@ -95,7 +86,7 @@ export default function setup(world) {
       brain.show(conc);
     }
     write();
-  }, MATHS_STEPS);
+  });
 
   function finish() {
     done.add(steps.step);
@@ -134,7 +125,6 @@ export default function setup(world) {
 
   function write() {
     const { step } = steps;
-    if (steps.extra) return;       // the maths write their own texts
     const particles = step === CROWD || step === CLOUD;
     // those of the 83 glasses and of the brain are always the same: they never go while the reader plays
     tell(caption, tr(`s2c${step}${step === MANY || step === BRAIN ? "idle" : shown}`) || (particles ? "" : tr("s2c1held")));
@@ -161,8 +151,7 @@ export default function setup(world) {
     enter() {
       active = true;
       steps.onScreen(true);
-      if (steps.extra) maths.redraw();
-      else if (steps.step < BRAIN) toys[steps.step].resume();
+      if (steps.step < BRAIN) toys[steps.step].resume();
       else if (shown === "flow") run();
       else brain.draw();
     },
@@ -171,9 +160,8 @@ export default function setup(world) {
       steps.onScreen(false);
       running = false;
       for (const toy of [crowd, vessels, many, cloud]) toy.pause();
-      maths.leave();
     },
-    translate() { write(); crowd.draw(); vessels.draw(); many.draw(); cloud.draw(); maths.translate(); },
-    redraw() { crowd.draw(); vessels.draw(); many.draw(); cloud.draw(); maths.redraw(); },
+    translate() { write(); crowd.draw(); vessels.draw(); many.draw(); cloud.draw(); },
+    redraw() { crowd.draw(); vessels.draw(); many.draw(); cloud.draw(); },
   };
 }

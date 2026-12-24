@@ -5,11 +5,11 @@
    glasses of the stages 2 and 3), chart.js (the chart of stage 4), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
    edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
-   Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses), cloud.js (how long they take to get far),
-   meetings.js (a protein that spoils another when they meet) and dishes.js (each rule alone, and both).
-   The optional maths: stages/s2-maths.js and stages/s3-maths.js are extra steps of the stages 2 and 3,
-   opened by a button on their last step; stages/sm-matrix.js is a stage of its own, between the stages 3
-   and 4. They draw with line.js (the model on a line), profile.js (a row of points), logistic.js (one
+   Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),
+   cloud.js (how long they take to get far), meetings.js (a protein that spoils another when they meet) and dishes.js (each rule alone, and both).
+   The optional maths: stages/s3-maths.js is extra steps of the stage 3,
+   opened by a button on its last step; stages/sm-matrix.js is a stage of its own, between the stages 3
+   and 4. They draw with line.js (the model on a line), logistic.js (one
    level and its growth), wave.js (a front on a line), front.js (that
    front, seen from one place), ring.js (the regions in a ring), toygraph.js (a
    graph of five regions and its matrix) and matrix.js (the 83 x 83 matrix as a picture).

@@ -1,12 +1,12 @@
 /* The optional stage, between the stages 3 and 4 · from the brain to a graph to a matrix, in eight steps:
    the regions leave the brain and stand in a ring (ring.js); a graph of five regions and its matrix of
    weights A; its Laplacian L = D - A, built from what comes in to a region, the sum over its neighbours of
-   w_ij (c_j - c_i) (the glasses of stage 2), taken apart into A and D; the link with the second derivative
-   of stage 2: the row of points is a graph too, its L has -1, 2, -1 in a row, and -L c is its second
-   difference, with the same green arrows, until the reader bends the row into the graph of five regions; a
+   w_ij (c_j - c_i) (the glasses of stage 2), taken apart into A and D; the link with the second
+   derivative: a row of points is a graph too, its L has -1, 2, -1 in a row, and -L c is its second
+   difference, with green arrows, until the reader bends the row into the graph of five regions; a
    row of L times the levels of that graph, drawn as arrows and colours with no numbers (toygraph.js); then
    the real 83: the matrix A as a picture, where a cell is a fibre of the brain; a row of L as the equation
-   of its region, written under the diffusion equation of stage 2, each piece under the one it stands for;
+   of its region, written under the diffusion equation of a line, each piece under the one it stands for;
    and the whole model in one line, dc/dt = -rho V^-1 L c + alpha c o (1 - c) (matrix.js).
    The mathematics are those of model.js: L = D - A (laplacian), and fisherStep for the signs and the
    volumes; on a row of points with weights 1, -L c is secondDifference() of line.js. Everything on the real
