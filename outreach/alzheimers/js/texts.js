@@ -104,8 +104,6 @@ export const T = {
     s2c3even: "Todas iguales. | Prueba otra vez, o pulsa «siguiente».",
     s2k3: "Nadie dirige esto: cada región solo mira a sus vecinas.",
     s2c6idle: "Ahora te dejo probar mi modelo de difusión en el cerebro entero (ojalá haberlo visto así mientras lo hacía pfff). | Toca una región para sembrar proteínas mal plegadas. Verás cómo se diluyen como los vasos.",
-    s2c6flow: "Las regiones más cercanas se llenan antes. | Mira cómo se apaga.",
-    s2c6even: "Repartida entre 83, casi ni se ve. | Toca otra región, o baja con la flecha ↓.",
     s2k6: "Repartirse, sin más, solo diluye.",
 
     // the optional maths: mXt... title of a step, mXc... captions, mXk... key idea (X: 2 and 3, the stage)
@@ -496,8 +494,6 @@ export const T = {
     s2c3even: "All equal. | Try again, or press “next”.",
     s2k3: "Nobody is in charge: each region only looks at its neighbours.",
     s2c6idle: "Now I’ll let you try my diffusion model on the whole brain (I wish I had seen it like this while I was making it, pfff). | Tap a region to seed misfolded proteins. You’ll see them dilute like the glasses.",
-    s2c6flow: "The nearest regions fill up first. | Watch it fade.",
-    s2c6even: "Shared among 83, you can hardly see it. | Tap another region, or go down with the arrow ↓.",
     s2k6: "Spreading, by itself, only dilutes.",
 
     // the optional maths: mXt... title of a step, mXc... captions, mXk... key idea (X: 2 and 3, the stage)

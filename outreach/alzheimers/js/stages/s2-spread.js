@@ -136,8 +136,8 @@ export default function setup(world) {
     const { step } = steps;
     if (steps.extra) return;       // the maths write their own texts
     const particles = step === CROWD || step === CLOUD;
-    // that of the 83 glasses is always the same: under the hand, nothing may change its place
-    tell(caption, tr(`s2c${step}${step === MANY ? "idle" : shown}`) || (particles ? "" : tr("s2c1held")));
+    // those of the 83 glasses and of the brain are always the same: they never go while the reader plays
+    tell(caption, tr(`s2c${step}${step === MANY || step === BRAIN ? "idle" : shown}`) || (particles ? "" : tr("s2c1held")));
     // those of the particles are there only while they can be seen to be true, and then always, also on a phone
     showKeyIdea(key, (particles ? shown === "even" || shown === "rest" : done.has(step)) ? tr(`s2k${step}`) : "");
     if (particles) key.classList.remove("seen");
