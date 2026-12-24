@@ -35,7 +35,7 @@ export const TEXTS = {
   /* ---------- 0 · The title ---------- */
   s0line: {
     es: 'Entender una derivada es entender el mundo.',
-    en: 'Differential equations play the role God plays in Christianity: they govern everything.',
+    en: 'To understand a derivative is to understand the world.',
   },
   s0hint: { es: 'toca la flecha ↓', en: 'tap the arrow ↓' },
   // the button of each scene under the title
