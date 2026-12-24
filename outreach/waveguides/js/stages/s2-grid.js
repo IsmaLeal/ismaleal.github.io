@@ -15,7 +15,6 @@ const LIMIT = 1 / Math.SQRT2;     // c Δt / Δs, for square cells in two dimens
 export default function setup() {
   const key = byId("s2key");
   const slider = byId("s2dt");
-  const done = new Set();
   let active = false;
   let drops = 0;
   let last = 0;
@@ -38,15 +37,14 @@ export default function setup() {
     water.scene.drop(x, y);
     last = performance.now();
     drops += 1;
-    if (drops >= 2) { done.add(0); if (steps.step === 0) steps.ready(); }
+    if (drops >= 2) steps.ready(0);
     write();
   });
 
   const cells = new YeeCells(byId("c2yee"), () => ({ magnetic: tr("s2magnetic"), electric: tr("s2electric") }));
   byId("c2yee").addEventListener("click", (event) => {
     if (!cells.tap(event)) return;
-    done.add(1);
-    if (steps.step === 1) steps.ready();
+    steps.ready(1);
     write();
   });
   const slope = new Difference(byId("c2diff"), () => write());
@@ -119,14 +117,14 @@ export default function setup() {
       sayMaths(see, words);
       return;
     }
-    steps.ask(tr(`s2d${step}`), done.has(step));
+    steps.ask(tr(`s2d${step}`), steps.done.has(step));
     say(see, tr(`s2c${step}`));
-    showKeyIdea(key, done.has(step) ? tr(`s2k${step}`) : "");
+    showKeyIdea(key, steps.done.has(step) ? tr(`s2k${step}`) : "");
   }
 
   steps.goTo(0);
   return {
-    enter() { active = true; run(steps.step); },
+    enter() { active = true; steps.lead(); run(steps.step); },
     leave() { active = false; run(-1); },
     translate() { write(); cells.draw(); },
     redraw() { water.draw(); cells.draw(); slope.draw(); loose.draw(); },

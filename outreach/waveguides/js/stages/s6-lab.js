@@ -40,6 +40,7 @@ export default function setup() {
   let measured = false;                   // a pulse has got to the end of a thread of the reader's, enlarged
   let arrived = false;                    // a pulse has got to the end of the thread at real size
   let own = false;                        // the thread at real size is the reader's, not the one that was ready
+  let seen = false;                       // a pulse has got to the end of a thread of the reader's at real size
 
   const sim = new Sim(canvas, lab, {
     speed: 5,
@@ -91,7 +92,7 @@ export default function setup() {
     onEnd() {
       if (arrived) return;
       arrived = true;
-      if (own) setHighlighted(byId("next"), true);
+      if (own) { seen = true; setHighlighted(byId("next"), true); }
       write();
     },
   });
@@ -241,7 +242,7 @@ export default function setup() {
   }
 
   return {
-    enter() { active = true; if (ended && sim.scene) shine(sim.scene); run(); write(); },
+    enter() { active = true; setHighlighted(byId("next"), seen); if (ended && sim.scene) shine(sim.scene); run(); write(); },
     leave() { active = false; run(); },
     translate() { write(); if (real) board.draw(); else sim.draw(); },
     redraw() { if (real) board.draw(); else sim.draw(); },

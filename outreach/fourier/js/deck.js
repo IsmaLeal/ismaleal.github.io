@@ -8,7 +8,8 @@
      enter()      the stage has become the one that fills the screen
      leave()      it no longer is
      done()       true once the reader has done all that the stage asks: the arrow to the next
-                  stage then leads (it pulses; see "one lead" in ../fourier.css)
+                  stage then leads (it pulses; see "one lead" in ../fourier.css), and goes on
+                  leading on that stage whatever the reader does there afterwards
      translate()  the language has changed */
 import { byId } from './dom.js';
 import { clamp } from './math.js';
@@ -25,6 +26,7 @@ const nextButton = document.querySelector('.next-stage');
 let stages = {};                      // stage objects by section id: s0, s1, s2, …
 let activeIndex = 0;                  // the section that fills the screen
 const indicesOnScreen = new Set();    // the sections of which any part is on screen
+const indicesDone = new Set();        // the sections whose stage has been done at least once
 
 /* A section counts as the active one when this fraction of it is on screen. */
 const ACTIVE_FRACTION = 0.55;
@@ -135,7 +137,8 @@ function startAnimation() {
     lastTime = now;
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
     foldRead(sections[activeIndex]);
-    nextButton.classList.toggle('hint', Boolean(stageAt(activeIndex)?.done?.()));
+    if (stageAt(activeIndex)?.done?.()) indicesDone.add(activeIndex);
+    nextButton.classList.toggle('hint', indicesDone.has(activeIndex));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

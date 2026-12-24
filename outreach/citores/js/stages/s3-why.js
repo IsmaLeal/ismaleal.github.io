@@ -43,7 +43,7 @@ const FLY_SECONDS = CALM ? 0.01 : 1.9;       // a corner, from the triangle to t
 const MORPH_SECONDS = CALM ? 0.01 : 1.4;     // the triangle, from the shape of a step to that of another
 const GLOW_SECONDS = CALM ? 0.01 : 0.35;     // the thick side, from one side to another
 const HINT_SECONDS = 15;            // step 1: of trying before the figure shows where to go
-const GIVE_UP_SECONDS = 30;         // step 2: of trying before the step counts as done
+const GIVE_UP_SECONDS = 30;         // step 2: of trying before letting the star go counts as done
 const GRAB_REACH = 52;              // px
 const TRACK_REACH = 40;             // px from the track that still touch it
 const TRACK_WIDTH = 24;             // px
@@ -443,13 +443,7 @@ export default function setup() {
       if (morph.u === 1) morph = null;
     } else points = copyOf(shapeOf(step));
     if (step === FACE && faceMoved && !faceSeen) faceTrying += dt;
-    if (step === SHARE && shareMoved && !shareDone) {
-      shareTrying += dt;
-      if (shareTrying > GIVE_UP_SECONDS && !press) {
-        shareDone = true;
-        update();
-      }
-    }
+    if (step === SHARE && shareMoved && !shareDone) shareTrying += dt;
 
     clear(view);
     const place = layout();

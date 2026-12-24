@@ -34,7 +34,7 @@ export default function setup() {
   function write() { askFor("s0", tr(touched ? "doneStage" : "s0d"), touched); }
 
   return {
-    enter() { sim.play(); },
+    enter() { setHighlighted(byId("next"), touched); sim.play(); },
     leave() { sim.pause(); },
     translate() { write(); sim.draw(); },
     redraw() { sim.draw(); },

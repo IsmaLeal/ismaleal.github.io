@@ -354,9 +354,11 @@ export default function setup() {
     setHighlighted(zoomLine, action === 'zoom');
     setHighlighted(markedLine, action === 'marked');
     setHighlighted(mixLine, action === 'mix');
-    setVisible(addButton, action === 'add');   // it comes once a slider of the box has moved
-    setHighlighted(addButton, action === 'add');
-    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
+    const leads = steps.lead(action === 'add' || action === 'next'
+      || (action === '' && steps.isLast()));
+    // the button that adds a face is the way on from the box: it comes once a slider has moved
+    setVisible(addButton, step === STEP_POINT && leads);
+    setHighlighted(addButton, step === STEP_POINT && leads);
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }
 

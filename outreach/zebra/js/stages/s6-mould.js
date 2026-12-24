@@ -335,6 +335,6 @@ export default function setup(skin, view) {
       showGuidance();
     },
     translate: showGuidance,
-    done: () => steps.step === 4 && comparing,
+    done: () => steps.step === 4 && (comparing || (oats.length > 0 && settled() && !comparable())),
   };
 }

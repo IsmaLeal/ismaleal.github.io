@@ -269,7 +269,8 @@ export default function setup() {
     const step = steps.step;
     const action = nextAction(step);
     setHighlighted(flipButton, action === 'flip');
-    setHighlighted(steps.nextButton, action === 'next');
+    // an arrow that only passes the best direction, on its way round, has not been left there
+    steps.lead(action === 'next' && dragging === '');
     flipButton.disabled = !faces;
     labelButton(flipButton, flipStart === null ? 's4flip' : 's4again');
     showKeyIdea(keyIdea, keyIdeaFor(step, action));

@@ -212,6 +212,15 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
   const close = byId(`${id}close`);
   const end = lastStep + extraSteps;
   const steps = { step: 0, extra: false };
+  const done = new Set();          // the steps where the reader has done what they ask for
+  let shown = false;               // the stage is the one on screen: only then is the arrow its own
+
+  /* What leads: the next button on a step that is done; the arrow to the next stage once the last step is
+     done, or the last of the optional ones while the reader is on it. */
+  function lead() {
+    setHighlighted(next, done.has(steps.step) && !next.disabled);
+    if (shown) setHighlighted(byId("next"), done.has(lastStep) || (steps.step === end && done.has(end)));
+  }
 
   steps.goTo = (step) => {
     steps.step = Math.max(0, Math.min(end, step));
@@ -223,7 +232,7 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
       : `${steps.step + 1}/${lastStep + 1}`;
     byId(`${id}count`).textContent = count;
     stage.querySelector("h2").dataset.count = count;      // on a phone held upright it is written there
-    setHighlighted(next, false);
+    lead();
     turnPage(stage);
     stage.classList.toggle("extra", steps.extra);
     stage.classList.remove("reread");
@@ -240,8 +249,10 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     if (steps.step > 0) fold(stage);
     stage.dispatchEvent(new CustomEvent("told", { bubbles: true }));
   };
-  // the reader has done what this step asks for: the next button pulses, or the arrow to the next stage
-  steps.ready = () => setHighlighted(steps.step === lastStep || steps.step === end ? byId("next") : next, true);
+  // the reader has done what this step asks for
+  steps.ready = () => { done.add(steps.step); lead(); };
+  // the stage comes on screen (true) or goes (false)
+  steps.onScreen = (on) => { shown = on; lead(); };
 
   back.addEventListener("click", () => steps.goTo(steps.step - 1));
   next.addEventListener("click", () => steps.goTo(steps.step + 1));

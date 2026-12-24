@@ -167,7 +167,7 @@ export default function setup() {
     const action = nextAction(step);
     setHighlighted(otherButton, action === 'other');
     setHighlighted(whoControl, action === 'who');
-    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
+    steps.lead(action === 'next' || (action === '' && steps.isLast()));
     const usual = trio.join() === '0,1,2';
     firstButton.disabled = usual;
     firstButton.classList.toggle('unused', usual);   // a phone leaves it out

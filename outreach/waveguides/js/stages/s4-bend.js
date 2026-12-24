@@ -52,7 +52,6 @@ function onePulse(onEnd) {
 
 export default function setup() {
   const key = byId("s4key");
-  const done = new Set();
   const yours = new Map();                // radius → the part that arrived, measured in the reader's browser
   let active = false;
   let radius = 50;
@@ -61,7 +60,7 @@ export default function setup() {
 
   const turn = onePulse((part) => {
     yours.set(radius, part);
-    if (yours.size >= 2) { done.add(0); if (steps.step === 0) steps.ready(); }
+    if (yours.size >= 2) steps.ready(0);
     write();
   });
   const sim = new Sim(byId("c4sim"), (aspect) => bend(radius * MICRON, aspect), {
@@ -112,7 +111,7 @@ export default function setup() {
   const own = onePulse((part) => {
     lastPart = part;
     least = Math.min(least, part);
-    if (bender.touched && least < 0.2) { done.add(1); if (steps.step === 1) steps.ready(); }
+    if (bender.touched && least < 0.2) steps.ready(1);
     write();
   });
   const bender = new Bender(byId("c4rig"), [[0.34, 0.33], [0.66, 0.33]], {
@@ -144,7 +143,7 @@ export default function setup() {
     if ((step === 0 || step === 3) && turn.over()) sim.restart();
     if (step === 1 && own.over()) bender.sim.restart();
     run(step);
-    if (step === 2) { done.add(2); chart(); }
+    if (step === 2) { steps.ready(); chart(); }
     write();
   }, MATHS);
 
@@ -178,7 +177,7 @@ export default function setup() {
       showKeyIdea(key, "");
       return;
     }
-    steps.ask(step === 2 ? "" : tr(`s4d${step}`), step < 2 && done.has(step));
+    steps.ask(step === 2 ? "" : tr(`s4d${step}`), step < 2 && steps.done.has(step));
     if (step === 0) {
       const p = percent(yours.get(radius) || 0).replace(" %", "");
       say(see, tr(turn.over() ? "s4c0done" : "s4c0run", { r: radius, p }));
@@ -191,13 +190,14 @@ export default function setup() {
     } else {
       say(see, `${tr("s4c2")}${yours.size ? ` ${tr("s4c2yours")}` : ""}`);
     }
-    showKeyIdea(key, done.has(step) ? tr(`s4k${step}`) : "");
+    showKeyIdea(key, steps.done.has(step) ? tr(`s4k${step}`) : "");
   }
 
   steps.goTo(0);
   return {
     enter() {
       active = true;
+      steps.lead();
       if (turn.over()) sim.restart();
       if (own.over()) bender.sim.restart();
       run(steps.step);

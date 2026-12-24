@@ -245,12 +245,14 @@ export default function setup(world) {
     brain,
     enter() {
       active = true;
+      steps.onScreen(true);
       maths.enter();
       if (steps.extra) return;
       if (steps.step < SWITCHES) resumeToy(); else timeline.refresh();
     },
     leave() {
       active = false;
+      steps.onScreen(false);
       for (const toy of toys) toy.pause();
       timeline.pause();
       maths.leave();

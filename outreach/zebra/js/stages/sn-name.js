@@ -20,6 +20,7 @@ export default function setup(skin) {
   const save = byId('snsave');
   let active = false;
   let typed = false;
+  let saved = false;
   let sinceKey = -1;             // seconds since the last key, until the word is drawn; -1 otherwise
   let shown = '';
   let pattern = 0;
@@ -68,6 +69,7 @@ export default function setup(skin) {
   });
   save.addEventListener('click', () => {
     if (!active) return;
+    saved = true;
     skin.photograph(skin.shapeBox(ROOM)).toBlob((blob) => {
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -102,6 +104,6 @@ export default function setup(skin) {
       showGuidance();
       if (active && word() !== shown) place();
     },
-    done: () => typed,
+    done: () => typed && saved,
   };
 }

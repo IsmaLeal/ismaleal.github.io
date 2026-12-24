@@ -158,6 +158,7 @@ export default function setup(world) {
       brain.selected = matrix.row;
       jump(() => brain.show(conc));
       matrix.draw();
+      steps.ready();               // a row is chosen already: the step asks for nothing more
     } else {
       matrix.use("product");
       jump(() => timeline.goTo(FRONT / DT));
@@ -328,9 +329,10 @@ export default function setup(world) {
   return {
     brain,
     enter() {
+      steps.onScreen(true);
       if (steps.step === VECTOR) timeline.refresh(); else brain.draw();
     },
-    leave() { timeline.pause(); },
+    leave() { steps.onScreen(false); timeline.pause(); },
     translate() { write(); toy.draw(); if (steps.step === VECTOR) timeline.refresh(); },
     redraw() { reserve(true); toy.draw(); ring.draw(); matrix.draw(); },
   };

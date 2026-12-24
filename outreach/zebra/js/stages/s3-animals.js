@@ -159,7 +159,6 @@ export default function setup(skin) {
   let seconds = 0;
   let name = 'fish';
   let drawn = false;        // has the reader touched this silhouette since it was last empty?
-  let everDrawn = false;
   let sinceDrawn = 0;       // seconds since the first touch on this silhouette
   let size = 1;             // of the silhouette, as a part of the figure
   let growing = 0;          // stretches of the angelfish still to come
@@ -343,7 +342,6 @@ export default function setup(skin) {
     if (tool === 'drop' && !drawn && !skin.canGrow(from.x, from.y) && !skin.canGrow(to.x, to.y)) return;    // beside the animal
     if (ANIMALS[name].seeds && !drawn) sow();
     drawn = true;
-    everDrawn = true;
     showGuidance();
   });
 
@@ -430,6 +428,6 @@ export default function setup(skin) {
       }
     },
     translate: showGuidance,
-    done: () => everDrawn && (!toldStepByStep() || steps.step === PLAY),
+    done: () => (name === 'fish' ? grown : toldStepByStep() ? steps.step === PLAY && played : drawn),
   };
 }

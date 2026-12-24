@@ -41,7 +41,7 @@ export default function setup(skin, view) {
     const state = model.isFull ? 2 : moved > 0 ? 1 : 0;
     showGuide('s5', `s5see${state}`, `s5do${state}`, moved > 0 ? 's5k' : '');
     setHighlighted(slider, moved === 0);
-    setHighlighted(again, model.isFull);
+    setHighlighted(again, moved > 0 && model.isFull);
     slider.setAttribute('aria-label', t('s5knob'));
   }
 

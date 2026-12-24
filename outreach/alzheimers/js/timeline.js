@@ -4,7 +4,7 @@
 import { byId, numberText, setPressed, tr } from "./dom.js";
 import { DT } from "./model.js";
 
-export function createTimeline(id, { frames, seconds, onFrame, onEnd = null }) {
+export function createTimeline(id, { frames, seconds, onFrame }) {
   const slider = byId(`${id}slide`);
   const time = byId(`${id}time`);
   const play = byId(`${id}play`);
@@ -34,7 +34,6 @@ export function createTimeline(id, { frames, seconds, onFrame, onEnd = null }) {
     }
     paint();
     if (state.playing) requestAnimationFrame(tick);
-    else if (onEnd) onEnd();
   }
 
   // from the start when the run is over, or when asked to (a seed was just chosen)

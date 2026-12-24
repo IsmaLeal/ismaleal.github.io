@@ -507,7 +507,7 @@ export default function setup() {
     setHighlighted(tagMenu, action === 'tag');
     setHighlighted(stareButton, action === 'stare');
     setHighlighted(newTargetButton, action === 'newtarget');
-    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
+    steps.lead(action === 'next' || (action === '' && steps.isLast()));
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }
 

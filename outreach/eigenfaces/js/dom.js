@@ -99,7 +99,7 @@ function saidOnce(stage, title) {
    A caption has two parts, written in texts/ as one sentence with a "|" between them: what the
    reader is looking at | what to do now. The second part is shown on a line of its own, so
    that the reader always knows what to do. The next → button is only an outline until it is the thing to
-   press (setHighlighted fills it), and on the last step it becomes the way to the next stage.
+   press (lead fills it), and on the last step it becomes the way to the next stage.
 
    Returns an object with:
      step             the current step, from 0 to lastStep
@@ -107,6 +107,9 @@ function saidOnce(stage, title) {
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
      isLast()         is this the last step?
+     lead(now)        makes the next → button the thing to press: from the first time `now` is true
+                      in a step, whenever the reader is on that step. Returns whether it is
+     forget()         no step counts as done any more: the stage has something new to work on
      say(text)        writes the caption */
 export function createSteps(id, lastStep, onStep) {
   const stage = byId(id);
@@ -117,6 +120,7 @@ export function createSteps(id, lastStep, onStep) {
   doing.className = 'do';
   caption.replaceChildren(seeing, doing);
   let said = null;
+  const done = new Set();   // the steps in which the next → button has led
   const progress = document.createElement('span');   // "2 / 5"
   progress.className = 'progress';
   const steps = {
@@ -145,6 +149,15 @@ export function createSteps(id, lastStep, onStep) {
   };
 
   steps.isLast = () => steps.step === lastStep;
+
+  steps.lead = (now) => {
+    if (now) done.add(steps.step);
+    const leads = done.has(steps.step);
+    setHighlighted(steps.nextButton, leads);
+    return leads;
+  };
+
+  steps.forget = () => done.clear();
 
   steps.say = (text) => {
     if (said === text) return;

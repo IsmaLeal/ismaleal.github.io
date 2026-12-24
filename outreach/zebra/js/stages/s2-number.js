@@ -200,6 +200,6 @@ export default function setup(skin) {
       showGuidance();
       maths.translate();
     },
-    done: () => moved,
+    done: () => moved && ends.low && ends.high,
   };
 }

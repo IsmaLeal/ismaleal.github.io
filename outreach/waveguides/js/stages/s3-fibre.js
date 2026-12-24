@@ -19,11 +19,11 @@ const COLOURS = [A1, A2, A3];
 
 export default function setup() {
   const key = byId("s3key");
-  const done = new Set();
   const tried = new Set([1]);
   let active = false;
   let count = 1;                          // modes of the core of step 1
   let wait = null;
+  let asked = false;                      // the pulse on its way is one that the reader has asked for
 
   const sim = new Sim(byId("c3sim"), (aspect) => straight(count, aspect), {
     speed: 4,
@@ -32,7 +32,8 @@ export default function setup() {
       // the pulse has left the picture: another one, after a rest
       if (s.finished || s.scene.grid.time < 250 || s.scene.grid.energy(s.scene.near) > 0.02 * s.scene.h) return;
       s.finished = true;
-      if (steps.step === 0) { done.add(0); steps.ready(); write(); }
+      if (steps.step === 0 && asked) { steps.ready(); write(); }
+      asked = false;
       wait = setTimeout(() => sim.restart(), 700);
     },
     overlay(ctx, view, { scene }) {
@@ -60,13 +61,13 @@ export default function setup() {
       ctx.restore();
     },
   });
-  byId("s3again").addEventListener("click", () => { sim.restart(); if (active) sim.play(); });
+  byId("s3again").addEventListener("click", () => { sim.restart(); asked = true; if (active) sim.play(); });
   const thick = byId("s3").querySelectorAll("[data-modes]");
   for (const b of thick) {
     b.addEventListener("click", () => {
       choose(Number(b.dataset.modes));
       tried.add(count);
-      if (tried.size === 3) { done.add(1); steps.ready(); }
+      if (tried.size === 3) steps.ready(1);
       write();
     });
   }
@@ -169,14 +170,14 @@ export default function setup() {
       sayMaths(see, tr(`m3c${m}`));
       return;
     }
-    steps.ask(tr(`s3d${step}`), done.has(step));
+    steps.ask(tr(`s3d${step}`), steps.done.has(step));
     say(see, tr(step === 0 ? "s3c0" : `s3c1${"abc"[count - 1]}`));
-    showKeyIdea(key, done.has(step) ? tr(`s3k${step}`) : "");
+    showKeyIdea(key, steps.done.has(step) ? tr(`s3k${step}`) : "");
   }
 
   steps.goTo(0);
   return {
-    enter() { active = true; if (sim.finished) sim.restart(); run(steps.step); },
+    enter() { active = true; steps.lead(); if (sim.finished) sim.restart(); run(steps.step); },
     leave() { active = false; run(-1); },
     translate() { write(); if (steps.step === 2) zigzag.draw(); sim.draw(); },
     redraw() { sim.draw(); zigzag.draw(); bright.draw(); },

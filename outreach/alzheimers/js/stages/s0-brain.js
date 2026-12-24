@@ -8,7 +8,7 @@
    On a computer they are under that side, until the brain is touched again; on a phone they take the place of
    what to do, over the switch, so that nothing covers the brain. */
 import { hideCard, showCard } from "../card.js";
-import { byId, fold, numberText, sayNote, tell, tr } from "../dom.js";
+import { byId, fold, numberText, sayNote, setHighlighted, tell, tr } from "../dom.js";
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
 import { NumberMatrix } from "../numbers.js";
@@ -29,10 +29,23 @@ export default function setup(world) {
   let looked = 0;                        // turns of the brain since the last side was pressed
   let telling = false;                   // the words of the next side are on the screen
   let turning = false;                   // the finger on the brain is turning it
+  let explored = false;                  // a point of the graph or a matrix has been touched
+  let done = false;                      // nothing is left to be led to
   const side = (mode) => pair.querySelector(`.edges [data-edges="${mode}"]`);
   const all = () => numberText(links.length, 0).replace(/\D/g, "");
 
   const nextSide = () => (graph ? null : TIPS.find((mode) => pending.has(mode)) || null);
+
+  /* The arrow to the next stage: once the two sides have been pressed, and the graph or a matrix touched
+     (or left for the brain). */
+  function lead() {
+    if (!pending.size && (explored || !graph)) done = true;
+    setHighlighted(byId("next"), done);
+  }
+  function explore() {
+    explored = true;
+    lead();
+  }
 
   /* The circle on the next side, and the words of each side in its button (the switch is made after this
      stage: js/main.js). */
@@ -54,6 +67,7 @@ export default function setup(world) {
           telling = false;
           fold(byId("s0"));        // the reader goes on: on a phone the brain takes the place of the first words
           stage.translate();
+          lead();
         });
       }
       tip.textContent = tr(mode === "simple" ? "s0tipSimple" : "s0tipGraph", { all: all() });
@@ -111,6 +125,7 @@ export default function setup(world) {
       card(i, x, y, touch);
       choose(matrix, i, i);
       choose(numbers, i, i);
+      if (i !== null) explore();
     },
     onArrive() { if (!graph) pair.classList.remove("loose"); },
   });
@@ -132,7 +147,7 @@ export default function setup(world) {
     view.draw();
   }
   // the ring that goes over the picture of the matrix, "drag your finger": until a finger is on a matrix
-  for (const id of ["c0mat", "c0num"]) byId(id).addEventListener("pointerdown", () => { byId("s0drag").hidden = true; });
+  for (const id of ["c0mat", "c0num"]) byId(id).addEventListener("pointerdown", () => { byId("s0drag").hidden = true; explore(); });
   for (const b of byId("s0numbers").querySelectorAll("button")) {
     b.addEventListener("click", () => {
       if (b.dataset.nzoom === "whole") numbers.whole();
@@ -155,6 +170,7 @@ export default function setup(world) {
     ring.go(on);
     if (on) { matrix.row = null; matrix.column = null; matrix.arrive(); numbers.open(); } else numbers.stop();
     stage.translate();
+    lead();
   }
 
   // the small print has been read too: the other one comes with the other set of connections
@@ -169,6 +185,7 @@ export default function setup(world) {
       // the first time, once the surface is there, the brain turns into view
       if (!arrived && brain.cortex) { arrived = true; brain.arrive(); }
       writeTips();
+      lead();
     },
     leave() {},
     redraw() { ring.draw(); matrix.draw(); numbers.draw(); },

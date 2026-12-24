@@ -10,6 +10,8 @@ import { DROPS_PER_STEP, RUN_SECONDS, reachedText } from "./shared.js";
 export default function setup(world) {
   const { regions } = world;
   let seed = null;
+  let active = false;
+  let done = false;                // a seed has been followed to the end of its run
 
   const brain = world.brain("c1", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
@@ -30,9 +32,8 @@ export default function setup(world) {
       const conc = seed === null ? null : world.run([seed], true).c[k];
       brain.show(conc, { phase: k * DROPS_PER_STEP });
       say(byId("s1read"), conc ? `${regionName(regions[seed], language())} · ${reachedText(conc)}` : "");
-    },
-    onEnd() {
-      setHighlighted(byId("next"), true);
+      if (conc && k === world.steps - 1) done = true;
+      if (active) setHighlighted(byId("next"), done);
     },
   });
 
@@ -50,5 +51,10 @@ export default function setup(world) {
     brain.arrive();
   });
 
-  return { brain, enter: timeline.refresh, leave: timeline.pause, translate };
+  return {
+    brain,
+    enter() { active = true; timeline.refresh(); },
+    leave() { active = false; timeline.pause(); },
+    translate,
+  };
 }

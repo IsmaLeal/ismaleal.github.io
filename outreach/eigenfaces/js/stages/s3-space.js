@@ -416,7 +416,7 @@ export default function setup() {
     setHighlighted(randomButton, action === 'random');
     setHighlighted(mixLine, action === 'mix');
     setHighlighted(addButton, action === 'add');
-    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
+    steps.lead(action === 'next' || (action === '' && steps.isLast()));
 
     let idea = '';
     if (step === STEP_STATIC && presses >= PRESSES_TO_GO_ON) idea = 's3k0';

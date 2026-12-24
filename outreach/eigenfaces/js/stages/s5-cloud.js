@@ -168,7 +168,7 @@ export default function setup() {
       setHighlighted(button, action === `side${index}`);
       setPressed(button, side === index);
     });
-    setHighlighted(steps.nextButton, action === 'next');
+    steps.lead(action === 'next');
     setVisible(allButton, step === STEP_ALL && placedBy === 'dots');
     setVisible(zoomControl, step === STEP_ALL && placedBy === 'sides');
     setVisible(walkControl, step === STEP_SIDES && side >= 0);

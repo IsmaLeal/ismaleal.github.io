@@ -115,12 +115,17 @@ export default function setup() {
     write();
   }
 
+  /* The arrow to the next stage pulses once a word has arrived broken, while this stage is on screen. */
+  function lead() {
+    if (active) setHighlighted(byId("next"), broken);
+  }
+
   function write() {
     const got = bits();
     let words = tr("s5c");
     if (digits.length && read >= digits.length) {
       const arrived = [...word].map((_, w) => letterOf(got.slice(8 * w, 8 * w + 8))).join("");
-      if (arrived !== word && !broken) { broken = true; if (active) setHighlighted(byId("next"), true); }
+      if (arrived !== word && !broken) { broken = true; lead(); }
       result = arrived === word ? ["s5ok", { w: word }] : ["s5bad", { a: word, b: arrived }];
       words = `${tr(...result)} ${words}`;
     }
@@ -155,7 +160,7 @@ export default function setup() {
   });
 
   return {
-    enter() { active = true; sim.play(); write(); },
+    enter() { active = true; lead(); sim.play(); write(); },
     leave() { active = false; sim.pause(); },
     translate() {
       if (!typed) { input.value = tr("s5default"); if (sim.scene) sim.restart(); }

@@ -355,7 +355,7 @@ export default function setup() {
     setHighlighted(countControl, action === 'slider');
     setHighlighted(moreButton, action === 'more');
     setHighlighted(knowButton, action === 'know');
-    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
+    steps.lead(action === 'next' || (action === '' && steps.isLast()));
 
     let idea = '';
     if (step === STEP_BUILD && faces && looksAlike()) idea = 's7k';

@@ -67,6 +67,8 @@ function updateNavigation() {
   // a stage with steps has its own way on, at its last step: one arrow less to wonder about
   nextButton.hidden = activeIndex === lastIndex
     || sections[activeIndex].querySelector('.ctl') !== null;
+  // the arrow is there only on a stage that asks nothing of the reader: it is the thing to press
+  nextButton.classList.toggle('hint', !nextButton.hidden);
   nextButton.setAttribute('aria-label', t('nextStage'));
 }
 

@@ -157,6 +157,7 @@ export default function setup() {
     face = { photo, eyes, found, example };
     draggedEyes = false;
     tapped = null;
+    steps.forget();   // what the reader did was with the face before this one
     cutOut();
   }
 
@@ -391,7 +392,7 @@ export default function setup() {
       setHighlighted(line, (action === 'edit0' && name === 'beard')
         || (action === 'edit1' && !touchedEdits.has(name)));
     }
-    setHighlighted(steps.nextButton, action === 'next');
+    steps.lead(action === 'next');
     setPressed(cameraButton, cameraFor !== '');
     setVisible(shootButton, camera.isOn());
     for (const button of [cameraButton, uploadButton, exampleButton]) button.disabled = !faces;

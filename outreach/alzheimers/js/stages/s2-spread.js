@@ -147,6 +147,7 @@ export default function setup(world) {
     brain,
     enter() {
       active = true;
+      steps.onScreen(true);
       if (steps.extra) maths.redraw();
       else if (steps.step < BRAIN) toys[steps.step].resume();
       else if (shown === "flow") run();
@@ -154,6 +155,7 @@ export default function setup(world) {
     },
     leave() {
       active = false;
+      steps.onScreen(false);
       running = false;
       for (const toy of [crowd, vessels, cloud]) toy.pause();
       maths.leave();

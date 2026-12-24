@@ -173,7 +173,7 @@ export default function setup() {
     for (const axis of [...faces.axes, ...colors.axes]) {
       setHighlighted(axis.line, action === axis.id);
     }
-    setHighlighted(steps.nextButton, action === 'next' || (action === '' && steps.isLast()));
+    steps.lead(action === 'next' || (action === '' && steps.isLast()));
     setHighlighted(randomColorButton, action.startsWith('color'));
     setHighlighted(randomFaceButton, action.startsWith('face'));
     showKeyIdea(keyIdea, keyIdeaFor(step, action));

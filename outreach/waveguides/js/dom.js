@@ -97,7 +97,7 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
   const maths = byId(`${id}maths`);
   const close = byId(`${id}close`);
   const end = lastStep + extraSteps;
-  const steps = { step: 0, extra: false };
+  const steps = { step: 0, extra: false, done: new Set() };
 
   steps.goTo = (step) => {
     steps.step = Math.max(0, Math.min(end, step));
@@ -107,7 +107,6 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     byId(`${id}count`).textContent = steps.extra
       ? `∑ ${steps.step - lastStep}/${extraSteps}`
       : `${steps.step + 1}/${lastStep + 1}`;
-    setHighlighted(next, false);
     if (steps.step > 0) stage.classList.remove("fresh");
     stage.classList.toggle("extra", steps.extra);
     for (const el of stage.querySelectorAll("[data-step]")) {
@@ -121,9 +120,18 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     stage.scrollTop = 0;                       // on a phone the stage scrolls, on a computer its text
     stage.querySelector(".txt").scrollTop = 0;
     onStep(steps.step);
+    steps.lead();
   };
-  // the reader has done what this step asks for: the next button pulses, or the arrow to the next stage
-  steps.ready = () => setHighlighted(steps.step === lastStep || steps.step === end ? byId("next") : next, true);
+  // the control that pulses: "next" on a step that is done, the arrow to the next stage once the last step is
+  // (the maths after it are not asked of the reader). The arrow is shared: the stage on screen calls this when
+  // it comes
+  steps.lead = () => {
+    const last = steps.step >= lastStep;
+    setHighlighted(next, !last && steps.done.has(steps.step));
+    setHighlighted(byId("next"), last && steps.done.has(lastStep));
+  };
+  // the reader has done what this step asks for
+  steps.ready = (step = steps.step) => { steps.done.add(step); steps.lead(); };
   // the words for the box over the figure: the task of this step, or how to go on once it is done
   steps.ask = (task, done) => {
     const last = steps.step === lastStep;

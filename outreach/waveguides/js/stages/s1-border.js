@@ -20,7 +20,6 @@ const MEASURED = [[0, 0.95], [10, 0.96], [20, 0.97], [30, 1.0], [40, 0.96], [50,
 
 export default function setup() {
   const key = byId("s1key");
-  const done = new Set();
   const yours = new Map();        // tilt → the fraction that passed, measured in the reader's browser
   let active = false;
   let angle = 35;                 // of the wave
@@ -32,7 +31,7 @@ export default function setup() {
   const rays = new Rays(byId("c1rays"), {
     labels: () => ({ top: tr("s1top"), bottom: tr("s1bottom"), passes: tr("s1passes"), bounces: tr("s1bounces"), pull: tr("pullHere") }),
     onChange(a) {
-      if (a >= CRITICAL && steps.step === 0) { done.add(0); steps.ready(); }
+      if (a >= CRITICAL && steps.step === 0) steps.ready();
       write();
     },
   });
@@ -45,7 +44,7 @@ export default function setup() {
       finished = true;
       yours.set(angle, Math.max(0, Math.min(1, scene.passes)));
       const tilts = [...yours.keys()];
-      if (tilts.some((a) => a < 58) && tilts.some((a) => a > 62)) { done.add(1); if (steps.step === 1) steps.ready(); }
+      if (tilts.some((a) => a < 58) && tilts.some((a) => a > 62)) steps.ready(1);
       write();
       again = setTimeout(() => { if (active && !aiming) sim.restart(); }, 1600);     // the same wave, again
     },
@@ -114,7 +113,7 @@ export default function setup() {
     if (step === 1 && active) sim.play(); else sim.pause();
     if (step === 1 && !yours.size) run(angle);
     if (step === 0 || step > LAST) rays.draw();
-    if (step === 2) { done.add(2); chart(); }
+    if (step === 2) { steps.ready(); chart(); }
     write();
   }, MATHS);
 
@@ -159,7 +158,7 @@ export default function setup() {
       maths();
       return;
     }
-    steps.ask(step === 2 ? "" : tr(`s1d${step}`), step < 2 && done.has(step));
+    steps.ask(step === 2 ? "" : tr(`s1d${step}`), step < 2 && steps.done.has(step));
     if (step === 0) {
       const { passes } = crossing(rays.angle);
       say(see, tr(passes > 0 ? "s1c0pass" : "s1c0all", { a: Math.round(rays.angle), p: Math.round(100 * passes) }));
@@ -169,7 +168,7 @@ export default function setup() {
     } else {
       say(see, `${tr("s1c2")}${yours.size ? ` ${tr("s1c2yours")}` : ""}`);
     }
-    showKeyIdea(key, done.has(step) ? tr(`s1k${step}`) : "");
+    showKeyIdea(key, steps.done.has(step) ? tr(`s1k${step}`) : "");
   }
 
   setPressed(choices[0], true);
@@ -178,6 +177,7 @@ export default function setup() {
   return {
     enter() {
       active = true;
+      steps.lead();
       if (steps.step === 1) sim.play();
       const pulse = () => {
         if (!active || rays.touched) return;
