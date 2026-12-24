@@ -5,7 +5,7 @@
 import { CHANGE, css, INK, SPREAD } from "./colour.js";
 import { numberText, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
-import { atMost, arrow, prepare, text } from "./vessel.js";
+import { atMost, arrow, FONT, prepare, text, wordSize } from "./vessel.js";
 
 const DOTS = 900;
 const RINGS = 3;
@@ -86,7 +86,7 @@ export class Cloud {
     const beside = w > 1.35 * h;                       // the drawing over time goes beside the dots, or under
     const field = beside
       ? { x: 0, y: 0, w: Math.min(w * 0.56, h * 1.25), h }
-      : { x: 0, y: 0, w, h: h * 0.62 };
+      : { x: 0, y: 0, w, h: h * (h < 280 ? 0.55 : 0.62) };      // on a low canvas, some height for the drawing under them
     if (beside) field.x = Math.max(0, (w - field.w - Math.min(w * 0.42, atMost(420))) / 2);
     this.drawDots(ctx, field);
     this.drawRadius(ctx, beside
@@ -159,7 +159,9 @@ export class Cloud {
     ctx.lineTo(x, y + h);
     ctx.lineTo(x + w, y + h);
     ctx.stroke();
-    text(ctx, tr("cloudRadius"), x - 8, y - 16, { size: 16, colour: SPREAD, align: "left" });
+    ctx.font = `${wordSize(16)}px ${FONT}`;
+    const start = Math.min(x - 8, x + w + 14 - ctx.measureText(tr("cloudRadius")).width);      // never out of the canvas
+    text(ctx, tr("cloudRadius"), start, y - 16, { size: 16, colour: SPREAD, align: "left" });
     text(ctx, tr("growthTimeAxis"), x + w, y + h + 15, { size: 16, alpha: 0.75, align: "right" });
     for (let k = 1; k <= RINGS; k += 1) {
       const when = this.reached[k - 1];

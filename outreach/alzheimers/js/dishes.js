@@ -78,6 +78,14 @@ function finished({ name }, grid, u) {
   return growing < SETTLED * all;
 }
 
+/* Words in two lines of about the same length. */
+function halves(words) {
+  const spaces = [...words.matchAll(/ /g)].map(({ index }) => index);
+  if (!spaces.length) return [words];
+  const at = spaces.reduce((best, i) => (Math.abs(i - words.length / 2) < Math.abs(best - words.length / 2) ? i : best));
+  return [words.slice(0, at), words.slice(at + 1)];
+}
+
 export class Dishes {
   /* names: the dishes (KINDS); the first one is the large one, and the one that says when the run ends.
      onChange(state): "idle", "run" or "rest" (it has ended). */
@@ -239,10 +247,14 @@ export class Dishes {
     const fit = (wide, high) => Math.max(20, Math.min(
       (high - words) / 2, (wide - gap + (words + gap) / 2) / 3, (wide - gap - widest) / 2,
     ));
-    const foot = Math.max(84, h * 0.24) + 3.6 * wordSize(16);
+    // on a low canvas (a phone that is short, or held sideways) the drawing under them is lower too, and at
+    // their right its words take two lines
+    const low = h < 260;
+    const foot = Math.max(low ? 36 : 84, h * (low ? 0.17 : 0.24)) + (low ? 3.2 : 3.6) * wordSize(16);
     const under = fit(Math.min(w, atMost(860)) - 4, h - foot - 4);
     const beside = fit(w * 0.6, h - 6);
-    const aside = beside > under && w * 0.4 - 2 * gap - 8 > ctx.measureText(tr("dishReach")).width;
+    const title = low ? halves(tr("dishReach")) : [tr("dishReach")];
+    const aside = beside > under && w * 0.4 - 2 * gap - 8 > Math.max(...title.map((words) => ctx.measureText(words).width));
     const R = aside ? beside : under;
     const r = Math.max(10, (2 * R - words - gap) / 4);
     const column = Math.max(2 * r, widest);
@@ -258,10 +270,11 @@ export class Dishes {
     const line = wordSize(16);
     if (aside) {
       const from = left + wide + 2 * gap;
-      return { x: from, y: top + line, w: w - from - 6, h: 2 * R - 2.4 * line };
+      const head = line * (title.length > 1 ? 2.2 : 1);
+      return { x: from, y: top + head, w: w - from - 6, h: 2 * R - 1.4 * line - head, title };
     }
     const y = top + 2 * R + 2 * line;
-    return { x: left, y, w: wide, h: h - y - 1.6 * line };
+    return { x: left, y, w: wide, h: h - y - 1.6 * line, title: [tr("dishReach")] };
   }
 
   /* The levels of a dish as a small picture, lit from the upper left as if they were a relief. */
@@ -282,7 +295,7 @@ export class Dishes {
     ctx.putImageData(image, 0, 0);
   }
 
-  drawReach(ctx, { x, y, w, h }) {
+  drawReach(ctx, { x, y, w, h, title }) {
     const span = Math.max(SPAN, this.time);
     const at = (t) => x + (t / span) * w;
     const up = (reach) => y + h * (1 - reach);
@@ -293,7 +306,7 @@ export class Dishes {
     ctx.lineTo(x, y + h);
     ctx.lineTo(x + w, y + h);
     ctx.stroke();
-    text(ctx, tr("dishReach"), x, y - 15, { size: 16, alpha: 0.9, align: "left" });
+    title.forEach((words, i) => text(ctx, words, x, y - 15 - 18 * (title.length - 1 - i), { size: 16, alpha: 0.9, align: "left" }));
     text(ctx, tr("growthTimeAxis"), x + w, y + h + 14, { size: 16, alpha: 0.75, align: "right" });
     this.dishes.forEach((dish, d) => {
       const past = this.past[d];

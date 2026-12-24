@@ -51,12 +51,18 @@ export class BraakChart {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const size = wordSize(Math.min(16, w / 32));
-    const pad = { l: size * 2.6, r: 12, t: size * 2.6, b: size * (h > 190 ? 2.9 : 1.6) };
+    ctx.font = `${size}px "Berenis ADF Pro", Georgia, serif`;
+    // the key: its title and the names of the stages, in one line, or in two where they do not fit
+    const title = tr("chartStage");
+    const long = (words) => words.reduce((sum, word) => sum + ctx.measureText(word).width, 0);
+    const names = lines.map(({ stage }) => stage);
+    const full = size * (1 + 1.5 * lines.length);             // the air between the words
+    const split = long([title, ...names]) + 0.7 * full > w;
+    const pad = { l: size * 2.6, r: 12, t: size * (split ? 3.7 : 2.6), b: size * (h > 190 ? 2.9 : 1.6) };
     const pw = w - pad.l - pad.r;
     const ph = h - pad.t - pad.b;
     const x = (t) => pad.l + (t / TMAX) * pw;
     const y = (v) => pad.t + ph - (v / Y_MAX) * ph;
-    ctx.font = `${size}px "Berenis ADF Pro", Georgia, serif`;
     ctx.lineJoin = "round";
 
     // the scales
@@ -75,6 +81,7 @@ export class BraakChart {
     }
     ctx.textBaseline = "top";
     for (const t of [0, 25, 50, 75, 100]) {
+      if (pw < size * 9 && (t === 25 || t === 75)) continue;
       ctx.textAlign = t === 100 ? "right" : "center";
       ctx.fillText(String(t), t === 100 ? w - pad.r : x(t), y(0) + 5);
     }
@@ -83,23 +90,23 @@ export class BraakChart {
       ctx.fillText(tr("time"), w - pad.r, y(0) + 5 + size * 1.25);
     }
 
-    // the key: the name of each stage in its colour. On a narrow chart it starts at the edge, with less air
+    // each name in its colour. On a narrow chart it starts at the edge, with less air
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillStyle = css(INK, 0.7);
-    const title = tr("chartStage");
-    const words = [title, ...lines.map(({ stage }) => stage)].reduce((sum, word) => sum + ctx.measureText(word).width, 0);
-    const air = size * (1 + 1.5 * lines.length);
+    const words = long(split ? names : [title, ...names]);
+    const air = split ? full - size : full;
+    const row = split ? size * 1.15 : 0;
     const start = words + air > w - pad.l ? 2 : pad.l;
     const gap = size * Math.min(1, (w - start - words) / air);
     ctx.fillText(title, start, size * 0.9);
-    let lx = start + ctx.measureText(title).width + gap;
+    let lx = split ? start + size * 0.3 : start + ctx.measureText(title).width + gap;
     for (const { stage, colour } of lines) {
       ctx.fillStyle = css(colour);
       ctx.beginPath();
-      ctx.arc(lx, size * 0.85, size * 0.28, 0, Math.PI * 2);
+      ctx.arc(lx, row + size * 0.85, size * 0.28, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillText(stage, lx + size * 0.45, size * 0.9);
+      ctx.fillText(stage, lx + size * 0.45, row + size * 0.9);
       lx += gap * 1.5 + ctx.measureText(stage).width;
     }
 

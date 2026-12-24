@@ -113,7 +113,8 @@ export class Meetings {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
-    const beside = w > 1.25 * h;                 // the two small drawings go beside the box, or under it
+    // the two small drawings go beside the box, or under it, also where beside it the box would be tiny
+    const beside = w > 1.25 * h && w > 320;
     const under = beside ? 0 : Math.min(150, h * 0.36);
     const side = beside ? Math.min(h - 8, w * 0.52, w - 206, atMost(480)) : Math.min(w - 8, h - under - 34);
     const across = beside ? Math.min(w - side - 60, atMost(330)) : 0;
@@ -223,7 +224,9 @@ export class Meetings {
     if (c > 0) ctx.stroke();
     ctx.lineCap = "butt";
     text(ctx, side < 90 ? "c × (1 − c)" : tr("meetArea"), x - 2, y - 15, { size: 16, align: "left" });
-    text(ctx, `${tr("meetWell")} ${numberText(1 - c)}`, x + side + 9, y + side * 0.3, { size: 16, colour: ROOM, align: "left" });
-    text(ctx, `${tr("meetBadShort")} ${numberText(c)}`, x + side + 9, y + side * 0.75, { size: 16, colour: GROWTH, align: "left" });
+    // the two numbers, a line apart at least: on a low canvas the square is lower than two lines
+    const apart = Math.max(side * 0.225, 9);
+    text(ctx, `${tr("meetWell")} ${numberText(1 - c)}`, x + side + 9, y + side * 0.525 - apart, { size: 16, colour: ROOM, align: "left" });
+    text(ctx, `${tr("meetBadShort")} ${numberText(c)}`, x + side + 9, y + side * 0.525 + apart, { size: 16, colour: GROWTH, align: "left" });
   }
 }

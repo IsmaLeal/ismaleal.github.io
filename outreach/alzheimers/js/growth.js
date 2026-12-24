@@ -100,6 +100,7 @@ export class Growth {
     ctx.lineWidth = 2;
     ctx.stroke();
     text(ctx, tr("growthSpeed"), speed.x, y - 26, { size, colour: GROWTH, align: "left" });
+    const spoken = speed.x + ctx.measureText(tr("growthSpeed")).width;      // where its words end
 
     // the level over time, next to it
     const time = { x: speed.x + speed.w + across * 0.07 };
@@ -111,7 +112,7 @@ export class Growth {
     ctx.lineTo(time.x, y + high);
     ctx.lineTo(time.x + time.w, y + high);
     ctx.stroke();
-    text(ctx, tr("growthTime"), time.x, y - 26, { size, alpha: 0.85, align: "left" });
+    text(ctx, tr("growthTime"), Math.max(time.x, spoken + 10), y - 26, { size, alpha: 0.85, align: "left" });
     text(ctx, tr("growthTimeAxis"), time.x + time.w, y + high + 16, { size, alpha: 0.7, align: "right" });
 
     // the same height in the three drawings
