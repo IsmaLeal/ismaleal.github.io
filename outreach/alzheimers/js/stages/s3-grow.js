@@ -12,7 +12,7 @@ import { Meetings } from "../meetings.js";
 import { DT, fisherTerms, PARAMS } from "../model.js";
 import { createTimeline } from "../timeline.js";
 import setupGrowthMaths from "./s3-maths.js";
-import { reached, reachedText, SEED_BRAAK_I } from "./shared.js";
+import { reached, SEED_BRAAK_I } from "./shared.js";
 
 const [MEET, ONE, SPREADS, GROWS, DISH, SWITCHES, EQUATION] = [0, 1, 2, 3, 4, 5, 6];
 const MATHS_STEPS = 7;             // the optional steps after the equation
@@ -110,7 +110,6 @@ export default function setup(world) {
         lens = { values: worth(conc), colour: COLOURS[piece], flow: piece === "spread" };
       }
       brain.show(conc, { phase: k * DROPS, lens, smooth: fading });
-      say(byId("s3read"), reachedText(conc));
       if (steps.step !== SWITCHES || verdict || which() === "none") return;
       if (which() === "both" ? reached(conc) === regions.length : k * DT >= VERDICT) {
         verdict = true;

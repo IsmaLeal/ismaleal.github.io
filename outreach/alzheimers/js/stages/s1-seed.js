@@ -1,11 +1,17 @@
-/* Stage 1 · the reader seeds a region, and the protein spreads along the connections (the full model).
+/* Stage 1 · the reader seeds a region, and the protein spreads along the connections: the model without
+   clearance, which comes in the last stage, so that the colours get to the end of their scale.
    First only words: what to try, and a dare. The button under them brings the brain (class "asking" of the
-   section, until then), with the dare again and, until the first seed, a line under the brain, where the count goes later. */
+   section, until then), with the dare again and, until the first seed, a line under the brain, where the name of the region goes later. */
 import { hideCard, showCard } from "../card.js";
 import { byId, language, say, setGuided, setHighlighted } from "../dom.js";
 import { regionName } from "../names.js";
+import { DT } from "../model.js";
 import { createTimeline } from "../timeline.js";
-import { DROPS_PER_STEP, RUN_SECONDS, reachedText } from "./shared.js";
+import { DROPS_PER_STEP, RUN_SECONDS } from "./shared.js";
+
+// Without clearance the whole brain is full (0.99 or more) at time 33.5 at the latest, whatever the seed: the run
+// ends there, or two thirds of it would show nothing new.
+const FRAMES = Math.round(35 / DT) + 1;
 
 export default function setup(world) {
   const { regions } = world;
@@ -26,13 +32,13 @@ export default function setup(world) {
     },
   });
   const timeline = createTimeline("s1", {
-    frames: world.steps,
+    frames: FRAMES,
     seconds: RUN_SECONDS,
     onFrame(k) {
-      const conc = seed === null ? null : world.run([seed], true).c[k];
-      brain.show(conc, { phase: k * DROPS_PER_STEP });
-      say(byId("s1read"), conc ? `${regionName(regions[seed], language())} · ${reachedText(conc)}` : "");
-      if (conc && k === world.steps - 1) done = true;
+      const conc = seed === null ? null : world.run([seed], false).c[k];
+      brain.show(conc, { phase: k * DROPS_PER_STEP * (world.steps / FRAMES) });
+      say(byId("s1read"), conc ? regionName(regions[seed], language()) : "");
+      if (conc && k === FRAMES - 1) done = true;
       if (active) setHighlighted(byId("next"), done);
     },
   });
