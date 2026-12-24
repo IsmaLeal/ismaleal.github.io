@@ -2,7 +2,7 @@
    First only words: what to try, and a dare. The button under them brings the brain (class "asking" of the
    section, until then), with the dare again and, until the first seed, a line under the brain, where the count goes later. */
 import { hideCard, showCard } from "../card.js";
-import { byId, language, say, setHighlighted } from "../dom.js";
+import { byId, language, say, setGuided, setHighlighted } from "../dom.js";
 import { regionName } from "../names.js";
 import { createTimeline } from "../timeline.js";
 import { DROPS_PER_STEP, RUN_SECONDS, reachedText } from "./shared.js";
@@ -47,13 +47,14 @@ export default function setup(world) {
 
   byId("s1go").addEventListener("click", () => {
     byId("s1").classList.remove("asking");
+    setGuided(false);
     brain.draw();
     brain.arrive();
   });
 
   return {
     brain,
-    enter() { active = true; timeline.refresh(); },
+    enter() { active = true; setGuided(byId("s1").classList.contains("asking")); timeline.refresh(); },
     leave() { active = false; timeline.pause(); },
     translate,
   };

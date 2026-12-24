@@ -20,7 +20,7 @@
 import { Brain } from "./brain.js";
 import { hideCard, moveCard } from "./card.js";
 import { Cortex } from "./cortex.js";
-import { byId, fold, foldOnTouch, lessMotion, reread, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
+import { byId, fold, foldOnTouch, lessMotion, reread, setGuided, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
 import { edges, onEdges, setEdges } from "./edges.js";
 import { Fibres } from "./fibres.js";
 import { laplacian, PARAMS, simulate, stepCount } from "./model.js";
@@ -95,6 +95,7 @@ function setActive(index) {
   active = index;
   document.querySelectorAll("#dots button").forEach((b, i) => b.setAttribute("aria-current", i === index ? "true" : "false"));
   setHighlighted(byId("next"), false);
+  setGuided(false);
   byId("next").hidden = index === STAGES.length - 1;
   stages[index].enter();
   showWhere();

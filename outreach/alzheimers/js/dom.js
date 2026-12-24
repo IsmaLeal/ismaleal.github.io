@@ -186,6 +186,12 @@ export function setHighlighted(element, highlighted) {
   element.classList.toggle("hint", Boolean(highlighted));
 }
 
+/* While the reader is led step by step, a phone does not show the arrow to the next stage, which could be taken
+   for the button of the step (class .guided in ../outreach.css). */
+export function setGuided(guided) {
+  byId("next").classList.toggle("guided", Boolean(guided));
+}
+
 /* The key idea of a moment, big in the text column: it fades in when its text changes. */
 export function showKeyIdea(element, text) {
   markSeen(element, text);
@@ -213,18 +219,22 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
   const end = lastStep + extraSteps;
   const steps = { step: 0, extra: false };
   const done = new Set();          // the steps where the reader has done what they ask for
+  let reached = false;             // the reader has got to the last step: from then on the arrow is there
   let shown = false;               // the stage is the one on screen: only then is the arrow its own
 
   /* What leads: the next button on a step that is done; the arrow to the next stage once the last step is
      done, or the last of the optional ones while the reader is on it. */
   function lead() {
     setHighlighted(next, done.has(steps.step) && !next.disabled);
-    if (shown) setHighlighted(byId("next"), done.has(lastStep) || (steps.step === end && done.has(end)));
+    if (!shown) return;
+    setHighlighted(byId("next"), done.has(lastStep) || (steps.step === end && done.has(end)));
+    setGuided(!reached);
   }
 
   steps.goTo = (step) => {
     steps.step = Math.max(0, Math.min(end, step));
     steps.extra = steps.step > lastStep;
+    if (steps.step >= lastStep) reached = true;
     back.disabled = steps.step === 0;
     next.disabled = steps.step === lastStep || steps.step === end;
     const count = steps.extra

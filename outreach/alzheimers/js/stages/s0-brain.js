@@ -16,9 +16,9 @@
    from the middle of that fibre; with the third one the whole matrix is seen again. 4: the matrix of numbers close to the row of that point;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
    5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
-   point to tap go on with the button #s0go. */
+   point to tap go on with the button #s0go, and the step of the cards with #s0on, under the last of them. */
 import { hideCard, showCard } from "../card.js";
-import { byId, fold, language, numberText, sayNote, setHighlighted, tell, tr } from "../dom.js";
+import { byId, fold, language, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
 import { regionName } from "../names.js";
@@ -74,6 +74,7 @@ export default function setup(world) {
     // the graph and its matrices seen and touched: enough, whatever sides of the switch were left unpressed
     if (explored || (!pending.size && !graph)) done = true;
     setHighlighted(byId("next"), done);
+    setGuided(tour > 0 && !done);
   }
   function explore() {
     explored = true;
@@ -227,8 +228,8 @@ export default function setup(world) {
     const across = [-dir[1] * inward, dir[0] * inward];
     const off = (Math.abs(across[0]) * words.offsetWidth + Math.abs(across[1]) * words.offsetHeight) / 2 + 8;
     const half = words.offsetWidth / 2 + 4;
-    // inside the figure, with the small button that hangs from the box; and off what the words are about
-    const hang = cards < 3 ? 24 : 0;
+    // inside the figure, with the button that hangs from the box; and off what the words are about
+    const hang = cards < 3 ? 24 : 50;       // the button that goes on beats: its ring has room too
     const high = R.top - P.top + words.offsetHeight / 2;
     const low = P.height - hang - words.offsetHeight / 2;
     const near = [Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off)), Math.max(high, Math.min(low, mid[1] + across[1] * off))];
@@ -348,7 +349,8 @@ export default function setup(world) {
     settleWords(() => numbers.along(picked, numbers.column));
     numbers.lookAt(picked, numbers.column, 900, null, SWEPT, follow);
   });
-  byId("s0go").addEventListener("click", () => { if (tour === 2 || (tour === 3 && cards === 3) || tour === 5) step(tour + 1); });
+  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 5) step(tour + 1); });
+  byId("s0on").addEventListener("click", () => { if (tour === 3 && cards === 3) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
     ring.focus = matrix.row;
@@ -424,9 +426,8 @@ export default function setup(world) {
     translate() {
       numbers.draw();
       writeTips();
-      byId("s0go").hidden = !(graph && (tour === 2 || tour === 3 || tour === 5));
-      byId("s0go").classList.toggle("waiting", graph && tour === 3 && cards < 3);
-      byId("s0go").classList.toggle("beating", graph && tour === 3);
+      byId("s0go").hidden = !(graph && (tour === 2 || tour === 5));
+      byId("s0on").hidden = cards < 3;
       byId("s0more").hidden = cards === 3 || swept !== 2;
       byId("s0row").hidden = cards > 1;
       byId("s0cell").hidden = cards < 2;
