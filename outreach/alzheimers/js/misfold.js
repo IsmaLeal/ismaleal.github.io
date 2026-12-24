@@ -198,11 +198,12 @@ export function drawString(ctx, points, done, { x, y, angle }, size) {
   return at;
 }
 
-/* The two drawings of a protein of this size, well folded and misfolded, made once: hundreds of strings of beads would
+/* The two drawings of a protein of this size, well folded and misfolded (or those of other moments of the change, from 0
+   to 1), made once: hundreds of strings of beads would
    be too many to draw bead by bead at every frame. */
 const EDGE = 1.3;                // the edge of a drawing, from its middle, in radii of the protein
-export function proteinPictures(size) {
-  const pictures = [0, 1].map((done) => {
+export function proteinPictures(size, stages = [0, 1]) {
+  const pictures = stages.map((done) => {
     const canvas = document.createElement("canvas");
     const scale = 2 * (window.devicePixelRatio || 1);
     canvas.width = Math.ceil(2 * EDGE * size * scale);
@@ -215,12 +216,13 @@ export function proteinPictures(size) {
   return { size, pictures };
 }
 
-/* One protein, from those drawings; `size` other than theirs draws it larger or smaller. */
+/* One protein, from those drawings; `size` other than theirs draws it larger or smaller. bad: whether it is misfolded,
+   or the number of its drawing. */
 export function drawProtein(ctx, { size: made, pictures }, bad, x, y, angle, size = made) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  ctx.drawImage(pictures[bad ? 1 : 0], -EDGE * size, -EDGE * size, 2 * EDGE * size, 2 * EDGE * size);
+  ctx.drawImage(pictures[Number(bad)], -EDGE * size, -EDGE * size, 2 * EDGE * size, 2 * EDGE * size);
   ctx.restore();
 }
 

@@ -7,6 +7,7 @@
 import { CHANGE, css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { drawDrain, drawDropAt } from "./drain.js";
+import { Mixed } from "./liquid.js";
 import { createLoop } from "./loop.js";
 import { BEST, borderAt, endOf, ILL, LCRIT, openingOf, stepRegion } from "./region.js";
 import { atMost, drawGlass, glassWidth, prepare, text } from "./vessel.js";
@@ -51,6 +52,7 @@ export class Plane {
     this.onChange = onChange;
     this.onBrain = onBrain;
     this.layer = document.createElement("canvas");       // the trails that are already there
+    this.mixed = new Mixed();                            // what is in the glass
     this.beside = 1;                                     // how much of the glass is there, beside the map
     this.loop = createLoop((seconds) => this.move(seconds));
     this.use(POINT);
@@ -80,6 +82,7 @@ export class Plane {
     if (lessMotion()) return;
     this.point = { c: Math.min(TOP, glass.c), l: Math.max(0.02, glass.l) };
     this.from = { ...glass, share: 0 };
+    this.mixed.goOnFrom(glass.mixed);
   }
 
   /* The same rain every time: one point in every cell of a net, not quite in its middle. */
@@ -211,7 +214,10 @@ export class Plane {
     if (!moving) this.beside = goal;
     else this.fresh = true;
     const flows = this.scene === POINT || (this.scene === TRAILS && this.state !== "held") || (this.scene === STAIRS && this.point.c > 0.003);
-    if (flows) this.travel += seconds * 90 * (0.25 + this.point.c);
+    if (flows) {
+      this.travel += seconds * 90 * (0.25 + this.point.c);
+      this.mixed.drain(seconds * 0.25 * openingOf(this.point.l) * this.point.c);
+    }
     if (this.from) {
       this.from.share += seconds / ARRIVE;
       if (this.from.share >= 1) this.from = null;
@@ -475,7 +481,7 @@ export class Plane {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = Math.min(1, own * 5);
-    drawGlass(ctx, glass, c / top, 0, { time: this.travel / 45 });
+    drawGlass(ctx, glass, c / top, 0, { time: this.travel / 45, mixed: this.mixed });
     drawDrain(ctx, glass, { opening: openingOf(l), best: 1, level: c, travel: this.travel, long: drain });
     ctx.globalAlpha = seen;
     if (this.scene === STAIRS) this.drawDrop(ctx, glass, own);

@@ -79,8 +79,9 @@ export function heightOf(glass, level) {
 
 /* The glass, its liquid, and the grip on the surface of the liquid.
    grip: 0 hidden, 1 shown, 2 shown and lit ("take me"). full: how many proteins fill it; time: that of their small
-   movements, in seconds, if it is not that of the clock. */
-export function drawGlass(ctx, glass, level, grip, { full, time } = {}) {
+   movements, in seconds, if it is not that of the clock; mixed: what is in it, where the protein multiplies (Mixed in
+   liquid.js). */
+export function drawGlass(ctx, glass, level, grip, { full, time, mixed } = {}) {
   const { x, y, w, h } = glass;
   const r = Math.min(18, w / 3);
   const top = heightOf(glass, level);
@@ -90,7 +91,8 @@ export function drawGlass(ctx, glass, level, grip, { full, time } = {}) {
   ctx.fillStyle = css(INK, 0.04);
   ctx.fill();
   ctx.clip();
-  drawLiquid(ctx, glass, level, { full, time });
+  if (mixed) mixed.draw(ctx, glass, level, time);
+  else drawLiquid(ctx, glass, level, { full, time });
   // the light on the glass
   const light = ctx.createLinearGradient(x, 0, x + w, 0);
   light.addColorStop(0, css(INK, 0.16));

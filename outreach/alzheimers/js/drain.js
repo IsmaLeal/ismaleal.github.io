@@ -2,7 +2,7 @@
    to the next: the reader opens the drain; the protein blocks it; and the same small drop again and again. The numbers are those of region.js. */
 import { css, GROWTH, INK, ROOM } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
-import { picturesFor } from "./liquid.js";
+import { Mixed, picturesFor } from "./liquid.js";
 import { createLoop } from "./loop.js";
 import { drawProtein } from "./misfold.js";
 import { BASE, BEST, endOf, openingOf, stepRegion } from "./region.js";
@@ -18,6 +18,8 @@ const FALL = 0.55;                 // seconds that it takes to fall
 const CHANGEOVER = 0.8;            // seconds that the glass takes to be as the next scene begins
 const SPAN = 22;                   // of the model's time, in the drawing over time
 const LEAST = 0.002;               // with the drain in the hand the glass is never quite empty: it can fill again
+const RUNS = 0.25;                 // glasses that would run through the open drain per second, if all were misfolded: slower than in the
+                                   // sum, to be seen; as many misfold meanwhile, so that the level is that of the sum
 const START = { [OPEN]: [1, -BASE], [BLOCK]: [0.15, 1.4], [DROPS]: [0, 1.4] };
 
 /* The drain under a glass. opening, best: from 0 to 1, how open it is and how open it has been; flow: how much runs. */
@@ -101,6 +103,7 @@ export class DrainGlasses {
     this.canvas = canvas;
     this.onChange = onChange;
     this.place = { x: 0, y: 0, w: 1, h: 1 };
+    this.mixed = new Mixed();
     this.view = null;              // where everything is now, on its way to where the scene wants it
     this.loop = createLoop((seconds) => this.move(seconds));
     this.use(OPEN);
@@ -205,6 +208,7 @@ export class DrainGlasses {
       else glass.end = endOf([glass.c, glass.l]);
     }
     if (glass.end === "clean") glass.c = 0;
+    this.mixed.drain(seconds * RUNS * openingOf(glass.l) * glass.c);
     glass.travel += seconds * 130 * Math.min(1, 0.25 + 2.2 * glass.c);
     if (hand) {
       const state = glass.c < 0.02 ? "empty" : "open";
@@ -242,7 +246,7 @@ export class DrainGlasses {
   /* The glass, for the drawing that takes it on: plane.js, comeFrom. */
   get now() {
     const { c, l } = this.glass;
-    return { c, l, place: this.place, long: this.long };
+    return { c, l, place: this.place, long: this.long, mixed: this.mixed };
   }
 
   pause() {
@@ -278,7 +282,7 @@ export class DrainGlasses {
     const { glass, before, place } = this;
     const s = before ? before.share * before.share * (3 - 2 * before.share) : 1;
     const seen = (key) => (before ? before[key] + (glass[key] - before[key]) * s : glass[key]);
-    drawGlass(ctx, place, seen("c"), this.scene === BLOCK ? (this.state === "idle" ? 2 : 1) : 0);
+    drawGlass(ctx, place, seen("c"), this.scene === BLOCK ? (this.state === "idle" ? 2 : 1) : 0, { mixed: this.mixed });
     drawDrain(ctx, place, { opening: openingOf(seen("l")), best: seen("best"), level: seen("c"), travel: glass.travel, long });
     if (this.scene === DROPS && this.state !== "run") this.drawDrop(ctx, place, 0, true);
     if (this.falling !== null) this.drawDrop(ctx, place, this.falling / FALL, false);

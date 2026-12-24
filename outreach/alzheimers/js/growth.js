@@ -6,6 +6,7 @@
 import { css, GROWTH, INK } from "./colour.js";
 import { lessMotion, tr } from "./dom.js";
 import { logistic } from "./line.js";
+import { Mixed } from "./liquid.js";
 import { createLoop } from "./loop.js";
 import { fisherStep, laplacian, PARAMS } from "./model.js";
 import { atMost, arrow, bindLevels, drawGlass, glassWidth, heightOf, prepare, text } from "./vessel.js";
@@ -29,6 +30,7 @@ export class Growth {
     this.canvas = canvas;
     this.onChange = onChange;
     this.level = 0.5;
+    this.mixed = new Mixed();
     this.state = "idle";
     this.past = [];            // [time, level] since the hand let go; time 0 is where the S is at one half
     this.loop = createLoop((seconds) => this.move(seconds));
@@ -154,7 +156,7 @@ export class Growth {
       ctx.arc(at(this.past.length ? this.past[this.past.length - 1][0] : start[0]), level, 5, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawGlass(ctx, glass, this.level, this.state === "idle" ? 2 : 1);
+    drawGlass(ctx, glass, this.level, this.state === "idle" ? 2 : 1, { mixed: this.mixed });
   }
 
   /* The S up to the time `until`, in pencil: two thin grey strokes that waver a little, each on its own. */
