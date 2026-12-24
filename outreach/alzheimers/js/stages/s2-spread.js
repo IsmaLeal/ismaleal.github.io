@@ -1,16 +1,16 @@
 /* Stage 2 · what "to spread" means, step by step: molecules that collide, in two rooms; two glasses and a pipe;
-   glasses of different sizes; four in a row; 83 of them; how long they take to get far; and the real brain with the
+   four in a row, one of them larger; 83 of them; how long they take to get far; and the real brain with the
    spreading term alone, much faster than in the model. */
 import { hideCard, showCard } from "../card.js";
 import { Cloud } from "../cloud.js";
 import { Crowd } from "../crowd.js";
-import { byId, createSteps, numberText, say, sayNote, showKeyIdea, tell, tr } from "../dom.js";
+import { byId, createSteps, sayNote, showKeyIdea, tell, tr } from "../dom.js";
 import { Many } from "../many.js";
 import { fisherStep, PARAMS } from "../model.js";
 import { Vessels } from "../vessels.js";
 
-const [CROWD, TWO, SIZES, FOUR, MANY, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5, 6];
-const CHAIN_OF_STEP = { [TWO]: "two", [SIZES]: "sizes", [FOUR]: "four" };
+const [CROWD, TWO, FOUR, MANY, CLOUD, BRAIN] = [0, 1, 2, 3, 4, 5];
+const CHAIN_OF_STEP = { [TWO]: "two", [FOUR]: "four" };
 const FASTER = 1e6;                // the brain of this stage spreads this many times faster
 const DT_FAST = 0.02;              // a shorter step, so that the sum stays stable at that speed
 const UNITS_PER_SECOND = 2;        // of the model's time
@@ -55,7 +55,7 @@ export default function setup(world) {
     shown = state;
     write();
   });
-  const toys = { [CROWD]: crowd, [TWO]: vessels, [SIZES]: vessels, [FOUR]: vessels, [MANY]: many, [CLOUD]: cloud };
+  const toys = { [CROWD]: crowd, [TWO]: vessels, [FOUR]: vessels, [MANY]: many, [CLOUD]: cloud };
   const brain = world.brain("c2", {
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
     onTurn: hideCard,
@@ -134,7 +134,6 @@ export default function setup(world) {
     const lesson = (step === CROWD && evened) || (step === CLOUD && shown === "rest");
     showKeyIdea(byId("s2lesson"), lesson ? tr(`s2lesson${step}`) : "");
     sayNote(byId("s2note"), tr(`s2note${step}`));
-    say(byId("s2read"), step === SIZES ? tr("s2total", { n: numberText(vessels.total()) }) : "");
   }
 
   byId("s2clear").addEventListener("click", () => {

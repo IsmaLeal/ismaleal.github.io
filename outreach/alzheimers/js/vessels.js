@@ -16,8 +16,7 @@ const LONGEST_STEP = 0.04; // seconds: a late frame does not make the sum jump
    next; levels: where they begin; rho: how fast they even out, per second. */
 export const CHAINS = {
   two: { volumes: [1, 1], pipes: [1], levels: [0.35, 0.35], rho: 0.4 },
-  sizes: { volumes: [1, 3], pipes: [1], levels: [0.35, 0.35], rho: 0.6 },
-  four: { volumes: [1, 1, 1, 1], pipes: [2, 0.6, 1.2], levels: [0, 0, 0, 0], rho: 0.9 },
+  four: { volumes: [1, 2, 1, 1], pipes: [2, 0.6, 1.2], levels: [0, 0, 0, 0], rho: 0.9 },
 };
 
 export class Vessels {
@@ -52,11 +51,6 @@ export class Vessels {
     this.travel = pipes.map(() => 0);
     this.state = "idle";
     this.running = false;
-  }
-
-  /* All the protein: the levels times the widths. */
-  total() {
-    return this.levels.reduce((sum, c, i) => sum + c * this.volumes[i], 0);
   }
 
   /* The largest difference between two glasses. */
