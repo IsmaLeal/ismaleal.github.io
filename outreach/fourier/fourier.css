@@ -512,6 +512,74 @@
   opacity: 0.85;
 }
 
+/* ---------- the parts of a stage: one back, one on ----------
+   The two small buttons (class .parts in ../outreach.css, made by createParts in js/dom.js) of a
+   stage that has no back / next buttons of its own; its section has the class "has-parts".
+   With the figure beside the text they are at the right of the title, inside the text column, and the
+   title leaves them their room. On a screen held upright the figure is under the text and every line
+   of the title is taken from it: there they are in the bottom right corner of the stage, level with
+   the arrows that change stage, where nothing else is. */
+.stage:not(.title):not(.end),
+.stage .txt {
+  position: relative;
+}
+
+.stage.has-parts .txt > h2 {
+  padding-right: 4.7rem;
+}
+
+/* a phone held sideways: the title is lower than the buttons, so they are smaller there; a finger
+   still has a larger area around each one */
+@media (orientation: landscape) and (max-width: 860px), (orientation: landscape) and (max-height: 520px) {
+  .stage.has-parts .txt > h2 {
+    padding-right: 3.7rem;
+  }
+
+  .stage .parts button {
+    position: relative;
+    width: 1.45rem;
+    height: 1.45rem;
+    font-size: 0.95rem;
+  }
+
+  .stage .parts button::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.2rem;
+  }
+}
+
+@media (orientation: portrait) {
+  /* placed from the stage, not from the text column */
+  .stage .txt {
+    position: static;
+  }
+
+  .stage.has-parts .txt > h2 {
+    padding-right: 0;
+  }
+
+  .stage .parts {
+    top: auto;
+    right: 1.3rem;
+    bottom: 0.7rem;
+  }
+}
+
+/* upright and wide: the counter of stages is in that corner */
+@media (orientation: portrait) and (min-width: 861px) {
+  .stage .parts {
+    right: 7rem;
+  }
+}
+
+/* a short upright phone: the arrows that change stage are lower */
+@media (max-width: 860px) and (orientation: portrait) and (max-height: 700px) {
+  .stage .parts {
+    bottom: 0.3rem;
+  }
+}
+
 /* ---------- the first paragraph of a stage, once read ----------
    It steps back. On a phone, or on any screen held upright, everything already read leaves the
    screen (the first paragraph, the key idea, the line under the controls), the title shrinks to

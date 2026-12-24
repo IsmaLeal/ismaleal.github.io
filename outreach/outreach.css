@@ -284,9 +284,7 @@ input[type="checkbox"] { accent-color: #CDC87A; width: 0.95rem; height: 0.95rem;
   border-radius: 50%;
   background: transparent;
   color: inherit;
-  font: inherit;
-  font-size: 1.15rem;
-  line-height: 1;
+  font: 700 1.5rem/1 system-ui, sans-serif;      /* the page's own font draws ‹ and › too small to see */
   opacity: 0.7;
   cursor: pointer;
 }

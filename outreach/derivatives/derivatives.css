@@ -74,6 +74,14 @@ html {
   font-size: 1.12em;
 }
 
+/* On a computer a sentence already read that stays on the screen is grey, and the sentence of now
+   has its full strength. Only stage 2 keeps one: the sentence before its second paragraph. */
+@media (min-width: 861px) {
+  .stage .line:has(.more) {
+    color: rgba(205, 200, 122, 0.45);      /* its second paragraph has a colour of its own */
+  }
+}
+
 .stage .cv {
   position: relative;
   min-height: 0;

@@ -8,7 +8,7 @@ import { TAU, clamp, seededRandom, smoothStep } from '../math.js';
 import {
   COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, dot, label,
 } from '../draw.js';
-import { byId, setVisible, setPressed, showKeyIdea, createLead } from '../dom.js';
+import { byId, setVisible, setPressed, showKeyIdea, createLead, createParts } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { ensureAudio, playSamples, stopAllSounds } from '../audio.js';
 import { getRecording } from '../recording.js';
@@ -123,7 +123,19 @@ export default function setup() {
     setPressed(soundButton, sending === 'sound');
     setPressed(smellButton, smellOnItsWay);
     showKeyIdea(keyIdea, smellTried ? 's10k' : '');
+    parts.show();
   }
+
+  /* The parts of this stage: 0 nothing sent · 1 the recording has arrived · 2 the perfume has been
+     sent, and nothing has come out. Each begins as the reader first found it, without the sound. */
+  const parts = createParts('s10', 3, () => (smellTried ? 2 : arrived ? 1 : 0), (part) => {
+    stopAllSounds();
+    soundOut = false;
+    arrived = part >= 1;
+    smellTried = part >= 2;
+    sending = part >= 2 ? 'smell' : '';
+    sentAt = time - PERFUME_SECONDS;   // the perfume of part 2 has just got to the phone
+  });
 
   function send(what) {
     stopAllSounds();

@@ -245,7 +245,6 @@ export default function setup() {
     const step = steps.step;
     const action = nextAction();
     steps.lead({ next: steps.nextButton, slider: speedControl, listen: listenButton }[action] || null);
-    steps.nextButton.disabled = action !== 'next' && step !== STEP_STILL;
 
     const sliderShown = step === STEP_SPIN || (step === STEP_CHORD && listened);
     setVisible(speedControl, sliderShown);
@@ -317,6 +316,14 @@ export default function setup() {
     if (step === STEP_CHORD) setSpeed(SLOWEST_PAPER);
     canvas.style.cursor = '';
     showGuidance();
+  }, (step) => {
+    // each step as it begins: the three notes not heard and none found, no paper tapped
+    if (step === STEP_CHORD) {
+      listened = false;
+      found.clear();
+      tried.fill(0);
+    }
+    if (step === STEP_VOICE) tappedOff = false;
   });
 
   speedSlider.addEventListener('input', () => {

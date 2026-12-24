@@ -7,7 +7,9 @@ import {
   COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, mathLabel, axes,
   directionLabels,
 } from '../draw.js';
-import { byId, renderMath, setPressed, setVisible, showKeyIdea, createLead } from '../dom.js';
+import {
+  byId, renderMath, setPressed, setVisible, showKeyIdea, createLead, createParts,
+} from '../dom.js';
 import { t, noteName, setText } from '../i18n.js';
 import { startTone } from '../audio.js';
 import { makeAirParticles, NARROW_SCREEN } from '../physics.js';
@@ -97,7 +99,24 @@ export default function setup() {
     setVisible(frequencyReadout, listened);
     setVisible(realSpeedButton, listened && moved);
     showKeyIdea(keyIdea, listened && moved ? 's2k' : '');
+    parts.show();
   }
+
+  /* The parts of this stage: 0 "listen" alone · 1 the slider · 2 the slider has been moved.
+     Each begins as the reader first found it: no sound, 440 Hz, in slow motion. */
+  const parts = createParts('s2', 3, () => (listened ? (moved ? 2 : 1) : 0), (part) => {
+    if (tone) tone.stop();
+    tone = null;
+    listened = part >= 1;
+    moved = part >= 2;
+    frequency = CONCERT_A;
+    slider.value = sliderAt(CONCERT_A);
+    atRealSpeed = false;
+    showFrequency();
+    showListenButton();
+    showRealSpeedButton();
+    showGuidance();
+  });
 
   slider.addEventListener('input', () => {
     moved = true;

@@ -365,6 +365,7 @@ export default function setup() {
     recordButton.disabled = disabled;
     exampleButton.disabled = disabled;
     steps.backButton.disabled = disabled;
+    steps.nextButton.disabled = disabled;
   }
 
   /* The microphone is on and recording: from now on the figure shows the live sound. */
@@ -487,7 +488,6 @@ export default function setup() {
     setVisible(slowdownLabel, step === 4);
     setVisible(slowdownReadout, step === 4);
     showPlayButton();
-    if (step === 2) setVisible(steps.nextButton, clip !== null);   // nothing to go on to yet
 
     stopSlowSound();
     if (step !== 3) {   // the recording played at its real speed belongs to step 3 only
@@ -500,6 +500,24 @@ export default function setup() {
       shownPeak = peakAroundSlowTime();
     }
     showGuidance();
+  }, (step) => {
+    // steps 3 and 4 show a recording: the reader's voice, or the example if there is none yet
+    if (step >= 3 && !clip) {
+      const { samples, sampleRate } = getRecording();
+      setClip(samples, sampleRate);
+      if (!hasVoice()) showStatus('exsynth');
+    }
+    if (step === 3) played = false;
+    if (step === 4) {   // the slow motion as it begins: at its slowest, at the loudest moment, with sound
+      sliderMoved = false;
+      sliderReleased = false;
+      boxDragged = false;
+      soundWanted = true;
+      slowdown = MAX_SLOWDOWN;
+      slowdownSlider.value = SLIDER_MAX;
+      showSlowdown();
+      jumpTo(loudestMoment);
+    }
   });
 
   /* The caption, the lead and the controls of this moment. Called every frame.

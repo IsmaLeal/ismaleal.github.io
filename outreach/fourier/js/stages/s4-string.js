@@ -29,7 +29,7 @@ const LAST_STEP = STEP_CHOOSE;
 
 const HARMONIC_COLORS = [COLOR.a1, COLOR.a2, COLOR.a3, COLOR.a1, COLOR.a2, COLOR.a3];
 const MARGIN = 34;              // px, left and right of the figure
-const NEEDED_TO_GO_ON = 3;      // waves to find in step 0, and to hear in step 1, to unlock "next"
+const NEEDED_TO_GO_ON = 3;      // waves to find in step 0, and to hear in step 1, before "next" leads
 const DRAWN_VIBRATION = 1;      // Hz: how fast harmonic 1 is drawn vibrating (slow motion)
 const SOUND_SECONDS = 3;        // length of the sound of a pluck
 const FADE_IN_SAMPLES = 200;    // the sound rises over these samples, so that it does not click
@@ -193,7 +193,6 @@ export default function setup() {
     pluckedSelection = selection();
     changedSincePluck = false;
     pluckedOnce = true;
-    if (steps.step === STEP_HEAR) steps.nextButton.disabled = false;
     if (steps.step === STEP_CHOOSE) {
       if (toured < TOUR.length && pluckedSelection === TOUR[toured]) toured++;
       else if (toured === TOUR.length && choseFreely) freePlucked = true;
@@ -209,9 +208,6 @@ export default function setup() {
     pluckedAt = -1;
     heard.add(n);
     lastHeard = n;
-    if (steps.step === STEP_HEAR && heard.size >= NEEDED_TO_GO_ON) {
-      steps.nextButton.disabled = false;
-    }
     showGuidance();
   }
 
@@ -426,14 +422,26 @@ export default function setup() {
     pluckedAt = -1;
     tappedAt = -1;
 
-    if (step === STEP_FIT) {
-      steps.nextButton.disabled = found.size < NEEDED_TO_GO_ON;
-    }
-    if (step === STEP_HEAR) {
-      steps.nextButton.disabled = heard.size < NEEDED_TO_GO_ON && !pluckedOnce;
-    }
     showKeyIdea(keyIdea, keyIdeaOf(step));
     showGuidance();
+  }, (step) => {
+    // each step as it begins: nothing found, nothing heard, and the tour of step 2 not begun
+    if (step === STEP_FIT) {
+      found.clear();
+      knob = 1 / 6;
+    }
+    if (step === STEP_HEAR) {
+      heard.clear();
+      pluckedOnce = false;
+    }
+    if (step === STEP_CHOOSE) {
+      toured = 0;
+      choseFreely = false;
+      freePlucked = false;
+      pluckedSelection = '';
+      selectGuitar();
+      changedSincePluck = false;
+    }
   });
 
   /* ---------- pointer ---------- */
@@ -514,7 +522,6 @@ export default function setup() {
   function recordFound(n) {
     found.add(n);
     if (found.size >= NEEDED_TO_GO_ON) {
-      steps.nextButton.disabled = false;
       showKeyIdea(keyIdea, 's4k0');
       showGuidance();
     }

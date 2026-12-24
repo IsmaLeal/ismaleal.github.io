@@ -8,7 +8,7 @@ import {
   mathLabel, harmonicNameParts, axes, pulseAt,
 } from '../draw.js';
 import {
-  byId, renderMath, pointerPosition, setPressed, setVisible, showKeyIdea, createLead,
+  byId, renderMath, pointerPosition, setPressed, setVisible, showKeyIdea, createLead, createParts,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { startTone } from '../audio.js';
@@ -56,7 +56,21 @@ export default function setup() {
     setVisible(pureButton, listened && touched);
     setVisible(stringButton, listened && touched);
     showKeyIdea(keyIdea, listened && touched ? 's5k' : '');
+    parts.show();
   }
+
+  /* The parts of this stage: 0 "listen" alone · 1 the bars say "drag me" · 2 a bar has been changed.
+     Each begins as the reader first found it: no sound, and the first harmonic alone. */
+  const parts = createParts('s5', 3, () => (listened ? (touched ? 2 : 1) : 0), (part) => {
+    if (tone) tone.stop();
+    tone = null;
+    listened = part >= 1;
+    touched = part >= 2;
+    selected = 0;
+    setAmplitudes([1]);
+    showListenButton();
+    showGuidance();
+  });
 
   /* The reader has changed a bar, with the pointer or with the keyboard. */
   function barTouched() {

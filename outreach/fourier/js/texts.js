@@ -25,6 +25,8 @@ export const TEXTS = {
   stages: { es: 'Etapas', en: 'Stages' },
   stage: { es: 'etapa', en: 'stage' },
   nextStage: { es: 'siguiente etapa', en: 'next stage' },
+  partback: { es: 'parte anterior', en: 'previous part' },
+  parton: { es: 'parte siguiente', en: 'next part' },
 
   /* ---------- Labels that several stages use ---------- */
   dragme: { es: 'arrástrame', en: 'drag me' },

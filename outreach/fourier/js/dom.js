@@ -72,11 +72,61 @@ export function showKeyIdea(element, key) {
   }
 }
 
+/* The parts of a stage that has no back / next buttons of its own: what the reader goes through in
+   it, one after another. Two small buttons (class .parts in ../outreach.css; their place is in
+   ../fourier.css, under "the parts of a stage") go to the part before and to the part after,
+   whatever the reader has done: on the first part the one back is disabled, on the last part the
+   one on. The section gets the class "has-parts".
+     count        how many parts the stage has
+     current()    the part the stage is in now, from 0
+     goTo(part)   puts the stage in that part, as it was when the reader first reached it
+
+   Returns an object with show(): call it whenever the part may have changed; it enables and
+   disables the buttons. */
+export function createParts(id, count, current, goTo) {
+  const section = byId(id);
+  const holder = document.createElement('div');
+  holder.className = 'parts';
+  const makeButton = (className, sign, labelKey) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = sign;
+    button.dataset.i18nLabel = labelKey;
+    holder.append(button);
+    return button;
+  };
+  const backButton = makeButton('part-back', '‹', 'partback');
+  const onButton = makeButton('part-on', '›', 'parton');
+  section.classList.add('has-parts');
+  section.querySelector('h2').after(holder);
+
+  const parts = {
+    show() {
+      const part = current();
+      backButton.disabled = part <= 0;
+      onButton.disabled = part >= count - 1;
+    },
+  };
+  backButton.addEventListener('click', () => {
+    goTo(current() - 1);
+    parts.show();
+  });
+  onButton.addEventListener('click', () => {
+    goTo(current() + 1);
+    parts.show();
+  });
+  return parts;
+}
+
 /* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
    ← back (id + 'prev') and next → (id + 'next').
    What has been read goes away by itself (reading.js).
    Until the reader first reaches the last step, the section has the class "guided": the deck then
    keeps the arrow to the next stage away on touch screens (see startAnimation in deck.js).
+
+   The two buttons always work: back on every step but the first, next on every step but the last,
+   whatever the reader has done in the step.
 
    Returns an object with:
      step             the current step, from 0 to lastStep
@@ -84,8 +134,12 @@ export function showKeyIdea(element, key) {
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
      say(text)        writes the caption (see writeText in i18n.js)
-     lead(control)    makes that control the lead of the stage; null for none (see createLead) */
-export function createSteps(id, lastStep, onStep) {
+     lead(control)    makes that control the lead of the stage; null for none (see createLead)
+
+   fresh(step), optional: called before one of the two buttons takes the reader to a step. It puts
+   what the stage remembers of that step as it was when the reader first reached it, and makes
+   whatever the step needs and the reader has not made (a recording, a drawing). */
+export function createSteps(id, lastStep, onStep, fresh) {
   const section = byId(id);
   const caption = byId(id + 'cap');
   let said = '';   // the text of the caption now
@@ -116,7 +170,11 @@ export function createSteps(id, lastStep, onStep) {
     writeText(caption, text);
   };
 
-  steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1));
-  steps.nextButton.addEventListener('click', () => steps.goTo(steps.step + 1));
+  const press = (step) => {
+    if (fresh) fresh(step);
+    steps.goTo(step);
+  };
+  steps.backButton.addEventListener('click', () => press(steps.step - 1));
+  steps.nextButton.addEventListener('click', () => press(steps.step + 1));
   return steps;
 }

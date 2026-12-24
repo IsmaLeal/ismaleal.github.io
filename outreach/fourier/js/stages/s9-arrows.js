@@ -40,6 +40,7 @@ const POINT_EVERY = 2;            // px between the points kept of the reader's 
 const MOST_ARROWS_DRAWN = 120;    // the arrows after these are shorter than a pixel, or nearly
 const SMALLEST_HEAD = 14;         // px: a shorter arrow is drawn as a line
 const PATH_POINTS = 2048;         // points of a lap that are drawn
+const DEFAULT_POINTS = 720;       // points of the drawing made for a reader who goes on without drawing
 
 const SOUND_HERTZ = 110;          // laps per second when the drawing sounds
 const SOUND_HARMONICS = 100;      // up to 11 kHz
@@ -156,9 +157,6 @@ export default function setup() {
     setQuiet(countReadout, step === STEP_HEAR);
     setVisible(listenButton, step === STEP_HEAR);
     setVisible(redrawButton, step === STEP_HEAR && listened);
-    // before the first drawing there is nothing to go on to
-    setVisible(steps.nextButton, step === STEP_ADD || (step === STEP_DRAW && lap !== null));
-    steps.nextButton.disabled = step === STEP_ADD && action !== 'next';
 
     let idea = '';
     if (step === STEP_ADD && action === 'next') idea = 's9k1';
@@ -182,6 +180,27 @@ export default function setup() {
     canvas.style.touchAction = step === STEP_DRAW ? 'none' : '';
     canvas.style.cursor = step === STEP_DRAW ? 'crosshair' : '';
     showGuidance();
+  }, (step) => {
+    if (step === STEP_DRAW) return;
+    if (!lap) {   // the reader has drawn nothing: a flower of five petals is the drawing
+      const xs = [];
+      const ys = [];
+      for (let i = 0; i < DEFAULT_POINTS; i++) {
+        const angle = TAU * i / DEFAULT_POINTS;
+        const reach = 1 + 0.45 * Math.cos(5 * angle);
+        xs.push(reach * Math.cos(angle));
+        ys.push(reach * Math.sin(angle));
+      }
+      lap = evenLap(xs, ys);
+      found = arrowsOfLap(lap);
+    }
+    if (step === STEP_ADD) {   // as a new drawing begins: one arrow, at the start of its lap
+      countTouched = false;
+      along = 0;
+      lapDone = false;
+      setArrowCount(ARROW_COUNTS[0]);
+    }
+    if (step === STEP_HEAR) listened = false;
   });
 
   /* ---------- pointer: the reader draws ---------- */

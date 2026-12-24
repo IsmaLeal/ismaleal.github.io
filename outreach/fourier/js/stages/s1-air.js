@@ -170,13 +170,14 @@ export default function setup() {
     setVisible(playButton, isLast);
     setVisible(slowMotion, isLast);
     setVisible(againButton, isLast);
-    // step 4 goes on once the reader has tried both directions; step 5, once every point is placed
-    steps.nextButton.disabled = step === STEP.DRAG_ONE || step === STEP.PLACE_ALL;
     if (isLast) {
       playing = true;
       showPlayButton();
     }
     updateText();
+  }, (step) => {
+    // as the last step is when first reached: the wave at its own speed
+    if (step === LAST_STEP) slowMotionSlider.value = 0;
   });
 
   againButton.addEventListener('click', () => steps.goTo(0));
@@ -230,7 +231,6 @@ export default function setup() {
     if (steps.step === STEP.DRAG_ONE) {
       if (shift > SEEN_DIRECTION) seenRight = true;
       if (shift < -SEEN_DIRECTION) seenLeft = true;
-      if (seenRight && seenLeft) steps.nextButton.disabled = false;
     }
     updateText();
   }
@@ -240,10 +240,7 @@ export default function setup() {
     if (steps.step === STEP.PLACE_ALL) {
       const goal = target(grabbed);
       if (Math.abs(shifts[grabbed] - goal) < TOLERANCE) shifts[grabbed] = goal;   // snaps in
-      if (columnsLeft() === 0) {
-        solvedAt = steps.seconds;
-        steps.nextButton.disabled = false;
-      }
+      if (columnsLeft() === 0) solvedAt = steps.seconds;
     }
     grabbed = -1;
     canvas.style.cursor = '';

@@ -452,6 +452,26 @@ export default function setup() {
     canvas.style.touchAction = step === STEP_PLAY ? 'none' : '';
     updateSum();   // free play and the other steps show different sums
     showGuidance(step);
+  }, (step) => {
+    // each step as it begins: one wave in the sum, nothing heard, the desk untouched
+    if (step === STEP_ADD) {
+      countSlider.value = 0;
+      setWaveCount(WAVE_COUNTS[0]);
+      wavesTouched = false;
+    }
+    if (step === STEP_HEAR) {
+      heard.rebuiltCount = 0;
+      heard.original = false;
+    }
+    if (step === STEP_PLAY) {
+      everChose = false;
+      levelsTouched = false;
+      choseHigh = false;
+      loweredHigh = false;
+      chosenBars.clear();
+      barGains.fill(1);
+      mix = null;
+    }
   });
 
   /* The caption of step 1 says, in words, how alike the sum and the original are. */
