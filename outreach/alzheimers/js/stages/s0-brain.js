@@ -11,9 +11,10 @@
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
    fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
    is a region, with its fibres. 3: the graph again and the whole matrix of numbers, with an arrow from that
-   point to its row, and three cards (`cards`). With the first one the view goes along the row and stays close,
-   at its left end; with the second one only one number of the row is lit, and its fibre, and the arrow comes
-   from the middle of that fibre; with the third one the whole matrix is seen again. 4: the matrix of numbers close to the row of that point;
+   point to its row, and three cards (`cards`). With the first one the view goes along the row, number by number,
+   each in a frame and its fibre lit in the colour of the frame, and back, and stays close, at its left end;
+   with the second one only one number of the row is lit, and its fibre, and the arrow comes from the middle of
+   that fibre; with the third one the whole matrix is seen again. 4: the matrix of numbers close to the row of that point;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
    5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
    point to tap go on with the button #s0go, and the step of the cards with #s0on, under the last of them. */
@@ -50,6 +51,11 @@ export default function setup(world) {
   let mark = null;                       // the point the circle beats on, or null
   let cards = 1;                         // in the step of the arrow: the cards that have come, 1 to 3
   let swept = 0;                         // in that step, the view along the row: 0 not begun, 1 on its way, 2 over
+  const NEAR_MS = 1000;                  // the time to come near the row
+  const ALONG_MS = 8000;                 // and that to go along it and back: about 50 ms for every number
+  /* Where the arrow points in the row while its first card is there: `at`, cells from its left end; `close`, from
+     0 (the place of the row that is best to reach) to 1 (that cell). */
+  let tip = { close: 0, at: 0.5 };
   const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
   const leftmost = (i) => A[i].findIndex((w, j) => j !== i && w > 0);   // the first column of row i with a connection
   /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
@@ -172,8 +178,11 @@ export default function setup(world) {
       beacon();
       if (tour === 3 && graph && swept === 0) {    // the arrow and its words are there: along the row and back
         swept = 1;
+        tip = { close: 1, at: 0.5 };
         settleWords(() => numbers.along(picked, 0));
-        numbers.sweep(picked, 2400, () => link(false), () => { swept = 2; stage.translate(); });
+        tip = { close: 0, at: 0.5 };
+        link(false);
+        numbers.sweep(picked, NEAR_MS, ALONG_MS, (close, at) => { tip = { close, at }; link(false); }, () => { swept = 2; stage.translate(); });
       }
     },
   });
@@ -206,19 +215,35 @@ export default function setup(world) {
     const other = cards > 1 ? [R.left - P.left + ring.nodes[numbers.column][0], R.top - P.top + ring.nodes[numbers.column][1]] : null;
     const source = other ? [(node[0] + other[0]) / 2, (node[1] + other[1]) / 2] : node;
     const number = other ? [N.left - P.left + box.x + (numbers.column + 0.5) * box.cell, rowY] : null;
-    const aim = number || (beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(right - 12, node[0])), rowY - Math.max(5, box.cell / 2 + 3)]);
+    let aim = number || (beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(right - 12, node[0])), rowY - Math.max(5, box.cell / 2 + 3)]);
+    if (!number && tip.close > 0) {          // to the frame of the number the view is on (numbers.js), not into it
+      const cell = [N.left - P.left + box.x + tip.at * box.cell, rowY];
+      const away = Math.hypot(cell[0] - node[0], cell[1] - node[1]) || 1;
+      const edge = box.cell * 0.71 + 4;
+      aim = [0, 1].map((k) => aim[k] + (cell[k] - ((cell[k] - node[k]) / away) * edge - aim[k]) * tip.close);
+    }
     const far = Math.hypot(aim[0] - source[0], aim[1] - source[1]) || 1;
     const dir = [(aim[0] - source[0]) / far, (aim[1] - source[1]) / far];
     const ringed = Math.max(7, box.cell * 0.62) + 4;                       // the circle on the number (numbers.js)
     const end = number ? [aim[0] - dir[0] * ringed, aim[1] - dir[1] * ringed] : aim;
     const from = number ? source : [node[0] + dir[0] * 13, node[1] + dir[1] * 13];          // out of the circle on the point
     const neck = [end[0] - dir[0] * 11, end[1] - dir[1] * 11];
-    const line = el.querySelector("line");
+    const line = el.querySelector(".shaft");
     line.setAttribute("x1", from[0]); line.setAttribute("y1", from[1]);
     line.setAttribute("x2", neck[0]); line.setAttribute("y2", neck[1]);
     el.querySelector("polygon").setAttribute("points", [
       end, [neck[0] - dir[1] * 6, neck[1] + dir[0] * 6], [neck[0] + dir[1] * 6, neck[1] - dir[0] * 6],
     ].map((p) => p.join(",")).join(" "));
+    // the fibre of the number in the frame, if it has one, in the colour of the frame
+    const fibre = el.querySelector(".fibre");
+    const partner = numbers.pointed;
+    const has = partner !== null && partner !== picked && A[picked][partner] > 0;
+    fibre.style.display = has ? "" : "none";
+    if (has) {
+      fibre.setAttribute("x1", node[0]); fibre.setAttribute("y1", node[1]);
+      fibre.setAttribute("x2", R.left - P.left + ring.nodes[partner][0]);
+      fibre.setAttribute("y2", R.top - P.top + ring.nodes[partner][1]);
+    }
     if (!all) return;
     const words = el.querySelector(".say");
     // beside the arrow, not over it: off its middle, across it, by as much as the box of the words needs,
@@ -234,7 +259,8 @@ export default function setup(world) {
     const low = P.height - hang - words.offsetHeight / 2;
     const near = [Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off)), Math.max(high, Math.min(low, mid[1] + across[1] * off))];
     const at = clearing(words, near, number ? [node, other, number] : [node, end],
-      [[from, end], number ? [node, other] : [[left, rowY], [right, rowY]]], [R.top - P.top, P.width, P.height, hang]);
+      number ? [[from, end], [node, other]]
+        : [[from, end], [node, [(left + right) / 2, rowY]], [node, [right, rowY]], [[left, rowY], [right, rowY]]], [R.top - P.top, P.width, P.height, hang]);
     words.style.left = `${at[0]}px`;
     words.style.top = `${at[1]}px`;
   }
@@ -290,6 +316,8 @@ export default function setup(world) {
       mark = picked;
       cards = 1;
       swept = 0;
+      tip = { close: 0, at: 0.5 };
+      numbers.pointed = null;
       numbers.alone = false;
       ring.go(true, true);
       numbers.stop();

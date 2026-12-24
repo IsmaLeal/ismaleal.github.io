@@ -12,6 +12,7 @@ export const INK = [244, 239, 230];
 export const SPREAD = [155, 214, 156];      // --a2: what spreads
 export const GROWTH = [254, 172, 158];      // --a1: what multiplies
 export const CHANGE = [205, 200, 122];      // --curve: the change of every moment
+export const POINTED = [96, 220, 255];     // --pointed: the number the arrow is on, and its fibre
 export const ROOM = [143, 184, 222];        // the room that is left
 
 export function mix(a, b, s) {

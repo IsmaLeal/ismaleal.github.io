@@ -3,7 +3,7 @@
    until the 83 x 83 fit. Then it is brought near with the wheel, two fingers, or the buttons (zoomBy, whole),
    and moved by two fingers, or by the mouse. A tap chooses a number, and so does a finger that goes over the
    numbers, one after another, as on the picture of the matrix (matrix.js): this.row, this.column. */
-import { css, INK } from "./colour.js";
+import { css, INK, POINTED } from "./colour.js";
 import { language, lessMotion, numberText } from "./dom.js";
 import { prepare } from "./vessel.js";
 
@@ -21,6 +21,15 @@ const TAP_MOVE = 8;                // a pointer that moves less than this has ta
 const LIT = [250, 230, 128];
 
 const ease = (s) => s * s * (3 - 2 * s);
+/* From 0 to 1 at the same pace nearly all the way, so that every number has its moment: only its first and last
+   tenths are slower. */
+const RAMP = 0.1;
+const steady = (s) => {
+  const area = 1 - RAMP;
+  if (s < RAMP) return (s * s) / (2 * RAMP * area);
+  if (s > 1 - RAMP) return 1 - ((1 - s) * (1 - s)) / (2 * RAMP * area);
+  return (s - RAMP / 2) / area;
+};
 
 /* A weight as short as it goes: 0 | 0,42 | 0,004 | 2·10⁻⁵ */
 function short(w) {
@@ -45,6 +54,7 @@ export class NumberMatrix {
     this.row = null;
     this.column = null;
     this.alone = false;        // the chosen number is lit without its row
+    this.pointed = null;       // while the view goes along a row (sweep): the column the arrow is on, in a frame
     this.zoom = 1;
     this.panX = 0;                 // how far the middle of the matrix is from that of the canvas
     this.panY = 0;
@@ -101,33 +111,46 @@ export class NumberMatrix {
   /* The view in which the row i is gone along, with column j in it (sweep). */
   along(i, j) { return this.spot(i, j, SWEPT); }
 
-  /* From the whole matrix: near row i, along it from left to right and back, in ms, and there it stays, at the
-     left end; frame() after each picture of the way, then() at the end. */
-  sweep(i, ms, frame, then) {
+  /* From the whole matrix: near row i in `near` ms, along it from left to right and back in ms, one number after
+     another in a frame (this.pointed), and there it stays, at the left end. After each picture of the way,
+     frame(close, at): how much of the way near the row is done, from 0 to 1, and the place along the row, in
+     cells from its left end; then() at the end. */
+  sweep(i, near, ms, frame, then) {
     this.waiting = false;
     this.flight += 1;
     const flight = this.flight;
     this.draw();
-    const land = () => { const to = this.along(i, 0); this.put(to.zoom, to.x, to.y); this.settle(); frame(); then(); };
+    const land = () => {
+      const to = this.along(i, 0);
+      this.pointed = null;
+      this.put(to.zoom, to.x, to.y);
+      this.settle();
+      frame(1, 0.5);
+      then();
+    };
     if (lessMotion()) { land(); return; }
     const start = performance.now();
     const tick = (now) => {
-      if (flight !== this.flight) return;
-      const f = Math.max(0, Math.min(1, (now - start) / ms));
-      if (f === 1) { land(); return; }
+      if (flight !== this.flight) { this.pointed = null; return; }
+      const time = Math.max(0, now - start);
+      if (time >= near + ms) { land(); return; }
       const left = this.along(i, 0);
       const right = this.along(i, this.n - 1);
-      // a quarter of the time to come near, the rest along the row and back
-      if (f < 0.25) {
-        const zoom = left.zoom ** ease(f / 0.25);
+      const close = ease(Math.min(1, time / near));
+      let at = 0.5;
+      if (time < near) {
+        const zoom = left.zoom ** close;
         const way = left.zoom > 1 ? (zoom - 1) / (left.zoom - 1) : 0;
         this.put(zoom, left.x * way, left.y * way);
       } else {
-        const way = f < 0.625 ? ease((f - 0.25) / 0.375) : ease((1 - f) / 0.375);
+        const f = (time - near) / ms;
+        const way = steady(f < 0.5 ? 2 * f : 2 - 2 * f);
         this.put(left.zoom, left.x + (right.x - left.x) * way, left.y);
+        at = 0.5 + way * (this.n - 1);
+        this.pointed = Math.floor(at);
       }
       this.draw();
-      frame();
+      frame(close, at);
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -352,6 +375,11 @@ export class NumberMatrix {
     } else {
       const seen = (from, room) => [Math.max(0, Math.floor(-from / cell)), Math.min(n - 1, Math.floor((room - from) / cell))];
       this.write(ctx, x, y, cell, seen(y, h), seen(x, w));
+    }
+    if (this.row !== null && this.pointed !== null) {
+      ctx.strokeStyle = css(POINTED);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + this.pointed * cell - 1, y + this.row * cell - 1, cell + 2, cell + 2);
     }
     // the brackets
     const gap = Math.max(3, cell * 0.2);
