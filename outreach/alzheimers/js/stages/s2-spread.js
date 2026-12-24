@@ -1,5 +1,5 @@
 /* Stage 2 · what "to spread" means, step by step: molecules that collide, in two rooms; two glasses and a pipe;
-   glasses of different sizes; four in a row; how far the marked ones get among others; and the real brain with the
+   glasses of different sizes; four in a row; how long they take to get far; and the real brain with the
    spreading term alone, much faster than in the model.
    After the last step, for the reader who asks for them, the maths of it: s2-maths.js. */
 import { hideCard, showCard } from "../card.js";
@@ -127,12 +127,11 @@ export default function setup(world) {
   function write() {
     const { step } = steps;
     if (steps.extra) return;       // the maths write their own texts
-    tell(caption, tr(`s2c${step}${shown}`, {
-      a: numberText(cloud.reached[0] || 0, 1), b: numberText(cloud.reached[1] || 0, 1), c: numberText(cloud.reached[2] || 0, 1),
-    }) || (step === CROWD ? "" : tr("s2c1held")));
-    // that of the two rooms is there only while they are even, and then always, also on a phone
-    showKeyIdea(key, (step === CROWD ? shown === "even" : done.has(step)) ? tr(`s2k${step}`) : "");
-    if (step === CROWD) key.classList.remove("seen");
+    const particles = step === CROWD || step === CLOUD;
+    tell(caption, tr(`s2c${step}${shown}`) || (particles ? "" : tr("s2c1held")));
+    // those of the particles are there only while they can be seen to be true, and then always, also on a phone
+    showKeyIdea(key, (particles ? shown === "even" || shown === "rest" : done.has(step)) ? tr(`s2k${step}`) : "");
+    if (particles) key.classList.remove("seen");
     showKeyIdea(byId("s2lesson"), step === CROWD && evened ? tr("s2lesson") : "");
     sayNote(byId("s2note"), tr(`s2note${step}`));
     say(byId("s2read"), step === SIZES ? tr("s2total", { n: numberText(vessels.total()) }) : "");
