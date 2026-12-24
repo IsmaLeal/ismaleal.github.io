@@ -139,6 +139,19 @@ body { font-size: 1rem; }
 @media (max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) { .edges .unseen .tip { display: none; } }
 @media (prefers-reduced-motion: reduce) { .edges .unseen .dot { animation: none; box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.3); } }
 .edges button { white-space: nowrap; }
+/* as mathematicians see it, the first time (.tour, js/stages/s0-brain.js): the graph alone (.lone), then the
+   graph and the matrix of numbers (.duo), which the reader cannot move yet; a circle beats on the point to tap */
+.stage .pair.graph.lone { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.stage .pair.graph.duo > .cv:first-child { grid-row: 1 / 3; }
+.pair.tour #c0num { pointer-events: none; }
+.pair.tour :is(.zoom, .nzoom) { display: none; }
+.beacon {
+  position: absolute; z-index: 2; width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; border-radius: 50%;
+  border: 2px solid var(--a1); background: rgba(254, 172, 158, 0.4); pointer-events: none; animation: beat 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .beacon { animation: none; box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.3); } }
+.stage .txt #s0go { font-size: 1.1rem; padding: 0.4rem 1.1rem; margin: 0 0 0.9rem; }
+
 /* over the picture of the matrix, until the reader has put a finger on a matrix (js/stages/s0-brain.js): a ring
    goes from one corner towards the other and back, and under it, what to do */
 .drag {
@@ -443,6 +456,10 @@ body { font-size: 1rem; }
   .stage .pair.graph .cv { min-height: 0; }
   .stage .pair.graph #s0numbers { grid-area: 2 / 1 / 3 / 3; }
   .stage .pair.graph #s0numbers canvas { top: 2.9rem; height: calc(100% - 2.9rem); }
+  .stage .pair.graph.lone { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .stage .pair.graph.duo > .cv:first-child { grid-row: auto; grid-column: 1 / 3; }
+  .stage .pair.graph.tour #s0numbers canvas { top: 0; height: 100%; }        /* no buttons over it yet */
+  .stage .txt #s0go { order: 1; align-self: flex-start; margin: 0; font-size: 1rem; min-height: 44px; }
   .nzoom { top: 0; }
   .stage#s5 .ctl:not(.time) button { flex: 1 1 0; padding: 0.3rem 0.2rem; white-space: nowrap; font-size: 0.98rem; }     /* with and without, side by side */
   .stage .scale { left: 0; top: 0; bottom: auto; }

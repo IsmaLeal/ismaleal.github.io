@@ -12,6 +12,7 @@ const FLIGHT_MS = 1300;
 const LIT = [250, 230, 128];       // the fibres of the chosen node (the yellow of cortex.js)
 const SHADES = 8;                  // the strengths of the fibres are drawn in this many shades
 const REACH = 26;                  // how near a finger must be to a node, in CSS pixels
+const REACH_ONLY = 44;             // and to the only node that answers (this.only): its neighbours do not compete
 
 const ease = (s) => s * s * (3 - 2 * s);
 const between = (a, b, s) => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
@@ -35,10 +36,20 @@ export class Ring {
     this.flight = 0;           // counts the flights: one that is overtaken stops
     this.focus = null;
     this.partner = null;       // with a focus: the node at the other end of the only fibre that is lit
+    this.only = null;          // the only node that answers a tap (none does if it is negative), or null: all do
     this.nodes = [];
     canvas.addEventListener("pointerdown", (event) => {
       const box = canvas.getBoundingClientRect();
       const [x, y] = [event.clientX - box.left, event.clientY - box.top];
+      if (this.only !== null) {
+        const node = this.nodes[this.only];
+        if (!node || Math.hypot(node[0] - x, node[1] - y) > REACH_ONLY) return;
+        this.focus = this.only;
+        this.partner = null;
+        this.draw();
+        this.onTap(this.focus, event.clientX, event.clientY, event.pointerType !== "mouse");
+        return;
+      }
       const far = this.nodes.map(([nx, ny]) => Math.hypot(nx - x, ny - y));
       const i = far.indexOf(Math.min(...far));
       this.focus = far[i] < REACH ? i : null;
@@ -48,15 +59,16 @@ export class Ring {
     });
   }
 
-  /* To the ring (true) or back to the brain (false). */
-  go(loose) {
+  /* To the ring (true) or back to the brain (false); with `keep`, what is lit stays lit. */
+  go(loose, keep = false) {
     this.goal = loose ? 1 : 0;
-    this.focus = null;
+    if (!keep) this.focus = null;
     this.partner = null;
     this.flight += 1;
     const flight = this.flight;
     if (lessMotion()) { this.s = this.goal; this.draw(); this.onArrive(); return; }
     const from = this.s;
+    if (from === this.goal) { this.draw(); this.onArrive(); return; }      // there already
     const start = performance.now();
     const tick = (now) => {
       if (flight !== this.flight) return;

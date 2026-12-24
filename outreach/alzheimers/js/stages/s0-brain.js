@@ -6,11 +6,18 @@
    decides anything. A small circle beats on the corner of a side not pressed yet (.unseen in alzheimers.css).
    Its words come when the reader has looked at the brain: a region tapped, or the brain turned twice (LOOKED).
    On a computer they are under that side, until the brain is touched again; on a phone they take the place of
-   what to do, over the switch, so that nothing covers the brain. */
+   what to do, over the switch, so that nothing covers the brain.
+   The first time, the graph and the matrices do not come all at once: the reader is led (`tour`), and nothing
+   but the next thing to do answers. 1: the graph alone, and one point to tap, that of most fibres (HUB).
+   2: the regions go back into the brain, where that point is a region, with its fibres. 3: the graph again and
+   the matrix of numbers, close to the row of that point; another point to tap, that of fewest fibres (SPARSE).
+   4: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
+   point to tap go on with the button #s0go. */
 import { hideCard, showCard } from "../card.js";
-import { byId, fold, numberText, sayNote, setHighlighted, tell, tr } from "../dom.js";
+import { byId, fold, language, numberText, sayNote, setHighlighted, tell, tr } from "../dom.js";
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
+import { regionName } from "../names.js";
 import { NumberMatrix } from "../numbers.js";
 import { Ring } from "../ring.js";
 
@@ -31,6 +38,22 @@ export default function setup(world) {
   let turning = false;                   // the finger on the brain is turning it
   let explored = false;                  // a point of the graph or a matrix has been touched
   let done = false;                      // nothing is left to be led to
+  let tour = 0;                          // the step of the first visit to the graph (1 to 4), or 0: not in it
+  let toured = false;                    // that visit is over
+  const HUB = degree.indexOf(Math.max(...degree));
+  const SPARSE = degree.indexOf(Math.min(...degree.filter((d) => d > 0)));
+  const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
+  /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
+  const SEEN = 9;
+  function emptiest(i) {
+    let best = 0;
+    let most = -1;
+    for (let j = 0; j + SEEN <= A[i].length; j += 1) {
+      const zeros = A[i].slice(j, j + SEEN).filter((w) => w === 0).length;
+      if (zeros > most) { most = zeros; best = j; }
+    }
+    return best + (SEEN - 1) / 2;
+  }
   const side = (mode) => pair.querySelector(`.edges [data-edges="${mode}"]`);
   const all = () => numberText(links.length, 0).replace(/\D/g, "");
 
@@ -122,13 +145,67 @@ export default function setup(world) {
 
   const ring = new Ring(byId("c0ring"), brain, {
     onTap(i, x, y, touch) {
+      if (tour) { step(tour + 1); return; }        // the point that was asked for: no other one answers
       card(i, x, y, touch);
       choose(matrix, i, i);
       choose(numbers, i, i);
       if (i !== null) explore();
     },
-    onArrive() { if (!graph) pair.classList.remove("loose"); },
+    onArrive() {
+      if (!graph || tour === 2) pair.classList.remove("loose");
+      beacon();
+    },
   });
+  /* The circle on the point to tap, once the points stand in the ring. */
+  function beacon() {
+    const node = tour && ring.s === 1 && ring.only !== null && ring.only >= 0 ? ring.nodes[ring.only] : null;
+    byId("s0beacon").hidden = !node;
+    if (!node) return;
+    byId("s0beacon").style.left = `${ring.canvas.offsetLeft + node[0]}px`;
+    byId("s0beacon").style.top = `${ring.canvas.offsetTop + node[1]}px`;
+  }
+  /* The first visit goes on to its step `to`; after the last one, everything is there and answers. */
+  function step(to) {
+    tour = to > 4 ? 0 : to;
+    hideCard();
+    if (tour === 2) {              // the regions go back into the brain: the point is one of them
+      ring.only = -1;
+      brain.focus = HUB;
+      brain.selected = HUB;
+      brain.draw();
+      ring.go(false, true);
+    } else if (tour === 3) {       // the graph again, and beside it the numbers, close to the row of that point
+      brain.focus = null;
+      brain.selected = null;
+      pair.classList.replace("lone", "duo");
+      byId("s0numbers").hidden = false;
+      brain.draw();                // at its new size
+      pair.classList.add("loose");
+      ring.only = SPARSE;
+      ring.go(true, true);
+      numbers.row = HUB;
+      numbers.column = null;
+      numbers.lookAt(HUB, strongest(HUB));
+    } else if (tour === 4) {       // the row of the point of few fibres
+      ring.only = -1;
+      numbers.row = SPARSE;
+      numbers.column = null;
+      // its few numbers first, and then along the row to where there are none
+      numbers.lookAt(SPARSE, strongest(SPARSE), 900, () => numbers.lookAt(SPARSE, emptiest(SPARSE), 3200));
+    } else {                       // over: the matrix in colours, and the numbers whole
+      toured = true;
+      ring.only = null;
+      pair.classList.remove("duo", "tour");
+      byId("s0matrix").hidden = false;
+      choose(matrix, SPARSE, SPARSE);
+      matrix.arrive();
+      numbers.whole();
+      explore();
+    }
+    beacon();
+    stage.translate();
+  }
+  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 4) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
     ring.focus = matrix.row;
@@ -163,14 +240,23 @@ export default function setup(world) {
     graph = on;
     hideCard();
     fold(byId("s0"));
+    const led = on && !toured;     // the first visit, or one that was left half way: from its first step
+    tour = led ? 1 : 0;
     pair.classList.toggle("graph", on);
     pair.classList.toggle("solo", !on);
-    byId("s0matrix").hidden = !on;
-    byId("s0numbers").hidden = !on;
+    pair.classList.toggle("tour", led);
+    pair.classList.toggle("lone", led);
+    pair.classList.remove("duo");
+    byId("s0matrix").hidden = !on || led;
+    byId("s0numbers").hidden = !on || led;
+    brain.focus = null;
+    brain.selected = null;
     brain.draw();                  // at its new size: the ring begins where the brain has its regions
     pair.classList.add("loose");
+    ring.only = led ? HUB : null;
     ring.go(on);
-    if (on) { matrix.row = null; matrix.column = null; matrix.arrive(); numbers.open(); } else numbers.stop();
+    if (on && !led) { matrix.row = null; matrix.column = null; matrix.arrive(); numbers.open(); } else numbers.stop();
+    beacon();
     stage.translate();
     lead();
   }
@@ -190,16 +276,24 @@ export default function setup(world) {
       lead();
     },
     leave() {},
-    redraw() { ring.draw(); matrix.draw(); numbers.draw(); },
+    redraw() { ring.draw(); matrix.draw(); numbers.draw(); beacon(); },
     translate() {
       numbers.draw();
       writeTips();
-      byId("s0cap").dataset.i18n = graph ? "s0hintGraph" : "s0hint";
-      const [see, todo] = tr(byId("s0cap").dataset.i18n).split(" | ");
-      const next = telling && phone.matches && nextSide();
-      tell(byId("s0cap"), `${see} | ${next ? tr(next === "simple" ? "s0saySimple" : "s0sayGraph", { all: all() }) : todo}`);
-      // with all the connections the note is empty: its words are those under the switch
-      sayNote(byId("s0note"), graph || edges.mode === "simple" ? tr(graph ? "s0noteGraph" : "s0noteSimple", { some: fibres.mainCount }) : "");
+      byId("s0go").hidden = !(graph && (tour === 2 || tour === 4));
+      if (graph) {
+        // every word of the graph is to be read: with no key, a phone keeps the first part of the caption too
+        delete byId("s0cap").dataset.i18n;
+        const node = tour === 2 ? HUB : SPARSE;
+        tell(byId("s0cap"), tr(tour ? `s0t${tour}` : "s0t5", { name: regionName(regions[node], language()), n: degree[node] }));
+      } else {
+        byId("s0cap").dataset.i18n = "s0hint";
+        const [see, todo] = tr("s0hint").split(" | ");
+        const next = telling && phone.matches && nextSide();
+        tell(byId("s0cap"), `${see} | ${next ? tr(next === "simple" ? "s0saySimple" : "s0sayGraph", { all: all() }) : todo}`);
+      }
+      // with all the connections, and with the graph, the note is empty: their words are elsewhere
+      sayNote(byId("s0note"), !graph && edges.mode === "simple" ? tr("s0noteSimple", { some: fibres.mainCount }) : "");
     },
   };
   return stage;

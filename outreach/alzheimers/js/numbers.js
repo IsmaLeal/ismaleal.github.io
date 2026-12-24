@@ -15,6 +15,7 @@ const AWAY_MS = 2600;
 const PICTURE = 2000;              // the side of the picture of all the numbers, in pixels: 6889 words are
                                    // too many to write in every frame
 const WRITTEN = 3;                 // from this zoom on, the numbers in view are written one by one
+const READ = 30;                   // the side of a cell whose number can be read, in CSS pixels
 const TAP_MOVE = 8;                // a pointer that moves less than this has tapped, in CSS pixels
 const LIT = [250, 230, 128];
 
@@ -83,6 +84,33 @@ export class NumberMatrix {
   }
 
   whole() { this.waiting = false; this.flyTo(1, 700); }
+
+  /* Near the number of row i and column j, as near as its row needs to be read; then(), once there. */
+  lookAt(i, j, ms = 900, then = null) {
+    this.waiting = false;
+    this.flight += 1;
+    const flight = this.flight;
+    this.draw();                   // the side, of a canvas that may have just come
+    const zoom = Math.max(1, Math.min(NEAREST, (READ * this.n) / this.side));
+    const side = this.side * zoom;
+    const from = { zoom: this.zoom, x: this.panX, y: this.panY };
+    const to = { zoom, x: side * (0.5 - (j + 0.5) / this.n), y: side * (0.5 - (i + 0.5) / this.n) };
+    const land = () => { this.zoom = to.zoom; this.panX = to.x; this.panY = to.y; this.settle(); if (then) then(); };
+    if (lessMotion()) { land(); return; }
+    const start = performance.now();
+    const tick = (now) => {
+      if (flight !== this.flight) return;
+      const f = Math.min(1, (now - start) / ms);
+      if (f === 1) { land(); return; }
+      const s = ease(f);
+      this.zoom = from.zoom * (to.zoom / from.zoom) ** s;
+      this.panX = from.x + (to.x - from.x) * s;
+      this.panY = from.y + (to.y - from.y) * s;
+      this.draw();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
 
   /* To another zoom; the zoom changes by the same factor in every moment. */
   flyTo(zoom, ms, wait = 0) {
@@ -241,6 +269,8 @@ export class NumberMatrix {
     if (this.row !== null) {
       ctx.fillStyle = css(INK, 0.16);
       ctx.fillRect(x, y + this.row * cell, side, cell);
+    }
+    if (this.row !== null && this.column !== null) {       // a row may be chosen whole, with no number in it
       ctx.fillStyle = css(LIT, 0.3);
       ctx.fillRect(x + this.column * cell, y + this.row * cell, cell, cell);
       ctx.strokeStyle = css(LIT);

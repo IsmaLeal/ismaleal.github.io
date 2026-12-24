@@ -40,6 +40,8 @@
       <!-- the data are those of braingraph.org; the two rules are a list, (i) and (ii) -->
       <p class="first rules"><span data-i18n="s0know"></span> (<a href="https://braingraph.org" target="_blank" rel="noopener" data-i18n="s0data"></a>). <span data-i18n="s0rule"></span><span class="item" data-i18n="s0rule1"></span><span class="item" data-i18n="s0rule2"></span><span data-i18n="s0map"></span></p>
       <p class="caption" id="s0cap" data-i18n="s0hint"></p>
+      <!-- as mathematicians see it, the first time: the reader is led step by step; this button goes on where no tap does -->
+      <button class="go" type="button" id="s0go" data-i18n="s0go" hidden></button>
       <p class="note" id="s0note"></p>
     </div>
     <div class="fig">
@@ -48,6 +50,7 @@
         <div class="cv">
           <canvas id="c0" role="img" data-i18n-label="aria0" aria-label="Cerebro en tres dimensiones, con sus 83 regiones y sus conexiones"></canvas>
           <canvas id="c0ring" aria-hidden="true"></canvas>
+          <span class="beacon" id="s0beacon" aria-hidden="true" hidden></span>
           <div class="zoom" role="group">
             <button type="button" data-zoom="in" data-i18n-label="zin" aria-label="Acercar">+</button>
             <button type="button" data-zoom="out" data-i18n-label="zout" aria-label="Alejar">−</button>
