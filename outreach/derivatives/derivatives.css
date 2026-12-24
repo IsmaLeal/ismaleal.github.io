@@ -321,8 +321,15 @@ html {
     font-size: 1.4rem;
   }
 
+  /* smaller letters: the sentence and its second paragraph have a narrow column */
   .stage .line {
     min-height: 0;
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .stage .line .more {
+    font-size: 1em;
   }
 
   .stage .ctl {
@@ -334,6 +341,18 @@ html {
   .stage .cv {
     grid-column: 2;
     grid-row: 1 / -1;
+  }
+
+  /* the three buttons of a time (stages 2 and 4) stay in one row, clear of the arrows below */
+  .stage .ctl {
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+
+  .stage .ctl button {
+    padding: 0.3rem 0.45rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
   }
 
   .next-stage {

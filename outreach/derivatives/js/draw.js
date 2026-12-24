@@ -153,6 +153,15 @@ export function label(ctx, text, x, y, options = {}) {
   ctx.restore();
 }
 
+/* How wide label() draws this text at this size, in px. */
+export function textWidth(ctx, text, size) {
+  ctx.save();
+  ctx.font = `${big(size)}px ${TEXT_FONT}`;
+  const { width } = ctx.measureText(text);
+  ctx.restore();
+  return width;
+}
+
 /* ---------- "touch this" marks ---------- */
 
 /* Goes back and forth between 0 and 1 about every 1.6 s: the rhythm of everything that pulses. */

@@ -1,8 +1,10 @@
 /* The road and, beside it, the graph of the car's position against t.
    The road runs up the screen and is the vertical axis of the graph: the car is always at the
    height of its point of the graph, and a pencil line joins the two. */
-import { COLOR, big, dot, label, pencilLine, stroke } from './draw.js';
+import { mix } from './math.js';
+import { COLOR, big, dot, label, pencilLine, stroke, textWidth } from './draw.js';
 import { CAR_LENGTH, drawCar } from './car.js';
+import { t } from './i18n.js';
 
 const ROAD_WIDTH = 30;
 const MARK_SIZE = 13;           // of the words of the marks of the road and of the axis
@@ -74,4 +76,50 @@ export function drawCarAt(ctx, plot, km, t, color, isGhost = false) {
   dot(ctx, x, y, 4.5, color);
   if (isGhost) dot(ctx, x, y, 2.5, COLOR.bg);
   drawCar(ctx, plot.road, y, color, isGhost);
+}
+
+/* A rule of three written as at school, in the top left corner of the graph, one row under
+   another: "1 h → 100 km" over "3 h → ?". rows: [{ from, to, color }], from and to being texts. */
+export function drawRuleOfThree(ctx, plot, rows) {
+  const size = 17;
+  const unit = big(size);
+  const gap = 0.45 * unit;
+  const fromWidth = Math.max(...rows.map(({ from }) => textWidth(ctx, from, size)));
+  const toWidth = Math.max(...rows.map(({ to }) => textWidth(ctx, to, size)));
+  const arrowX = plot.left + 10 + fromWidth + gap + 0.5 * unit;
+  ctx.save();
+  ctx.fillStyle = COLOR.bg;       // what crosses the corner passes behind the rule
+  ctx.fillRect(plot.left + 2, plot.top - 4, arrowX + 0.5 * unit + gap + toWidth + 10 - plot.left, rows.length * 1.5 * unit + 8);
+  ctx.restore();
+  rows.forEach(({ from, to, color }, index) => {
+    const y = plot.top + 1.5 * unit * (index + 0.5);
+    const options = { size, color, base: 'middle', alpha: 1 };
+    label(ctx, from, arrowX - gap - 0.5 * unit, y, { ...options, align: 'right' });
+    label(ctx, '→', arrowX, y, { ...options, align: 'center' });
+    label(ctx, to, arrowX + gap + 0.5 * unit, y, options);
+  });
+}
+
+/* ---------- a graph being enlarged ---------- */
+
+/* The range that is `u` of the way from one to another, each edge by equal ratios: that is how
+   something enlarged looks on its way. */
+export function rangeBetween(from, to, u) {
+  const edge = (a, b) => Math.sign(b) * Math.exp(mix(Math.log(Math.abs(a)), Math.log(Math.abs(b)), u));
+  return {
+    t: [edge(from.t[0], to.t[0]), edge(from.t[1], to.t[1])],
+    x: [edge(from.x[0], to.x[0]), edge(from.x[1], to.x[1])],
+  };
+}
+
+/* The marks of a road that shows this range of km: round distances from the car, named ahead of it. */
+export function roadMarks([from, to]) {
+  const rough = (to - from) / 3.5;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = power * [1, 2, 5, 10].find((digit) => digit * power >= rough);
+  const marks = [];
+  for (let count = Math.ceil(from / step); count * step <= to; count++) {
+    marks.push({ km: count * step, text: count > 0 ? t('distance')(count * step) : '' });
+  }
+  return marks;
 }

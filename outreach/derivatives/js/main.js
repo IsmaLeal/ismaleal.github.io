@@ -24,10 +24,12 @@ import setupTitle from './stages/s0-title.js';
 import setupRule from './stages/s1-rule.js';
 import setupFails from './stages/s2-fails.js';
 import setupSteps from './stages/s3-steps.js';
+import setupSpeed from './stages/s4-speed.js';
 
 startDeck({
   s0: setupTitle(),
   s1: setupRule(),
   s2: setupFails(),
   s3: setupSteps(),
+  s4: setupSpeed(),
 });

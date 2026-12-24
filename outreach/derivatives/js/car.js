@@ -65,7 +65,8 @@ const DIAL_START = TAU * 5 / 12;      // the angle of 0 km/h: down and to the le
 const DIAL_SWEEP = TAU * 2 / 3;
 
 /* A speedometer with its middle at (x, y): the needle, and the speed in numbers under it. Its
-   strokes and its numbers grow with its radius. */
+   strokes and its numbers grow with its radius. With no speed (null) it is broken: no needle, and
+   "?" for the number. */
 export function drawSpeedometer(ctx, x, y, radius, speed) {
   const angleOf = (kmh) => DIAL_START + DIAL_SWEEP * clamp(kmh / TOP_OF_DIAL, 0, 1);
   stroke(ctx, { color: COLOR.ink, width: Math.max(1.4, radius / 28), alpha: 0.6 }, () => {
@@ -76,11 +77,13 @@ export function drawSpeedometer(ctx, x, y, radius, speed) {
       ctx.lineTo(x + 0.82 * radius * Math.cos(angle), y + 0.82 * radius * Math.sin(angle));
     }
   });
-  const angle = angleOf(speed);
-  stroke(ctx, { color: COLOR.ink, width: Math.max(2.4, radius / 16), cap: 'round' }, () => {
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 0.78 * radius * Math.cos(angle), y + 0.78 * radius * Math.sin(angle));
-  });
+  if (speed !== null) {
+    const angle = angleOf(speed);
+    stroke(ctx, { color: COLOR.ink, width: Math.max(2.4, radius / 16), cap: 'round' }, () => {
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 0.78 * radius * Math.cos(angle), y + 0.78 * radius * Math.sin(angle));
+    });
+  }
   const size = Math.max(14, radius / (3.4 * big(1)));
-  label(ctx, `${Math.round(speed)} km/h`, x, y + radius * 0.55 + big(size), { size, align: 'center', alpha: 1 });
+  label(ctx, `${speed === null ? '?' : Math.round(speed)} km/h`, x, y + radius * 0.55 + big(size), { size, align: 'center', alpha: 1 });
 }

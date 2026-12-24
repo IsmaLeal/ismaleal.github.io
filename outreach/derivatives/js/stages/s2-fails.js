@@ -13,7 +13,7 @@ import { clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, openCanvas, stroke } from '../draw.js';
 import { NOW, SPEED_NOW, drawSpeedometer, positionAt, speedAt } from '../car.js';
-import { drawCarAt, drawRoad, drawTimeAxis, placePlot } from '../plot.js';
+import { drawCarAt, drawRoad, drawTimeAxis, placePlot, rangeBetween, roadMarks } from '../plot.js';
 import { t } from '../i18n.js';
 
 const placeAt = (hours) => positionAt(NOW + hours) - positionAt(NOW);
@@ -38,28 +38,6 @@ const ZOOM_SECONDS = 3.2;       // enlarging the graph, the wait before it inclu
 const WAIT = 0.25;              // the part of it in which the frame shows up and the graph is still
 const DRIVE_SECONDS = 3;        // the drive to the end of a prediction
 const CURVE_POINTS = 80;
-
-/* The range that is `u` of the way from one to another, each edge by equal ratios: that is how
-   something enlarged looks on its way. */
-function rangeBetween(from, to, u) {
-  const edge = (a, b) => Math.sign(b) * Math.exp(mix(Math.log(Math.abs(a)), Math.log(Math.abs(b)), u));
-  return {
-    t: [edge(from.t[0], to.t[0]), edge(from.t[1], to.t[1])],
-    x: [edge(from.x[0], to.x[0]), edge(from.x[1], to.x[1])],
-  };
-}
-
-/* The marks of a road that shows this range of km: round distances from the car, named ahead of it. */
-function roadMarks([from, to]) {
-  const rough = (to - from) / 3.5;
-  const power = 10 ** Math.floor(Math.log10(rough));
-  const step = power * [1, 2, 5, 10].find((digit) => digit * power >= rough);
-  const marks = [];
-  for (let count = Math.ceil(from / step); count * step <= to; count++) {
-    marks.push({ km: count * step, text: count > 0 ? t('distance')(count * step) : '' });
-  }
-  return marks;
-}
 
 export default function setup() {
   const view = openCanvas('c2');
