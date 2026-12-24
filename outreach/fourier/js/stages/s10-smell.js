@@ -6,7 +6,7 @@
    What leads: "send the recording", then "send the perfume", then the arrow to the next stage. */
 import { TAU, clamp, seededRandom, smoothStep } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, dot, label,
+  COLOR, openCanvas, onComputer, clear, stroke, fillRect, penCurve, pencilLine, dot, label,
 } from '../draw.js';
 import { byId, setVisible, setPressed, showKeyIdea, createLead, createParts } from '../dom.js';
 import { t, setText } from '../i18n.js';
@@ -166,9 +166,11 @@ export default function setup() {
 
   function computeLayout() {
     const { width, height } = view;
-    const phoneHeight = Math.min(height * 0.62, width * 0.36, 340);
+    const phoneHeight = onComputer()
+      ? Math.min(height * 0.8, width * 0.48) : Math.min(height * 0.62, width * 0.36, 340);
     return {
       phoneHeight,
+      grown: onComputer() ? Math.max(1, phoneHeight / 340) : 1,   // what goes with the phones grows too
       phoneWidth: phoneHeight * 0.52,
       middle: height * 0.5,
       firstX: width * 0.31,    // the middle of each phone
@@ -234,7 +236,7 @@ export default function setup() {
   /* A bottle of perfume at the left end. Returns where the perfume comes out: [x, y]. */
   function drawBottle(layout) {
     const { left, middle, phoneHeight } = layout;
-    const height = phoneHeight * 0.36;
+    const height = phoneHeight * (onComputer() ? 0.25 : 0.36);
     const width = height * 0.72;
     const top = middle - height * 0.2;
     stroke(ctx, { color: COLOR.a3, width: 1.8 }, () => {
@@ -279,7 +281,7 @@ export default function setup() {
       const x = fromX + (wallX - fromX) * (flight - 0.75 * molecule.bounce * drift);
       const y = fromY + (hitY - fromY) * smoothStep(flight) - molecule.height * phoneHeight * 0.3 * drift;
       const wobble = 3 * Math.sin(2 * time + 9 * molecule.height);
-      drawMolecule(x, y + wobble, molecule, molecule.spin * time);
+      drawMolecule(x, y + wobble, { ...molecule, size: molecule.size * layout.grown }, molecule.spin * time);
     }
   }
 
@@ -297,7 +299,7 @@ export default function setup() {
     if (sending === 'smell') {
       pencilLine(ctx, firstX + phoneWidth / 2 + 6, middle, secondX - phoneWidth / 2 - 6, middle, COLOR.ink, 0.35);
       drawPerfume(layout, now);
-      label(ctx, '?', secondX, middle + 14, { size: 40, align: 'center', alpha: 0.95 * smoothStep(now / 3) });
+      label(ctx, '?', secondX, middle + 14 * layout.grown, { size: 40 * layout.grown, align: 'center', alpha: 0.95 * smoothStep(now / 3) });
       return;
     }
     const intoPhone = firstX - phoneWidth / 2 - 6;

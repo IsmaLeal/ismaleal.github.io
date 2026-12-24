@@ -31,7 +31,7 @@
    any sound comes out (startNoiseWithCopy in ../audio.js); the text column says so. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, labelWidth,
+  COLOR, openCanvas, onComputer, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, labelWidth,
   pulseAt,
 } from '../draw.js';
 import { byId, setVisible, setPressed, showKeyIdea, createSteps } from '../dom.js';
@@ -520,10 +520,10 @@ export default function setup() {
      the drawn ear, another the newest point of the graph, and a line joins the two dots: the
      graph is the movement of that dot.
      eardrum: what drawEarAt returns. */
-  function drawEardrumGraph(left, top, eardrum) {
+  function drawEardrumGraph(left, top, area, eardrum) {
     const right = eardrum.restX;
-    const middle = top + 16 + (GRAPH_AREA - 22) / 2;
-    const tallest = (GRAPH_AREA - 22) / 2 - 2;        // px for the largest push drawn
+    const middle = top + 16 + (area - 22) / 2;
+    const tallest = (area - 22) / 2 - 2;        // px for the largest push drawn
     // only in step 1 can the two waves together push twice as far as the noise
     const most = steps.step === STEP_FLIP ? 2 : 1.15;
     const pushY = (push) => middle - tallest * clamp(push, -most, most) / most;
@@ -567,9 +567,10 @@ export default function setup() {
   /* ---------- drawing: the two figures ---------- */
 
   /* The height for the graph of the eardrum: none where it would leave the rows of air too
-     low to be read (a small phone, with a long caption). */
+     low to be read (a small phone, with a long caption); on a computer, a part of the space. */
   function graphAreaFor(rowCount, space) {
-    return (space - GRAPH_AREA) / rowCount < SMALLEST_ROW ? 0 : GRAPH_AREA;
+    if ((space - GRAPH_AREA) / rowCount < SMALLEST_ROW) return 0;
+    return onComputer() ? Math.max(GRAPH_AREA, space * 0.24) : GRAPH_AREA;
   }
 
   /* Steps 0 and 1: rows of air with the same columns, each row with its name: the noise,
@@ -584,9 +585,10 @@ export default function setup() {
     const barArea = rows.length > 1 ? BAR_AREA : 0;
     const graphArea = graphAreaFor(rows.length, height - 6 - barArea);
     const below = barArea + graphArea;   // the graph of the eardrum, and under the graph the bar
-    const rowHeight = Math.min(height * TALLEST_ROW, (height - 6 - below) / rows.length);
+    const tallestRow = onComputer() ? Infinity : height * TALLEST_ROW;
+    const rowHeight = Math.min(tallestRow, (height - 6 - below) / rows.length);
     const columnsHeight = rowHeight - 42;
-    const earUnit = columnsHeight / 1.5;
+    const earUnit = Math.min(columnsHeight / 1.5, onComputer() ? width * 0.2 : Infinity);
     const left = 16;
     const right = width - 12 - earUnit * 1.25;   // the ear goes to the right of this
     const columnCount = width < 500 ? COLUMNS.narrow : COLUMNS.wide;
@@ -601,8 +603,9 @@ export default function setup() {
         drawColumn(restX, top + 26, top + 26 + columnsHeight, spacing, row.push(along), row.color);
       }
     });
-    const eardrum = drawEarAt(right, 6 + rowHeight * (rows.length - 1) + 26, earUnit);
-    if (graphArea > 0) drawEardrumGraph(left, height - below, eardrum);
+    const aboveEar = (columnsHeight - 1.5 * earUnit) / 2;   // the ear is level with the middle of the columns
+    const eardrum = drawEarAt(right, 6 + rowHeight * (rows.length - 1) + 26 + aboveEar, earUnit);
+    if (graphArea > 0) drawEardrumGraph(left, height - below, graphArea, eardrum);
     if (rows.length > 1) drawNoiseHeard(left, right, height - BAR_AREA, noiseHeard(drawnCopy, 0));
   }
 
@@ -626,7 +629,7 @@ export default function setup() {
     const graphArea = graphAreaFor(tubes.length, height - BAR_AREA - 16);
     const bottom = height - BAR_AREA - graphArea - 8;
     const tubeHeight = (bottom - top) / tubes.length;
-    const earUnit = Math.min(64, (bottom - top) / 1.9, width * 0.17);
+    const earUnit = Math.min(onComputer() ? Infinity : 64, (bottom - top) / 1.9, width * 0.17);
     const left = 16;
     const right = width - 12 - earUnit * 1.25;
     const joinX = left + (right - left) * JOIN_AT;
@@ -695,7 +698,7 @@ export default function setup() {
     label(ctx, t(sharedName), right - 2, top + 16, { ...name, color: sharedColor, align: 'right' });
 
     const eardrum = drawEarAt(right, (top + bottom) / 2 - earUnit * 0.75, earUnit);
-    if (graphArea > 0) drawEardrumGraph(left, height - BAR_AREA - graphArea, eardrum);
+    if (graphArea > 0) drawEardrumGraph(left, height - BAR_AREA - graphArea, graphArea, eardrum);
     // on the narrowest screens the bar goes under the ear too: its three words need the width
     const barRight = right - left < 210 ? width - 12 : right;
     drawNoiseHeard(left, barRight, height - BAR_AREA, noiseHeard(drawnCopy, delayNow()));

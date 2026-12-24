@@ -1,18 +1,21 @@
 /* What has been read goes away.
    Every stage shows, besides its caption, texts that are there to be read once: the first
-   paragraph, the key idea of a moment and the line under the controls. Such a text counts as
+   paragraph, the key idea of a moment, a note and the line under the controls. Such a text counts as
    read once the reader has done something after it appeared (a tap, a drag, a key) and the
    caption has gone on to something else; and, where the caption stays, after a few things done
    (MANY_ACTIONS) and some time (LONG_ENOUGH). A text that comes a second time is read already.
    A read text gets the class "read", and the stage the class
    "told" when it is the first paragraph; ../fourier.css takes a read text off the screen on a
-   phone, and only dims the first paragraph on a computer. A text that changes
-   is new again.
+   phone. On a computer it makes it grey, together with the other texts that came with the first
+   paragraph; there a text is grey only when the caption has gone on, and a text that comes again
+   is a text of now. A text that changes is new again.
 
    Nothing moves under a finger: while a pointer is down no text goes, and the caption does not
    get shorter. */
 
-const READ_ONCE = '.txt > p:not(.caption):not(.note), .status';
+import { onComputer } from './draw.js';
+
+const READ_ONCE = '.txt > p:not(.caption), .status';
 const MANY_ACTIONS = 2;
 const LONG_ENOUGH = 5000;   // ms
 
@@ -37,13 +40,18 @@ function stageTexts(section) {
 }
 
 function isFirstParagraph(element) {
-  return element.matches('.txt > p:not(.key)');
+  return element.matches('.txt > p:not(.key):not(.note)');
+}
+
+/* The text on the screen now: none in a note that its stage hides (setVisible in dom.js). */
+function textOf(element) {
+  return element.matches('.note') && element.style.display === 'none' ? '' : element.textContent;
 }
 
 function isRead(item, captionNow) {
   const actions = actionCount - item.actionsThen;
   if (actions > 0 && captionNow !== item.captionThen) return true;
-  return !isFirstParagraph(item.element) && actions >= MANY_ACTIONS
+  return !onComputer() && !isFirstParagraph(item.element) && actions >= MANY_ACTIONS
     && performance.now() - item.timeThen > LONG_ENOUGH;
 }
 
@@ -53,13 +61,13 @@ export function foldRead(section) {
   if (!caption) return;
   const captionNow = caption.textContent;
   for (const item of items) {
-    const text = item.element.textContent;
+    const text = textOf(item.element);
     if (text !== item.text) {
       if (actionCount > item.actionsThen) item.alreadyRead.add(item.text);
       Object.assign(item, {
         text, captionThen: captionNow, actionsThen: actionCount, timeThen: performance.now(),
       });
-      item.element.classList.toggle('read', item.alreadyRead.has(text));
+      item.element.classList.toggle('read', !onComputer() && item.alreadyRead.has(text));
     } else if (!isPressed && text && isRead(item, captionNow)) {
       item.element.classList.add('read');
       item.alreadyRead.add(text);
@@ -81,7 +89,7 @@ export function toggleReread(section) {
 export function keepRead() {
   for (const { caption, items } of stages.values()) {
     for (const item of items) {
-      item.text = item.element.textContent;
+      item.text = textOf(item.element);
       if (item.element.classList.contains('read')) item.alreadyRead.add(item.text);
       item.captionThen = caption?.textContent || '';
     }

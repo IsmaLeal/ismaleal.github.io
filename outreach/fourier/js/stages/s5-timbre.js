@@ -4,7 +4,7 @@
    What leads: first "listen", then the bars of the figure, then the arrow to the next stage. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, outlineRect, fillRect, penCurve, pencilLine, arrow, label, labelWidth,
+  COLOR, openCanvas, onComputer, clear, outlineRect, fillRect, penCurve, pencilLine, arrow, label, labelWidth,
   mathLabel, harmonicNameParts, axes, pulseAt,
 } from '../draw.js';
 import {
@@ -151,12 +151,13 @@ export default function setup() {
   function drawBars(left, right) {
     const { baseline, fullHeight, spacing } = bars;
     arrow(ctx, left, baseline, right + 6, baseline);
-    arrow(ctx, left, baseline + 4, left, baseline - fullHeight - 18);
-    label(ctx, t('amplitude'), left + 8, baseline - fullHeight - 14, {
+    const over = onComputer() ? 26 : 14;   // px: the name of the axis is clear of the wide bars
+    arrow(ctx, left, baseline + 4, left, baseline - fullHeight - over - 4);
+    label(ctx, t('amplitude'), left + 8, baseline - fullHeight - over, {
       size: 13, alpha: 0.75, italic: true, base: 'top',
     });
 
-    const barWidth = Math.min(spacing * 0.42, 30);
+    const barWidth = Math.min(spacing * 0.42, onComputer() ? 64 : 30);
     for (let i = 0; i < HARMONICS; i++) {
       const centre = bars.left + spacing * (i + 0.5);
       const barHeight = amplitudes[i] * fullHeight;
@@ -199,7 +200,7 @@ export default function setup() {
   /* The sum of the eight sines, drawn over three periods and scaled to fill its graph. */
   function drawWave(left, right, height) {
     const graphY = height * 0.79;
-    const graphHeight = height * 0.16;
+    const graphHeight = height * (onComputer() ? 0.18 : 0.16);
     axes(ctx, left, graphY, right + 6, graphHeight * 1.2, graphHeight * 1.1, t('time'), null);
 
     // u counts periods of the fundamental
@@ -225,7 +226,7 @@ export default function setup() {
       spacing: (right - firstBarLeft) / HARMONICS,
       baseline: height * 0.44,
       // of a bar with amplitude 1; on a low figure it leaves the words above it whole
-      fullHeight: Math.min(height * 0.34, height * 0.44 - 32),
+      fullHeight: onComputer() ? height * 0.44 - 34 : Math.min(height * 0.34, height * 0.44 - 32),
     };
     clear(view);
     drawBars(left, right);

@@ -11,7 +11,7 @@
    The mathematics (finding the arrows, adding them up) is in ../arrows.js. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, outlineRect, penStroke, pencilLine, arrow, dot, label, textSize,
+  COLOR, openCanvas, onComputer, clear, stroke, outlineRect, penStroke, pencilLine, arrow, dot, label, textSize,
   pulseAt,
 } from '../draw.js';
 import {
@@ -236,8 +236,8 @@ export default function setup() {
     const { width, height } = view;
     if (!strokePoints) {
       const pulse = pulseAt(steps.seconds);
-      const sheetWidth = Math.min(width - 24, height * 1.2);
-      const sheetHeight = height * 0.86;
+      const sheetWidth = Math.min(width - 24, onComputer() ? Infinity : height * 1.2);
+      const sheetHeight = onComputer() ? height - 12 : height * 0.86;
       outlineRect(ctx, (width - sheetWidth) / 2, (height - sheetHeight) / 2, sheetWidth, sheetHeight, {
         color: COLOR.a1, alpha: 0.3 + 0.5 * pulse, width: 1.6, dash: [7, 6],
       });
@@ -257,7 +257,8 @@ export default function setup() {
     const { width } = view;
     const halfWidth = Math.max(1e-9, ...lap.xs);    // the drawing is centred on (0, 0)
     const halfHeight = Math.max(1e-9, ...lap.ys);
-    const scale = Math.min(width * 0.43 / halfWidth, areaHeight * 0.43 / halfHeight);
+    const share = onComputer() ? 0.48 : 0.43;       // of the room, from its middle to each side
+    const scale = Math.min(width * share / halfWidth, areaHeight * share / halfHeight);
     return {
       scale,
       x: (value) => width / 2 + scale * value,

@@ -13,7 +13,7 @@
    pause, sound) are quiet, and the last three come in only when their step has been done. */
 import { TAU, clamp, smoothStep } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, outlineRect, penCurve, pencilLine, arrow, dot, label, axes,
+  COLOR, openCanvas, onComputer, clear, stroke, outlineRect, penCurve, pencilLine, arrow, dot, label, axes,
   directionLabels, pulseAt, textSize,
 } from '../draw.js';
 import {
@@ -625,7 +625,8 @@ export default function setup() {
     let shrunk = 1;
     if (steps.step === 0) shrunk = 0;
     if (steps.step === 1) shrunk = smoothStep(steps.seconds / 0.9);
-    const airHeight = Math.max(36, height * (0.7 - 0.46 * shrunk));
+    const tallest = onComputer() ? height - airTop - 10 : height * 0.7;
+    const airHeight = Math.max(36, tallest + (height * 0.24 - tallest) * shrunk);
 
     // the pure note of steps 0 to 2: a sine that travels along the air
     const wavelength = (right - left) * 0.45;
@@ -742,6 +743,11 @@ export default function setup() {
   }
 
   /* ---------- drawing: the graphs ---------- */
+
+  /* How much of its room a graph takes above its zero line, and as much below. */
+  function graphShare() {
+    return onComputer() ? 0.39 : 0.36;
+  }
 
   /* Axes of a displacement-against-time graph whose zero line is at y. */
   function drawTimeAxes(layout, y, graphHeight) {
@@ -969,7 +975,7 @@ export default function setup() {
     const { left, right, microphoneX, airTop, airHeight, graphBottom } = layout;
     const top = box.bottom + 26;
     const zeroY = (top + graphBottom) / 2;
-    const height = (graphBottom - top) * 0.36;
+    const height = (graphBottom - top) * graphShare();
     pencilLine(ctx, box.left, box.bottom, left, top - 6, COLOR.a1, 0.35);
     pencilLine(ctx, box.left + box.width, box.bottom, microphoneX, top - 6, COLOR.a1, 0.35);
     drawTimeAxes(layout, zeroY, height);
@@ -1018,7 +1024,7 @@ export default function setup() {
     const { left, right, graphTop, graphBottom } = layout;
     const graph = {
       zeroY: (graphTop + graphBottom) / 2,
-      height: (graphBottom - graphTop) * 0.36,
+      height: (graphBottom - graphTop) * graphShare(),
     };
     const columnCount = Math.max(1, Math.round(right - left));   // one per pixel across the graph
     const pulse = pulseAt(steps.seconds);

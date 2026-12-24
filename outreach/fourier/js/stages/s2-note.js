@@ -4,7 +4,7 @@
    What leads: first "listen", then the slider, then the arrow to the next stage. */
 import { TAU } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, mathLabel, axes,
+  COLOR, openCanvas, onComputer, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, mathLabel, axes,
   directionLabels,
 } from '../draw.js';
 import {
@@ -219,7 +219,7 @@ export default function setup() {
       scaleY,
       pixelsPerMetre: (right - left) / METRES_SHOWN,
       graphY: scaleY + 30 + graphSpace / 2,
-      graphHeight: graphSpace * 0.36,
+      graphHeight: graphSpace * (onComputer() ? 0.39 : 0.36),
     };
 
     // the wave: the air whose rest position is x is displaced by amplitude · sine(x) pixels

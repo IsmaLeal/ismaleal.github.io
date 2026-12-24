@@ -10,7 +10,7 @@
    "Harmonic n" is the wave with n half waves on the string; its frequency is n times the lowest. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, dot, label, labelWidth, mathLabel,
+  COLOR, openCanvas, onComputer, clear, stroke, fillRect, penCurve, pencilLine, dot, label, labelWidth, mathLabel,
   harmonicNameParts, pulseAt, textSize,
 } from '../draw.js';
 import {
@@ -624,9 +624,14 @@ export default function setup() {
   }
 
   function drawFitStep(left, right, height, pulse) {
-    const stringY = height * 0.4;
-    const waveHeight = Math.min(height * 0.2, (right - left) * 0.18);
-    const railY = Math.min(height - 42, stringY + waveHeight + 58);
+    let stringY = height * 0.4;
+    let waveHeight = Math.min(height * 0.2, (right - left) * 0.18);
+    let railY = Math.min(height - 42, stringY + waveHeight + 58);
+    if (onComputer()) {   // the rail at the bottom, and the string in the middle of what is above it
+      railY = height - 42;
+      stringY = (railY - 50) / 2;
+      waveHeight = Math.min(stringY - 14, (right - left) * 0.3);
+    }
     const frame = { left, right, stringY, waveHeight, railY };
     hitAreas.railY = railY;
 
@@ -650,7 +655,7 @@ export default function setup() {
      Returns the y under which the panels can start. */
   function drawSummedString(left, right, height, vibrationPhase) {
     const stringY = Math.max(30, height * 0.14);
-    const swingHeight = Math.min(40, height * 0.1);
+    const swingHeight = Math.min(onComputer() ? Infinity : 40, height * 0.1);
     const count = restEnabled ? HARMONIC_COUNT : DRAWN_HARMONICS;
 
     // how much of each harmonic is in the string now, in units of the first one, with its sign

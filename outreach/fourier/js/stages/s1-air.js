@@ -11,7 +11,7 @@
    the arrow to the next stage in the last step. */
 import { TAU, clamp, smoothStep } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, outlineRect, penCurve, pencilLine, arrow, dot, label, axes,
+  COLOR, openCanvas, onComputer, clear, stroke, outlineRect, penCurve, pencilLine, arrow, dot, label, axes,
   directionLabels, pulseAt,
 } from '../draw.js';
 import { byId, setVisible, pointerPosition, showKeyIdea, createSteps } from '../dom.js';
@@ -270,7 +270,8 @@ export default function setup() {
     let shrunk = 1;
     if (steps.step === STEP.VIBRATING) shrunk = 0;
     if (steps.step === STEP.AT_REST) shrunk = smoothStep(steps.seconds / 0.9);
-    const airHeight = height * (0.78 - 0.38 * shrunk);
+    const tallest = onComputer() ? height - airTop - 26 : height * 0.78;   // 26 px: the names under it
+    const airHeight = tallest + (height * 0.4 - tallest) * shrunk;
     const count = width < NARROW_SCREEN ? 5 : MAX_COLUMNS;
     const earUnit = Math.min(airHeight / 1.5, 0.14 * width);   // px per ear unit
 

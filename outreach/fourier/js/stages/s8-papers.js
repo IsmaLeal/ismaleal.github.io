@@ -16,7 +16,7 @@
    amplitude A under a paper that turns at its frequency, the centre is A/2 away from the middle. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, labelWidth, pulseAt,
+  COLOR, openCanvas, onComputer, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, labelWidth, pulseAt,
 } from '../draw.js';
 import { byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps } from '../dom.js';
 import { t, setText, noteName } from '../i18n.js';
@@ -411,22 +411,23 @@ export default function setup() {
     const tipX = x + radius * PENCIL_REACH * reach;
     const membraneRest = x - radius - radius * PENCIL_REACH - 10;
     const membraneX = membraneRest + radius * PENCIL_REACH * reach;
+    const size = onComputer() ? clamp(radius / 170, 1, 2) : 1;   // of the pencil and the membrane
     stroke(ctx, { color: COLOR.a3, width: 3, cap: 'round' }, () => {
-      ctx.moveTo(membraneX, y - 20);
-      ctx.lineTo(membraneX, y + 20);
+      ctx.moveTo(membraneX, y - 20 * size);
+      ctx.lineTo(membraneX, y + 20 * size);
     });
     stroke(ctx, { color: COLOR.a3, width: 1.5, alpha: 0.85 }, () => {
       ctx.moveTo(membraneX, y);
-      ctx.lineTo(tipX - 26, y);
+      ctx.lineTo(tipX - 26 * size, y);
     });
     // the pencil: its body, the bare wood and the point
-    fillRect(ctx, tipX - 50, y - 4, 38, 8, COLOR.a3);
+    fillRect(ctx, tipX - 50 * size, y - 4 * size, 38 * size, 8 * size, COLOR.a3);
     ctx.save();
     ctx.fillStyle = COLOR.ink;
     ctx.beginPath();
-    ctx.moveTo(tipX - 12, y - 4);
+    ctx.moveTo(tipX - 12 * size, y - 4 * size);
     ctx.lineTo(tipX, y);
-    ctx.lineTo(tipX - 12, y + 4);
+    ctx.lineTo(tipX - 12 * size, y + 4 * size);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -440,8 +441,13 @@ export default function setup() {
      the right of the paper; in a tall one, below. */
   function computeLayout() {
     const { width, height } = view;
-    const wide = width > 360 && width > 1.4 * height;
-    const graphHeight = wide ? 0 : clamp(height * 0.34, Math.min(116, height * 0.48), 170);
+    let wide = width > 360 && width > 1.4 * height;
+    let graphHeight = wide ? 0 : clamp(height * 0.34, Math.min(116, height * 0.48), 170);
+    if (onComputer()) {   // the graph goes where the paper comes out larger; below, it takes the height left
+      const largest = (space) => (space - 34) / (2 + 2 * PENCIL_REACH);   // radius that fits in this width
+      wide = Math.min(height / 2, largest(width * 0.58)) > Math.min(height * 0.36, largest(width));
+      graphHeight = wide ? 0 : clamp(height - 2 * largest(width) - 60, height * 0.28, height * 0.42);
+    }
     const paperSpace = wide ? width * 0.58 : width;
     // the membrane goes PENCIL_REACH radii further left than the paper, and swings as much
     const radius = Math.min((height - graphHeight) / 2 - 16, (paperSpace - 34) / (2 + 2 * PENCIL_REACH));
@@ -454,7 +460,7 @@ export default function setup() {
       paperY: wide ? height / 2 : (height - graphHeight) / 2 + 4,
       graphLeft: wide ? Math.max(paperSpace, start + taken) + 28 : 18,
       graphRight: width - 22,
-      graphTop: wide ? height * 0.24 : height - graphHeight + 14,
+      graphTop: wide ? height * 0.24 : height - graphHeight + (onComputer() ? 30 : 14),
       graphBottom: wide ? height * 0.74 : height - 34,
     };
   }
@@ -479,7 +485,7 @@ export default function setup() {
   function drawSound(layout) {
     const { graphLeft: left, graphRight: right, graphTop: top, graphBottom: bottom } = layout;
     const middle = (top + bottom) / 2;
-    const tall = Math.min((bottom - top) / 2 - 4, 62);
+    const tall = Math.min((bottom - top) / 2 - 4, onComputer() ? 0.2 * (right - left) : 62);
     const secondsShown = 3.2 / 440;
     label(ctx, t('s8sound'), left, middle - tall - 12, { size: 13, color: COLOR.curve, alpha: 0.95 });
     pencilLine(ctx, left, middle, right, middle, COLOR.ink, 0.35);
@@ -547,7 +553,7 @@ export default function setup() {
     const [centreX, centreY] = drawInk(layout);
     const membraneX = drawPencil(paperX, paperY, radius, pencilAt(clock));
     if (step === STEP_STILL) {
-      label(ctx, t('micro'), membraneX, paperY + 40, { size: 12, align: 'center', color: COLOR.a3 });
+      label(ctx, t('micro'), membraneX, paperY + (onComputer() ? 66 : 40), { size: 12, align: 'center', color: COLOR.a3 });
     } else {
       drawCentre(paperX, paperY, centreX, centreY, 6.5);
     }
@@ -570,7 +576,7 @@ export default function setup() {
     const { width, height } = view;
     const left = 14;
     const right = width - 14;
-    const barsHeight = clamp(height * 0.24, 46, 130);
+    const barsHeight = clamp(height * 0.24, 46, onComputer() ? Infinity : 130);
     const barsBottom = height - 20;
     const barsTop = barsBottom - barsHeight;
     const gridBottom = barsTop - 24;

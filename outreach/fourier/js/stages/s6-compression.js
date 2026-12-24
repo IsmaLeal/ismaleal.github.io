@@ -17,7 +17,7 @@
    The mathematics (cutting into pieces, finding the pure waves, rebuilding) is in ../slices.js. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, outlineRect, fillRect, penStroke, penCurve, pencilLine, dot,
+  COLOR, openCanvas, onComputer, clear, stroke, outlineRect, fillRect, penStroke, penCurve, pencilLine, dot,
   label, labelWidth, pulseAt,
 } from '../draw.js';
 import {
@@ -626,7 +626,9 @@ export default function setup() {
       layout.pieceBottom = height - 10;
       return layout;
     }
-    layout.pieceBottom = pieceTop + LEGEND_HEIGHT + height * 0.25;
+    let pieceShare = 0.25;   // of the height of the figure
+    if (onComputer()) pieceShare = height > 700 && (step === STEP_ADD || step === STEP_NUMBERS) ? 0.44 : 0.36;
+    layout.pieceBottom = pieceTop + LEGEND_HEIGHT + height * pieceShare;
     const belowPiece = layout.pieceBottom + 12;
 
     if (step === STEP_COUNT) {   // below the piece: the grid of numbers, with a line above and below
@@ -635,7 +637,7 @@ export default function setup() {
         layout.pieceShown = false;
         layout.gridTop = pieceTop + 24;
       }
-      layout.gridBottom = Math.min(height - 24, layout.gridTop + height * 0.3);
+      layout.gridBottom = Math.min(height - 24, layout.gridTop + (onComputer() ? Infinity : height * 0.3));
       return layout;
     }
     if (step === STEP_PLAY) {   // below the piece: the mixing desk, with its names underneath
@@ -660,6 +662,8 @@ export default function setup() {
     layout.rowsTop = layout.pieceBottom + 12;
     const rowsSpace = height - 26 - layout.rowsTop;   // 16 px for "… and N more"
     layout.rowCount = clamp(Math.floor(rowsSpace / layout.rowHeight), 1, MOST_ROWS);
+    // on a computer the rows share all the room
+    if (onComputer()) layout.rowHeight = Math.max(layout.rowHeight, rowsSpace / layout.rowCount);
     return layout;
   }
 
@@ -711,7 +715,7 @@ export default function setup() {
     const { width, height } = view;
     const left = 16;
     const right = width - 28;
-    const stripHeight = height * 0.3;
+    const stripHeight = onComputer() ? (height - 94) / 2 : height * 0.3;   // 94 px: the names
     const originalTop = 34;
     const rebuiltTop = originalTop + stripHeight + 48;
     label(ctx, t('original'), left, originalTop - 10, { size: 14 });
@@ -868,8 +872,9 @@ export default function setup() {
       const color = WAVE_COLORS[row % WAVE_COLORS.length];
       const rowTop = rowsTop + rowHeight * row;
       const waveTop = rowTop + (showNumbers ? ROW_NUMBERS_HEIGHT : 0);
-      const middle = waveTop + ROW_HEIGHT / 2;
-      const halfHeight = ROW_HEIGHT * 0.38 * sine.amplitude / strongest;
+      const waveHeight = rowTop + rowHeight - waveTop;
+      const middle = waveTop + waveHeight / 2;
+      const halfHeight = waveHeight * 0.38 * sine.amplitude / strongest;
       const waveY = (x) => {
         const along = (x - left) / (right - left);   // from 0 to 1 across the piece
         return middle - halfHeight * Math.cos(TAU * sine.cycles * along + sine.phase);

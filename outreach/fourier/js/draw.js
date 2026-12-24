@@ -20,6 +20,13 @@ const MATH_ROMAN_FONT = 'KaTeX_Main, "Latin Modern Roman", "Times New Roman", se
 
 /* ---------- the canvas ---------- */
 
+/* A window of a computer: the figure has the whole height at the right of the words
+   (../fourier.css, "a computer"), and the drawings grow to fill it. */
+const computer = window.matchMedia('(min-width: 861px) and (min-height: 521px) and (orientation: landscape)');
+export function onComputer() {
+  return computer.matches;
+}
+
 /* Prepares the <canvas> with this id for drawing and keeps it sharp on any screen.
    Returns a "view": { element, ctx, width, height, stale }.
    width and height are in CSS pixels, the unit every drawing function works in.
