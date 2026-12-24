@@ -58,7 +58,10 @@ export const TEXTS = {
 
   /* ---------- 2 · The rule fails ---------- */
   s2h: { es: 'La regla falla', en: 'The rule fails' },
-  s2start: { es: 'Este coche cambia de velocidad.', en: 'This car changes speed.' },
+  s2start: {
+    es: 'En el mundo real, las cosas cambian continuamente. ¿Y si piso el acelerador?',
+    en: 'In the real world, things change continuously. What if I step on the accelerator?',
+  },
   s2now: {
     es: (speed) => `Ahora va a ${speed} km/h.`,
     en: (speed) => `Right now it goes at ${speed} km/h.`,
