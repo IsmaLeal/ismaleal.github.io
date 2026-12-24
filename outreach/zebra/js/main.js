@@ -25,6 +25,7 @@
      deck.js             moving between stages, and the animation loop
      dom.js              the page's elements, and the back / next steps of a stage
      i18n.js             the language shown
+     read.js             which words have been read already: on a computer they are grey
      math.js             small numeric helpers
      ../data/            the strip of stage 2 and the map of stage m; ../tools/make-map.html made the map
 
@@ -48,6 +49,7 @@ import setupMould from './stages/s6-mould.js';
 import setupEnd from './stages/s7-end.js';
 import { createWorldView } from './worlds/view.js';
 import { byId } from './dom.js';
+import { markWhatIsRead } from './read.js';
 
 const skin = createSkin();
 const view = createWorldView(byId('world'));
@@ -66,3 +68,4 @@ startDeck({
   s6: setupMould(skin, view),
   s7: setupEnd(skin),
 }, skin.frame);
+markWhatIsRead();

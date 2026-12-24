@@ -57,6 +57,8 @@ const VOLUME_CELLS = 200;
 const WORDS = '.stage h1, .stage h2, .stage p, .stage .ctl > *, .stage .solid, .stage .more, .stage .mcard, .chrome, .next-stage, .counter, .dots button';
 /* A picture that must stay alive (keepAlive in show) is looked at every so many seconds. */
 const LOOK_SECONDS = 1.2;
+/* A window of a computer, where the words of a stage may scroll inside their column (zebra.css, "a computer"). */
+const computer = window.matchMedia('(orientation: landscape) and (min-width: 861px) and (min-height: 521px)');
 const LINE_BY_LINE = new Set(['H1', 'H2', 'P']);
 
 const TEXT_FONT = '"Berenis ADF Pro", Georgia, serif';
@@ -194,12 +196,18 @@ export function createSkin() {
         range.selectNodeContents(element);
         lines = [...range.getClientRects()];
       }
+      // of words that scroll in their column, only those in sight
+      const column = computer.matches && element.closest('.txt')?.getBoundingClientRect();
       for (const line of lines) {
         // a paragraph that is folding away still reports the lines it hides
         const box = [
           Math.max(line.left, whole.left), Math.max(line.top, whole.top),
           Math.min(line.right, whole.right), Math.min(line.bottom, whole.bottom),
         ];
+        if (column) {
+          box[1] = Math.max(box[1], column.top);
+          box[3] = Math.min(box[3], column.bottom);
+        }
         if (box[2] - box[0] > 1 && box[3] - box[1] > 1) boxes.push(box.map(Math.round));
       }
     }
@@ -760,6 +768,9 @@ export function createSkin() {
   /* Anything that can move the words: the reader scrolls, the window changes, a text changes. */
   const measureAgain = () => { measureFor = MEASURE_SECONDS; };
   byId('deck').addEventListener('scroll', measureAgain, { passive: true });
+  for (const column of document.querySelectorAll('.stage .txt')) {
+    column.addEventListener('scroll', () => { if (computer.matches) measureAgain(); }, { passive: true });
+  }
   new MutationObserver(measureAgain).observe(document.body, {
     subtree: true, childList: true, characterData: true, attributes: true,
   });

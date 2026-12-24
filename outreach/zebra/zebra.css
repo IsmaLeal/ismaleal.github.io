@@ -2,7 +2,8 @@
    the buttons) are in ../outreach.css, and so are the colours used here (--a1, --curve).
 
    The layout, and why it is so:
-     a computer, or a wide tablet   words at the left, picture and controls at the right
+     a computer, or a wide tablet   words at the left with the controls at their foot, the picture at the right,
+                                    as high as the window
      a screen held upright          words above, picture in the middle, what to do and the controls below,
                                     where the thumb is
      a phone held sideways          two columns again, the text smaller, the first paragraph folded
@@ -834,6 +835,159 @@
     --size-guide: 1.65rem;
     --size-button: 1.4rem;
     --size-small: 1.25rem;
+  }
+}
+
+/* ---------- a computer ----------
+   The figure has all the height of the window at the right. What the reader sees, what to do now and the controls are
+   at the foot of the words, always in the same place, with the arrow to the next stage under them (--foot is its
+   room). Words that are too many scroll over them. Not for a stage on the whole screen, nor for the title and the end. */
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 521px) {
+  .stage:not(.title):not(.end) {
+    --foot: 1.8rem;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    row-gap: 0;
+    padding-bottom: 1.2rem;
+  }
+
+  .stage:not(.full):not(.title):not(.end) .fig {
+    display: contents;
+  }
+
+  /* without the box of the figure, its parts have to be put over .play themselves, or it takes their taps */
+  .stage:not(.full) .fig > .guide,
+  .stage:not(.full) .fig > .ctl:not(.more) {
+    position: relative;
+    grid-column: 1;
+    min-width: 0;
+    margin-top: 0.8rem;
+  }
+
+  .stage:not(.full) .fig > .ctl:not(.more) {
+    gap: 0.6rem 0.7rem;
+    margin-bottom: var(--foot);
+  }
+
+  .stage:not(.full) .fig > .cv {
+    grid-area: 1 / 2 / -1 / 3;
+  }
+
+  .stage:not(.title):not(.end) .txt {
+    grid-area: 1 / 1;
+    align-self: start;
+    max-height: 100%;
+    margin-right: -1rem;            /* the bar of a column that scrolls goes in the gap: the lines do not change */
+    padding: 0 calc(1rem - 11px) 9px 0;     /* below: a key idea starts 8px low, and that is no reason for a bar */
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(205, 200, 122, 0.5) transparent;
+  }
+
+  .stage .txt > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* what has been read is grey; the words of now have the priority (js/read.js) */
+  .stage:is(.told, .spoken) .txt .intro,
+  .stage .txt .key.on.old,
+  .stage.title.spoken :is(.kicker, .q) {
+    opacity: 0.45;
+  }
+
+  /* centred under the words, which take 27rem; on the title it stays in the middle */
+  .next-stage {
+    left: 16.7rem;
+  }
+
+  body:has(.dots li:first-child [aria-current="true"]) .next-stage {
+    left: 50%;
+  }
+
+  /* in the margin, clear of the corner of the figure */
+  .counter {
+    right: 0.4rem;
+    font-size: 0.85rem;
+  }
+
+  /* the map of stage m, with its places beside it */
+  #sm .fig > .ctl {
+    flex-wrap: nowrap;
+  }
+
+  #sm .atlas {
+    flex: 1 1 0;
+  }
+
+  #sm .places {
+    grid-template-columns: auto;
+    gap: 0.4rem;
+  }
+}
+
+/* a computer with a touch screen, or a tablet held sideways: its arrows are taller (../outreach.css) */
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 521px) and (pointer: coarse) {
+  .stage:not(.title):not(.end) {
+    --foot: 2.4rem;
+  }
+}
+
+/* a very large screen: its arrow is taller too */
+@media (min-width: 1800px) and (min-height: 950px) and (orientation: landscape) {
+  .stage:not(.title):not(.end) {
+    --foot: 2.4rem;
+  }
+}
+
+/* a high window: the map of stage m has all the width of the words, and its places are under it */
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 900px) {
+  #sm .fig > .ctl {
+    flex-wrap: wrap;
+  }
+
+  #sm .atlas {
+    flex: 1 1 100%;
+  }
+
+  #sm .places {
+    grid-template-columns: 1fr 1fr;
+    flex: 1 1 100%;
+  }
+}
+
+/* a low window: smaller letters, closer together, so that the words and the controls fit in one column */
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 521px) and (max-height: 700px) {
+  :root {
+    --size-title: 1.8rem;
+    --size-text: 1.15rem;
+    --size-key: 1.25rem;
+    --size-guide: 1.15rem;
+    --size-button: 1.05rem;
+    --size-small: 1rem;
+  }
+
+  .stage h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .stage .key {
+    margin-top: 0.7rem;
+  }
+
+  .ctl button {
+    min-height: 2.3rem;
+    padding: 0.2rem 0.8rem;
+  }
+
+  #s2 .strip {
+    height: 3.2rem;
+  }
+}
+
+/* the lowest ones: a smaller map */
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 521px) and (max-height: 700px) {
+  #sm .atlas {
+    flex: 0 1 17rem;
   }
 }
 

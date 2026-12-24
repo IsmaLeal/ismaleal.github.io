@@ -26,6 +26,8 @@ const MARGIN = 0.06;         // of the figure, left free around the heart
 const STILL = 0.6;           // seconds the figure keeps still before the heart is laid in it
 const MOVED = 16;            // px: the heart is laid again only if the figure asks it to move this much,
 const RESIZED = 0.05;        // or to grow or shrink by this part of its size
+/* A window of a computer: its figure has all the height, and on the whole screen the captions are under it. */
+const computer = window.matchMedia('(orientation: landscape) and (min-width: 861px) and (min-height: 521px)');
 
 /* A heart, the usual curve of the drawings: x = 16 sin³ s, y = −(13 cos s − 5 cos 2s − 2 cos 3s − cos 4s),
    for s from 0 to 2π; it spans x from −16 to 16 and y from about −12 to 17. */
@@ -57,7 +59,7 @@ export default function setup(skin, view) {
   let asked = null;         // the place that the figure asks for
   let askedFor = 0;         // seconds for which the figure has asked for that same place
   let outside = null;       // 255 in the cells outside the heart
-  let placedOn = '';        // the size of the screen when the heart was placed
+  let placedOn = '';        // the screen when the heart was placed (screenNow)
 
   const inHeart = () => steps.step > 0;
 
@@ -193,9 +195,11 @@ export default function setup(skin, view) {
 
   /* The heart is laid once the figure has kept still: while the first paragraph folds away, the
      figure grows. Laying it again empties it, and the spiral would go with it: so once laid, the heart
-     stays where it is until the screen changes size, whatever the captions and buttons below it do. */
+     stays where it is until the screen changes size (on a computer, also until the whole screen is taken or left),
+     whatever the captions and buttons do. */
+  const screenNow = () => `${skin.width} ${skin.height}${computer.matches && fullView.full ? ' full' : ''}`;
   function placeHeart(dt) {
-    if (placedOn === `${skin.width} ${skin.height}`) return;
+    if (placedOn === screenNow()) return;
     const wanted = heartFor(figureBox('s4'));
     const same = (a, b) => a && b && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1
       && Math.abs(a.zoom / b.zoom - 1) < 0.002;
@@ -204,7 +208,7 @@ export default function setup(skin, view) {
     if (same(wanted, asked)) askedFor += dt;
     else [asked, askedFor] = [wanted, 0];
     if (askedFor < STILL) return;
-    placedOn = `${skin.width} ${skin.height}`;
+    placedOn = screenNow();
     if (near(wanted, place)) return;
     place = wanted;
     world.lay();
