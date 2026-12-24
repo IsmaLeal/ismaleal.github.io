@@ -336,6 +336,8 @@ export default function setup(world) {
     stage.translate();
     const follow = () => link(false);
     if (cards === 3) {             // away from the row: the whole matrix
+      mark = null;                 // no circle beats on the point any more: only the button that goes on beats
+      beacon();
       settleWords(() => ({ zoom: 1, x: 0, y: 0 }));
       numbers.whole(900, follow);
       return;
