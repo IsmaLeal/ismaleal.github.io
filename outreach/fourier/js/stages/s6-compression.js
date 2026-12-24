@@ -631,8 +631,13 @@ export default function setup() {
       return layout;
     }
     // below the piece: the rows of the pure waves
-    layout.rowsTop = belowPiece;
     layout.rowHeight = ROW_HEIGHT + (step === STEP_NUMBERS ? ROW_NUMBERS_HEIGHT : 0);
+    // on a low figure the piece gives up some height, so that one row fits whole
+    const lowestPieceEnd = pieceTop + LEGEND_HEIGHT + 30;
+    layout.pieceBottom = Math.min(
+      layout.pieceBottom, Math.max(lowestPieceEnd, height - 38 - layout.rowHeight),
+    );
+    layout.rowsTop = layout.pieceBottom + 12;
     const rowsSpace = height - 26 - layout.rowsTop;   // 16 px for "… and N more"
     layout.rowCount = clamp(Math.floor(rowsSpace / layout.rowHeight), 1, MOST_ROWS);
     return layout;
@@ -719,7 +724,7 @@ export default function setup() {
   function drawPiece(layout) {
     const { pieceLeft: left, pieceRight: right, pieceTop, pieceBottom } = layout;
     const showsSum = steps.step >= STEP_ADD;
-    const curveTop = pieceTop + (showsSum ? LEGEND_HEIGHT : 0);   // the legend goes above the curves
+    const curveTop = pieceTop + LEGEND_HEIGHT;   // the legend, or the name, goes above the curves
     const middle = (curveTop + pieceBottom) / 2;
     const halfHeight = (pieceBottom - curveTop) * 0.45;
     const xOfPoint = (i) => left + (right - left) * i / (SLICE_SAMPLES - 1);

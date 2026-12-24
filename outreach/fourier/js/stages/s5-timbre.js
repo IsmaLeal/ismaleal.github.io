@@ -4,8 +4,8 @@
    What leads: first "listen", then the bars of the figure, then the arrow to the next stage. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, outlineRect, fillRect, penCurve, pencilLine, arrow, label, mathLabel,
-  harmonicNameParts, axes, pulseAt,
+  COLOR, openCanvas, clear, outlineRect, fillRect, penCurve, pencilLine, arrow, label, labelWidth,
+  mathLabel, harmonicNameParts, axes, pulseAt,
 } from '../draw.js';
 import {
   byId, renderMath, pointerPosition, setPressed, setVisible, showKeyIdea, createLead,
@@ -160,8 +160,8 @@ export default function setup() {
     }
   }
 
-  /* While the bars lead: a pulsing frame around the third bar, clear of the name of the axis,
-     and "drag me" above it. */
+  /* While the bars lead: a pulsing frame around the third bar, and "drag me" above it, clear of
+     the name of the axis. */
   function drawDragMe(centre, barWidth) {
     const { baseline, fullHeight } = bars;
     const pulse = pulseAt(performance.now() / 1000);
@@ -174,7 +174,10 @@ export default function setup() {
       fullHeight + 10 + 2 * grow,
       { color: COLOR.a1, alpha: 0.35 + 0.5 * pulse, width: 1.6 },
     );
-    label(ctx, '↕ ' + t('dragme'), centre, baseline - fullHeight - 14, {
+    const words = '↕ ' + t('dragme');
+    const axisNameEnd = bars.left + 2 + labelWidth(ctx, t('amplitude'), 13);
+    const wordsX = Math.max(centre, axisNameEnd + 10 + labelWidth(ctx, words, 14) / 2);
+    label(ctx, words, wordsX, baseline - fullHeight - 14, {
       size: 14, color: COLOR.a1, align: 'center', alpha: 0.95,
     });
   }
@@ -207,7 +210,8 @@ export default function setup() {
       left: firstBarLeft,
       spacing: (right - firstBarLeft) / HARMONICS,
       baseline: height * 0.44,
-      fullHeight: height * 0.34,   // of a bar with amplitude 1
+      // of a bar with amplitude 1; on a low figure it leaves the words above it whole
+      fullHeight: Math.min(height * 0.34, height * 0.44 - 32),
     };
     clear(view);
     drawBars(left, right);

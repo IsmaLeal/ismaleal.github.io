@@ -31,7 +31,8 @@
    any sound comes out (startNoiseWithCopy in ../audio.js); the text column says so. */
 import { TAU, clamp } from '../math.js';
 import {
-  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, pulseAt,
+  COLOR, openCanvas, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, labelWidth,
+  pulseAt,
 } from '../draw.js';
 import { byId, setVisible, setPressed, showKeyIdea, createSteps } from '../dom.js';
 import { t, setText } from '../i18n.js';
@@ -97,6 +98,7 @@ const ARROW_GAP = 16;           // px between the arrows of one column of the sh
 const BAR_AREA = 56;            // px at the bottom for the bar of the noise heard
 const GRAPH_AREA = 84;          // px above that bar for the graph of the eardrum over time
 const SMALLEST_ROW = 46;        // px: with rows lower than this, the graph gives them its place
+const LOW_TUBE = 46;            // px: in a tube lower than this, the name and the air are closer together
 const GRAPH_SECONDS = 4;        // the graph shows this much of the past
 const TALLEST_ROW = 0.5;        // a row of air takes at most this much of the height of the figure
 const JOIN_AT = 0.56;           // the tubes join this far across the figure
@@ -624,13 +626,18 @@ export default function setup() {
     const graphArea = graphAreaFor(tubes.length, height - BAR_AREA - 16);
     const bottom = height - BAR_AREA - graphArea - 8;
     const tubeHeight = (bottom - top) / tubes.length;
-    const earUnit = Math.min(64, (bottom - top) / 1.9);
+    const earUnit = Math.min(64, (bottom - top) / 1.9, width * 0.17);
     const left = 16;
     const right = width - 12 - earUnit * 1.25;
     const joinX = left + (right - left) * JOIN_AT;
     const columnCount = width < 500 ? COLUMNS.narrow : COLUMNS.wide;
     const spacing = (right - left) / columnCount;
     const tubeTop = (index) => top + tubeHeight * index;
+    // in a tube, from its top: its name and the air under the name, closer together in a low tube
+    const low = tubeHeight < LOW_TUBE;
+    const nameY = low ? 13 : 16;
+    const airFrom = low ? 19 : 28;
+    const airTo = tubeHeight - (low ? 4 : 10);
 
     // the walls: above, below, and between the tubes up to where the tubes join
     stroke(ctx, { color: COLOR.ink, alpha: 0.7, width: 1.6 }, () => {
@@ -652,7 +659,7 @@ export default function setup() {
       const restX = left + spacing * (column + 0.5);
       if (restX < joinX) {
         tubes.forEach((tube, index) => {
-          drawColumn(restX, tubeTop(index) + 28, tubeTop(index + 1) - 10, spacing, tube.push(along),
+          drawColumn(restX, tubeTop(index) + airFrom, tubeTop(index) + airTo, spacing, tube.push(along),
             tube.color);
         });
       } else {
@@ -678,7 +685,10 @@ export default function setup() {
 
     const name = { size: 13, alpha: 0.95 };
     tubes.forEach((tube, index) => {
-      label(ctx, t(tube.name), left + 4, tubeTop(index) + 16, { ...name, color: tube.color });
+      // on a narrow screen a long name gets smaller, to end where the tubes join
+      const room = joinX - left - 4;
+      const size = Math.min(name.size, name.size * room / labelWidth(ctx, t(tube.name), name.size));
+      label(ctx, t(tube.name), left + 4, tubeTop(index) + nameY, { ...name, size, color: tube.color });
     });
     let sharedName = 'nctogether';
     if (step === STEP_VOICE) sharedName = noiseIsGone ? 'nctogethervoiceon' : 'nctogethervoice';
@@ -686,7 +696,9 @@ export default function setup() {
 
     const eardrum = drawEarAt(right, (top + bottom) / 2 - earUnit * 0.75, earUnit);
     if (graphArea > 0) drawEardrumGraph(left, height - BAR_AREA - graphArea, eardrum);
-    drawNoiseHeard(left, right, height - BAR_AREA, noiseHeard(drawnCopy, delayNow()));
+    // on the narrowest screens the bar goes under the ear too: its three words need the width
+    const barRight = right - left < 210 ? width - 12 : right;
+    drawNoiseHeard(left, barRight, height - BAR_AREA, noiseHeard(drawnCopy, delayNow()));
   }
 
   /* Step 6: the recording by frequency, low on the left and high on the right. Each bar is

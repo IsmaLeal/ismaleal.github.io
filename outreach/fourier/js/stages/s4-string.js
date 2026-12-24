@@ -51,6 +51,7 @@ const TOUR = [ONLY_FUNDAMENTAL, FIRST_SIX, EVERY_HARMONIC];
 
 const PANEL_GAP = 26;           // px between the panels of the six harmonics
 const PANEL_ASPECT = 2.2;       // a panel looks best this many times wider than tall
+const LOW_PANEL = 70;           // px: a panel lower than this has no room for words under its string
 
 function harmonicColor(n) {
   return HARMONIC_COLORS[(n - 1) % HARMONIC_COLORS.length];
@@ -724,8 +725,9 @@ export default function setup() {
     });
   }
 
-  /* Step 1: a pulsing frame and "tap me" on the next panel to tap. */
-  function drawTapMe(panel, pulse) {
+  /* Step 1: a pulsing frame and "tap me" on the next panel to tap; in a low panel the words go
+     to the end of its title, in the place of "f₁". */
+  function drawTapMe(panel, titleY, pulse) {
     const { x, y, width, height } = panel;
     stroke(ctx, { color: COLOR.a1, alpha: 0.3 + 0.5 * pulse, width: 1.6 }, () => {
       if (ctx.roundRect) {
@@ -735,29 +737,33 @@ export default function setup() {
         ctx.rect(x - 3, y - 3, width + 6, height + 6);
       }
     });
-    label(ctx, t('tapme'), x + width / 2, y + height - 8, {
-      size: 13, color: COLOR.a1, align: 'center', alpha: 0.95,
+    const low = height < LOW_PANEL;
+    label(ctx, t('tapme'), low ? x + width - 8 : x + width / 2, low ? y + titleY : y + height - 8, {
+      size: low ? 12 : 13, color: COLOR.a1, align: low ? 'right' : 'center', alpha: 0.95,
     });
   }
 
   /* The writing of a panel: "n = 2", the note, "2f₁", and in the last step the amplitude. */
-  function drawPanelText(panel, isOn, strength, titleY, small) {
+  function drawPanelText(panel, isOn, strength, titleY, small, isNextToTap) {
     const { n, x, y, width, height } = panel;
     const mathSize = small ? 12 : 14;
     const note = noteName(n * STRING_FREQUENCY);
     const noteX = x + (small ? 46 : 54) * textSize(1) / 1.2;
     const noteEnd = noteX + labelWidth(ctx, note, 13);
+    // "tap me" takes the end of the title of a low panel, and the place of the note if need be
+    const taken = isNextToTap && height < LOW_PANEL;
+    const wordsStart = taken ? x + width - 14 - labelWidth(ctx, t('tapme'), 12) : Infinity;
     const roomy = noteEnd < x + width - 4;   // in a very narrow panel, only the number
-    const title = roomy ? [['n', 'italic'], [` = ${n}`, 'roman']] : [[`${n}`, 'roman']];
+    const title = roomy && noteX < wordsStart ? [['n', 'italic'], [` = ${n}`, 'roman']] : [[`${n}`, 'roman']];
     mathLabel(ctx, title, x + 8, y + titleY, {
       size: mathSize, alpha: isOn ? 0.95 : 0.35,
     });
-    if (roomy) {
+    if (roomy && noteEnd < wordsStart) {
       label(ctx, note, noteX, y + titleY, {
         size: small ? 12 : 13, color: harmonicColor(n), alpha: isOn ? 0.95 : 0.35,
       });
     }
-    if (x + width - 10 - noteEnd > 2.4 * textSize(mathSize)) {   // where there is room for it
+    if (!taken && x + width - 10 - noteEnd > 2.4 * textSize(mathSize)) {   // where there is room for it
       mathLabel(ctx, harmonicNameParts(n), x + width - 10, y + titleY, {
         size: mathSize, align: 'right', alpha: isOn ? 0.8 : 0.3,
       });
@@ -813,13 +819,13 @@ export default function setup() {
     const titleY = small ? 15 : 19;   // baseline of the title, from the top of the panel
 
     drawPanelFrame(panel, isOn, Math.max(ringAfterPluck(n), ringAfterTap(n)));
-    if (isNextToTap) drawTapMe(panel, pulse);
+    if (isNextToTap) drawTapMe(panel, titleY, pulse);
     if (n > 1) {
       // a "+" before every panel but the first: added together, the panels make the string
       const plusX = panel.column === 0 ? x - 15 : x - PANEL_GAP / 2;
       label(ctx, '+', plusX, y + height / 2 + 7, { size: 20, align: 'center', alpha: 0.7 });
     }
-    drawPanelText(panel, isOn, strength, titleY, small);
+    drawPanelText(panel, isOn, strength, titleY, small, isNextToTap);
     drawPanelString(panel, isOn, strength, titleY, vibrationPhase);
   }
 

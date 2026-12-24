@@ -927,8 +927,9 @@ export default function setup() {
 
   /* The notes at the right of the microphone: what the bracket means (the period, the frequency
      and the note, as in stage 2), and what the slowed sound does to that frequency.
+     top: of the first line; on a short graph the lines go higher, to stay above the axis (axisY).
      frequency: of the wave, in Hz; null where the wave does not repeat. */
-  function drawSlowMotionNotes(layout, top, frequency) {
+  function drawSlowMotionNotes(top, axisY, frequency) {
     const x = view.width - 4;
     const options = { size: 12, color: COLOR.a2, align: 'right', alpha: 0.95 };
     const lines = [];
@@ -940,7 +941,8 @@ export default function setup() {
     } else if (soundWanted && frequency && slowdown > 1) {
       lines.push(t('heardat')(Math.round(frequency / slowdown)));
     }
-    lines.forEach((line, i) => label(ctx, line, x, top + textSize(15) * i, options));
+    const firstLine = Math.min(top, axisY - 8 - textSize(15) * (lines.length - 1));
+    lines.forEach((line, i) => label(ctx, line, x, firstLine + textSize(15) * i, options));
   }
 
   /* Step 4, below: the stretch in the box, slowed down. The newest point is under the
@@ -975,7 +977,7 @@ export default function setup() {
     // the bracket is drawn only where it can be seen: not too narrow, not wider than the curve
     const periodShows = periodPixels >= SMALLEST_BRACKET && periodPixels <= microphoneX - left;
     if (periodShows) drawPeriodBracket(layout, notesTop, periodPixels);
-    drawSlowMotionNotes(layout, notesTop + textSize(14), periodShows ? 1 / period : null);
+    drawSlowMotionNotes(notesTop + textSize(14), zeroY, periodShows ? 1 / period : null);
   }
 
   function draw(dt) {
