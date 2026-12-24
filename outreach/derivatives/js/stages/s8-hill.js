@@ -28,7 +28,9 @@ const TOP = [0.6, 0.56];        // where the top of the hill is; the ground goes
 const NARROW = { x: 5, y: 8, both: 3 };      // how fast the hill falls away from its top
 const PER_CENT = 10;            // the hill is 100 m high and the ground 1 km wide: a slope of 1 is 10 %
 const GRID = 18;                // pieces of the hill each way
-const SHEET_PIECES = 6;         // pieces of the flat sheet each way
+const SHEET_BLOCKS = 6;         // the flat sheet is painted in this many blocks each way, each at its distance
+const SHEET_FINE = 10;          // and each block in this many small pieces each way: the edge of what the hill covers is smooth
+const COVERED = 0.25;           // how much is seen of the part of the sheet that the hill covers
 const SHEET_UPPER = '#E6ECF5', SHEET_LOWER = '#5B6B8C';      // the two faces of the flat sheet
 const SHEET = 0.15;             // half the side of the flat sheet, on the ground
 const START = [0.3, 0.22];      // where the point is at first
@@ -299,42 +301,63 @@ export default function setup() {
     const shown = (name() === 'close' ? close : 1) * (1 - cut);
     if (from('close') && shown > 0.01) {
       const { height, alongX, alongY } = hillAt(x, y);
-      const half = SHEET / closer, side = 2 * half / SHEET_PIECES;
+      const half = SHEET / closer, block = 2 * half / SHEET_BLOCKS, side = block / SHEET_FINE;
       const onSheet = (dx, dy) => at(x + dx, y + dy, height + alongX * dx + alongY * dy);
       const upper = fromAbove(alongX, alongY);
-      for (let j = 0; j < SHEET_PIECES; j++) {
-        for (let i = 0; i < SHEET_PIECES; i++) {
-          const dx = -half + i * side, dy = -half + j * side;
-          /* Near the point the sheet and the hill are almost one, and which is in front cannot be
-             told by how far each is. It is told by the side: the hill under the sheet is behind
-             a sheet seen from above, and in front of a sheet seen from below; and the other way
-             round where the hill is over the sheet. */
-          const midX = x + dx + side / 2, midY = y + dy + side / 2;
-          const sheetHeight = height + alongX * (dx + side / 2) + alongY * (dy + side / 2);
-          const inFront = upper === (sheetHeight >= hillAt(midX, midY).height);
+      const fill = (cells, alpha) => {
+        if (cells.length === 0) return;
+        ctx.save();
+        ctx.globalAlpha = (upper ? 0.72 : 0.85) * alpha;
+        ctx.fillStyle = upper ? SHEET_UPPER : SHEET_LOWER;
+        ctx.beginPath();
+        for (const [dx, dy, long] of cells) {
+          path([onSheet(dx, dy), onSheet(dx + long * side, dy), onSheet(dx + long * side, dy + side), onSheet(dx, dy + side)]);
+          ctx.closePath();
+        }
+        ctx.fill();
+        ctx.restore();
+      };
+      /* Near the point the sheet and the hill are almost one, and which is in front cannot be
+         told by how far each is. It is told by the side: the hill under the sheet is behind a
+         sheet seen from above, and in front of a sheet seen from below; and the other way round
+         where the hill is over the sheet. The small pieces in front are painted block by block,
+         each block over the hill around the point but under what is nearer to the camera. The
+         small pieces that the hill covers there are still seen, faint, through the hill: the
+         sheet stays whole. */
+      const covered = [];
+      for (let bj = 0; bj < SHEET_BLOCKS; bj++) {
+        for (let bi = 0; bi < SHEET_BLOCKS; bi++) {
+          const inFront = [];
+          for (let fj = 0; fj < SHEET_FINE; fj++) {
+            let before = null;
+            for (let fi = 0; fi < SHEET_FINE; fi++) {
+              const dx = -half + bi * block + fi * side, dy = -half + bj * block + fj * side;
+              const sheetHeight = height + alongX * (dx + side / 2) + alongY * (dy + side / 2);
+              const over = sheetHeight >= hillAt(x + dx + side / 2, y + dy + side / 2).height;
+              // small pieces side by side that go to the same list are painted as one long piece
+              const list = upper === over ? inFront : covered;
+              if (fi > 0 && list === before) list[list.length - 1][2] += 1;
+              else list.push([dx, dy, 1]);
+              before = list;
+            }
+          }
+          const midX = -half + (bi + 0.5) * block, midY = -half + (bj + 0.5) * block;
           things.push({
-            far: away(midX, midY, sheetHeight) + (inFront ? -2 : 2) / each,
-            draw: () => {
-              const corners = [onSheet(dx, dy), onSheet(dx + side, dy), onSheet(dx + side, dy + side), onSheet(dx, dy + side)];
-              ctx.save();
-              ctx.globalAlpha = (upper ? 0.72 : 0.85) * shown;
-              ctx.fillStyle = upper ? SHEET_UPPER : SHEET_LOWER;
-              ctx.beginPath();
-              path(corners);
-              ctx.closePath();
-              ctx.fill();
-              ctx.restore();
-              // the edge of the sheet, where this piece is at the edge
-              const atEdge = [j === 0, i === SHEET_PIECES - 1, j === SHEET_PIECES - 1, i === 0];
-              stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.9 * shown, cap: 'round' }, () => {
-                atEdge.forEach((is, k) => {
-                  if (is) path([corners[k], corners[(k + 1) % 4]]);
-                });
-              });
-            },
+            far: away(x + midX, y + midY, height + alongX * midX + alongY * midY) - 2 / each,
+            draw: () => fill(inFront, shown),
           });
         }
       }
+      things.push({
+        far: -Infinity,
+        draw: () => {
+          fill(covered, COVERED * shown);
+          // the edge of the sheet
+          stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.75 * shown, join: 'round' }, () => {
+            path([onSheet(-half, -half), onSheet(half, -half), onSheet(half, half), onSheet(-half, half), onSheet(-half, -half)]);
+          });
+        },
+      });
     }
     things.sort((a, b) => b.far - a.far);
     for (const thing of things) thing.draw();
