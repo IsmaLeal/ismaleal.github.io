@@ -83,9 +83,11 @@ body { font-size: 1.1rem; }
 .stage .txt .mhead { color: var(--a3); font-size: 1.35rem; line-height: 1.25; }
 .stage.extra .first { display: none; }
 
-/* a formula stays on one line; on a narrow screen it slides sideways instead of breaking */
+/* a formula stays on one line; on a phone it breaks after an = or a sign, and a piece that is still too wide
+   slides sideways, faded at the edge where there is more (class "wide", js/main.js) */
 .fx { display: flex; flex-direction: column; gap: 0.2rem; }
-.stage .fx p { margin: 0; display: flex; align-items: center; gap: 0.2rem 0.6rem; font-size: 1.1rem; line-height: 1.4; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.stage .fx p { margin: 0; display: flex; align-items: center; gap: 0.2rem 0.6rem; font-size: 1.1rem; line-height: 1.4; max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 0.25em 0; }
+.stage p.wide { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent); }
 .fx .w { opacity: 0.85; white-space: nowrap; }
 .fx .tex .katex-html { white-space: nowrap; }
 .fx .live .katex { color: var(--curve); }
@@ -138,6 +140,16 @@ body { font-size: 1.1rem; }
   .stage.fresh .cv { pointer-events: none; }
   .stage:not(.fresh):not(#s7) :is(.ttl, .sub, h2, .first, .go) { display: none; }
   .stage .note.read, .see:has(> span:empty) { display: none; }
+  /* there are more words under the edge of their box: they fade there */
+  .stage:not(#s7) .txt.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.6rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.6rem), transparent); }
+  .fx .tex .katex-html { white-space: normal; }
+  .stage .fx p { display: block; padding: 0.15em 0; }
+  .fx .w { white-space: normal; }
+  .results th, .results td { white-space: nowrap; }
+  .results thead th { white-space: normal; vertical-align: bottom; }
+  /* the report and the code are in sight from the start, under the words that scroll */
+  .stage#s7 .links { position: sticky; bottom: 0; z-index: 1; background: var(--bg); padding: 0.2rem 0; }
+  .stage#s7 .links::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 1.6rem; background: linear-gradient(rgba(0, 33, 71, 0), var(--bg)); pointer-events: none; }
 }
 
 /* touch screens: every control at least 44 px */
@@ -157,61 +169,67 @@ body { font-size: 1.1rem; }
   .dots button[aria-current="true"]::before { background: var(--curve); border-color: var(--curve); }
 }
 
+/* a low window on a computer: the words a little smaller, so that they are all in sight */
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 720px) {
+  .stage .txt p { font-size: 1rem; line-height: 1.38; margin-bottom: 0.55rem; }
+  .stage .txt .key { font-size: 1.15rem; line-height: 1.28; margin: 0.7rem 0; }
+  .stage .txt .mhead { font-size: 1.25rem; }
+  .stage .txt .note { font-size: 0.9rem; }
+  .stage .txt .ttl { font-size: 2.2rem; }
+  .stage .txt .sub { margin-bottom: 0.8em; }
+  .stage h2 { font-size: 1.75rem; margin-bottom: 0.6rem; }
+  .stage#s0 h2 { font-size: 1.45rem; }
+}
+
 /* ---------- a phone held upright, and any narrow window ----------
-   The stage itself scrolls. Its order: title, first paragraph, what to do, the figure (which stays at the top
-   while the text goes under it), its controls, the texts; back and next stay at the bottom. */
+   Nothing of a step is under the screen: what to do, the figure, its controls and back / next always stay, one
+   under the other, and between them the words (.txt), which scroll in their own box when they do not fit.
+   While a stage is fresh, its words come first and the figure takes what is left. */
 @media (max-width: 860px) and (min-height: 501px) {
   html { font-size: 18px; }
   body { font-size: 1.05rem; }
   body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 2.8rem; background: var(--bg); z-index: 40; }
-  body::after { content: ""; position: fixed; inset: auto 0 0 0; height: 2.2rem; background: var(--bg); z-index: 40; }
+  body::after { content: ""; position: fixed; inset: auto 0 0 0; height: calc(2.2rem + var(--bar)); background: var(--bg); z-index: 40; }
   .stage { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.4rem 1rem 0; border-top: 2.8rem solid transparent; border-bottom: 2.2rem solid transparent; overflow-y: auto; scrollbar-width: none; }
-  .stage .txt, .stage .fig { display: contents; }
-  .stage > * > * { flex: none; }
+  .stage .fig { display: contents; }
+  .stage .fig > * { flex: none; }
+  /* the figure is as tall as its basis when the words fit under it; when they do not, it gives them up to a
+     third of its height (js/sim.js keeps its world meanwhile), and what is still missing is scrolled */
+  .stage .txt { order: 10; flex: 0 1 auto; min-height: 4.5rem; max-height: none; align-self: stretch; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; scrollbar-width: none; }
+  .stage .txt > * { flex: none; }
+  .stage .fig .cv { order: 6; flex: 0 1000 47dvh; min-height: 31dvh; z-index: 5; border-radius: 0; margin: 0 -0.4rem; }
+  .stage.fresh .txt { order: 1; }
+  .stage.fresh .fig .cv { flex: 1 1000 8rem; min-height: 8rem; max-height: 60dvh; }
   .stage p, .stage .txt .note { margin: 0; }
   .stage p, .stage .ctl { font-size: 1.05rem; }
-  .stage .txt .ttl { order: 1; font-size: 2rem; margin: 0; }
-  .stage .txt .sub { order: 2; margin: 0; }
-  .stage h2 { order: 3; font-size: 1.5rem; margin: 0; }
+  .stage .txt .ttl { font-size: 2rem; margin: 0; }
+  .stage .txt .sub { margin: 0; }
+  .stage h2 { font-size: 1.5rem; margin: 0; }
   .stage#s0 h2 { font-size: 1.4rem; }
-  .stage .first { order: 4; font-size: 1.15rem; }
-  .go { order: 4; }
-  .stage .mhead { order: 4; font-size: 1.25rem; }
+  .stage .first { font-size: 1.15rem; }
+  .stage .mhead { font-size: 1.25rem; }
   .stage .do { order: 5; font-size: 1.08rem; padding: 0.35rem 0.8rem 0.45rem; }
-  /* the figure is as tall as this when the words of the step fit under it; when they do not, it gives them
-     up to a third of its height, if with that nothing has to be scrolled (js/sim.js keeps its world meanwhile);
-     if even so they do not fit (class "long", js/main.js), it keeps its height and the words are scrolled */
-  .stage .fig .cv { order: 6; flex: 0 1 auto; height: clamp(12rem, 47dvh, 36rem); min-height: clamp(11rem, 31dvh, 36rem); position: sticky; top: 0; z-index: 5; background: var(--bg); border-radius: 0; margin: 0 -0.4rem; }
   .do b { display: inline; margin-right: 0.5rem; }
   .stage .wire { order: 7; }
   .stage .ctl.run { order: 8; gap: 0.45rem; }
   .stage .ctl.run button { padding: 0.3rem 0.6rem; white-space: nowrap; }
-  .stage .fx, .stage .results { order: 9; }
-  .stage .txt .key { order: 10; font-size: 1.22rem; margin: 0.2rem 0; }
-  .stage .see { order: 11; }
-  .stage .txt .note { order: 13; font-size: 0.92rem; padding-bottom: 0.8rem; }
-  .stage .ctl.nav { order: 14; position: sticky; bottom: 0; z-index: 6; background: var(--bg); padding: 0.4rem 0; margin-top: auto; justify-content: space-between; flex-wrap: nowrap; gap: 0.5rem; }
+  .stage .ctl.run.wide { font-size: 0.94rem; gap: 0.35rem; }
+  .stage .ctl.run.wide button { padding: 0.3rem 0.4rem; }
+  .stage .txt .key { font-size: 1.22rem; margin: 0.2rem 0; }
+  .stage .txt .note { font-size: 0.92rem; padding-bottom: 0.4rem; }
+  .stage .ctl.nav { order: 14; padding: 0 0 0.4rem; margin-top: auto; justify-content: space-between; flex-wrap: nowrap; gap: 0.5rem; }
   .stage .ctl.nav button { min-width: 0; padding: 0.35rem 0.65rem; white-space: nowrap; }
   /* the word is typed over the figure, and what arrives is seen under it */
   .stage#s5 .ctl.run { order: 5; }
-  .stage#s5 .cv { height: clamp(10rem, 33dvh, 24rem); min-height: clamp(9rem, 25dvh, 24rem); }
-  .stage#s3 .cv { height: clamp(11rem, 36dvh, 26rem); min-height: clamp(9rem, 26dvh, 26rem); }          /* a straight thread: wide, not tall */
-  .stage#s6 .cv { height: clamp(11rem, 42dvh, 34rem); min-height: clamp(11rem, 33dvh, 34rem); }
-  .stage.extra .cv { height: clamp(11rem, 38dvh, 32rem); min-height: clamp(10rem, 28dvh, 32rem); }
-  .stage.long .fig .cv { flex-shrink: 0; }
-  /* there are more words under the screen: they fade at its bottom edge, over the buttons that stay there */
-  .stage.more .ctl.nav::before, .stage.more:not(.steps)::after {
-    content: ""; height: 2.6rem; background: linear-gradient(rgba(0, 33, 71, 0), var(--bg)); pointer-events: none;
-  }
-  .stage.more .ctl.nav::before { position: absolute; left: 0; right: 0; bottom: 100%; }
-  .stage.more:not(.steps)::after { position: sticky; bottom: 0; order: 20; flex: none; margin-top: -2.6rem; z-index: 6; }
-  .stage:has(.chart:not([hidden])) .see { order: 9; }   /* a chart is explained before its conclusion */
+  .stage#s5:not(.fresh) .cv { flex-basis: 33dvh; min-height: 23dvh; }
+  .stage#s3:not(.fresh) .cv { flex-basis: 32dvh; min-height: 25dvh; }          /* a straight thread: wide, not tall */
+  .stage#s6:not(.fresh) .cv { flex-basis: 42dvh; min-height: 29dvh; }
+  .stage.extra:not(.fresh) .cv { flex-basis: 38dvh; min-height: 26dvh; }
+  .stage:has(.chart:not([hidden])) .see { order: -1; }   /* a chart is explained before its conclusion */
   .stage .ctl.nav .val { white-space: nowrap; }
-  .stage#s7 h2 { order: 0; }
-  .stage#s7 p { order: 3; }
-  .stage#s7 .do { order: 1; }
-  .stage#s7 .cv { order: 2; height: 34dvh; min-height: 34dvh; }
-  .stage#s7 .note { order: 4; }
+  .stage#s3.extra .cv:has(#c3lamp) { min-height: 11.5rem; }                /* a thread, and the peaks under it */
+  .stage#s7 .txt { order: 1; }
+  .stage#s7 .cv { flex-basis: 34dvh; min-height: 27dvh; }
   .stage .fx p { font-size: 1.05rem; }
   .results th, .results td { padding-right: 0.55rem; }
   .letters { gap: 0.4rem; }
@@ -230,10 +248,39 @@ body { font-size: 1.1rem; }
   .next-stage { bottom: 0; padding: 0.2rem 2rem; min-height: 2.2rem; }
 }
 
+/* a short or narrow phone, or one whose own buttons take the bottom of the page: letters of 15 or 16 px and
+   smaller gaps, so that the words of a step have room */
+@media (max-width: 860px) and (min-height: 501px) and (max-height: 780px), (max-width: 375px) and (min-height: 501px) {
+  html { font-size: 16px; }
+  body { font-size: 1rem; line-height: 1.38; }
+  .stage { gap: 0.45rem; }
+  .stage .txt { gap: 0.35rem; }
+  .stage p, .stage .ctl, .stage .do { font-size: 1rem; }
+  .stage .do { line-height: 1.25; padding: 0.25rem 0.7rem 0.35rem; }
+  .stage .first { font-size: 1.05rem; }
+  .stage .txt .key { font-size: 1.1rem; line-height: 1.25; margin: 0.1rem 0; }
+  .stage .txt .ttl { font-size: 1.65rem; }
+  .stage .txt .sub, .stage .txt .note { font-size: 0.92rem; }
+  .stage h2, .stage#s0 h2 { font-size: 1.3rem; }
+  .stage .mhead { font-size: 1.15rem; }
+  .results { font-size: 0.94rem; line-height: 1.25; }
+  .stage#s2 .ctl.run input[type="range"] { width: 6rem; }
+  .stage:not(.fresh, .extra, #s5, #s6, #s7) .fig .cv { flex-basis: 36dvh; min-height: 25dvh; }
+  .stage:is(#s1, #s4):not(.fresh) .fig .cv.chart { flex-basis: 36dvh; min-height: 35dvh; }
+  .stage#s3:not(.fresh, .extra) .cv { flex-basis: 29dvh; }
+  .results th, .results td { padding-right: 0.4rem; }
+  .wire { gap: 0.2rem 0.7rem; }
+  .letters { min-height: 2.2rem; }
+}
+
 /* a narrow phone: "again" is only its arrow, so that the row does not break */
 @media (max-width: 420px) and (min-height: 501px) {
   .stage .ctl button#s4again { font-size: 0; min-width: 44px; }
   .stage .ctl button#s4again::before { content: "↻"; font-size: 1.15rem; }
+}
+@media (max-width: 350px) and (min-height: 501px) {
+  .stage .ctl.run.wide { font-size: 0.9rem; gap: 0.3rem; }
+  .stage .ctl.run.wide button { padding: 0.3rem 0.35rem; }
 }
 
 /* a tablet held upright: there is room for bigger letters and a bigger figure */
@@ -252,11 +299,13 @@ body { font-size: 1.1rem; }
   .stage .txt .sub { margin-bottom: 0.7rem; }
   .stage h2 { font-size: 1.4rem; margin-bottom: 0.4rem; }
   .stage#s0 h2 { font-size: 1.3rem; }
-  .stage p { font-size: 1.06rem; line-height: 1.38; margin-bottom: 0.55rem; }
-  .stage .txt .key { font-size: 1.18rem; margin: 0.5rem 0; }
-  .stage .txt .note { font-size: 1rem; }
+  .stage p { font-size: 1rem; line-height: 1.35; margin-bottom: 0.5rem; }
+  .stage .txt .key { font-size: 1.1rem; line-height: 1.25; margin: 0.4rem 0; }
+  .stage .txt .note { font-size: 0.94rem; }
   .stage.extra { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
-  .stage .txt .do { margin-bottom: 0.6rem; }
+  /* what to do stays while the words go under it */
+  .stage .txt .do { margin-bottom: 0.5rem; position: sticky; top: 0; z-index: 1; background: linear-gradient(rgba(155, 214, 156, 0.13), rgba(155, 214, 156, 0.13)) var(--bg); }
+  .stage .txt .do.done { background: linear-gradient(rgba(205, 200, 122, 0.13), rgba(205, 200, 122, 0.13)) var(--bg); }
   .stage .fig { gap: 0.4rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(7.5rem, 1fr); align-items: center; align-content: start; overflow-y: auto; scrollbar-width: none; }
   .stage .fig > * { grid-column: 1 / -1; }
   .stage .fig .cv { grid-row: 2; align-self: stretch; min-height: 0; }
@@ -267,15 +316,21 @@ body { font-size: 1.1rem; }
   .stage .fig .ctl.run.wide:not([hidden]) { grid-column: 1 / -1; }
   .stage .ctl { font-size: 1rem; gap: 0.4rem; }
   .stage .ctl button { padding: 0.25rem 0.4rem; white-space: nowrap; }
-  .stage#s4 .ctl { gap: 0.25rem; }
+  .stage#s4 .fig .ctl.run:not([hidden]), .stage:is(#s2, #s4) .ctl { gap: 0.25rem; }
+  .stage#s4 .ctl button { padding: 0.25rem 0.3rem; }
+  .stage#s6 .ctl { font-size: 0.94rem; }
+  .stage#s6 .fig .ctl.run:not([hidden]) { gap: 0.25rem; }
+  .stage#s6 .ctl button { padding: 0.25rem; }
   .stage:not(#s7) .fig { grid-template-rows: minmax(7.5rem, 1fr); }      /* what to do is with the text */
   .stage:not(#s7) .fig .cv { grid-row: 1; }
   .stage#s5 .fig { grid-template-rows: minmax(5.2rem, 1fr); }
-  .stage#s0.fresh { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
-  .stage#s0.fresh .txt { padding-bottom: 0; }
-  .stage#s0.fresh .sub { margin-bottom: 0.4rem; }
-  .stage#s0.fresh .ttl { margin-bottom: 0.2em; }
-  .go { position: sticky; bottom: 0; }
+  .stage.fresh { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .stage#s0.fresh { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  .stage.fresh .txt, .stage#s7 .txt { padding-bottom: 0; }
+  .stage#s0.fresh .txt :is(p, h2) { margin-bottom: 0.3rem; }
+  .stage#s0.fresh .sub { font-size: 0.92rem; line-height: 1.25; }
+  .stage#s0.fresh .ttl { font-size: 1.45rem; margin-bottom: 0.15em; }
+  .stage#s0.fresh h2 { font-size: 1.15rem; }
   .stage .ctl.nav { flex-wrap: nowrap; justify-content: flex-end; }
   .stage .ctl.nav button { min-width: 44px; }
   .ctl button { flex: none; }
@@ -284,12 +339,11 @@ body { font-size: 1.1rem; }
   .ctl button[id$="prev"]::before { content: "←"; font-size: 1.1rem; }
   .ctl button[id$="again"]::before { content: "↻"; font-size: 1.1rem; }
   .stage .ctl.nav .val { white-space: nowrap; }
-  .stage .ctl.run input[type="range"] { width: 6rem; }
+  .stage .ctl.run input[type="range"] { width: 5rem; }
   .stage .ctl.run label span { display: none; }
   .maths small { display: none; }
   .fx { margin-bottom: 0.6rem; }
   .stage .fx p { font-size: 1rem; }
-  .fx p:has(.w) { flex-wrap: wrap; }
   .results { margin-bottom: 0.6rem; }
   .results th:nth-child(2), .results td:nth-child(2) { display: none; }
   .results th, .results td { padding-right: 0.5rem; }
@@ -304,4 +358,16 @@ body { font-size: 1.1rem; }
   .dots li { flex: 0 1 2.4rem; display: flex; }
   .dots button { width: 2.6rem; height: 100%; }
   .next-stage { --at: 0px; left: auto; right: 0.1rem; bottom: 0; transform: none; padding: 0; min-width: 2.75rem; min-height: 2.75rem; }
+}
+
+/* the smallest phones held sideways: a little more for the figure's column, so that its controls stay in one row */
+@media (max-height: 500px) and (max-width: 720px) {
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 0.9rem; }
+  .stage#s4:not(.fresh) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr); }
+  .stage.extra, .stage#s4.extra { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .stage#s3.extra { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+  .stage#s1 .ctl, .stage#s1 .fig .ctl.run:not([hidden]) { gap: 0.25rem; }
+  .stage#s4 .ctl { font-size: 0.94rem; }
+  .results { font-size: 0.94rem; }
+  .results th, .results td { padding-right: 0.3rem; }
 }

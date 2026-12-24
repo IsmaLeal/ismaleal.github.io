@@ -282,6 +282,29 @@ export class RealBoard {
     this.drawScale(ctx, w, h);
   }
 
+  /* The place nearest to (x, y) for the words of the radius (centred on it) where neither the glass and its name
+     nor the words of the corner (drawScale) are over them; (x, y) itself if the board has no such place. */
+  free(w, h, x, y) {
+    const { lens } = this;
+    const [half, high] = [62 * bigger(), 11 * bigger()];
+    const left = !(lens.y < h / 2 && lens.x < w / 2);
+    const name = lens.y + (lens.y < h / 2 ? 1 : -1) * (lens.r + 13);
+    const taken = (px, py) => {
+      const dx = Math.max(0, Math.abs(px - lens.x) - half);
+      return Math.hypot(dx, Math.max(0, Math.abs(py - lens.y) - high)) < lens.r + 4
+        || (dx < 40 && Math.abs(py - name) < 2 * high)
+        || (py < 56 * bigger() && (left ? px - half < 160 * bigger() : px + half > w - 160 * bigger()));
+    };
+    let best = null;
+    for (let py = 16; py <= h - 62; py += 6) {
+      for (let px = half + 4; px <= w - half - 4; px += 10) {
+        const far = Math.hypot(px - x, py - y);
+        if ((!best || far < best.far) && !taken(px, py)) best = { far, at: [px, py] };
+      }
+    }
+    return taken(x, y) && best ? best.at : [x, y];
+  }
+
   drawThread(ctx, w, h) {
     const { line, light, long } = this;
     // its tightest bend, as in stage 4: the circle that fits it
@@ -303,7 +326,8 @@ export class RealBoard {
     if (radius <= FAR) {
       const [x, y] = light.centre;
       const below = y + 12 < h - 70;
-      label(ctx, tr("s6rradius", { r: lengthText(radius) }), Math.max(70, Math.min(w - 70, x)), Math.max(16, Math.min(h - 70, below ? y + 12 : y - 12)), { size: 15, align: "center" });
+      const [cx, cy] = this.free(w, h, Math.max(70, Math.min(w - 70, x)), Math.max(16, Math.min(h - 70, below ? y + 12 : y - 12)));
+      label(ctx, tr("s6rradius", { r: lengthText(radius) }), cx, cy, { size: 15, align: "center" });
     }
     // the dot of light, and how much of it is left
     const p = at(line, this.place);

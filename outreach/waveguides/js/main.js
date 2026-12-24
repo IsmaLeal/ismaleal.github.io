@@ -106,31 +106,30 @@ function bindPage() {
   }
   small.addEventListener("change", () => { for (const stage of stages) stage.translate(); });
 
-  // On a phone held upright the figure gives some of its height to the words of the step, if with that they all
-  // fit on the screen (waveguides.css). If they do not fit even so (class "long"), the figure keeps its height
-  // and the words are scrolled, and while there are words under the screen they fade at its bottom edge (class
-  // "more").
-  const upright = window.matchMedia("(max-width: 860px) and (min-height: 501px)");
+  // On a phone the words that do not fit are scrolled in their own box (waveguides.css), and fade at its bottom
+  // edge while there are more under it (class "more"); a formula wider than its box fades at its right edge
+  // (class "wide").
   for (const stage of document.querySelectorAll(".stage")) {
+    const words = stage.querySelector(".txt");
+    const formulas = stage.querySelectorAll(".fx p");
     let asked = false;
     const measure = () => {
       asked = false;
-      stage.classList.remove("long");
-      if (upright.matches && stage.scrollHeight - stage.clientHeight > 4) stage.classList.add("long");
-      stage.classList.toggle("more", upright.matches && stage.scrollHeight - stage.clientHeight - stage.scrollTop > 12);
+      words.classList.toggle("more", words.scrollHeight - words.clientHeight - words.scrollTop > 6);
+      for (const p of formulas) p.classList.toggle("wide", p.scrollWidth - p.clientWidth - p.scrollLeft > 3);
     };
     // once per frame at most, after whatever has changed the words
     const mark = () => { if (!asked) { asked = true; requestAnimationFrame(measure); } };
-    stage.addEventListener("scroll", mark, { passive: true });
+    words.addEventListener("scroll", mark, { passive: true });
+    for (const p of formulas) p.addEventListener("scroll", mark, { passive: true });
     new MutationObserver(mark).observe(stage, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
-    new ResizeObserver(mark).observe(stage);
+    new ResizeObserver(mark).observe(words);
     stage.addEventListener("click", mark);
-    upright.addEventListener("change", mark);
     document.fonts.ready.then(mark, () => {});
   }
 
-  // on a phone held sideways the figure needs its whole column: what to do, the formulas and the table go
-  // with the text
+  // on a phone held sideways the figure needs its whole column: what to do goes with the text; the formulas and
+  // the table go with it on any phone
   const low = window.matchMedia("(max-height: 500px)");
   const placeWords = () => {
     for (const box of document.querySelectorAll(".stage:not(#s7) .do")) {
@@ -139,12 +138,12 @@ function bindPage() {
     }
     for (const extra of document.querySelectorAll(".results, .fx")) {
       const stage = extra.closest(".stage");
-      if (low.matches) stage.querySelector(".mhead").after(extra);
+      if (small.matches) stage.querySelector(".mhead").after(extra);
       else stage.querySelector(extra.matches(".fx") && stage.querySelector(".fig .results") ? ".fig .results" : ".fig .ctl").before(extra);
     }
   };
-  low.addEventListener("change", placeWords);
-  if (low.matches) placeWords();
+  for (const screen of [low, small]) screen.addEventListener("change", placeWords);
+  if (small.matches) placeWords();
 
   // a figure changes its size when the window does, or when a text beside it folds away
   const sizes = new ResizeObserver(redrawAll);

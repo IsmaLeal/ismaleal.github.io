@@ -144,7 +144,11 @@ export class Rays {
       const said = `${word} ${Math.round(100 * part)} %`;
       text(ctx, "", x, y, { size: 16 });
       const wide = ctx.measureText(said).width;
-      label(ctx, said, Math.min(w - wide - 6, x), Math.max(14, Math.min(h - 14, y)), { size: 16, colour: CURVE });
+      const left = Math.min(w - wide - 6, x);
+      // on a narrow figure it could fall on the angle of the ray, which is written at hy - 52: over it, or under
+      const row = 18 * big;
+      if (this.maths && left < hx + 14 + 72 * big && Math.abs(y - (hy - 52)) < row) y = hy - 52 - row < 14 ? hy - 52 + row : hy - 52 - row;
+      label(ctx, said, left, Math.max(14, Math.min(h - 14, y)), { size: 16, colour: CURVE });
     };
     tag(words.bounces, 1 - passes, Math.max(hx + L * 0.8 * Math.sin(a) + 14, hx + (this.maths ? 100 : 56) * big), hy - L * 0.8 * Math.cos(a) + (this.angle > 60 ? -26 : 0));
     if (out !== null) tag(words.passes, passes, hx + L * 0.8 * Math.sin(b) + 14, hy + L * 0.8 * Math.cos(b) + (out > 60 ? 26 : 0));

@@ -21,7 +21,7 @@ export default function setup() {
     onFrame: ({ scene }) => { if (scene.grid.time - last > 620) send(scene); },
     overlay(ctx, view, { scene }) {
       const [first, end] = [scene.paths[0][0], scene.paths[0].at(-1)];
-      label(ctx, `${tr("lightIn")} →`, 10, view.y(first[1]) - 26, { size: 15 });
+      label(ctx, `${tr("lightIn")} →`, 10, Math.max(12, view.y(first[1]) - 26), { size: 15 });
       label(ctx, `${tr("lightOut")} →`, view.w - 10, view.y(end[1]) - 26, { size: 15, align: "right" });
     },
   });

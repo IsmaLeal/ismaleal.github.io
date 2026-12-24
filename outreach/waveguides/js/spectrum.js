@@ -42,7 +42,7 @@ export function drawSpectrum(ctx, w, top, bottom, found, theory, words) {
   const big = bigger();
   const [x0, x1] = [20, w - 20];
   const floor = bottom - 42 * big;
-  const roof = top + 30 * big;
+  const roof = top + Math.min(30 * big, 0.18 * (bottom - top));      // less over the peaks where there is little room
   const X = (n) => x0 + ((n - RANGE[0]) / (RANGE[1] - RANGE[0])) * (x1 - x0);
   const Y = (v) => floor - v * (floor - roof);
   ctx.strokeStyle = "rgba(244, 239, 230, 0.7)";
