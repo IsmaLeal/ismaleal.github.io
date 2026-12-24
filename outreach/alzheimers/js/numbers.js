@@ -44,6 +44,7 @@ export class NumberMatrix {
     this.onChange = onChange;
     this.row = null;
     this.column = null;
+    this.alone = false;        // the chosen number is lit without its row
     this.zoom = 1;
     this.panX = 0;                 // how far the middle of the matrix is from that of the canvas
     this.panY = 0;
@@ -62,6 +63,7 @@ export class NumberMatrix {
   open() {
     this.row = null;
     this.column = null;
+    this.alone = false;
     this.flight += 1;
     this.zoom = 1;
     this.panX = 0;
@@ -99,7 +101,7 @@ export class NumberMatrix {
     const start = performance.now();
     const tick = (now) => {
       if (flight !== this.flight) return;
-      const f = Math.min(1, (now - start) / ms);
+      const f = Math.max(0, Math.min(1, (now - start) / ms));
       if (f === 1) { land(); return; }
       // a fifth of the time to come near, three fifths along the row and back, a fifth to go away
       const close = f < 0.2 ? ease(f / 0.2) : f > 0.8 ? ease((1 - f) / 0.2) : 1;
@@ -137,7 +139,7 @@ export class NumberMatrix {
     const start = performance.now();
     const tick = (now) => {
       if (flight !== this.flight) return;
-      const f = Math.min(1, (now - start) / ms);
+      const f = Math.max(0, Math.min(1, (now - start) / ms));
       if (f === 1) { land(); return; }
       const s = ease(f);
       const to = goal();
@@ -310,7 +312,7 @@ export class NumberMatrix {
         const tall = Math.max(cell, 4);
         ctx.fillStyle = css(LIT, 0.5);
         ctx.fillRect(x, y + (this.row + 0.5) * cell - tall / 2, side, tall);
-      } else {
+      } else if (!this.alone) {
         ctx.fillStyle = css(INK, 0.16);
         ctx.fillRect(x, y + this.row * cell, side, cell);
       }

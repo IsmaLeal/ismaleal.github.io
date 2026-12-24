@@ -65,11 +65,13 @@
         <!-- in the guided steps: an arrow from the point the reader tapped to its row in the matrix of numbers -->
         <div class="rowlink" id="s0link" hidden>
           <svg aria-hidden="true"><line></line><polygon></polygon></svg>
-          <!-- two cards: the small button under the first one brings the second, and then the button that goes on comes -->
+          <!-- three cards: the small button under them brings the second one, and then the third one in the place
+               of the first; the button that goes on comes with the third -->
           <div class="say">
-            <p data-i18n="s0row"></p>
+            <p id="s0row" data-i18n="s0row"></p>
             <button type="button" class="more" id="s0more" data-i18n-label="s0more" aria-label="Sigue leyendo">→</button>
             <p id="s0all" data-i18n="s0all" hidden></p>
+            <p id="s0cell" data-i18n="s0cell" hidden></p>
           </div>
         </div>
         <div class="cv chart" id="s0numbers" hidden>

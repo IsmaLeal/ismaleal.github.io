@@ -72,7 +72,7 @@ export class Ring {
     const start = performance.now();
     const tick = (now) => {
       if (flight !== this.flight) return;
-      const f = Math.min(1, (now - start) / FLIGHT_MS);
+      const f = Math.max(0, Math.min(1, (now - start) / FLIGHT_MS));   // a busy page may give a time before the start
       this.s = from + (this.goal - from) * ease(f);
       this.draw();
       if (f < 1) requestAnimationFrame(tick); else this.onArrive();

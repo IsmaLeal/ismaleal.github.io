@@ -161,10 +161,10 @@ body { font-size: 1rem; }
 }
 .rowlink .say { pointer-events: auto; }
 .rowlink .say p { margin: 0; }
-.rowlink .say #s0all { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid rgba(254, 172, 158, 0.45); }
+.rowlink .say p:not([hidden]) ~ p { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid rgba(254, 172, 158, 0.45); }
 .go.waiting { visibility: hidden; }        /* its room is kept: the figure does not jump when it comes */
 .rowlink .say p[hidden] { display: none; }
-/* stuck under the first card, on its lower edge */
+/* stuck under the last card, on its lower edge */
 .rowlink .more {
   position: absolute; left: 50%; top: 100%; transform: translate(-50%, -35%); width: 2.75rem; height: 2rem; padding: 0;
   font: inherit; font-size: 1.15rem; line-height: 1; color: var(--bg); background: var(--a1); border: 1px solid var(--a1); border-radius: 1rem; cursor: pointer;
@@ -176,7 +176,7 @@ body { font-size: 1rem; }
   to { box-shadow: 0 0 0 0.9rem rgba(254, 172, 158, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .go.beating { animation: none; box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.4); } }
-.stage .txt #s0cap[hidden] { display: none; }
+.stage .txt #s0cap[hidden], #s0cap .see:empty { display: none; }
 .stage .txt #s0go { font-size: 1.1rem; padding: 0.4rem 1.1rem; margin: 0 0 0.9rem; }
 
 /* over the picture of the matrix, until the reader has put a finger on a matrix (js/stages/s0-brain.js): a ring

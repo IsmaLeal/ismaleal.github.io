@@ -11,9 +11,10 @@
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
    fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
    is a region, with its fibres. 3: the graph again and the whole matrix of numbers, with an arrow from that
-   point to its row. 4: the matrix of numbers close to the row of that point;
+   point to its row, and three cards (`cards`); with the third one, only one number of the row is lit, and its
+   fibre. 4: the matrix of numbers close to the row of that point;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
-   4: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
+   5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and everything answers. The steps with no
    point to tap go on with the button #s0go. */
 import { hideCard, showCard } from "../card.js";
 import { byId, fold, language, numberText, sayNote, setHighlighted, tell, tr } from "../dom.js";
@@ -40,15 +41,16 @@ export default function setup(world) {
   let turning = false;                   // the finger on the brain is turning it
   let explored = false;                  // a point of the graph or a matrix has been touched
   let done = false;                      // nothing is left to be led to
-  let tour = 0;                          // the step of the first visit to the graph (1 to 4), or 0: not in it
+  let tour = 0;                          // the step of the first visit to the graph (1 to 5), or 0: not in it
   let toured = false;                    // that visit is over
   const HUB = degree.indexOf(Math.max(...degree));
   let picked = HUB;                      // the point the reader tapped in the first step
   let few = HUB;                         // the point of fewest fibres, other than that one: the second to tap
   let mark = null;                       // the point the circle beats on, or null
-  let more = false;                      // in the step of the arrow: its second card has been asked for
+  let cards = 1;                         // in the step of the arrow: the cards that have come, 1 to 3
   let swept = 0;                         // in that step, the view along the row: 0 not begun, 1 on its way, 2 over
   const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
+  const leftmost = (i) => A[i].findIndex((w, j) => j !== i && w > 0);   // the first column of row i with a connection
   /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
   const SEEN = 9;
   function emptiest(i) {
@@ -197,9 +199,12 @@ export default function setup(world) {
     const left = N.left - P.left + Math.max(0, box.x);
     const right = N.left - P.left + Math.min(N.width, box.x + box.side);
     const beside = N.left > R.right - 10;        // the matrix is beside the graph, not under it
-    const end = beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(right - 12, node[0])), rowY - Math.max(5, box.cell / 2 + 3)];
-    const far = Math.hypot(end[0] - node[0], end[1] - node[1]) || 1;
-    const dir = [(end[0] - node[0]) / far, (end[1] - node[1]) / far];
+    // to the row, or with the third card to its only number that is lit
+    const number = cards === 3 ? [N.left - P.left + box.x + (numbers.column + 0.5) * box.cell, rowY] : null;
+    const aim = number || (beside ? [left - 8, rowY] : [Math.max(left + 12, Math.min(right - 12, node[0])), rowY - Math.max(5, box.cell / 2 + 3)]);
+    const far = Math.hypot(aim[0] - node[0], aim[1] - node[1]) || 1;
+    const dir = [(aim[0] - node[0]) / far, (aim[1] - node[1]) / far];
+    const end = number ? [aim[0] - dir[0] * 11, aim[1] - dir[1] * 11] : aim;      // out of the circle on the number
     const from = [node[0] + dir[0] * 13, node[1] + dir[1] * 13];          // out of the circle on the point
     const neck = [end[0] - dir[0] * 11, end[1] - dir[1] * 11];
     const line = el.querySelector("line");
@@ -217,8 +222,37 @@ export default function setup(world) {
     const across = [-dir[1] * inward, dir[0] * inward];
     const off = (Math.abs(across[0]) * words.offsetWidth + Math.abs(across[1]) * words.offsetHeight) / 2 + 8;
     const half = words.offsetWidth / 2 + 4;
-    words.style.left = `${Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off))}px`;
-    words.style.top = `${mid[1] + across[1] * off}px`;
+    // inside the figure, with the small button that hangs from the box
+    const high = R.top - P.top + words.offsetHeight / 2;
+    const floor = P.height - (cards < 3 ? 24 : 0);
+    const low = floor - words.offsetHeight / 2;
+    const wanted = mid[1] + across[1] * off;
+    let at = [Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off)), Math.max(high, Math.min(low, wanted))];
+    if (number) {
+      const other = [R.left - P.left + ring.nodes[numbers.column][0], R.top - P.top + ring.nodes[numbers.column][1]];
+      at = clearing(words, at, [node, other, number], [[from, end], [node, other]], [R.top - P.top, P.width, floor]);
+    } else if (at[1] !== wanted) {   // moved to stay inside: not onto the arrow
+      at = clearing(words, at, [node, end], [[from, end]], [R.top - P.top, P.width, floor]);
+    }
+    words.style.left = `${at[0]}px`;
+    words.style.top = `${at[1]}px`;
+  }
+  /* The place for the middle of the box `words`, the nearest one to `at` that covers none of `points` and, if
+     there is room, none of the lines; between `top` and the bottom of the figure, and between its sides. */
+  function clearing(words, at, points, lines, [top, width, height]) {
+    const [hw, hh] = [words.offsetWidth / 2 + 4, words.offsetHeight / 2 + 4];
+    const covers = (x, y, [px, py], room) => Math.abs(px - x) < hw + room && Math.abs(py - y) < hh + room;
+    const along = lines.flatMap(([a, b]) => Array.from({ length: 21 }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / 20, a[1] + ((b[1] - a[1]) * k) / 20]));
+    let best = at;
+    let least = Infinity;
+    for (let x = hw; x <= Math.max(hw, width - hw); x += 8) {
+      for (let y = top + hh; y <= Math.max(top + hh, height - hh); y += 8) {
+        const cost = Math.hypot(x - at[0], y - at[1])
+          + 5000 * points.filter((p) => covers(x, y, p, 10)).length + 100 * along.filter((p) => covers(x, y, p, 2)).length;
+        if (cost < least) { least = cost; best = [x, y]; }
+      }
+    }
+    return best;
   }
   /* The first visit goes on to its step `to`; after the last one, everything is there and answers. */
   function step(to) {
@@ -241,8 +275,9 @@ export default function setup(world) {
       few = degree.reduce((best, d, i) => (i !== picked && d > 0 && (best < 0 || d < degree[best]) ? i : best), -1);
       ring.only = -1;
       mark = picked;
-      more = false;
+      cards = 1;
       swept = 0;
+      numbers.alone = false;
       ring.go(true, true);
       numbers.stop();
       numbers.zoom = 1;
@@ -251,7 +286,11 @@ export default function setup(world) {
       numbers.row = picked;
       numbers.column = null;
       numbers.settle();
-    } else if (tour === 4) {       // close to that row; and another point to tap
+    } else if (tour === 4) {       // close to that row, lit again; and another point to tap
+      numbers.column = null;
+      numbers.alone = false;
+      ring.partner = null;
+      ring.draw();
       ring.only = few;
       mark = few;
       numbers.lookAt(picked, strongest(picked));
@@ -275,11 +314,17 @@ export default function setup(world) {
     stage.translate();
   }
   byId("s0more").addEventListener("click", () => {
-    more = true;
+    cards = Math.min(3, cards + 1);
+    if (cards === 3) {             // one number of the row, and its fibre, in the place of the whole row
+      numbers.column = leftmost(picked);
+      numbers.alone = true;
+      ring.partner = numbers.column;
+      ring.draw();
+    }
     stage.translate();
-    link();                        // the box of the words is taller now
+    link();                        // the box of the words has another height now
   });
-  byId("s0go").addEventListener("click", () => { if (tour === 2 || (tour === 3 && more) || tour === 5) step(tour + 1); });
+  byId("s0go").addEventListener("click", () => { if (tour === 2 || (tour === 3 && cards === 3) || tour === 5) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
     ring.focus = matrix.row;
@@ -356,10 +401,12 @@ export default function setup(world) {
       numbers.draw();
       writeTips();
       byId("s0go").hidden = !(graph && (tour === 2 || tour === 3 || tour === 5));
-      byId("s0go").classList.toggle("waiting", graph && tour === 3 && !more);
+      byId("s0go").classList.toggle("waiting", graph && tour === 3 && cards < 3);
       byId("s0go").classList.toggle("beating", graph && tour === 3);
-      byId("s0more").hidden = more || swept !== 2;
-      byId("s0all").hidden = !more;
+      byId("s0more").hidden = cards === 3 || swept !== 2;
+      byId("s0row").hidden = cards === 3;
+      byId("s0all").hidden = cards < 2;
+      byId("s0cell").hidden = cards < 3;
       byId("s0cap").hidden = graph && tour === 3;          // the words of that step are beside its arrow
       if (graph) {
         // every word of the graph is to be read: with no key, a phone keeps the first part of the caption too
