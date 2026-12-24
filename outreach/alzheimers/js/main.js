@@ -127,6 +127,15 @@ function followFold(event) {
   }));
 }
 
+/* While the words go little by little (fold in dom.js), at every frame. */
+function followFolding(event) {
+  const { brain } = stages[STAGES.findIndex((stage) => stage.id === event.target.id)];
+  if (!brain || brain.selected === null) return;
+  const { left, top } = brain.canvas.getBoundingClientRect();
+  const [x, y] = brain.screen[brain.selected];
+  moveCard(left + x, top + y);
+}
+
 function applyLanguage(lang) {
   setLanguage(lang);
   hideCard();
@@ -227,6 +236,7 @@ function bindPage() {
 
   for (const { id } of STAGES) foldOnTouch(byId(id));
   byId("deck").addEventListener("told", followFold);
+  byId("deck").addEventListener("folding", followFolding);
   byId("where").addEventListener("click", () => {
     const stage = byId(STAGES[active].id);
     stage.classList.toggle("reread");

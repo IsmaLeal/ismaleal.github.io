@@ -771,6 +771,10 @@ body { font-size: 1rem; }
   .stage#s4.told.ended:not(.reread) .caption,        /* its conclusion takes the place of what to do */
   .stage:not(.ended) .txt .later { display: none; }
   .stage.told:not(.reread) .caption .do:first-child, .stage.told:not(.steps):not(.reread) .caption .do { margin-top: 0; }
+  /* where the words go little by little (fold in js/dom.js, FOLD_MS), what changes with them does too */
+  .caption .do { transition: margin-top 0.55s ease-in-out; }
+  .stage#s0 .solo .cv { transition: min-height 0.55s ease-in-out; }
+  .stage#s0 { transition: grid-template-columns 0.55s ease-in-out; }
 }
 @media (max-width: 860px) and (orientation: portrait) {
   .stage.told.ended .txt .key.later, .stage#s1 .dare { order: 1; }

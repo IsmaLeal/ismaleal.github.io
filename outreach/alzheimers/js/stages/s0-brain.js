@@ -79,8 +79,9 @@ export default function setup(world) {
   });
   const brain = world.brain("c0", {
     onHover: card,
-    onTurn() { hideCard(); turning = true; },
+    onTurn() { hideCard(); turning = true; fold(byId("s0"), true); },
     onTap(i, x, y, touch) {
+      fold(byId("s0"), true);
       brain.focus = i;
       brain.selected = i;
       brain.requestDraw();
@@ -102,6 +103,8 @@ export default function setup(world) {
     });
   }
   phone.addEventListener("change", () => stage.translate());
+  // the zoom buttons too: any touch of the brain, and on a phone it takes the place of the first words
+  for (const b of pair.querySelectorAll(".zoom button")) b.addEventListener("click", () => fold(byId("s0"), true));
 
   const ring = new Ring(byId("c0ring"), brain, {
     onTap(i, x, y, touch) {

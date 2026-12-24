@@ -58,29 +58,72 @@ export function say(element, text) {
 }
 
 /* A caption in its two parts, "what you see | what to do now": the second one has a look of its own (.do in
-   alzheimers.css). A text with no " | " is only the first part. */
+   alzheimers.css). A text with no " | " is only the first part. A part that is there already stays the same
+   element, with its new words: what is moving on it (the finger that taps, a fold) goes on. */
 export function tell(element, words) {
   if (element.dataset.told === words) return;
   element.dataset.told = words;
   const parts = words.split(" | ").map((part, i) => {
-    const span = document.createElement("span");
-    span.className = i === 0 ? "see" : "do";
-    span.textContent = part;
+    const kind = i === 0 ? "see" : "do";
+    const old = element.children[i];
+    const span = old && old.className === kind ? old : document.createElement("span");
+    span.className = kind;
+    if (span.textContent !== part) span.textContent = part;
     return span;
   });
-  element.replaceChildren(...parts);
+  if (parts.length !== element.children.length || parts.some((span, i) => span !== element.children[i])) element.replaceChildren(...parts);
 }
 
 /* The words of a stage go away on a phone once they have been read, for the figure to have their place (the
    phone blocks of alzheimers.css; on a computer they stay). fold(stage) puts the class "told" on it, for good:
    its title and its first words (.first) go. It is called when the reader touches the figure, goes on to
-   another step, or leaves the stage. The button #where (main.js) brings them back, with the class "reread". */
-export function fold(stage) {
+   another step, or leaves the stage. The button #where (main.js) brings them back, with the class "reread".
+   With `smooth`, on a phone, the words do not vanish: each one that goes gets lower and fainter until it is
+   gone, and the figure grows into its place all the while. Meanwhile the stage says "folding" at every frame,
+   and "told" again when that is over. */
+const small = window.matchMedia("(max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)");
+const FOLD_MS = 550;               // as the transitions of the "what has been read" block of alzheimers.css
+
+export function fold(stage, smooth = false) {
   if (stage.classList.contains("told")) return;
+  const before = smooth && small.matches && !lessMotion()
+    ? [...stage.querySelectorAll(".txt *")].filter((el) => el.getClientRects().length).map((el) => {
+      const style = getComputedStyle(el);
+      return [el, el.getBoundingClientRect().height, style.display, style.marginTop, style.marginBottom];
+    })
+    : [];
   stage.classList.add("told");
   if (!stage.classList.contains("steps")) turnPage(stage);
   stage.scrollTop = 0;
   stage.dispatchEvent(new CustomEvent("told", { bubbles: true }));
+
+  const gap = parseFloat(getComputedStyle(stage).rowGap) || 0;
+  let last = null;
+  for (const [el, height, display, top, bottom] of before) {
+    if (getComputedStyle(el).display !== "none" || display === "inline") continue;
+    // a piece of the column of the stage (its boxes in between give it their pieces): the gap after it goes with it
+    let box = el.parentElement;
+    while (box !== stage && getComputedStyle(box).display === "contents") box = box.parentElement;
+    const piece = box === stage && getComputedStyle(stage).display === "flex";
+    el.style.setProperty("display", display, "important");
+    el.style.overflow = "hidden";
+    last = el.animate([
+      { height: `${height}px`, marginTop: top, marginBottom: bottom, opacity: 1 },
+      { opacity: 0, offset: 0.6 },
+      { height: "0px", marginTop: "0px", marginBottom: piece ? `${-gap}px` : "0px", opacity: 0 },
+    ], { duration: FOLD_MS, easing: "ease-in-out", fill: "forwards" });
+    const fall = last;
+    const gone = () => { el.style.removeProperty("display"); el.style.removeProperty("overflow"); fall.cancel(); };
+    last.finished.then(gone, gone);
+  }
+  if (!last) return;
+  const folding = () => {
+    if (last.playState !== "running") return;
+    stage.dispatchEvent(new CustomEvent("folding", { bubbles: true }));
+    requestAnimationFrame(folding);
+  };
+  requestAnimationFrame(folding);
+  last.finished.then(() => stage.dispatchEvent(new CustomEvent("told", { bubbles: true })), () => {});
 }
 
 /* Any stage: a touch of its figure or its controls folds its first words. */
