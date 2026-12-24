@@ -135,14 +135,11 @@ export default function setup(world) {
     // the reader plays
     const said = { [MANY]: many.turned ? "dish" : "idle", [BRAIN]: "idle" }[step] || shown;
     tell(caption, tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held")));
-    // those of the particles and of the dish are there only while they can be seen to be true, and then always, also
-    // on a phone
-    const live = particles || step === MANY;
-    const holds = step === MANY ? many.turned : shown === "even" || shown === "rest";
-    showKeyIdea(key, (live ? holds : done.has(step)) ? tr(`s2k${step}`) : "");
-    if (live) key.classList.remove("seen");
-    // that of the dish has its place from the beginning, so that the dish does not move when it comes out
-    key.classList.toggle("waiting", step === MANY && shown === "turn");
+    // those of the particles are there only while they can be seen to be true, and then always, also on a phone;
+    // the 83 glasses have none
+    const holds = shown === "even" || shown === "rest";
+    showKeyIdea(key, (particles ? holds : done.has(step)) ? tr(`s2k${step}`) : "");
+    if (particles) key.classList.remove("seen");
     const lesson = (step === CROWD && evened) || (step === CLOUD && shown === "rest");
     showKeyIdea(byId("s2lesson"), lesson ? tr(`s2lesson${step}`) : "");
     sayNote(byId("s2note"), tr(`s2note${step}`));
