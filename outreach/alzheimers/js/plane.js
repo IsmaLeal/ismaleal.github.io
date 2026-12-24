@@ -10,7 +10,7 @@ import { drawDrain, drawDropAt } from "./drain.js";
 import { Mixed } from "./liquid.js";
 import { createLoop } from "./loop.js";
 import { BEST, borderAt, endOf, ILL, LCRIT, openingOf, stepRegion } from "./region.js";
-import { atMost, drawGlass, glassWidth, prepare, text } from "./vessel.js";
+import { atMost, drawGlass, glassWidth, prepare, sharpness, text } from "./vessel.js";
 
 export const [POINT, TRAILS, RAIN, TWINS, STAIRS, BRAIN] = [0, 1, 2, 3, 4, 5];
 const TOP = 0.7;                   // the most protein on the map
@@ -60,6 +60,7 @@ export class Plane {
   }
 
   use(scene) {
+    const painted = this.scene > RAIN && scene > RAIN && Boolean(this.layerBox);        // the picture of the trails is the same
     this.scene = scene;
     this.state = "idle";
     // the one that the hand moves; it stays where it is when the glass goes into it
@@ -72,9 +73,9 @@ export class Plane {
     this.border = scene > RAIN ? 1 : 0;                  // how much of it is drawn
     this.stairs = { c: 0, l: 1.4, drops: 0, jump: null };          // jump: from -1, the drop falls; from 0 to 1, the point goes up
     if (scene === STAIRS) this.point = { c: this.stairs.c, l: this.stairs.l };
-    if (scene > RAIN) this.runs = this.rain().map((run) => ({ ...run, at: Infinity, wait: 0 }));
+    if (scene > RAIN) this.runs = this.rain().map((run) => ({ ...run, at: Infinity, wait: 0, told: painted }));
     this.old = this.runs.length;                         // the runs of the rain, which stay behind the rest
-    this.fresh = true;                                   // the layer has to be painted again
+    this.fresh = !painted;                               // the layer has to be painted again
   }
 
   /* The glass of another drawing on a canvas of the same size, { c, l, place, long }, becomes the one beside the map. */
@@ -168,7 +169,6 @@ export class Plane {
       const at = Math.max(1.05, Math.min(1.42, this.state === "idle" ? 1.35 : l));
       this.runs.length = this.old;
       for (const side of [1, -1]) this.runs.push({ trail: trailOf(borderAt(at) + side * APART, at), at: 0, wait: 0.5 });
-      this.fresh = true;
       this.change("run");
     } else if (this.scene === STAIRS) {
       if (this.state === "run") return;
@@ -304,7 +304,8 @@ export class Plane {
     const long = 40;
     const foot = 26 + (long + 6) * this.beside;
     const box = { x: left + aside + 8, y: 30, w: across - aside - 14, h: Math.max(60, Math.min(h - 30 - foot, atMost(520))) };
-    if (!this.box || ["x", "w", "h"].some((side) => Math.abs(this.box[side] - box[side]) > 0.1)) this.fresh = true;
+    this.changing = Boolean(this.box) && ["x", "w", "h"].some((side) => Math.abs(this.box[side] - box[side]) > 0.1);
+    if (!this.box || this.changing) this.fresh = true;
     this.box = box;
     const at = ([c, l]) => [box.x + (l / BEST) * box.w, box.y + box.h * (1 - c / TOP)];
 
@@ -340,15 +341,18 @@ export class Plane {
   drawLayer(ctx, w, h, at) {
     const many = this.scene === RAIN ? this.runs : this.runs.slice(0, this.old);
     if (!many.length) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = sharpness();
     const { layer, box } = this;
-    if (this.scene > RAIN && this.layerBox && this.beside > 0 && this.beside < 1) {       // the glass comes or goes: the picture is stretched
-      const was = this.layerBox;
+    // the glass comes or goes, or the words over the map take more or less room: the picture is stretched meanwhile,
+    // because to paint all the trails again at every frame is too slow
+    if (this.scene > RAIN && this.layerBox && ((this.beside > 0 && this.beside < 1) || this.changing)) {
+      const { box: was, w: wide, h: tall } = this.layerBox;
       const [sx, sy] = [box.w / was.w, box.h / was.h];
       ctx.save();
       ctx.globalAlpha = 0.55;
-      ctx.drawImage(layer, box.x - was.x * sx, box.y - was.y * sy, w * sx, h * sy);
+      ctx.drawImage(layer, box.x - was.x * sx, box.y - was.y * sy, wide * sx, tall * sy);
       ctx.restore();
+      if (!this.loop.running) requestAnimationFrame(() => this.draw());       // and sharp again as soon as it is still
       return;
     }
     if (this.fresh || layer.width !== Math.round(w * dpr) || layer.height !== Math.round(h * dpr)) {
@@ -356,7 +360,7 @@ export class Plane {
       layer.height = Math.round(h * dpr);
       for (const run of many) { run.drawn = 0; run.told = false; }
       this.fresh = false;
-      this.layerBox = box;
+      this.layerBox = { box, w, h };
     }
     const paint = layer.getContext("2d");
     paint.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -397,16 +401,17 @@ export class Plane {
   drawBorder(ctx, at) {
     const to = LCRIT + (BEST - LCRIT) * this.border;
     ctx.save();
+    ctx.lineJoin = "round";
     ctx.beginPath();
     for (let k = 0; k <= 60; k += 1) {
       const l = LCRIT + ((to - LCRIT) * k) / 60;
       ctx.lineTo(...at([borderAt(l), l]));
     }
-    ctx.shadowColor = css(CHANGE);
-    ctx.shadowBlur = 12;
-    ctx.strokeStyle = css(CHANGE);
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    for (const [wide, alpha] of [[13, 0.1], [8, 0.2], [3, 1]]) {          // the light around it in wider lines: a shadow is slow
+      ctx.strokeStyle = css(CHANGE, alpha);
+      ctx.lineWidth = wide;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

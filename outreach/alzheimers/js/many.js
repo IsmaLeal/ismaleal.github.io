@@ -242,11 +242,13 @@ export class Many {
       ctx.fill();
       ctx.fillStyle = css(GROWTH, Math.min(0.4, 0.8 * Math.sqrt(levels[i])) * faint);
       ctx.fill();
-      ctx.save();
-      ctx.clip();
-      ctx.globalAlpha = faint;
-      drawLiquid(ctx, glass, levels[i]);
-      ctx.restore();
+      if (levels[i] * glass.h > 1) {                   // with less, only its tint is seen
+        ctx.save();
+        ctx.clip();
+        ctx.globalAlpha = faint;
+        drawLiquid(ctx, glass, levels[i]);
+        ctx.restore();
+      }
       ctx.strokeStyle = css(INK, 0.55 * faint);
       ctx.lineWidth = 1.3;
       ctx.beginPath();

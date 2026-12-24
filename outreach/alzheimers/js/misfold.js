@@ -8,7 +8,7 @@
 import { css, GROWTH, INK, mix, ROOM } from "./colour.js";
 import { tr } from "./dom.js";
 import { createLoop } from "./loop.js";
-import { FONT, prepare, text, wordSize } from "./vessel.js";
+import { FONT, prepare, sharpness, text, wordSize } from "./vessel.js";
 
 const BEADS = 24;
 const FOLDS = [0.4, 2.1];          // seconds: the middle one folds, and gets this far (HALF) the right way
@@ -205,7 +205,7 @@ const EDGE = 1.3;                // the edge of a drawing, from its middle, in r
 export function proteinPictures(size, stages = [0, 1]) {
   const pictures = stages.map((done) => {
     const canvas = document.createElement("canvas");
-    const scale = 2 * (window.devicePixelRatio || 1);
+    const scale = 1.25 * sharpness();
     canvas.width = Math.ceil(2 * EDGE * size * scale);
     canvas.height = canvas.width;
     const ctx = canvas.getContext("2d");
@@ -224,6 +224,33 @@ export function drawProtein(ctx, { size: made, pictures }, bad, x, y, angle, siz
   ctx.rotate(angle);
   ctx.drawImage(pictures[Number(bad)], -EDGE * size, -EDGE * size, 2 * EDGE * size, 2 * EDGE * size);
   ctx.restore();
+}
+
+/* The two drawings turned to every side, in one canvas. Hundreds of proteins that go to and fro are drawn from it: to
+   copy a square of one canvas is what a phone does fastest. last: those made before, which go on being used while the
+   size is nearly the same. */
+const TURNS = 64;
+export function turnedPictures(size, last = null) {
+  if (last && size <= 1.02 * last.size && size > 0.8 * last.size) return last;
+  const pictures = proteinPictures(size);
+  const scale = 1.25 * sharpness();
+  const cell = Math.ceil(2 * EDGE * size * scale) + 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = 16 * cell;
+  canvas.height = ((2 * TURNS) / 16) * cell;
+  const ctx = canvas.getContext("2d");
+  for (let n = 0; n < 2 * TURNS; n += 1) {
+    drawProtein(ctx, pictures, n >= TURNS, ((n % 16) + 0.5) * cell, (Math.floor(n / 16) + 0.5) * cell, ((n % TURNS) * 2 * Math.PI) / TURNS, size * scale);
+  }
+  return { size, canvas, cell, wide: cell / scale };
+}
+
+/* One protein from that canvas; `size` other than its own draws it larger or smaller. */
+export function drawTurned(ctx, { size: made, canvas, cell, wide }, bad, x, y, angle, size = made) {
+  const turn = ((Math.round((angle * TURNS) / (2 * Math.PI)) % TURNS) + TURNS) % TURNS;
+  const n = turn + (bad ? TURNS : 0);
+  const side = (wide * size) / made;
+  ctx.drawImage(canvas, (n % 16) * cell, Math.floor(n / 16) * cell, cell, cell, x - side / 2, y - side / 2, side, side);
 }
 
 /* What each colour is, in one line under the proteins. */

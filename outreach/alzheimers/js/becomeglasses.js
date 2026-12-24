@@ -2,8 +2,8 @@
    the gap between them gets longer and thinner until it is the pipe; the well folded proteins go; and the misfolded
    ones, the same ones, fall and settle, each in its place in the liquid. So the level is seen to be how many there are. */
 import { css, GROWTH, INK, SPREAD } from "./colour.js";
-import { picturesFor, placesIn } from "./liquid.js";
-import { drawProtein } from "./misfold.js";
+import { placesIn } from "./liquid.js";
+import { drawTurned } from "./misfold.js";
 import { text, wordSize } from "./vessel.js";
 
 export const WHOLE = 4;            // seconds that it all takes
@@ -47,7 +47,7 @@ function placesOf(dots, count, columns) {
   return goes;
 }
 
-/* One moment of it. rooms: { x, y, side, high, tall, gap, size, dots, words, tints }, as crowd.js left them, on this canvas;
+/* One moment of it. rooms: { x, y, side, high, tall, gap, size, dots, words, tints, drawn, goes }, as crowd.js left them, on this canvas;
    pipe: { y, thick }, that of the glasses. */
 export function drawBecoming(ctx, time, rooms, glasses, levels, pipe) {
   const open = part(PART, time);
@@ -109,18 +109,19 @@ export function drawBecoming(ctx, time, rooms, glasses, levels, pipe) {
     const mine = rooms.dots.filter((dot) => (dot.x < 1 ? 0 : 1) === k);
     const bad = mine.filter((dot) => dot.bad);
     const { places, columns, size } = placesIn(glasses[k], levels[k]);
-    const goes = placesOf(bad, places.length, columns);
+    // who goes where is worked out once, unless the glasses change their shape
+    const kept = rooms.goes[k];
+    const goes = kept && kept.count === places.length && kept.columns === columns ? kept.places : placesOf(bad, places.length, columns);
+    rooms.goes[k] = { count: places.length, columns, places: goes };
     const rows = Math.max(1, Math.ceil(places.length / columns));
     const now = between(rooms.size, size, open);
-    const pictures = picturesFor(Math.max(rooms.size, size));
     for (const dot of mine) {
       if (!dot.bad && well === 0) continue;
       const u = bounce(dot.x - k + dot.vx * run, 1 / 30);
       const v = bounce((dot.y + dot.vy * run) / rooms.tall, 1 / 30 / rooms.tall);
       let [x, y, angle] = [box.x + u * box.w, box.y + v * box.h, dot.angle];
-      ctx.save();
-      if (!dot.bad) ctx.globalAlpha *= well;
-      else {
+      ctx.globalAlpha = dot.bad ? 1 : well;
+      if (dot.bad) {
         const place = places[goes.get(dot)];
         const above = place ? 1 - Math.floor(goes.get(dot) / columns) / rows : 1;     // the bottom row goes first
         const begins = FALLS + SPREAD_OUT * above;
@@ -129,10 +130,10 @@ export function drawBecoming(ctx, time, rooms, glasses, levels, pipe) {
           x = between(x, place.x, fall);
           y = between(y, place.y, fall * fall);
           angle = between(angle, place.angle, fall);
-        } else ctx.globalAlpha *= 1 - fall;            // one or two more than the rows of the liquid hold
+        } else ctx.globalAlpha = 1 - fall;            // one or two more than the rows of the liquid hold
       }
-      drawProtein(ctx, pictures, dot.bad, x, y, angle, now);
-      ctx.restore();
+      drawTurned(ctx, rooms.drawn, dot.bad, x, y, angle, now);
     }
+    ctx.globalAlpha = 1;
   });
 }

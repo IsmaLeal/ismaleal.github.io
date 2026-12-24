@@ -10,8 +10,8 @@ import { hit } from "./collide.js";
 import { CHANGE, css, INK, SPREAD } from "./colour.js";
 import { lessMotion, numberText } from "./dom.js";
 import { createLoop } from "./loop.js";
-import { drawProtein, proteinPictures } from "./misfold.js";
-import { atMost, prepare, text, wordSize } from "./vessel.js";
+import { drawTurned, turnedPictures } from "./misfold.js";
+import { atMost, prepare, sharpness, text, wordSize } from "./vessel.js";
 
 const DOTS = 1000;
 const RINGS = 2;
@@ -77,6 +77,12 @@ export class Cloud {
       this.others.push({ x, y, angle: Math.random() * 2 * Math.PI });
       this.cells[this.column(x) + this.columns * this.row(y)].push({ x, y });
     }
+    // for each cell, the places [x, y, x, y, …] of all those in it and in the cells around it: step() asks very often
+    this.around = this.cells.map((_, n) => {
+      const [i, j] = [n % this.columns, Math.floor(n / this.columns)];
+      const all = this.cells.filter((own, m) => Math.abs((m % this.columns) - i) < 2 && Math.abs(Math.floor(m / this.columns) - j) < 2).flat();
+      return Float64Array.from(all.flatMap(({ x, y }) => [x, y]));
+    });
   }
 
   column(x) {
@@ -111,11 +117,16 @@ export class Cloud {
       dot.y += dot.vy * dt;
       if (Math.abs(dot.x) > right) dot.vx = -Math.sign(dot.x) * Math.abs(dot.vx);
       if (Math.abs(dot.y) > bottom) dot.vy = -Math.sign(dot.y) * Math.abs(dot.vy);
-      const met = this.near(dot.x, dot.y, TOUCH);
-      if (!met) continue;
-      const back = 2 * hit(...met, dot.vx, dot.vy);        // twice: what it hits does not move, and sends all of it back
-      dot.vx -= back * met[0];
-      dot.vy -= back * met[1];
+      const places = this.around[this.column(dot.x) + this.columns * this.row(dot.y)];
+      for (let k = 0; k < places.length; k += 2) {
+        const dx = places[k] - dot.x;
+        const dy = places[k + 1] - dot.y;
+        if (dx * dx + dy * dy >= TOUCH * TOUCH) continue;
+        const back = 2 * hit(dx, dy, dot.vx, dot.vy);      // twice: what it hits does not move, and sends all of it back
+        dot.vx -= back * dx;
+        dot.vy -= back * dy;
+        break;
+      }
     }
   }
 
@@ -123,13 +134,13 @@ export class Cloud {
   background(scale) {
     if (this.still && this.still.scale === scale && this.still.others === this.others) return this.still.canvas;
     const canvas = document.createElement("canvas");
-    const sharp = 1.27 * (window.devicePixelRatio || 1);       // it is seen that much closer at the end (draw)
+    const sharp = 1.27 * sharpness();       // it is seen that much closer at the end (draw)
     canvas.width = Math.round(this.room[0] * scale * sharp);
     canvas.height = Math.round(this.room[1] * scale * sharp);
     const ctx = canvas.getContext("2d");
     ctx.scale(scale * sharp, scale * sharp);
     ctx.translate(this.room[0] / 2, this.room[1] / 2);
-    for (const { x, y, angle } of this.others) drawProtein(ctx, this.drawn, false, x, y, angle, SIZE);
+    for (const { x, y, angle } of this.others) drawTurned(ctx, this.drawn, false, x, y, angle, SIZE);
     this.still = { scale, others: this.others, canvas };
     return canvas;
   }
@@ -206,7 +217,7 @@ export class Cloud {
     ctx.save();
     ctx.clip();
     const size = SIZE * unit;
-    if (this.drawn?.size !== SIZE * whole) this.drawn = proteinPictures(SIZE * whole);
+    this.drawn = turnedPictures(SIZE * whole, this.drawn);
     ctx.globalAlpha = faint;
     const [across, down] = [wide * unit, high * unit];
     ctx.drawImage(this.background(whole), cx - across / 2, cy - down / 2, across, down);
@@ -225,7 +236,7 @@ export class Cloud {
       ctx.setLineDash([]);
     };
     ctx.globalAlpha = faint;
-    for (const dot of this.dots) drawProtein(ctx, this.drawn, true, cx + dot.x * unit, cy + dot.y * unit, dot.angle, size);
+    for (const dot of this.dots) drawTurned(ctx, this.drawn, true, cx + dot.x * unit, cy + dot.y * unit, dot.angle, size);
     ctx.globalAlpha = 1;
     if (this.state === "idle") {
       rings();

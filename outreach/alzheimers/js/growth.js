@@ -128,14 +128,12 @@ export class Growth {
     ctx.stroke();
     ctx.setLineDash([]);
     arrow(ctx, speed.x, level, speedAt(this.level), level, GROWTH, 4);
-    ctx.save();
-    ctx.shadowColor = css(GROWTH);
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = css(GROWTH);
-    ctx.beginPath();
-    ctx.arc(speedAt(this.level), level, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    for (const [r, alpha] of [[14, 0.12], [10, 0.2], [6, 1]]) {
+      ctx.fillStyle = css(GROWTH, alpha);
+      ctx.beginPath();
+      ctx.arc(speedAt(this.level), level, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     const at = (t) => time.x + ((t + REACH) / (2 * REACH)) * time.w;
     const start = this.past.length ? this.past[0] : [timeOf(this.level), this.level];

@@ -7,7 +7,7 @@ import { hit } from "./collide.js";
 import { css, CHANGE, GROWTH, INK, SPREAD } from "./colour.js";
 import { cornerOf, lessMotion, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
-import { drawProtein, proteinPictures } from "./misfold.js";
+import { drawTurned, turnedPictures } from "./misfold.js";
 import { atMost, arrow, FONT, onComputer, prepare, text, wordSize } from "./vessel.js";
 
 const SPEED = 1.3;           // room widths per second (each room is 1 wide, and this.tall high)
@@ -169,7 +169,7 @@ export class Crowd {
     return {
       x, y, side, high: side * this.tall, tall: this.tall, gap: GAP, size: side * SIZE, corner: this.corner, bad: this.bad,
       dots: this.dots.map((dot) => ({ ...dot })), words: { counts, lead: `${more} − ${less} = ${more - less}` },
-      tints: counts.map(tintOf),
+      tints: counts.map(tintOf), drawn: this.drawn, goes: [],
     };
   }
 
@@ -215,9 +215,9 @@ export class Crowd {
     ctx.stroke();
 
     const size = side * SIZE;
-    if (this.drawn?.size !== size) this.drawn = proteinPictures(size);
+    this.drawn = turnedPictures(size, this.drawn);
     for (const dot of this.dots) {
-      drawProtein(ctx, this.drawn, dot.bad, x + dot.x * side, y + dot.y * side, dot.angle);
+      drawTurned(ctx, this.drawn, dot.bad, x + dot.x * side, y + dot.y * side, dot.angle, size);
     }
     if (alone) return;
 

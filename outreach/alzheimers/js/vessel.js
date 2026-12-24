@@ -6,11 +6,14 @@ import { drawLiquid } from "./liquid.js";
 
 export const FONT = "\"Berenis ADF Pro\", Georgia, serif";
 
+/* Pixels of a drawing for each CSS pixel. Never over 2: a phone with 3 would have to paint more than twice as many. */
+export const sharpness = () => Math.min(2, window.devicePixelRatio || 1);
+
 /* Set the canvas to the size of its box and clear it. Returns { ctx, w, h } in CSS pixels, or null while the
    canvas is hidden. */
 export function prepare(canvas) {
   const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = sharpness();
   const box = canvas.getBoundingClientRect();
   const w = Math.round(box.width);
   const h = Math.round(box.height);
@@ -105,14 +108,14 @@ export function drawGlass(ctx, glass, level, grip, { full, time, mixed } = {}) {
   // the surface of the liquid, shining
   ctx.save();
   ctx.globalAlpha *= Math.min(1, 0.25 + 20 * level);
-  ctx.shadowColor = css(GROWTH);
-  ctx.shadowBlur = 14;
-  ctx.strokeStyle = css(mix(GROWTH, [255, 255, 255], 0.4));
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(x + 2, top);
-  ctx.lineTo(x + w - 2, top);
-  ctx.stroke();
+  for (const [wide, colour] of [[11, css(GROWTH, 0.12)], [6, css(GROWTH, 0.25)], [2.5, css(mix(GROWTH, [255, 255, 255], 0.4))]]) {
+    ctx.strokeStyle = colour;      // the light around it in wider lines: a shadow is slow on a phone
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, top);
+    ctx.lineTo(x + w - 2, top);
+    ctx.stroke();
+  }
   ctx.restore();
   ctx.strokeStyle = css(INK, 0.6);
   ctx.lineWidth = 1.6;

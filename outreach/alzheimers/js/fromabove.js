@@ -4,6 +4,7 @@
    The protein does not wait for them to pass: it stays around the place where the reader left it. */
 import { concColour, css, GROWTH, INK, mix } from "./colour.js";
 import { drawLiquid } from "./liquid.js";
+import { sharpness } from "./vessel.js";
 
 const PAGE = [0, 33, 71];          // the colour behind the drawing
 export const WHOLE = 5;            // seconds that it all takes
@@ -123,7 +124,7 @@ const shadeOf = (level) => Math.round(Math.sqrt(Math.max(0, Math.min(1, level)))
 let sheet = null;
 function paintDiscs(r, edge) {
   sheet = sheet || document.createElement("canvas");
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = sharpness();
   const side = Math.ceil(2 * (r + 1.5) * dpr);
   sheet.width = side * SHADES;
   sheet.height = side;

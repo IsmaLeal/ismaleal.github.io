@@ -4,6 +4,7 @@
 import { css, GROWTH } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { drawProtein, proteinPictures } from "./misfold.js";
+import { sharpness } from "./vessel.js";
 
 export const FULL = 300;           // proteins in a full glass
 const NEAR = 1.5;                  // from one to the next, in radii of a protein
@@ -36,42 +37,111 @@ export const sizeIn = ({ w, h }, full = FULL) => Math.sqrt((w * h) / full) / NEA
 /* Seconds that move them a little; still for a reader who has asked for less motion. */
 const now = () => (lessMotion() ? 0 : performance.now() / 1000);
 
-/* The place of every protein of the liquid, row after row from the surface down: { x, y, angle, share }.
-   share: from 0 to 1, how much of it has come in through the bottom. columns: how many there are in a row. */
-export function placesIn(glass, level, full = FULL, time = now()) {
-  const { x, y, w, h } = glass;
+/* How the proteins lie in a glass. All that is measured in glasses is the same for glasses of nearly the same shape, so
+   that a glass that changes its size keeps its rows. high: from one row to the next, in glasses. */
+function layIn({ w, h }, full) {
+  const shape = Math.round(Math.log(w / h) * 20);
+  const wide = Math.exp(shape / 20);
+  const columns = Math.max(1, Math.round(wide / (1.07 * Math.sqrt(wide / full))));
   const apart = Math.sqrt((w * h) / full);
-  const columns = Math.max(1, Math.round(w / (1.07 * apart)));
-  const wide = w / columns;
-  const high = (apart * apart) / wide;
-  const size = apart / NEAR;
-  const [top, floor] = [y + h * (1 - level), y + h];
+  return { shape, full, columns, high: columns / full, apart, size: apart / NEAR };
+}
+
+/* Protein k of a row: how far it is from the left side of the glass and from the middle of its row, how it is turned,
+   and a number of its own. After ROWS rows they begin again. */
+const ROWS = 12;
+const rowOf = (row) => ((row % ROWS) + ROWS) % ROWS;
+function lies({ columns, apart, size }, w, row, k) {
+  const r = rowOf(row);
+  const x = ((k + 0.5 + (r % 2 ? 0.2 : -0.2)) * w) / columns + (chance(r, k, 1) - 0.5) * 0.3 * apart;
+  return {
+    x: Math.max(1.1 * size, Math.min(w - 1.1 * size, x)),
+    y: (chance(r, k, 3) - 0.5) * 0.3 * apart,
+    angle: 6.3 * chance(r, k, 3),
+    own: chance(r, k, 2),
+  };
+}
+
+/* Each row moves a little, on its own. */
+function swayOf({ apart }, row, time) {
+  const own = 6.3 * chance(rowOf(row), 0, 4);
+  return [0.12 * apart * Math.sin(1.9 * time + own), 0.08 * apart * Math.sin(1.6 * time + 2 * own)];
+}
+
+/* Whole rows, painted once: hundreds of proteins one by one at every frame are too many for a phone. In one canvas, the
+   ROWS rows well folded and then the same ones misfolded; the last ones that were used are kept. */
+const HALF = 1.6;                  // from the middle of a row to the edge of its picture, in radii
+const KEPT = 24;
+const painted = new Map();
+function rowsFor(lay, glass) {
+  const dpr = sharpness();
+  const step = Math.ceil(Math.log(lay.size * dpr) / Math.log(1.2));             // as large as they are drawn, or a little more
+  const key = `${lay.shape},${lay.full},${step}`;
+  let sheet = painted.get(key);
+  if (sheet) painted.delete(key);
+  else {
+    const scale = 1.2 ** step / lay.size;
+    const [across, down] = [Math.ceil((glass.w + 2 * lay.size) * scale), Math.ceil(2 * HALF * lay.size * scale)];
+    sheet = { canvas: document.createElement("canvas"), across, down };
+    sheet.canvas.width = across;
+    sheet.canvas.height = 2 * ROWS * down;
+    const ctx = sheet.canvas.getContext("2d");
+    const pictures = picturesFor(lay.size * scale / dpr);
+    for (let row = 0; row < 2 * ROWS; row += 1) {
+      for (let k = 0; k < lay.columns; k += 1) {
+        const { x, y, angle } = lies(lay, glass.w, row, k);
+        drawProtein(ctx, pictures, row >= ROWS, (x + lay.size) * scale, (row + 0.5) * down + y * scale, angle, lay.size * scale);
+      }
+    }
+    if (painted.size >= KEPT) painted.delete(painted.keys().next().value);
+  }
+  painted.set(key, sheet);
+  return sheet;
+}
+
+function drawRow(ctx, { canvas, across, down }, lay, glass, row, bad, y, [dx, dy]) {
+  const half = HALF * lay.size;
+  ctx.drawImage(canvas, 0, (rowOf(row) + (bad ? ROWS : 0)) * down, across, down,
+    glass.x - lay.size + dx, y + dy - half, glass.w + 2 * lay.size, 2 * half);
+}
+
+/* The place of every protein of the liquid, row after row from the surface down: { x, y, angle }. columns: how many
+   there are in a row. */
+export function placesIn(glass, level, full = FULL, time = now()) {
+  const lay = layIn(glass, full);
   const places = [];
-  for (let row = 0; (row + 0.5) * high < level * h; row += 1) {
-    for (let k = 0; k < columns; k += 1) {
-      const [a, b, c] = [chance(row, k, 1), chance(row, k, 2), chance(row, k, 3)];
-      const sway = 0.1 * apart;
-      const px = x + (k + 0.5 + (row % 2 ? 0.2 : -0.2)) * wide + (a - 0.5) * 0.3 * apart + sway * Math.sin(1.9 * time + 6.3 * b);
-      const py = top + (row + 0.5) * high + (b - 0.5) * 0.3 * apart + sway * Math.sin(1.6 * time + 6.3 * c);
-      places.push({
-        x: Math.max(x + 0.95 * size, Math.min(x + w - 0.95 * size, px)),
-        y: Math.min(py, floor - 0.5 * size),
-        angle: 6.3 * c + 0.25 * Math.sin(1.3 * time + 6.3 * a),
-        share: Math.max(0, Math.min(1, (floor - top - (row + 0.5) * high) / (0.5 * high))),
-      });
+  for (let row = 0; (row + 0.5) * lay.high < level; row += 1) {
+    const middle = glass.y + glass.h * (1 - level + (row + 0.5) * lay.high);
+    const [dx, dy] = swayOf(lay, row, time);
+    for (let k = 0; k < lay.columns; k += 1) {
+      const { x, y, angle } = lies(lay, glass.w, row, k);
+      places.push({ x: glass.x + x + dx, y: Math.min(middle + y + dy, glass.y + glass.h - 0.5 * lay.size), angle });
     }
   }
-  return { places, columns, size };
+  return { places, columns: lay.columns, size: lay.size };
 }
 
 /* The liquid of a glass up to its level. */
-export function drawLiquid(ctx, glass, level, { full = FULL, time } = {}) {
+export function drawLiquid(ctx, glass, level, { full = FULL, time = now() } = {}) {
   if (level <= 0 || glass.w < 1) return;
-  const { places, size } = placesIn(glass, level, full, time);
+  const { x, y, w, h } = glass;
+  const lay = layIn(glass, full);
   ctx.fillStyle = css(GROWTH, 0.16);
-  ctx.fillRect(glass.x, glass.y + glass.h * (1 - level), glass.w, glass.h * level);
-  const pictures = picturesFor(size);
-  for (const p of places) drawProtein(ctx, pictures, true, p.x, p.y, p.angle, size * p.share);
+  ctx.fillRect(x, y + h * (1 - level), w, h * level);
+  if (0.5 * lay.high >= level) return;
+  const sheet = rowsFor(lay, glass);
+  for (let row = 0; (row + 0.5) * lay.high < level; row += 1) {
+    const up = level - (row + 0.5) * lay.high;         // over the bottom of the glass
+    const sway = swayOf(lay, row, time);
+    if (up >= 0.5 * lay.high) { drawRow(ctx, sheet, lay, glass, row, true, y + h * (1 - up), sway); continue; }
+    // the lowest row is still coming in through the bottom
+    const pictures = picturesFor(lay.size);
+    for (let k = 0; k < lay.columns; k += 1) {
+      const p = lies(lay, w, row, k);
+      drawProtein(ctx, pictures, true, x + p.x + sway[0], Math.min(y + h * (1 - up) + p.y + sway[1], y + h - 0.5 * lay.size), p.angle,
+        (lay.size * up) / (0.5 * lay.high));
+    }
+  }
 }
 
 /* A glass where the protein multiplies. The well folded ones that the level reaches misfold where they are. When it goes
@@ -103,28 +173,32 @@ export class Mixed {
     if (this.level !== null) this.gone += Math.max(this.owed, this.level * (1 + SOFT) - reach);
     this.level = level;
     this.owed = 0;
-    const apart = Math.sqrt((w * h) / FULL);
-    const columns = Math.max(1, Math.round(w / (1.07 * apart)));
-    const wide = w / columns;
-    const high = (apart * apart) / wide / h;           // of a row, in glasses
-    const size = apart / NEAR;
+    const lay = layIn(glass, FULL);
+    const { high, size } = lay;
+    const sheet = rowsFor(lay, glass);
     const pictures = picturesFor(size, true);
-    const sway = 0.1 * apart;
     ctx.fillStyle = css(GROWTH, 0.16);
     ctx.fillRect(x, y + h * (1 - level), w, h * level);
     const seen = ctx.globalAlpha;
+    const turnedAt = (up) => Math.max(0, Math.min(1, (reach - Math.max(0, up)) / SOFT));
     for (let row = Math.floor(this.gone / high); (row + 0.5) * high < this.gone + 1; row += 1) {
       const up = (row + 0.5) * high - this.gone;       // over the bottom of the glass
       const share = Math.max(0, Math.min(1, up / (0.5 * high), (1 - up) / (0.5 * high)));
       if (share === 0) continue;
-      for (let k = 0; k < columns; k += 1) {
-        const [a, b, c] = [chance(row, k, 1), chance(row, k, 2), chance(row, k, 3)];
-        const turned = Math.max(0, Math.min(1, (reach - Math.max(0, up + (b - 0.5) * high)) / SOFT));
-        const px = x + (k + 0.5 + (row % 2 ? 0.2 : -0.2)) * wide + (a - 0.5) * 0.3 * apart + sway * Math.sin(1.9 * time + 6.3 * b);
-        const py = y + h * (1 - up) + (c - 0.5) * 0.3 * apart + sway * Math.sin(1.6 * time + 6.3 * c);
+      const sway = swayOf(lay, row, time);
+      const middle = y + h * (1 - up);
+      const [most, least] = [turnedAt(up - 0.5 * high), turnedAt(up + 0.5 * high)];
+      if (share === 1 && most === least) {             // all of the row are alike
+        ctx.globalAlpha = seen * (0.6 + 0.4 * most);
+        drawRow(ctx, sheet, lay, glass, row, most === 1, middle, sway);
+        continue;
+      }
+      for (let k = 0; k < lay.columns; k += 1) {
+        const p = lies(lay, w, row, k);
+        const turned = turnedAt(up + (p.own - 0.5) * high);
         ctx.globalAlpha = seen * (0.6 + 0.4 * turned);
-        drawProtein(ctx, pictures, Math.round(turned * (TURNING - 1)), Math.max(x + 0.95 * size, Math.min(x + w - 0.95 * size, px)),
-          Math.min(py, y + h - 0.5 * size), 6.3 * c + 0.25 * Math.sin(1.3 * time + 6.3 * a), size * share);
+        drawProtein(ctx, pictures, Math.round(turned * (TURNING - 1)), x + p.x + sway[0], Math.min(middle + p.y + sway[1], y + h - 0.5 * size),
+          p.angle, size * share);
       }
     }
     ctx.globalAlpha = seen;
