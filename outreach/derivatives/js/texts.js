@@ -62,6 +62,8 @@ export const TEXTS = {
   waves: { es: 'ondas', en: 'waves' },
   butterfly: { es: 'clima', en: 'weather' },
   epidemic: { es: 'epidemia', en: 'epidemic' },
+  quantum: { es: 'cuántica', en: 'quantum' },
+  gravity: { es: 'astrofísica', en: 'astrophysics' },
 
   /* ---------- 1 · Rule of three ---------- */
   s1h: { es: 'Regla de tres', en: 'Rule of three' },
@@ -260,4 +262,34 @@ export const TEXTS = {
     es: 'En la cima la hoja está plana: las dos derivadas valen cero.',
     en: 'At the top the sheet is flat: both derivatives are zero.',
   },
+
+  /* ---------- 9 · An arrow at every place ---------- */
+  s9h: { es: '¿Y si en cada lugar hay una flecha?', en: 'What if there is an arrow at every place?' },
+  s9hill0: {
+    es: 'Una colina vista desde arriba. En cada lugar, una flecha señala hacia donde más se sube. Toca para soltar una bola.',
+    en: 'A hill seen from above. At every place an arrow points to where the climb is steepest. Tap to drop a ball.',
+  },
+  s9hill: {
+    es: 'Cada paso es una regla de tres: la bola sigue la flecha que tiene debajo.',
+    en: 'Each step is a rule of three: the ball follows the arrow under it.',
+  },
+  s9flow: { es: 'Con pasos muy pequeños, la bola fluye. Pulsa ▶.', en: 'With very small steps, the ball flows. Press ▶.' },
+  s9comb: {
+    es: 'Ahora las flechas las pones tú. Péinalas con el dedo, y toca para soltar bolas.',
+    en: 'Now the arrows are yours. Comb them with your finger, and tap to drop balls.',
+  },
+  s9world: {
+    es: 'Las cosas del mundo tienen sus flechas. Mueve la bola.',
+    en: 'The things of the world have their arrows. Move the ball.',
+  },
+  s9end: {
+    es: 'El mundo no sabe a dónde va. Solo sabe cómo cambia a corto plazo. A infinitamente corto plazo. Eso es una ecuación diferencial.',
+    en: 'The world does not know where it is going. It only knows how it changes in the short run. In the infinitely short run. That is a differential equation.',
+  },
+  s9step: { es: 'un paso', en: 'one step' },
+  s9angle: { es: 'ángulo', en: 'angle' },
+  s9speed: { es: 'velocidad', en: 'speed' },
+  s9far: { es: 'distancia al sol', en: 'distance to the sun' },
+  s9healthy: { es: 'sanos', en: 'healthy' },
+  s9ill: { es: 'enfermos', en: 'ill' },
 };

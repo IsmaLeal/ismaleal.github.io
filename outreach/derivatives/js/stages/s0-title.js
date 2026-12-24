@@ -1,5 +1,6 @@
 /* Stage 0 · the title. Under the words, living scenes follow one another: planets, a pendulum,
-   ripples, the butterfly of the weather, an epidemic. Each one is a differential equation stepped in
+   ripples, the butterfly of the weather, an epidemic, a quantum particle, two stars that bend space.
+   Each one is a differential equation stepped in
    time (js/scenes/), and each answers to the reader's finger. A row of buttons, one per scene,
    says which one is on and takes the reader to any other; after that, or after a touch of a scene,
    the scenes no longer change by themselves.
@@ -28,6 +29,8 @@ import { createPendulum } from '../scenes/pendulum.js';
 import { createWaves } from '../scenes/waves.js';
 import { createButterfly } from '../scenes/butterfly.js';
 import { createEpidemic } from '../scenes/epidemic.js';
+import { createQuantum } from '../scenes/quantum.js';
+import { createGravity } from '../scenes/gravity.js';
 
 const STAY = 13;             // seconds a scene is shown
 const FADE = 1.4;            // seconds a scene takes to come out of the dark, and to go back
@@ -40,7 +43,7 @@ export default function setup() {
   const view = openCanvas('c0');
   const { ctx, element } = view;
   const free = byId('s0free');
-  const scenes = [createPlanets(), createPendulum(), createWaves(), createButterfly(), createEpidemic()];
+  const scenes = [createPlanets(), createPendulum(), createWaves(), createButterfly(), createEpidemic(), createQuantum(), createGravity()];
   const buttonRow = byId('s0scenes');
   const buttons = scenes.map((scene, index) => {
     const button = document.createElement('button');

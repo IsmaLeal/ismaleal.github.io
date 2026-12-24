@@ -58,7 +58,7 @@ const SIDE = { x: 0, y: -TAU / 4 };
 const LOW = [40, 66, 110], HIGH = [150, 186, 226];
 
 /* The height of the hill at a place of the ground, from 0 to 1, and its slope along x and along y. */
-function hillAt(x, y) {
+export function hillAt(x, y) {
   const dx = x - TOP[0], dy = y - TOP[1];
   const height = Math.exp(-(NARROW.x * dx * dx + NARROW.y * dy * dy + NARROW.both * dx * dy));
   return {

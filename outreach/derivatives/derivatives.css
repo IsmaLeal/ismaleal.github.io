@@ -158,7 +158,8 @@ html {
   background: rgba(0, 33, 71, 0.72);
 }
 
-#s0 .scenes button[aria-pressed="true"] {
+#s0 .scenes button[aria-pressed="true"],
+#s9 .ctl button[aria-pressed="true"] {
   background: var(--curve);
   color: var(--bg);
 }
@@ -353,6 +354,11 @@ html {
     padding: 0.3rem 0.45rem;
     font-size: 0.9rem;
     white-space: nowrap;
+  }
+
+  /* stage 9 has up to five buttons: they take two rows */
+  #s9 .ctl {
+    flex-wrap: wrap;
   }
 
   .next-stage {
