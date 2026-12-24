@@ -12,7 +12,9 @@
    (setGround in worlds/mould.js), with the mountains TALLER times as tall as they are; a button
    lays the ghost of step 1 on it, to compare (a button and not a step: a new step could change the
    size of the figure, and that would start the mould again). Each country keeps its oats and its
-   ghost of step 1. */
+   ghost of step 1.
+   Going back, a step comes with the oats it had when it was first reached: none in step 1, those of step 1 in
+   steps 2 and 3. */
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
@@ -139,6 +141,12 @@ export default function setup(skin, view) {
     showRelief();
     showGuidance();
   });
+
+  steps.move = (part, back) => {
+    if (back && part === 1) oats = [];
+    if (back && part > 1) oats = (before.get(map.data)?.oats ?? []).slice();
+    steps.goTo(part);
+  };
 
   const settled = () => model.foods.length >= ENOUGH && sinceOat > (onMap() ? MAP_JOINED : JOINED);
 

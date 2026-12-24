@@ -121,6 +121,9 @@ export function isLed(stageId) {
      reachedLast      has the reader been at the last step? (see isLed)
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
+     move(step, back) what the two buttons do: goTo(step), unless the stage puts its own function here. back: the
+                      reader goes back, and the stage puts the step as it was when it was first reached; otherwise
+                      the reader goes on, and the stage sets whatever the step needs from the ones before it
      guide(see, do, idea)   showGuide() for this stage; past the first step the first paragraph has been read */
 export function createSteps(id, lastStep, onStep) {
   const steps = {
@@ -144,11 +147,13 @@ export function createSteps(id, lastStep, onStep) {
 
   steps.guide = (seeKey, doKey, ideaKey = '') => showGuide(id, seeKey, doKey, ideaKey, steps.step > 0 || Boolean(ideaKey));
 
+  steps.move = (step) => steps.goTo(step);
+
   steps.backButton.addEventListener('click', () => {
     readIdeas[id]?.clear();
-    steps.goTo(steps.step - 1);
+    steps.move(steps.step - 1, true);
   });
-  steps.nextButton.addEventListener('click', () => steps.goTo(steps.step + 1));
+  steps.nextButton.addEventListener('click', () => steps.move(steps.step + 1, false));
   stepsOf[id] = steps;
   return steps;
 }

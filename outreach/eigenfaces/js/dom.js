@@ -106,6 +106,7 @@ function saidOnce(stage, title) {
      seconds          time since the step began; the stage adds to it in its draw()
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
+     goTo(step, from) the same, with `from` as the step the reader is said to come from
      isLast()         is this the last step?
      lead(now)        makes the next → button the thing to press: from the first time `now` is true
                       in a step, whenever the reader is on that step. Returns whether it is
@@ -133,8 +134,7 @@ export function createSteps(id, lastStep, onStep) {
   steps.nextButton.classList.add('next');
   steps.nextButton.after(progress);
 
-  steps.goTo = (step) => {
-    const previousStep = steps.step;
+  steps.goTo = (step, previousStep = steps.step) => {
     steps.step = clamp(step, 0, lastStep);
     steps.seconds = 0;
     setVisible(steps.backButton, steps.step > 0);
@@ -167,7 +167,8 @@ export function createSteps(id, lastStep, onStep) {
     doing.textContent = todo.trim();
   };
 
-  steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1));
+  // ← back opens the step as it is when the reader comes to it from the step before it
+  steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1, steps.step - 2));
   steps.nextButton.addEventListener('click', () => {
     if (steps.step < lastStep) steps.goTo(steps.step + 1);
     else stage.dispatchEvent(new CustomEvent('nextstage', { bubbles: true }));   // see deck.js

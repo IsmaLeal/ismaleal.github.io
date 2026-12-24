@@ -8,7 +8,9 @@
    Step 4: the finger erases, and the picture grows back, never the same.
    Step 5: a button makes both substances spread equally fast, and the picture dies; then the other one
            gets its advantage back, and the picture draws again.
-   Going back to any step before the eraser means painting again. */
+   "next" goes on at any moment: from step 0 without a patch, one is painted in the middle of the figure.
+   "back" to steps 1, 2 or 3 empties the picture and paints the patch again, as it was when the step was first
+   reached. */
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible } from '../dom.js';
 import { setText, t } from '../i18n.js';
 import { KILL, SPREAD_U, SPREAD_V } from '../recipe.js';
@@ -38,6 +40,8 @@ const INK = '#F4EFE6';
 /* The white line around the patch: this far outside the edge of the brush, in pixels. The gold
    spreads a little past where it was painted, and the line must stay clear of it. */
 const RIM_GAP = 14;
+/* Half the length of the patch that is painted for the reader who goes on without painting, in widths of the brush. */
+const OWN_PATCH = 1.2;
 
 export default function setup(skin) {
   const same = byId('s1same');
@@ -54,6 +58,7 @@ export default function setup(skin) {
   let race = 'ahead';        // the other spreads faster: 'ahead'; as fast as the gold: 'same'; ahead again: 'back'
   let sinceRace = 0;         // seconds since it last changed
   let dead = false;          // has everything golden gone out?
+  let restoring = false;     // a step before the eraser is being put back as it was (see move)
 
   const steps = createSteps('s1', EQUAL, (step, previous) => {
     ran = 0;
@@ -61,13 +66,40 @@ export default function setup(skin) {
     race = 'ahead';
     if (step === ERASE) rubbed = 0;
     // the picture cannot run backwards: back to a step before the eraser means painting again
-    if (step < previous && step !== PAINT && step < ERASE) {
+    if (step < previous && step !== PAINT && step < ERASE && !restoring) {
       queueMicrotask(() => steps.goTo(PAINT));
       return;
     }
     if (step === PAINT) painted = false;
     showGuidance();
   });
+
+  /* What "back" and "next" do (steps.move, createSteps in ../dom.js).
+     On from the first step with nothing painted: a patch in the middle of the figure.
+     Back to the middle, the rim or the stripes: the picture cannot run backwards, so it is emptied and the
+     patch painted again; the model then runs first for as long as it had run when that step was first reached. */
+  function move(part, back) {
+    if (!back && steps.step === PAINT && !painted && active) {
+      const { x, y } = middle();
+      const half = OWN_PATCH * skin.toolRadius('paint');
+      patch = [[{ x: x - half, y }, { x: x + half, y }]];
+      skin.paint(x - half, y, x + half, y);
+      painted = true;
+    }
+    const repaint = back && part > PAINT && part < ERASE;
+    restoring = repaint;
+    steps.goTo(part);
+    restoring = false;
+    if (!repaint) return;
+    if (active) {
+      skin.sow(0);
+      skin.wipe();
+      for (const [from, to] of patch) skin.paint(from.x, from.y, to.x, to.y);
+    }
+    ran = -[0, 0, MIDDLE_TIME, MIDDLE_TIME + RIM_TIME][part];
+    showGuidance();
+  }
+  steps.move = move;
 
   function changeRace(wanted) {
     race = wanted;

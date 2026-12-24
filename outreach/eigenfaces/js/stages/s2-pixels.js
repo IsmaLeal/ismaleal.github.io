@@ -10,7 +10,8 @@
    Step 3  three dots of the face get a slider each, and the face is a point of the box of
            stage 1, with a 3-dot photo at each corner; the other dots are directions that do
            not fit in a drawing. Key idea: a face is a point in a space of about 5000
-           dimensions. No "next" here: once a slider has moved, a button adds another face
+           dimensions. No "next" here: a button adds another face, and pulses once a slider
+           has moved
    Step 4  another face (the other of the two that stage 3 blends) is another point of the
            box, and a slider takes a point from one face to the other (the slider of stage 3:
            the same two names at its ends, the same click into its middle). In the middle it is
@@ -356,8 +357,9 @@ export default function setup() {
     setHighlighted(mixLine, action === 'mix');
     const leads = steps.lead(action === 'add' || action === 'next'
       || (action === '' && steps.isLast()));
-    // the button that adds a face is the way on from the box: it comes once a slider has moved
-    setVisible(addButton, step === STEP_POINT && leads);
+    // the button that adds a face is the way on from the box: there from the start of the step,
+    // it pulses once a slider has moved
+    setVisible(addButton, step === STEP_POINT);
     setHighlighted(addButton, step === STEP_POINT && leads);
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }

@@ -2,7 +2,8 @@
    until it reaches the rim (worlds/lightning.js). The steps tell what is the same as in the snowflake
    (the same sum: every cell is the mean of its neighbours, so the tips are fed first) and what
    changes (the spark grows one cell at a time, by lot); in step 4 the slider changes eta.
-   Every tap starts a new spark; the steps change only when the reader asks. */
+   Every tap starts a new spark; the steps change only when the reader asks.
+   "back" puts the slider where it was at first, and back at step 0 the circle is empty again. */
 import { byId, createSteps, figureBox, setHighlighted, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
@@ -37,6 +38,18 @@ export default function setup(skin, view) {
   let place = null;                // { x, y, side, radius }: the middle of the circle, pixels per cell, cells
 
   const steps = createSteps('s5b', LAST_STEP, showGuidance);
+  steps.move = (part, back) => {
+    if (back) {
+      moved = false;
+      tried = false;
+      slider.value = slider.defaultValue;
+      if (part === 0) {
+        sparks = 0;
+        if (place) lay();
+      }
+    }
+    steps.goTo(part);
+  };
 
   function lay() {
     const [left, top, width, height] = figureBox('s5b');

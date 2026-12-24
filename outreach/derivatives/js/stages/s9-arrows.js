@@ -24,7 +24,7 @@
               or down: that line is drawn, and the name of its side of the sheet is lit
      end      once three of them are seen whole: the last sentence. The seven are still there
    Nothing moves unless the reader has pressed the button that starts the flow. */
-import { TAU, clamp } from '../math.js';
+import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
@@ -33,7 +33,13 @@ import { hillAt } from './s8-hill.js';
 import { drawCar } from '../car.js';
 import { MORE_MARKS, MORE_RULES, MORE_TRIES, drawSpeed } from './s9-more.js';
 
-const MOMENTS = ['hill', 'many', 'flow', 'bare', 'comb', 'world', 'end'];
+const MOMENTS = ['stamp', 'above', 'hill', 'many', 'flow', 'bare', 'comb', 'world', 'end'];
+const CAMERA = { yaw: -0.5, pitch: 0.5 };      // how the hill is seen at first: as in stage 8
+const START = [0.3, 0.22];      // where the point is at first, as in stage 8
+const BRUSH = 0.1;              // of the side of the ground: the red arrow is stamped on the places this near the point
+const STAMPED_ENOUGH = 0.3;     // the part of the places that must have their arrow before going on
+const TURN_SECONDS = 1.8;       // the camera going over the hill, once the reader has gone on
+const MESH = 14;                // lines of the hill each way
 const VIOLET = '#E1AFED';       // --a3 of ../../outreach.css
 const BALL_COLORS = [REAL, GUESS, COLOR.ink, VIOLET];
 const LOW = [0, 33, 71], HIGH = [70, 104, 150];      // the hill from above: low and high ground
@@ -226,7 +232,8 @@ Object.assign(MARKS, MORE_MARKS);
 // the seven of the title, in its order, and four more
 const WORLD = ['planets', 'pendulum', 'waves', 'butterfly', 'epidemic', 'quantum', 'gravity', 'spring', 'skydiver', 'hares', 'heart'];
 const SEEN_ENOUGH = 3;          // things of the world seen whole before the last sentence
-const ARROWS = 2;               // the step at which the arrows come
+const PARTS = 2;                // the step of a thing of the world at which one arrow is built from its two parts
+const ARROWS = 3;               // the step at which the arrows come
 /* The places the reader is asked to let the ball go from, one after another: two on one line from
    left to right (only what the horizontal side means changes), then two on one line up or down
    from one of those (only what the vertical side means changes). */
@@ -241,7 +248,7 @@ const TRIES = {
 };
 const ACROSS = 2;               // the tries that go from left to right
 Object.assign(TRIES, MORE_TRIES);
-const STEPS = 7;                // the steps of each thing: the thing, the ball, the arrows, four tries
+const STEPS = 8;                // the steps of each thing: the thing, the ball, the arrows, four tries
 const NEAR_ENOUGH = 0.12;       // of the side: a ball let go this near the ring goes to the ring
 const FIELD = 36;               // the most hares, and the most foxes, drawn in the field
 // where each hare and each fox of the field is, in radii of the frame: always the same, and scattered
@@ -282,10 +289,15 @@ export default function setup() {
   let time = 0;
   let fade = 0;                 // how far the hill has gone from under the arrows: 0 to 1
   let stepsMany = 0;            // presses of "one step" with several starts
+  let point = [...START];       // the point on the hill, while the reader stamps its arrow
+  const stamped = new Set();    // the places of the ground that have their arrow: 'i,j'
+  let turned = 0;               // how far the camera has gone over the hill: 0 to 1
 
   const name = () => MOMENTS[moment];
   const from = (other) => moment >= MOMENTS.indexOf(other);
-  const canGoOn = () => (name() === 'hill' ? steps >= STEPS_ENOUGH
+  const canGoOn = () => (name() === 'stamp' ? stamped.size >= STAMPED_ENOUGH * arrowsAcross(layout().side) ** 2
+    : name() === 'above' ? turned >= 1
+    : name() === 'hill' ? steps >= STEPS_ENOUGH
     : name() === 'many' ? balls.length >= MANY && stepsMany >= 1
     : name() === 'flow' ? flowed
     : name() === 'bare' ? true
@@ -316,7 +328,11 @@ export default function setup() {
           : from('world') && shown === ARROWS && !flowed ? playButton
             : target() && placed && !tried ? playButton
               : from('world') && shown === STEPS - 1 && tried ? ruleButtons[nextUnseen()] : undefined);
-    say(line, 's9' + (closing ? 'end' : from('world') ? rule + (shown + 1) : name() === 'hill' && dropped === 0 ? 'hill0' : name()));
+    if (closing) say(line, 's9end');
+    else if (from('world') && shown === PARTS) say(line, 's9parts', t(RULES[rule].axes[0]), t(RULES[rule].axes[1]));
+    // the sentences of a thing keep their numbers: the step of the two parts is between its second and its third
+    else if (from('world')) say(line, 's9' + rule + (shown < PARTS ? shown + 1 : shown));
+    else say(line, 's9' + (name() === 'stamp' && stamped.size === 0 ? 'stamp0' : name() === 'hill' && dropped === 0 ? 'hill0' : name()));
     parts();
   }
 
@@ -508,6 +524,7 @@ export default function setup() {
             dropped = 0;
           }
           if (name() === 'hill') steps = 0;
+          if (name() === 'stamp') turned = 0;
           stepsMany = 0;
         }
       }
@@ -542,6 +559,13 @@ export default function setup() {
 
   element.addEventListener('pointerdown', (event) => {
     const at = pointerPosition(element, event);
+    if (name() === 'above') return;
+    if (name() === 'stamp') {
+      // anywhere on the drawing: the point goes the way the finger goes
+      finger = { at, from: at, moved: 0, ball: null, point: true };
+      element.setPointerCapture?.(event.pointerId);
+      return;
+    }
     const place = layout().onSheet(...at);
     if (!inside(...place) || (from('world') && shown === 0)) return;
     finger = { at, from: at, moved: 0, ball: null };
@@ -568,7 +592,10 @@ export default function setup() {
     const now = pointerPosition(element, event);
     const { onSheet } = layout();
     finger.moved += Math.hypot(now[0] - finger.at[0], now[1] - finger.at[1]);
-    if (finger.ball) putBall(onSheet(...now));
+    if (finger.point) {
+      const [moveX, moveY] = camera().onGround(now[0] - finger.at[0], now[1] - finger.at[1]);
+      movePoint(moveX, moveY);
+    } else if (finger.ball) putBall(onSheet(...now));
     else if (name() === 'comb' && finger.moved > TAP) {
       const before = canGoOn();
       combArrows(onSheet(...finger.at), onSheet(...now));
@@ -579,7 +606,7 @@ export default function setup() {
   element.addEventListener('pointerup', () => {
     if (finger === null) return;
     // a tap leaves a ball; on the hill, at first, it puts the one who climbs there
-    if (!finger.ball && finger.moved <= TAP) {
+    if (!finger.point && !finger.ball && finger.moved <= TAP) {
       if (name() === 'hill') {
         balls = [];
         dropped = 0;
@@ -638,6 +665,119 @@ export default function setup() {
       at: (x, y) => [left + side * x, top + side * (1 - y)],
       onSheet: (px, py) => [(px - left) / side, 1 - (py - top) / side],
     };
+  }
+
+  /* ---------- the hill of stage 8, and its red arrow stamped on the ground ---------- */
+
+  /* Where a place of the ground at a height is on the canvas, for the camera as it is now: from
+     the side, as in stage 8, to straight above, where the ground is exactly the sheet. */
+  function camera() {
+    const { side, left, top } = layout();
+    const over = smoothStep(turned);
+    const yaw = mix(CAMERA.yaw, 0, over), pitch = mix(CAMERA.pitch, TAU / 4, over);
+    const size = side * mix(0.72, 1, over), tall = 0.55 * size * Math.cos(pitch);
+    const cos = Math.cos(yaw), sin = Math.sin(yaw), tilt = Math.sin(pitch);
+    const centreX = left + side / 2, centreY = top + side / 2 + mix(0.17 * side, 0, over);
+    return {
+      over, side,
+      at: (gx, gy, height = 0) => [
+        centreX + size * ((gx - 0.5) * cos - (gy - 0.5) * sin),
+        centreY - size * tilt * ((gx - 0.5) * sin + (gy - 0.5) * cos) - tall * height,
+      ],
+      /* How far on the ground a move of the finger on the canvas is. */
+      onGround: (px, py) => [(px * cos - py * sin / tilt) / size, (-px * sin - py * cos / tilt) / size],
+    };
+  }
+
+  /* The point goes this far on the ground, and its arrow is stamped on the places near it. */
+  function movePoint(moveX, moveY) {
+    const before = canGoOn(), first = stamped.size === 0;
+    point = [clamp(point[0] + moveX, 0.03, 0.97), clamp(point[1] + moveY, 0.03, 0.97)];
+    const count = arrowsAcross(layout().side);
+    for (let j = 0; j < count; j++) {
+      for (let i = 0; i < count; i++) {
+        if (Math.hypot((i + 0.5) / count - point[0], (j + 0.5) / count - point[1]) <= BRUSH) stamped.add(i + ',' + j);
+      }
+    }
+    if (first || before !== canGoOn()) update();
+  }
+
+  /* An arrow drawn flat on the canvas from one place to another. */
+  function flatArrow(from, to, color, width, alpha) {
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (long < 2 || alpha <= 0) return;
+    const wayX = (to[0] - from[0]) / long, wayY = (to[1] - from[1]) / long, head = Math.min(3.2 * width, 0.5 * long);
+    stroke(ctx, { color, width, alpha, cap: 'round', join: 'round' }, () => {
+      ctx.moveTo(...from);
+      ctx.lineTo(...to);
+      ctx.moveTo(to[0] - head * (wayX + 0.6 * wayY), to[1] - head * (wayY - 0.6 * wayX));
+      ctx.lineTo(...to);
+      ctx.lineTo(to[0] - head * (wayX - 0.6 * wayY), to[1] - head * (wayY + 0.6 * wayX));
+    });
+  }
+
+  /* The hill seen from where the camera is, the point on it with its red arrow, and on the ground
+     the arrows stamped so far: red near the point, grey where the point has left. While the
+     camera goes over the hill, the places with no arrow yet get theirs. */
+  function drawHill() {
+    const { at, over, side } = camera();
+    const high = (gx, gy) => hillAt(gx, gy).height;
+    // the ground, in the shades it has from above
+    for (let j = 0; j < SHADES; j++) {
+      for (let i = 0; i < SHADES; i++) {
+        const height = high((i + 0.5) / SHADES, (j + 0.5) / SHADES);
+        ctx.fillStyle = `rgb(${LOW.map((low, k) => Math.round(low + (HIGH[k] - low) * height)).join()})`;
+        ctx.beginPath();
+        ctx.moveTo(...at(i / SHADES, j / SHADES));
+        ctx.lineTo(...at((i + 1) / SHADES, j / SHADES));
+        ctx.lineTo(...at((i + 1) / SHADES, (j + 1) / SHADES));
+        ctx.lineTo(...at(i / SHADES, (j + 1) / SHADES));
+        ctx.fill();
+      }
+    }
+    // the arrows on the ground
+    const count = arrowsAcross(side), step = hillStep(side);
+    for (let j = 0; j < count; j++) {
+      for (let i = 0; i < count; i++) {
+        const x = (i + 0.5) / count, y = (j + 0.5) / count, has = stamped.has(i + ',' + j);
+        const [fastX, fastY] = RULES.hill.flow(x, y);
+        const near = name() === 'stamp' && Math.hypot(x - point[0], y - point[1]) <= BRUSH;
+        flatArrow(at(x, y), at(x + fastX * step, y + fastY * step), near ? GUESS : COLOR.ink, near ? 2.2 : 1.2, has ? (near ? 1 : 0.7) : 0.7 * over);
+      }
+    }
+    // the hill over the ground, as a net; it goes as the camera comes over it
+    for (let k = 0; k <= MESH; k++) {
+      for (const along of [(u) => [k / MESH, u], (u) => [u, k / MESH]]) {
+        stroke(ctx, { color: COLOR.ink, width: 1, alpha: 0.32 * (1 - over), join: 'round' }, () => {
+          for (let n = 0; n <= 40; n++) {
+            const [gx, gy] = along(n / 40);
+            const place = at(gx, gy, high(gx, gy));
+            if (n) ctx.lineTo(...place);
+            else ctx.moveTo(...place);
+          }
+        });
+      }
+    }
+    // the point, its red arrow on the hill, and the same arrow fallen flat under it
+    const [x, y] = point, { height, alongX, alongY } = hillAt(x, y);
+    const [fastX, fastY] = RULES.hill.flow(x, y);
+    const toX = x + 2 * fastX * step, toY = y + 2 * fastY * step;
+    const rise = (toX - x) * alongX + (toY - y) * alongY;      // along the sheet that touches the hill at the point
+    const gone = 1 - over;
+    stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.6 * gone, dash: [3, 4] }, () => {
+      ctx.moveTo(...at(x, y, height));
+      ctx.lineTo(...at(x, y));
+    });
+    flatArrow(at(x, y), at(toX, toY), GUESS, 2.6, gone);
+    flatArrow(at(x, y, height), at(toX, toY, height + rise), GUESS, 4, gone);
+    ctx.save();
+    ctx.globalAlpha = gone;
+    dot(ctx, ...at(x, y, height), 7, COLOR.ink);
+    ctx.restore();
+    if (name() === 'stamp' && stamped.size === 0) {
+      const beat = pulseAt(time);
+      stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => ctx.arc(...at(x, y, height), 14 + 6 * beat, 0, TAU));
+    }
   }
 
   /* How many arrows the sheet has each way. */
@@ -758,6 +898,28 @@ export default function setup() {
     }
   }
 
+  /* The red arrow at a ball and its two parts: along x in the colour of x of stage 8, along y in
+     that of y. On the hill it is as long as one step. */
+  function drawParts(ball, at) {
+    if (ball.gone) return;
+    const { side } = layout();
+    const [fastX, fastY] = flow(ball.x, ball.y);
+    let long;
+    if (rule === 'hill') {
+      // as long as one step, or longer where a step is too short for its two parts to be seen
+      long = Math.max(hillStep(side), 64 / (side * Math.max(1e-9, Math.hypot(fastX, fastY))));
+    } else {
+      // of a thing of the world: the fastest arrow of the sheet is a quarter of its side
+      let fastest = 1e-9;
+      for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) fastest = Math.max(fastest, Math.hypot(...flow((i + 0.5) / 9, (j + 0.5) / 9)));
+      long = 0.25 / Math.max(fastest, Math.hypot(fastX, fastY));
+    }
+    const from = at(ball.x, ball.y), corner = at(ball.x + fastX * long, ball.y), to = at(ball.x + fastX * long, ball.y + fastY * long);
+    flatArrow(from, corner, REAL, 3, 1);
+    flatArrow(corner, to, VIOLET, 3, 1);
+    flatArrow(from, to, GUESS, 3.4, 1);
+  }
+
   function drawBalls({ at }) {
     // the line of the tries, and where each try before began
     const goal = target(), [left, low] = at(0, 0), [right, high] = at(1, 1);
@@ -807,6 +969,7 @@ export default function setup() {
         }
         if (pen) ctx.lineTo(...at(ball.x, ball.y));
       });
+      if (name() === 'hill' || (from('world') && shown === PARTS)) drawParts(ball, at);
       // while the reader steps, each step is a straight link with its joints
       if (name() === 'hill' || name() === 'many') for (const place of ball.way) dot(ctx, ...at(...place), 3, ball.color);
     }
@@ -934,9 +1097,17 @@ export default function setup() {
     if (from('bare')) fade = Math.min(1, fade + dt / FADE_SECONDS);
     if (flowing && (!from('world') || shown >= ARROWS)) flowFor(dt);
     clear(view);
+    if (name() === 'above' && turned < 1) {
+      turned = Math.min(1, turned + dt / TURN_SECONDS);
+      if (turned === 1) update();
+    }
+    if (name() === 'stamp' || name() === 'above') {
+      drawHill();
+      return;
+    }
     const where = layout();
     if (!from('world') || shown > 0) {
-      drawSheet(where, !from('world') || shown >= ARROWS);
+      drawSheet(where, !from('world') || shown >= ARROWS);      // at the step of the two parts: the sheet with no arrows yet
       if (from('world') && shown >= ARROWS) drawMarks(where);
       drawBalls(where);
     }

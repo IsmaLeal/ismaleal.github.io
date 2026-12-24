@@ -17,7 +17,9 @@
      6  the giraffe, empty: the same equation, the gold fading more slowly; a touch sows it as the cheetah
      7  the giraffe sown again, and a slider that moves the numbers from the cheetah's to the
         giraffe's; letting go of it sows again
-   "next" lights up once the picture shows what the step says. */
+   "next" lights up once the picture shows what the step says, and goes on at any moment: on an empty cheetah
+   or giraffe it sows the small drops first. "back" is there on every step but the first: from the slider it
+   leads to the empty giraffe, and from there to the last step of the cheetah. */
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showGuide } from '../dom.js';
 import { t } from '../i18n.js';
 import { clamp, mix } from '../math.js';
@@ -164,6 +166,7 @@ export default function setup(skin) {
   let growing = 0;          // stretches of the angelfish still to come
   let grown = false;        // has the angelfish grown since it was last empty?
   let played = false;       // has the reader moved the slider of step 7?
+  let waiting = false;      // "next" does not light up yet: the pattern of the step is still to grow
 
   const toldStepByStep = () => name === 'cheetah' || name === 'giraffe';
 
@@ -185,6 +188,16 @@ export default function setup(skin) {
     }
     showGuidance();
   });
+
+  /* What "back" and "next" do (steps.move, createSteps in ../dom.js). On from an empty cheetah or giraffe: the
+     small drops that the first touch would have sown. Back to the giraffe: empty, as it was first seen, and the
+     slider where it was at first. */
+  steps.move = (step, back) => {
+    if (!back && !drawn && active) sow();
+    if (back && step === GIRAFFE) slider.value = slider.defaultValue;
+    steps.goTo(step);
+    if (back && step === GIRAFFE && active) place();
+  };
 
   /* Has the picture grown, so that the step can be read against it, or the angelfish grow? */
   const ready = () => drawn && sinceDrawn > GROWN_SECONDS[name];
@@ -213,10 +226,10 @@ export default function setup(skin) {
     growButton.disabled = growing > 0 || !ready();
     setHighlighted(growButton, name === 'fish' && !grown && !growButton.disabled);
     // the back / next of the steps, only on the cheetah and the giraffe
-    setVisible(steps.backButton, toldStepByStep() && step > TOUCH && step < GIRAFFE);
+    setVisible(steps.backButton, toldStepByStep() && step > TOUCH);
     setVisible(steps.nextButton, toldStepByStep() && step < PLAY);
-    steps.nextButton.disabled = (step === TOUCH || step === GIRAFFE) && !ready();
-    setHighlighted(steps.nextButton, toldStepByStep() && step < PLAY && !steps.nextButton.disabled);
+    waiting = (step === TOUCH || step === GIRAFFE) && !ready();
+    setHighlighted(steps.nextButton, toldStepByStep() && step < PLAY && !waiting);
     setVisible(sliderBox, toldStepByStep() && step === PLAY);
     setHighlighted(slider, step === PLAY && !played);
     slider.setAttribute('aria-label', t('s3knob'));
@@ -417,7 +430,7 @@ export default function setup(skin) {
       if (!drawn) drawHint();
       const step = steps.step;
       // "next" waits until the pattern has grown, and lights up then
-      if (toldStepByStep() && (step === TOUCH || step === GIRAFFE) && steps.nextButton.disabled && ready()) showGuidance();
+      if (toldStepByStep() && (step === TOUCH || step === GIRAFFE) && waiting && ready()) showGuidance();
       if (name === 'fish' && !grown && growing === 0 && growButton.disabled && ready()) showGuidance();
       if (name !== 'cheetah') return;
       if (step === TAIL) skin.callOut(...skin.onShape(...TAIL_AT), t('s3look'), seconds);

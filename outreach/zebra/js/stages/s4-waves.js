@@ -4,7 +4,8 @@
    Steps 1 to 4: the same model in a heart. A point near the top sparks at a steady pace, a beat; the
    reader cuts a ring, and the spiral that curls up takes over; "defibrillate" fires every cell at
    once, the spiral goes out, and the beat comes back.
-   Every step moves on only when the reader presses "next". */
+   Every step moves on only when the reader presses "next".
+   "back" empties the picture: the step comes as it was first seen, with no cut and no shock. */
 import { byId, createFullView, createSteps, figureBox, setHighlighted, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
@@ -140,6 +141,15 @@ export default function setup(skin, view) {
     }
     showGuidance();
   });
+
+  steps.move = (part, back) => {
+    steps.goTo(part);
+    if (!back || part === 0) return;       // back to step 0, the grid has just been laid
+    cut = 0;
+    shocked = false;
+    if (active) world.lay();
+    showGuidance();
+  };
 
   /* What the reader sees, what to do now and the key idea; "next" lights up once the step has been seen. */
   function showGuidance() {

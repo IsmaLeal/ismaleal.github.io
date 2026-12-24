@@ -266,13 +266,29 @@ export const TEXTS = {
 
   /* ---------- 9 · An arrow at every place ---------- */
   s9h: { es: '¿Y si en cada lugar hay una flecha?', en: 'What if there is an arrow at every place?' },
+  s9stamp0: {
+    es: 'La colina y su flecha roja. Arrastra para mover el punto.',
+    en: 'The hill and its red arrow. Drag to move the point.',
+  },
+  s9stamp: {
+    es: 'La flecha roja cae al suelo, y ahí se queda. Sigue moviendo el punto.',
+    en: 'The red arrow falls to the ground, and stays there. Keep moving the point.',
+  },
+  s9above: {
+    es: 'Desde arriba, la colina es un mapa de flechas: en cada lugar, su flecha roja.',
+    en: 'From above, the hill is a map of arrows: at every place, its red arrow.',
+  },
   s9hill0: {
-    es: 'La colina vista desde arriba. En cada lugar hay una flecha. Toca un lugar para ponerme ahí.',
-    en: 'The hill seen from above. At every place there is an arrow. Tap a place to put me there.',
+    es: 'Toca un lugar para ponerme ahí.',
+    en: 'Tap a place to put me there.',
   },
   s9hill: {
-    es: 'La flecha es una velocidad: dice hacia dónde ir, y cómo de rápido. Pulsa «un paso».',
-    en: 'The arrow is a speed: it says where to go, and how fast. Press "one step".',
+    es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. Juntas dicen hacia dónde voy, y cómo de rápido. Pulsa «un paso».',
+    en: 'My arrow is two speeds: one along x, one along y. Together they say where I go, and how fast. Press "one step".',
+  },
+  s9parts: {
+    es: (x, y) => `Aquí no hay colina, pero la flecha se hace igual, con dos velocidades: hacia la derecha, lo rápido que cambia «${x}»; hacia arriba, lo rápido que cambia «${y}». Mueve la bola.`,
+    en: (x, y) => `There is no hill here, but the arrow is made the same way, from two speeds: to the right, how fast "${x}" changes; upwards, how fast "${y}" changes. Move the ball.`,
   },
   s9many: {
     es: 'Ahora pon más coches. Toca más lugares, y pulsa «un paso».',
