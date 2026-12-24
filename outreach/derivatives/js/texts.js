@@ -173,6 +173,10 @@ export const TEXTS = {
   s6time: { es: 'Estoy quieto y pasa el tiempo. Mi termómetro sube.', en: 'I stand still and time goes by. My thermometer goes up.' },
   s6space0: { es: 'Ahora el tiempo está parado: muéveme a mí.', en: 'Now time stands still: move me.' },
   s6space: { es: 'El tiempo está parado y yo subo. Mi termómetro baja.', en: 'Time stands still and I climb. My thermometer goes down.' },
+  s6ratio: {
+    es: 'Mi termómetro cambia con el tiempo, y también con el camino.',
+    en: 'My thermometer changes with time, and also with the road.',
+  },
   s6tiny: {
     es: 'Con trocitos muy pequeños se escribe así: dT es un trocito de temperatura.',
     en: 'With very small pieces it is written like this: dT is a small piece of temperature.',

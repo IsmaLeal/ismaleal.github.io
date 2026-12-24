@@ -2,11 +2,12 @@
    thermometer. The temperature depends on two things: the time of day (the sun, which the reader
    drags along its line in the sky) and the place (the car, which the reader drags along the road).
 
-   The moments, one after another with the button "go on":
+   The moments, one after another with the button "go on"; nothing changes without a press:
      time     the car stands still and the reader moves the sun: 1 h → 2 °C
      space    the sun stands still and the reader moves the car: 1 km → −6 °C
-     tiny     the two rules of three become two fractions of numbers, and those become dT over
-              dt and dT over dx, with the fractions of numbers small under them
+     ratio    the two rules of three become two fractions of numbers
+     tiny     the two fractions become dT over dt and dT over dx, with the fractions of numbers
+              small under them
      partial  each d becomes ∂, with its name, and the line of the sun and the ground light up
      both     the sun and the car are back at the start and both are free; beside the thermometer,
               from the mark of the start, a bar for the part of the change that comes from the
@@ -50,10 +51,9 @@ const STEP = 0.1;               // the sun moves by this many hours, and the car
 const WORDS = 17;
 const SMALL = 13;               // the size of the small row of numbers under the equation
 const PART = 12;                // the size of the numbers of the two parts, under their terms
-const TINY_SECONDS = 3.6;       // the rules of three becoming fractions and then letters
-const PARTIAL_SECONDS = 1.4;    // each d becoming ∂
+const CHANGE_SECONDS = 0.7;     // after the press of "go on": what was written goes and the next comes
 const SLIDE_SECONDS = 1.3;      // the bars going under their terms
-const MOMENTS = ['time', 'space', 'tiny', 'partial', 'both', 'total', 'surface'];
+const MOMENTS = ['time', 'space', 'ratio', 'tiny', 'partial', 'both', 'total', 'surface'];
 const COLD = [150, 190, 235], WARM = [254, 172, 158];      // the colours of the coldest and of the warmest
 
 const shade = (degrees, alpha = 1) => {
@@ -70,12 +70,12 @@ export default function setup() {
 
   let moment = 0;               // index in MOMENTS
   let hour = DAWN;              // where the sun is
-  let place = 0;                // km: where the car is
+  let place = 0;                // km: where the car is, in tenths: what every number is made from
+  let carAt = 0;                // km: where the car is drawn: under the finger, with no steps
   let sunMoved = false, carMoved = false;
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
   let time = 0;
   let since = 0;                // seconds since this moment began
-  let wasReady = false;         // could the reader go on, at the last frame?
   let barBoxes = [];            // where the two bars are beside the thermometer: [x, y, width, height] each
   let termBoxes = [];           // where the two bars go under their terms of the equation
 
@@ -84,7 +84,7 @@ export default function setup() {
   const withBars = () => name() === 'both' || name() === 'total';
   const canGoOn = () => (name() === 'time' ? hour - DAWN >= ENOUGH_HOURS
     : name() === 'space' ? place >= ENOUGH_KM : name() === 'both' ? hour > DAWN && place > 0
-      : name() === 'tiny' ? since >= TINY_SECONDS : name() === 'partial' ? since >= PARTIAL_SECONDS : !last());
+      : !last());
   const snap = (value) => Math.round(value / STEP) * STEP;
 
   /* Where everything goes: the corner for the words at the top, under it the line of the sun,
@@ -113,6 +113,7 @@ export default function setup() {
     if (name() === 'both') {      // back at the start: dawn, at the foot of the road
       hour = DAWN;
       place = 0;
+      carAt = 0;
     }
     update();
   });
@@ -130,7 +131,8 @@ export default function setup() {
       sunMoved = true;
       if (first || before !== canGoOn()) update();
     } else {
-      place = snap(clamp(mix(RANGE.t[0], RANGE.t[1], (x - plot.left) / (plot.right - plot.left)), 0, ROAD_END));
+      carAt = clamp(mix(RANGE.t[0], RANGE.t[1], (x - plot.left) / (plot.right - plot.left)), 0, ROAD_END);
+      place = snap(carAt);
       const first = !carMoved;
       carMoved = true;
       if (first || before !== canGoOn()) update();
@@ -143,7 +145,7 @@ export default function setup() {
     let what = y < sunY + SUN + 14 ? 'sun' : 'car';
     if (!free(what)) what = what === 'sun' ? 'car' : 'sun';
     if (!free(what)) return;
-    const at = what === 'sun' ? sunX(hour) : px(place);
+    const at = what === 'sun' ? sunX(hour) : px(carAt);
     // near it the drag is relative; anywhere else it comes under the finger
     const offset = Math.abs(x - at) < GRAB_REACH ? at - x : 0;
     grabbed = { what, offset };
@@ -184,7 +186,7 @@ export default function setup() {
      derivatives are named after them. */
   function drawAxes({ plot, px, sunY }) {
     // lit once each d has become ∂
-    const lit = moment > MOMENTS.indexOf('partial') || (name() === 'partial' && since >= PARTIAL_SECONDS / 2);
+    const lit = moment > MOMENTS.indexOf('partial') || (name() === 'partial' && since >= CHANGE_SECONDS / 2);
     const beat = pulseAt(time);
     const style = (color) => (lit ? { color, width: 4, alpha: 0.9 - 0.4 * beat, cap: 'round' } : { color: COLOR.ink, width: 1.2, alpha: 0.6 });
     stroke(ctx, style(REAL), () => {
@@ -234,8 +236,8 @@ export default function setup() {
   }
 
   function drawCar({ plot, px, py }) {
-    const x = px(place), y = py(positionAt(place));
-    const slope = speedAt(place) * (py(0) - py(1)) / (px(1) - px(0));
+    const x = px(carAt), y = py(positionAt(carAt));
+    const slope = speedAt(carAt) * (py(0) - py(1)) / (px(1) - px(0));
     drawSideCar(ctx, x, y, -Math.atan(slope), 1);
     if (name() !== 'space' || carMoved) return;
     const beat = pulseAt(time);
@@ -469,26 +471,22 @@ export default function setup() {
         { from: t('amount')(span, unit), to: t('change')(rate * span), color: COLOR.ink },
         { from: `1 ${unit}`, to: `${t('whole')(rate)} °C`, color: ofTime ? GUESS : REAL },
       ]);
-    } else if (name() === 'tiny') {
-      // the two rules of three; then the two fractions of numbers; then the letters
-      const u = since / TINY_SECONDS;
-      if (u < 0.3) {
-        drawRuleOfThree(ctx, plot, [
+    } else if (name() === 'ratio' || name() === 'tiny' || name() === 'partial') {
+      /* One change at each press of "go on": the two rules of three become two fractions of
+         numbers; those become the letters with d; each d becomes ∂. */
+      const states = [
+        () => drawRuleOfThree(ctx, plot, [
           { from: '1 h', to: `${t('whole')(WARMING)} °C`, color: GUESS },
           { from: '1 km', to: `${t('whole')(COOLING)} °C`, color: REAL },
-        ]);
-        veil(where, (u - 0.2) / 0.1);
-      } else if (u < 0.7) {
-        drawPair(where, null);
-        veil(where, u < 0.5 ? 1 - (u - 0.3) / 0.1 : (u - 0.6) / 0.1);
-      } else {
-        drawPair(where, 'd', true);
-        veil(where, 1 - (u - 0.7) / 0.1);
-      }
-    } else if (name() === 'partial') {
-      const u = since / PARTIAL_SECONDS;
-      drawPair(where, u < 0.5 ? 'd' : '∂');
-      veil(where, u < 0.5 ? (u - 0.25) / 0.25 : 1 - (u - 0.5) / 0.25);
+        ]),
+        () => drawPair(where, null),
+        () => drawPair(where, 'd', true),
+        () => drawPair(where, '∂'),
+      ];
+      const to = ['ratio', 'tiny', 'partial'].indexOf(name()) + 1;
+      const u = since / CHANGE_SECONDS;
+      states[u < 0.5 ? to - 1 : to]();
+      veil(where, 1 - Math.abs(2 * u - 1));
     } else if (name() === 'total') {
       drawEquation(where);
     } else {
@@ -561,10 +559,8 @@ export default function setup() {
   function draw(dt) {
     time += dt;
     since += dt;
-    if (canGoOn() !== wasReady) {      // a change that came with the time: the button appears
-      wasReady = canGoOn();
-      update();
-    }
+    // let go, the car rolls the little that is left to its tenth of a km
+    if (grabbed?.what !== 'car') carAt = Math.abs(place - carAt) < 0.001 ? place : mix(carAt, place, Math.min(1, 12 * dt));
     clear(view);
     const where = layout();
     if (name() === 'surface') {
