@@ -342,36 +342,44 @@ html {
   }
 }
 
-/* ---------- stage 3: the slider of the size of the step ----------
-   Wide, so that each of its places is a clear move of the finger, with a knob a finger can hold. */
-#s3size {
+/* ---------- stage 3: the slider of the number of rules of three ----------
+   Its question, with the number chosen, over it. Wide, so that each of its places is a clear move
+   of the finger, with a knob a finger can hold. */
+#s3ask {
+  flex-direction: column;
+  gap: 0.1rem;
+  width: min(24rem, 100%);
+  color: var(--a1);
+}
+
+#s3count {
   width: min(24rem, 100%);
   height: 2.5rem;
 }
 
-#s3size::-webkit-slider-thumb {
+#s3count::-webkit-slider-thumb {
   width: 1.5rem;
   height: 1.5rem;
   margin-top: -0.7rem;
 }
 
-#s3size::-moz-range-thumb {
+#s3count::-moz-range-thumb {
   width: 1.5rem;
   height: 1.5rem;
 }
 
 /* When the slider leads, its knob pulses, not its whole box. The glow of the knob has the colour
    of the slider's text, which is what pulses: a knob cannot be animated itself in every browser. */
-#s3size.hint {
+#s3count.hint {
   animation: knob 1.3s ease-in-out infinite;
   box-shadow: none;
 }
 
-#s3size.hint::-webkit-slider-thumb {
+#s3count.hint::-webkit-slider-thumb {
   box-shadow: 0 0 0 6px currentColor;
 }
 
-#s3size.hint::-moz-range-thumb {
+#s3count.hint::-moz-range-thumb {
   box-shadow: 0 0 0 6px currentColor;
 }
 
@@ -381,7 +389,7 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #s3size.hint {
+  #s3count.hint {
     animation: none;
     color: rgba(254, 172, 158, 0.6);
   }

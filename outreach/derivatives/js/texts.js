@@ -84,11 +84,15 @@ export const TEXTS = {
   },
 
   /* ---------- 3 · Small steps ---------- */
-  s3h: { es: 'Pasos pequeños', en: 'Small steps' },
-  s3step: { es: '+1 paso', en: '+1 step' },
-  s3size: { es: 'tamaño del paso', en: 'size of the step' },
-  s3build: { es: 'Cada paso, una regla de tres.', en: 'Each step, one rule of three.' },
-  s3ready: { es: '¿Y el viaje de verdad?', en: 'And the real trip?' },
-  s3gap: { es: 'Haz los pasos más pequeños.', en: 'Make the steps smaller.' },
+  s3h: { es: 'De regla de 3 en regla de 3...', en: 'From rule of 3 to rule of 3...' },
+  s3line: {
+    es: '¿Y si parto el tiempo cada vez más, concatenando muchas reglas de 3?',
+    en: 'What if I split the time more and more, chaining many rules of 3?',
+  },
+  s3two: { es: 'Usar dos reglas de 3', en: 'Use two rules of 3' },
+  s3ask: {
+    es: (count) => `¿Cuántas reglas de 3 quieres usar? ${count}`,
+    en: (count) => `How many rules of 3 do you want to use? ${count}`,
+  },
   s3smooth: { es: 'Muchas reglas de tres pequeñas siguen la curva.', en: 'Many small rules of three follow the curve.' },
 };

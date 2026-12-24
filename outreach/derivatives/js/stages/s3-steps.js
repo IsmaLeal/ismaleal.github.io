@@ -1,31 +1,28 @@
-/* Stage 3 · small steps. The same car as in stage 2, over its whole trip. The reader predicts
-   the trip as a chain of straight links: each link is one rule of three, which starts where the
-   link before it ended and goes as fast as the speedometer says at its start.
-     building   the reader lays the links of a coarse chain, one by one
-     ready      the chain is whole; the real trip has not been seen
-     driving    the car drives, and its curve is drawn over the chain
-     comparing  the reader makes the steps smaller with the slider, and the chain closes on the curve */
-import { TAU, mix, smoothStep } from '../math.js';
+/* Stage 3 · from rule of three to rule of three. The same car as in stage 2, over its whole trip.
+     parked     the car has not set off
+     driving    the real car drives its trip, and its curve is drawn
+     driven     the trip is whole; a button offers to predict it with two rules of three
+     comparing  the trip is predicted as a chain of straight links: each link is one rule of three,
+                which starts where the link before it ended and goes as fast as the speedometer says
+                at its start. The reader chooses with the slider how many links the chain has, and
+                the chain closes on the curve */
 import { byId, createLead, say, setVisible } from '../dom.js';
 import { GUESS, REAL, big, clear, dot, openCanvas, penStroke, stroke } from '../draw.js';
 import { drawSpeedometer, positionAt, speedAt } from '../car.js';
 import { drawCarAt, drawRoad, drawTimeAxis, placePlot } from '../plot.js';
-import { t } from '../i18n.js';
 
 const TRIP = 2;                 // hours
-const RANGE = { t: [0, 2.1], x: [0, 105] };
+const RANGE = { t: [0, 2.1], x: [0, 140] };      // two rules of three end at about 130 km
 const MARKS = [50, 100].map((km) => ({ km, text: `${km} km` }));
 const TICKS = [1, 2].map((hour) => ({ t: hour, text: `${hour} h` }));
 
 /* How many links the chain has at each place of the slider. Each chain has the joints of the one
    before it, and the last one cannot be told from the curve. */
-const LINK_COUNTS = [3, 6, 12, 24, 48, 96, 192, 384];
+const LINK_COUNTS = [2, 4, 8, 16, 32, 64, 128, 256];
 
-const SWING_SECONDS = 0.35;     // the needle going to the reading of a new link
-const LINK_SECONDS = 0.7;       // laying one link
 const DRIVE_SECONDS = 3.5;      // the real trip
-const RUN_SECONDS = 1.8;        // the ghost running along a chain the slider has just made
-const SAMPLES = 192;            // points of the curve; every joint of a chain of up to 192 links is one
+const RUN_SECONDS = 1.8;        // the ghost running along a chain that has just been made
+const SAMPLES = 256;            // points of the curve; every joint of a chain of up to 256 links is one
 const JOINT_ROOM = 12;          // px: links shorter than this show no dots at their joints
 
 /* A chain of this many links: where it says the car is at a time, and what the speedometer
@@ -51,51 +48,44 @@ export default function setup() {
   const view = openCanvas('c3');
   const { ctx } = view;
   const line = byId('s3line');
-  const stepButton = byId('s3step');
   const goButton = byId('s3go');
-  const slider = byId('s3size');
+  const twoButton = byId('s3two');
+  const ask = byId('s3ask');
+  const askWords = byId('s3askwords');
+  const slider = byId('s3count');
   const lead = createLead('s3');
   slider.max = LINK_COUNTS.length - 1;
 
-  let phase = 'building';
+  let phase = 'parked';
   let chain = createChain(LINK_COUNTS[0]);
-  let built = 0;                // hours of the chain laid so far, while building
-  let laying = false;           // is a link being laid?
-  let needleFrom = speedAt(0);  // while building, the needle goes from one reading to the reading
-  let needleTo = speedAt(0);    // of the link being laid,
-  let swing = 1;                // from 0 to 1
   let carHours = 0;             // the time of the real car
-  let runner = TRIP;            // the time of the ghost on the chain, while comparing
-  let smoothSeen = false;       // has the reader reached the smallest step?
+  let runner = 0;               // the time of the ghost on the chain, while comparing
+  let firstRun = true;          // is the first chain still being drawn, behind its ghost?
+  let smoothSeen = false;       // has the reader reached the largest number of links?
 
   function update() {
-    setVisible(stepButton, phase === 'building');
-    setVisible(goButton, phase === 'ready');
-    setVisible(slider, phase === 'comparing');
-    stepButton.disabled = laying;
-    lead(phase === 'building' && !laying ? stepButton : phase === 'ready' ? goButton : undefined);
+    setVisible(goButton, phase === 'parked');
+    setVisible(twoButton, phase === 'driven');
+    setVisible(ask, phase === 'comparing');
+    lead(phase === 'parked' ? goButton : phase === 'driven' ? twoButton : undefined);
     slider.classList.toggle('hint', phase === 'comparing' && !smoothSeen);
-    slider.setAttribute('aria-label', t('s3size'));
-
-    if (phase === 'building') say(line, 's3build');
-    else if (phase !== 'comparing') say(line, 's3ready');
-    else say(line, smoothSeen && Number(slider.value) === LINK_COUNTS.length - 1 ? 's3smooth' : 's3gap');
+    say(askWords, 's3ask', LINK_COUNTS[Number(slider.value)]);
+    say(line, smoothSeen && Number(slider.value) === LINK_COUNTS.length - 1 ? 's3smooth' : 's3line');
   }
 
-  stepButton.addEventListener('click', () => {
-    needleFrom = needleTo;
-    needleTo = chain.readingAt(built);
-    swing = 0;
-    laying = true;
-    update();
-  });
   goButton.addEventListener('click', () => {
     phase = 'driving';
+    update();
+  });
+  twoButton.addEventListener('click', () => {
+    phase = 'comparing';
+    runner = 0;
     update();
   });
   slider.addEventListener('input', () => {
     chain = createChain(LINK_COUNTS[Number(slider.value)]);
     runner = 0;
+    firstRun = false;
     if (Number(slider.value) === LINK_COUNTS.length - 1) smoothSeen = true;
     update();
   });
@@ -103,26 +93,17 @@ export default function setup() {
   /* ---------- drawing ---------- */
 
   function advance(dt) {
-    if (laying) {
-      if (swing < 1) swing = Math.min(1, swing + dt / SWING_SECONDS);
-      else {
-        const end = chain.startOf(chain.linkAt(built) + 1);
-        built = Math.min(end, built + chain.step * dt / LINK_SECONDS);
-        if (built === end) {
-          laying = false;
-          if (TRIP - built < 1e-9) phase = 'ready';
-          update();
-        }
-      }
-    }
     if (phase === 'driving') {
       carHours = Math.min(TRIP, carHours + TRIP * dt / DRIVE_SECONDS);
       if (carHours === TRIP) {
-        phase = 'comparing';
+        phase = 'driven';
         update();
       }
     }
-    if (phase === 'comparing') runner = Math.min(TRIP, runner + TRIP * dt / RUN_SECONDS);
+    if (phase === 'comparing') {
+      runner = Math.min(TRIP, runner + TRIP * dt / RUN_SECONDS);
+      if (runner === TRIP) firstRun = false;
+    }
   }
 
   /* The chain up to this time, with a dot at each joint while the links are long enough to tell apart. */
@@ -164,43 +145,36 @@ export default function setup() {
     advance(dt);
     clear(view);
     const plot = placePlot(view, RANGE);
-    // the time of the ghost on the chain, and how much of the chain there is
-    const ghostHours = phase === 'comparing' ? runner : phase === 'driving' ? carHours : built;
-    const chainHours = phase === 'building' ? built : TRIP;
-    // the link the speedometer is being read for, if any: it and the dial stand out together
-    const readLink = laying || (phase === 'comparing' && runner < TRIP) ? chain.linkAt(ghostHours) : -1;
+    const comparing = phase === 'comparing';
+    // how much of the chain there is: the first chain is drawn behind its ghost, the others at once
+    const chainHours = firstRun ? runner : TRIP;
+    // the link the speedometer is being read for, if any
+    const readLink = comparing && runner < TRIP ? chain.linkAt(runner) : -1;
 
     drawRoad(ctx, plot, MARKS);
     drawTimeAxis(ctx, plot, TICKS);
-    drawGap(plot, carHours);
-    drawChain(plot, chainHours);
-    if (readLink >= 0 && ghostHours > chain.startOf(readLink)) {
+    if (comparing) {
+      drawGap(plot, chainHours);
+      drawChain(plot, chainHours);
+    }
+    if (readLink >= 0 && runner > chain.startOf(readLink)) {
       const from = chain.startOf(readLink);
       stroke(ctx, { color: GUESS, width: 6, cap: 'round' }, () => {
         ctx.moveTo(plot.px(from), plot.py(chain.kmAt(from)));
-        ctx.lineTo(plot.px(ghostHours), plot.py(chain.kmAt(ghostHours)));
+        ctx.lineTo(plot.px(runner), plot.py(chain.kmAt(runner)));
       });
     }
     drawCurve(plot, carHours);
     drawCarAt(ctx, plot, positionAt(carHours), carHours, REAL);
-    drawCarAt(ctx, plot, chain.kmAt(ghostHours), ghostHours, GUESS, true);
+    if (comparing) drawCarAt(ctx, plot, chain.kmAt(runner), runner, GUESS, true);
 
     const radius = Math.max(22, Math.min(44, 0.13 * Math.min(plot.right - plot.left, plot.bottom - plot.top)));
     // under the curve, at the right: neither the chain nor the curve ever goes there
     const dialX = plot.right - radius - 6;
     const dialY = plot.bottom - radius - big(3) - 16;
-    const speed = phase === 'driving' ? speedAt(carHours)
-      : phase === 'comparing' ? chain.readingAt(runner)
-        : mix(needleFrom, needleTo, smoothStep(swing));
-    drawSpeedometer(ctx, dialX, dialY, radius, speed);
-    if (laying) {
-      // a ring around the dial, open at the bottom, where the reading is written
-      stroke(ctx, { color: GUESS, width: 3, cap: 'round' }, () => {
-        ctx.arc(dialX, dialY, radius + 6, TAU * 5 / 12, TAU * 13 / 12);
-      });
-    }
+    drawSpeedometer(ctx, dialX, dialY, radius, comparing ? chain.readingAt(runner) : speedAt(carHours));
   }
 
   update();
-  return { draw, translate: update, done: () => smoothSeen };
+  return { draw, translate: update, done: () => smoothSeen, guided: () => phase !== 'comparing' };
 }
