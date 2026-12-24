@@ -278,9 +278,90 @@ export const TEXTS = {
     es: 'Ahora las flechas las pones tú. Péinalas con el dedo, y toca para soltar bolas.',
     en: 'Now the arrows are yours. Comb them with your finger, and tap to drop balls.',
   },
-  s9world: {
-    es: 'Las cosas del mundo tienen sus flechas. Mueve la bola.',
-    en: 'The things of the world have their arrows. Move the ball.',
+  // each thing of the world in three steps: what it is and its two numbers; the ball; the arrows
+  s9pendulum1: {
+    es: 'Un péndulo. En cada instante tiene un ángulo y una velocidad.',
+    en: 'A pendulum. At each instant it has an angle and a speed.',
+  },
+  s9pendulum2: {
+    es: 'La bola es el péndulo: más a la derecha, más ángulo; más arriba, más velocidad. Muévela.',
+    en: 'The ball is the pendulum: further right, more angle; further up, more speed. Move it.',
+  },
+  s9pendulum3: {
+    es: 'Las flechas son su regla: la velocidad cambia el ángulo, y el peso cambia la velocidad. Pulsa ▶.',
+    en: 'The arrows are its rule: the speed changes the angle, and the weight changes the speed. Press ▶.',
+  },
+  s9planets1: {
+    es: 'Un planeta gira alrededor de su sol. Tiene una distancia al sol y una velocidad con la que se aleja.',
+    en: 'A planet turns around its sun. It has a distance to the sun and a speed at which it moves away.',
+  },
+  s9planets2: {
+    es: 'La bola es el planeta: más a la derecha, más lejos del sol; más arriba, se aleja más deprisa. Muévela.',
+    en: 'The ball is the planet: further right, farther from the sun; further up, moving away faster. Move it.',
+  },
+  s9planets3: {
+    es: 'Las flechas son su regla: el sol tira del planeta, y el giro lo empuja hacia fuera. Pulsa ▶.',
+    en: 'The arrows are its rule: the sun pulls the planet, and the turning pushes it outwards. Press ▶.',
+  },
+  s9epidemic1: {
+    es: 'Una epidemia. En cada instante hay una parte de sanos y una parte de enfermos.',
+    en: 'An epidemic. At each instant a part of the people is healthy and a part is ill.',
+  },
+  s9epidemic2: {
+    es: 'La bola es la gente: más a la derecha, más sanos; más arriba, más enfermos. Muévela.',
+    en: 'The ball is the people: further right, more healthy; further up, more ill. Move it.',
+  },
+  s9epidemic3: {
+    es: 'Las flechas son su regla: los enfermos contagian a los sanos, y luego se curan. Pulsa ▶.',
+    en: 'The arrows are its rule: the ill infect the healthy, and then get well. Press ▶.',
+  },
+  s9spring1: {
+    es: 'Un peso en un muelle. Tiene una posición y una velocidad.',
+    en: 'A weight on a spring. It has a position and a speed.',
+  },
+  s9spring2: {
+    es: 'La bola es el peso: más a la derecha, muelle más estirado; más arriba, más velocidad. Muévela.',
+    en: 'The ball is the weight: further right, the spring more stretched; further up, more speed. Move it.',
+  },
+  s9spring3: {
+    es: 'Las flechas son su regla: el muelle tira del peso hacia el centro, y el roce lo frena. Pulsa ▶.',
+    en: 'The arrows are its rule: the spring pulls the weight to the middle, and friction slows it. Press ▶.',
+  },
+  s9skydiver1: {
+    es: 'Alguien cae del cielo. Tiene una altura y una velocidad de caída.',
+    en: 'Somebody falls from the sky. They have a height and a falling speed.',
+  },
+  s9skydiver2: {
+    es: 'La bola es quien cae: más arriba, más altura; más a la derecha, cae más deprisa. Muévela.',
+    en: 'The ball is the one who falls: further up, more height; further right, falling faster. Move it.',
+  },
+  s9skydiver3: {
+    es: 'Las flechas son su regla: el peso acelera la caída, y el aire la frena más cuanto más deprisa es. Pulsa ▶.',
+    en: 'The arrows are its rule: the weight speeds the fall up, and the air slows it more the faster it is. Press ▶.',
+  },
+  s9hares1: {
+    es: 'Liebres y zorros en un campo. En cada instante hay un número de liebres y otro de zorros.',
+    en: 'Hares and foxes in a field. At each instant there is a number of hares and a number of foxes.',
+  },
+  s9hares2: {
+    es: 'La bola es el campo: más a la derecha, más liebres; más arriba, más zorros. Muévela.',
+    en: 'The ball is the field: further right, more hares; further up, more foxes. Move it.',
+  },
+  s9hares3: {
+    es: 'Las flechas son su regla: las liebres crían, los zorros se las comen, y sin liebres los zorros mueren. Pulsa ▶.',
+    en: 'The arrows are its rule: hares breed, foxes eat them, and without hares the foxes die. Press ▶.',
+  },
+  s9heart1: {
+    es: 'Un corazón. En cada instante tiene una tensión y un cansancio.',
+    en: 'A heart. At each instant it has a tension and a tiredness.',
+  },
+  s9heart2: {
+    es: 'La bola es el corazón: más a la derecha, más tensión; más arriba, más cansancio. Muévela.',
+    en: 'The ball is the heart: further right, more tension; further up, more tiredness. Move it.',
+  },
+  s9heart3: {
+    es: 'Las flechas son su regla: la tensión se dispara sola, el cansancio la apaga, y el corazón descansa. Pulsa ▶.',
+    en: 'The arrows are its rule: the tension shoots up by itself, the tiredness puts it out, and the heart rests. Press ▶.',
   },
   s9end: {
     es: 'El mundo no sabe a dónde va. Solo sabe cómo cambia a corto plazo. A infinitamente corto plazo. Eso es una ecuación diferencial.',
@@ -292,4 +373,15 @@ export const TEXTS = {
   s9far: { es: 'distancia al sol', en: 'distance to the sun' },
   s9healthy: { es: 'sanos', en: 'healthy' },
   s9ill: { es: 'enfermos', en: 'ill' },
+  s9stretch: { es: 'posición', en: 'position' },
+  s9fall: { es: 'velocidad de caída', en: 'falling speed' },
+  s9height: { es: 'altura', en: 'height' },
+  s9hares: { es: 'liebres', en: 'hares' },
+  s9foxes: { es: 'zorros', en: 'foxes' },
+  s9tension: { es: 'tensión', en: 'tension' },
+  s9tired: { es: 'cansancio', en: 'tiredness' },
+  spring: { es: 'muelle', en: 'spring' },
+  skydiver: { es: 'caída', en: 'fall' },
+  hares: { es: 'liebres y zorros', en: 'hares and foxes' },
+  heart: { es: 'corazón', en: 'heart' },
 };

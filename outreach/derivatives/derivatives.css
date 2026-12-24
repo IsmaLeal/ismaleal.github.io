@@ -356,7 +356,6 @@ html {
     white-space: nowrap;
   }
 
-  /* stage 9 has up to five buttons: they take two rows */
   #s9 .ctl {
     flex-wrap: wrap;
   }
@@ -419,3 +418,16 @@ html {
     color: rgba(254, 172, 158, 0.6);
   }
 }
+
+/* stage 9 has up to nine buttons: they take several rows, and are smaller */
+#s9 .ctl {
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+#s9 .ctl button {
+  min-height: 2.1rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.92rem;
+}
+

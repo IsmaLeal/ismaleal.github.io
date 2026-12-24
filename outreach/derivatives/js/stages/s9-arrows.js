@@ -6,9 +6,12 @@
               rule of three along its arrow
      flow     a button starts and stops the balls flowing: very many very small steps
      comb     the arrows lie flat, and the reader combs them with a finger; a tap drops a ball
-     world    the arrows of a pendulum, of a planet and of an epidemic, one button each. One ball,
-              which the reader puts anywhere; beside the sheet the thing itself, where the ball says
-     end      the same, and the last sentence
+     world    seven things of the world, one button each: a pendulum, a planet, an epidemic, a
+              weight on a spring, somebody who falls, hares and foxes, a heart. Each comes in three
+              steps, one per press of "go on": the thing alone, with the two numbers that say how
+              it is; the sheet with one ball, which is the thing (the reader puts the ball anywhere,
+              and the thing follows); the arrows, and the button that makes the ball flow
+     end      once three of them are seen whole: the last sentence. The seven are still there
    Nothing moves unless the reader has pressed the button that starts the flow. */
 import { TAU, clamp } from '../math.js';
 import { byId, createLead, pointerPosition, say, setVisible } from '../dom.js';
@@ -76,8 +79,55 @@ const RULES = {
     flow: (x, y) => [0.45 * -CATCH * x * y, 0.45 * (CATCH * x * y - HEAL * y)],
     triangle: true,
   },
+  /* A weight on a spring: x is how far the spring is stretched, s, y the speed of the weight, v.
+     s' = v, v' = −s − 0.25 v: the spring pulls back, friction slows. */
+  spring: {
+    axes: ['s9stretch', 's9speed'],
+    start: [0.88, 0.5],
+    flow: (x, y) => {
+      const stretch = (x - 0.5) * 2, speed = (y - 0.5) * 3;
+      return [1.5 * speed / 2, 1.5 * (-stretch - 0.25 * speed) / 3];
+    },
+  },
+  /* Somebody who falls through the air: x is the speed of the fall, v, y the height.
+     v' = 1 − v²: the weight speeds the fall up, the air slows it, and at v = 1 they are even.
+     height' = −v. On the ground nothing changes any more. */
+  skydiver: {
+    axes: ['s9fall', 's9height'],
+    start: [0.03, 0.96],
+    flow: (x, y) => {
+      const speed = 2 * x;
+      return y <= 0 ? [0, 0] : [0.5 * (1 - speed * speed) / 2, -0.14 * speed];
+    },
+  },
+  /* Hares and foxes: x is how many hares there are, H, y how many foxes, F.
+     H' = H (1 − F), F' = 0.8 F (H − 1). */
+  hares: {
+    axes: ['s9hares', 's9foxes'],
+    start: [0.55, 0.2],
+    flow: (x, y) => {
+      const hares = 3 * x, foxes = 3 * y;
+      return [0.55 * hares * (1 - foxes) / 3, 0.55 * 0.8 * foxes * (hares - 1) / 3];
+    },
+  },
+  /* A heart, as one cell of it (the model of FitzHugh and Nagumo): x is its tension, v, y its
+     tiredness, w. v' = v − v³/3 − w + 0.5, w' = 0.08 (v + 0.7 − 0.8 w). It beats by itself. */
+  heart: {
+    axes: ['s9tension', 's9tired'],
+    start: [0.3, 0.3],
+    flow: (x, y) => {
+      const tension = (x - 0.5) * 5, tired = y * 3.5 - 1;
+      return [5 * (tension - tension ** 3 / 3 - tired + 0.5) / 5, 5 * 0.08 * (tension + 0.7 - 0.8 * tired) / 3.5];
+    },
+  },
 };
-const WORLD = ['pendulum', 'planets', 'epidemic'];
+const WORLD = ['pendulum', 'planets', 'epidemic', 'spring', 'skydiver', 'hares', 'heart'];
+const SEEN_ENOUGH = 3;          // things of the world seen whole before the last sentence
+const STEPS = 3;                // the steps of each thing: the thing, the ball, the arrows
+const FIELD = 36;               // the most hares, and the most foxes, drawn in the field
+// where each hare and each fox of the field is, in radii of the frame: always the same, and scattered
+const scatter = (seed) => (Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1) * 1.7 - 0.85;
+const SPOTS = [...Array(2 * FIELD).keys()].map((i) => [scatter(i + 1), scatter(i + 101.5)]);
 const PEOPLE = 10;              // people each way in the drawing of the epidemic
 // the order in which people fall ill: always the same, and scattered
 const ORDER = [...Array(PEOPLE * PEOPLE).keys()].sort((a, b) => ((a * 61 + 11) % 101) - ((b * 61 + 11) % 101));
@@ -101,7 +151,9 @@ export default function setup() {
   let flowed = false;           // has the reader started it?
   let combed = 0;               // how far the reader has combed, in sides of the sheet
   const comb = new Float32Array(2 * COMB_NODES * COMB_NODES);      // the combed arrows
-  const tried = new Set();      // the rules of the world the reader has chosen
+  let shown = 0;                // the step of the thing of the world: 0 the thing, 1 the ball, 2 the arrows
+  const seen = new Set();       // the things of the world seen whole
+  let closing = false;          // is the last sentence on?
   let finger = null;            // { at, from, moved }: a finger on the sheet
   let around = 0;               // the angle of the planet around its sun
   let orbit = createTrail(260);
@@ -112,11 +164,11 @@ export default function setup() {
   const canGoOn = () => (name() === 'hill' ? steps >= STEPS_ENOUGH
     : name() === 'flow' ? flowed
       : name() === 'comb' ? combed >= COMB_ENOUGH && dropped > 0
-        : name() === 'world' ? tried.size === WORLD.length : false);
+        : from('world') ? shown < STEPS - 1 || (name() === 'world' && seen.size >= SEEN_ENOUGH) : false);
 
   function update() {
     setVisible(stepButton, name() === 'hill');
-    setVisible(playButton, from('flow'));
+    setVisible(playButton, from('flow') && (!from('world') || shown === STEPS - 1));
     for (const key of WORLD) {
       setVisible(ruleButtons[key], from('world'));
       ruleButtons[key].setAttribute('aria-pressed', rule === key ? 'true' : 'false');
@@ -126,8 +178,8 @@ export default function setup() {
     lead(canGoOn() ? nextButton
       : name() === 'hill' && balls.length > 0 ? stepButton
         : name() === 'flow' ? playButton
-          : from('world') && !flowing ? playButton : undefined);
-    say(line, 's9' + (name() === 'hill' && dropped === 0 ? 'hill0' : name()));
+          : from('world') && !flowing && !flowed ? playButton : undefined);
+    say(line, 's9' + (closing ? 'end' : from('world') ? rule + (shown + 1) : name() === 'hill' && dropped === 0 ? 'hill0' : name()));
   }
 
   /* ---------- the arrows ---------- */
@@ -233,7 +285,10 @@ export default function setup() {
   /* The arrows of one of the things of the world, with its one ball. */
   function choose(key) {
     rule = key;
-    tried.add(key);
+    shown = 0;
+    flowing = false;
+    flowed = false;
+    closing = false;
     balls = [];
     drop(...RULES[key].start);
     around = 0;
@@ -261,7 +316,15 @@ export default function setup() {
   }
   nextButton.addEventListener('click', () => {
     if (!canGoOn()) return;
+    if (from('world') && shown < STEPS - 1) {
+      // the next step of the thing of the world
+      shown++;
+      if (shown === STEPS - 1) seen.add(rule);
+      update();
+      return;
+    }
     moment++;
+    closing = name() === 'end';
     if (name() === 'comb') {
       rule = 'comb';
       balls = [];
@@ -276,7 +339,7 @@ export default function setup() {
   element.addEventListener('pointerdown', (event) => {
     const at = pointerPosition(element, event);
     const place = layout().onSheet(...at);
-    if (!inside(...place)) return;
+    if (!inside(...place) || (from('world') && shown === 0)) return;
     finger = { at, from: at, moved: 0, ball: null };
     if (from('world')) {
       // the one ball goes under the finger
@@ -361,7 +424,7 @@ export default function setup() {
     }
   }
 
-  function drawSheet({ side, left, top, at }) {
+  function drawSheet({ side, left, top, at }, withArrows) {
     if (rule === 'hill') drawGround({ side, left, top });
     stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.5, join: 'round' }, () => {
       if (RULES[rule]?.triangle) {
@@ -386,7 +449,7 @@ export default function setup() {
       }
     }
     if (rule === 'comb') fastest = COMB_SPEED;
-    for (const [x, y, fastX, fastY, fast] of arrows) {
+    for (const [x, y, fastX, fastY, fast] of withArrows ? arrows : []) {
       const [px, py] = at(x, y);
       const long = 0.92 * room * Math.sqrt(Math.min(1, fast / fastest));
       if (long < 2.5) {
@@ -463,6 +526,54 @@ export default function setup() {
       dot(ctx, x, y, 0.09 * radius, REAL);
       const [px, py] = planetAt(ball);
       dot(ctx, x + radius * px, y + radius * py, 0.05 * radius, COLOR.ink);
+    } else if (rule === 'spring') {
+      // a wall at the left, the spring, the weight, on a floor
+      const wall = x - 0.85 * radius, weight = x + 0.1 * radius + 0.55 * radius * (ball.x - 0.5) * 2, half = 0.13 * radius;
+      stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.6 }, () => {
+        ctx.moveTo(wall, y - 0.3 * radius);
+        ctx.lineTo(wall, y + half);
+        ctx.lineTo(x + 0.9 * radius, y + half);
+      });
+      stroke(ctx, { color: COLOR.ink, width: 1.8, alpha: 0.85, join: 'round' }, () => {
+        const turns = 9, end = weight - half;
+        ctx.moveTo(wall, y);
+        for (let i = 0; i < 2 * turns; i++) ctx.lineTo(wall + (end - wall) * (i + 0.5) / (2 * turns), y + (i % 2 ? 0.07 : -0.07) * radius);
+        ctx.lineTo(end, y);
+      });
+      ctx.fillStyle = ball.color;
+      ctx.fillRect(weight - half, y - half, 2 * half, 2 * half);
+    } else if (rule === 'skydiver') {
+      // the ground, and the one who falls: faster, longer lines of air above
+      const floor = y + 0.85 * radius, py = floor - 1.7 * radius * ball.y - 0.04 * radius, fast = 2 * ball.x;
+      stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.6 }, () => {
+        ctx.moveTo(x - 0.6 * radius, floor);
+        ctx.lineTo(x + 0.6 * radius, floor);
+      });
+      if (ball.y > 0) {
+        stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.55, cap: 'round' }, () => {
+          for (const off of [-0.07, 0, 0.07]) {
+            ctx.moveTo(x + off * radius, py - 0.07 * radius);
+            ctx.lineTo(x + off * radius, py - (0.07 + 0.16 * fast) * radius);
+          }
+        });
+      }
+      dot(ctx, x, py, 0.045 * radius, ball.color);
+    } else if (rule === 'hares') {
+      // the hares, small and pale; the foxes, larger
+      const hares = Math.round(FIELD * ball.x), foxes = Math.round(FIELD * ball.y);
+      for (let i = 0; i < hares; i++) dot(ctx, x + radius * SPOTS[i][0], y + radius * SPOTS[i][1], 0.03 * radius, 'rgba(244, 239, 230, 0.8)');
+      for (let i = 0; i < foxes; i++) dot(ctx, x + radius * SPOTS[FIELD + i][0], y + radius * SPOTS[FIELD + i][1], 0.05 * radius, GUESS);
+    } else if (rule === 'heart') {
+      // larger the more tension it has
+      const size = radius * (0.5 + 0.1 * (ball.x - 0.5) * 5);
+      ctx.save();
+      ctx.fillStyle = GUESS;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 0.75 * size);
+      ctx.bezierCurveTo(x - 1.5 * size, y - 0.2 * size, x - 0.6 * size, y - 1.05 * size, x, y - 0.4 * size);
+      ctx.bezierCurveTo(x + 0.6 * size, y - 1.05 * size, x + 1.5 * size, y - 0.2 * size, x, y + 0.75 * size);
+      ctx.fill();
+      ctx.restore();
     } else {
       // of a hundred people: the ill, those who have been ill (all who are neither healthy nor ill), the healthy
       const all = PEOPLE * PEOPLE, ill = Math.round(all * ball.y), healthy = Math.min(all - ill, Math.round(all * ball.x));
@@ -479,11 +590,13 @@ export default function setup() {
 
   function draw(dt) {
     time += dt;
-    if (flowing) flowFor(dt);
+    if (flowing && (!from('world') || shown === STEPS - 1)) flowFor(dt);
     clear(view);
     const where = layout();
-    drawSheet(where);
-    drawBalls(where);
+    if (!from('world') || shown > 0) {
+      drawSheet(where, !from('world') || shown === STEPS - 1);
+      drawBalls(where);
+    }
     if (where.frame) drawThing(where);
     if (name() === 'hill' && dropped === 0) {
       const beat = pulseAt(time);
