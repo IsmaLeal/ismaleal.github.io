@@ -10,10 +10,11 @@
                            counting: are they being counted? They come out mixed, as the pairs do,
                            and then they sort themselves
      counted()             have they all come out?
+   rowsHeight(width)       the height they need in that width, in rows of 20
    drawScissors(view, area, degree) draws you and the two stars. */
 import { CALM, mix, smoothStep, TAU } from './math.js';
 import {
-  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, big, dot as drawDot, label, labelWidth, lyingPerson, pencilLine, stroke,
+  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, atMost, big, dot as drawDot, label, labelWidth, lyingPerson, pencilLine, stroke,
 } from './draw.js';
 import { t } from './i18n.js';
 
@@ -30,6 +31,9 @@ const PERSON = 46;
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const [YOU_CHANNELS, THEM_CHANNELS] = [channels(YOU), channels(THEM)];
 const between = (u) => `rgb(${YOU_CHANNELS.map((value, i) => Math.round(mix(THEM_CHANNELS[i], value, u))).join(' ')})`;
+
+/* The height that they need when each of their rows is 20 dots, as wide as this. */
+export const rowsHeight = (width) => big(WORDS) + width / 4;
 
 export function createHundred(view) {
   const { ctx } = view;
@@ -61,7 +65,7 @@ export function createHundred(view) {
       // in the rows that let the dots be largest: 10 by 10 or 20 by 5
       const columns = Math.min(area.width / 20, room / 5) > Math.min(area.width / 10, room / 10) ? 20 : 10;
       const rows = COUNT / columns;
-      const step = Math.min(area.width / columns, room / rows, LARGEST_STEP);
+      const step = Math.min(area.width / columns, room / rows, atMost(LARGEST_STEP));
       const left = area.x + (area.width - columns * step) / 2;
       const top = area.y + big(WORDS) + (room - rows * step) / 2;
       const spot = (i) => [left + step * (i % columns + 0.5), top + step * (Math.floor(i / columns) + 0.5)];

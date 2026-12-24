@@ -11,11 +11,13 @@
    are of every pair of the 4965 stars (../../data/stars.json). */
 import { CALM, clamp, mix, smoothStep } from '../math.js';
 import { byId, createSteps, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
-import { COLOR, THEM, YOU, openCanvas, clear, dot as drawDot, stroke, touchMark } from '../draw.js';
+import {
+  COLOR, THEM, YOU, isSideBySide, onComputer, openCanvas, clear, dot as drawDot, stroke, touchMark,
+} from '../draw.js';
 import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
 import { createPairView } from '../pairview.js';
-import { createHundred, drawScissors } from '../hundred.js';
+import { createHundred, drawScissors, rowsHeight } from '../hundred.js';
 
 const [FIRST, SECOND, PULL, TOSS, COUNT, SLIDE] = [0, 1, 2, 3, 4, 5];   // the steps
 const PAIRS = [['Alula Australis', 'Alula Borealis'], ['Ain', 'δ3 Tau']];
@@ -316,7 +318,7 @@ export default function setup() {
     }
     // a dot for each, in the colour of whoever was closer
     const { left, width, y } = place.dots;
-    const step = Math.min(30, width / MOST_TOSSES);
+    const step = Math.min(onComputer() ? 40 : 30, width / MOST_TOSSES);
     for (let i = 0; i < MOST_TOSSES; i++) {
       const x = left + width / 2 + step * (i - (MOST_TOSSES - 1) / 2);
       const isLast = i === tosses.length - 1;
@@ -332,8 +334,10 @@ export default function setup() {
     const wasCounted = hundred.counted();
     let area = { x: 0, y: 0, width, height };
     if (isSliding) {
-      const isWide = width > 1.25 * height;
-      const half = isWide ? width / 2 : height * 0.44;
+      const isWide = isSideBySide(width, height, 1.25);
+      // on a computer the dots are as wide as the figure, and you and the two stars have what is left
+      const upper = onComputer() ? clamp(1 - (rowsHeight(width) + 8) / height, 0.44, 0.6) : 0.44;
+      const half = isWide ? width / 2 : height * upper;
       drawScissors(view, isWide ? { x: 0, y: 0, width: half - 12, height } : { x: 0, y: 0, width, height: half }, at);
       area = isWide
         ? { x: half + 12, y: 0, width: half - 12, height } : { x: 0, y: half + 8, width, height: height - half - 8 };

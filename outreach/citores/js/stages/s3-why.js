@@ -16,7 +16,7 @@
 
    The figure has two parts: the triangle, and the half turn with a piece for each corner (first
    yours, then that of the star on the left, then that of the star on the right). The half turn is
-   over the triangle on an upright screen and at its left on a wide one: where the hand that moves a
+   over the triangle on an upright screen and on a computer, and at its left on a wide and low one: where the hand that moves a
    star does not cover it.
 
    Points of the triangle are [x, y] with you at [0, 0], y up; the corners are, in this order,
@@ -24,7 +24,8 @@
 import { CALM, TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createSteps, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
 import {
-  COLOR, THEM, YOU, big, openCanvas, clear, dot, label, lyingPerson, pencilLine, pulseAt, stroke,
+  COLOR, THEM, YOU, atMost, big, openCanvas, clear, dot, isSideBySide, label, lyingPerson, onComputer,
+  pencilLine, pulseAt, stroke,
 } from '../draw.js';
 import { currentLanguage, t } from '../i18n.js';
 
@@ -236,8 +237,8 @@ export default function setup() {
   function layout() {
     const { width, height } = view;
     const foot = big(20) + 12;          // "you", under the ground
-    if (width > 1.15 * height) {
-      const radius = Math.min(0.2 * width, 0.42 * height, 200);
+    if (isSideBySide(width, height, 1.15)) {
+      const radius = Math.min(0.2 * width, 0.42 * height, atMost(200));
       const unit = Math.min(0.3 * width, (height - foot - 26) / 1.12);
       const ground = (height - foot + 1.1 * unit) / 2;
       const [x, pieX] = [0.655 * width, 0.22 * width];
@@ -248,7 +249,7 @@ export default function setup() {
     }
     const top = big(26) + 4;            // the marks over the half turn
     const note = big(15) + 14;          // the line under it
-    const radius = Math.min(0.25 * height, 0.37 * width, 170);
+    const radius = Math.min(0.25 * height, 0.37 * width, atMost(170));
     const room = height - foot - top - radius - note - 14;
     const unit = Math.min(room / 1.1, 0.44 * width);
     const spare = room - 1.1 * unit;
@@ -528,7 +529,7 @@ export default function setup() {
 
     // the corners: in the triangle, and those touched, on their way to the half turn or there.
     // In the half turn, from the left: yours, that of the star on the left, that of the star on the right
-    const radius = Math.min(0.2 * place.unit, 46);
+    const radius = Math.min(0.2 * place.unit, onComputer() ? Math.max(46, 0.15 * place.unit) : 46);
     const starts = [angles[RIGHT], angles[RIGHT] + angles[LEFT], 0].map((angle) => angle * DEGREE);
     points.forEach((point, i) => {
       const [a, b] = [(i + 1) % 3, (i + 2) % 3].map((other) => directionOf(minus(points[other], point)));

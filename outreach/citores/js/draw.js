@@ -55,6 +55,17 @@ export function clear(view) {
   view.ctx.clearRect(0, 0, view.width, view.height);
 }
 
+/* A window of a computer: the figure has its whole height ("a computer" in ../citores.css, which has the same list). */
+const computer = window.matchMedia('(min-width: 861px) and (min-height: 521px) and (orientation: landscape)');
+export const onComputer = () => computer.matches;
+
+/* A largest size for a drawing, in px. On a computer there is none: the drawing fills its place. */
+export const atMost = (size) => (onComputer() ? Infinity : size);
+
+/* Do the two parts of a figure go side by side, and not one over the other? wide: from how many times as wide as
+   high. On a computer the place is high enough for one over the other, unless the window is very low. */
+export const isSideBySide = (width, height, wide) => width > (onComputer() ? 2 : wide) * height;
+
 /* ---------- strokes ---------- */
 
 /* Strokes the path that buildPath traces.

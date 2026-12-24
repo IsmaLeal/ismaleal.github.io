@@ -15,8 +15,8 @@
      yours       are you closer to the near one than they are to each other? */
 import { clamp, mix, smoothStep, TAU } from './math.js';
 import {
-  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, big, dot as drawDot, label, labelWidth, lyingPerson, pencilLine,
-  penStroke, stroke,
+  COLOR, THEM, YOU, HEAD_FROM_MIDDLE, atMost, big, dot as drawDot, isSideBySide, label, labelWidth, lyingPerson,
+  pencilLine, penStroke, stroke,
 } from './draw.js';
 import { t } from './i18n.js';
 import { add, cameraAt, createStarPainter, normalize, project, turnLooking } from './space.js';
@@ -55,17 +55,17 @@ export function createPairView(view, stars) {
     const { width, height } = view;
     const above = big(SIDE_ABOVE);
     const below = big(SIDE_BELOW) + (hasDots ? DOTS_HEIGHT - 14 : 0);
-    if (width > WIDE * height) {
-      const radius = Math.min(height / 2 - 4, 0.21 * width, WINDOW_LARGEST);
+    if (isSideBySide(width, height, WIDE)) {
+      const radius = Math.min(height / 2 - 4, 0.21 * width, atMost(WINDOW_LARGEST));
       const gap = Math.min(40, 0.04 * width);
-      const sideWidth = Math.min(width - 2 * radius - gap, 620);
+      const sideWidth = Math.min(width - 2 * radius - gap, atMost(620));
       const left = (width - 2 * radius - gap - sideWidth) / 2;
       const y = clamp(height / 2 + (above - below) / 2, above, height - below);
       const side = { left: left + 2 * radius + gap, width: sideWidth, y };
       return { window: { x: left + radius, y: height / 2, radius }, side, dots: { ...side, y: y + below - 18 } };
     }
-    const sideWidth = Math.min(width, 560);
-    const radius = Math.max(40, Math.min(width / 2 - 6, (height - above - below) / 2 - 4, WINDOW_LARGEST));
+    const sideWidth = Math.min(width, atMost(560));
+    const radius = Math.max(40, Math.min(width / 2 - 6, (height - above - below) / 2 - 4, atMost(WINDOW_LARGEST)));
     const spare = Math.max(0, height - above - below - 2 * radius - 6);
     const y = height - below - spare / 2;
     const side = { left: (width - sideWidth) / 2, width: sideWidth, y };

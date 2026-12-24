@@ -11,7 +11,7 @@
 import { CALM, clamp, mix, smoothStep, TAU } from '../math.js';
 import { byId, createSteps, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
 import {
-  COLOR, THEM, YOU, big, openCanvas, clear, dot as drawDot, label, labelWidth, lyingPerson, stroke,
+  COLOR, THEM, YOU, atMost, big, openCanvas, clear, dot as drawDot, label, labelWidth, lyingPerson, stroke,
 } from '../draw.js';
 import { t } from '../i18n.js';
 import { loadStars, TINTS } from '../stars.js';
@@ -158,7 +158,7 @@ export default function setup() {
 
   function layout() {
     const below = steps.step === TRUE ? big(20) : 0;
-    const radius = Math.max(40, Math.min(view.width / 2 - 16, (view.height - below) / 2 - 8, 330));
+    const radius = Math.max(40, Math.min(view.width / 2 - 16, (view.height - below) / 2 - 8, atMost(330)));
     return { x: view.width / 2, y: (view.height - below) / 2, radius };
   }
 

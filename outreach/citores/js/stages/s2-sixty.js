@@ -11,8 +11,8 @@
 import { clamp } from '../math.js';
 import { byId, say, createFold, createLead, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
 import {
-  COLOR, THEM, YOU, big, openCanvas, clear, dot, label, lyingPerson, penStroke, pencilLine, stroke,
-  touchMark,
+  COLOR, THEM, YOU, atMost, big, onComputer, openCanvas, clear, dot, label, lyingPerson, penStroke, pencilLine,
+  stroke, touchMark,
 } from '../draw.js';
 import { t } from '../i18n.js';
 
@@ -37,7 +37,7 @@ export default function setup() {
   const key = byId('s2key');
   const showButton = byId('s2show');
   const lead = createLead('s2');
-  createFold('s2');
+  const fold = createFold('s2');
 
   let star = [...START];
   let trail = [[...START]];    // every place the star has painted
@@ -127,6 +127,7 @@ export default function setup() {
       finish();
     } else if (isGold(star)) record = Math.max(record, Math.floor(angleOf(star)));
     if (apart(star, trail[trail.length - 1]) > 0.01) trail.push([...star]);
+    if (onComputer()) fold.tell();       // the caption already answers; there nothing moves when the words turn grey
     update();
   }
 
@@ -251,7 +252,7 @@ export default function setup() {
     // the angle with which you see them
     const angle = angleOf(star);
     const side = star[0] < 0 ? -1 : 1;
-    const arcRadius = Math.min(0.26 * place.unit, 54);
+    const arcRadius = Math.min(0.26 * place.unit, atMost(54));
     const up = -Math.PI / 2;
     stroke(ctx, { color, width: 2 }, () => {
       ctx.arc(you[0], you[1], arcRadius, up, up + side * angle * DEGREE, side < 0);
