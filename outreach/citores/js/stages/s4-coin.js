@@ -356,5 +356,11 @@ export default function setup() {
     update();
   });
 
-  return { view, draw, translate: update, done: () => reachedAll };
+  return {
+    view,
+    draw,
+    translate: update,
+    done: () => reachedAll,
+    guided: () => steps.guided && !failed,      // without the stars the next step cannot be reached
+  };
 }

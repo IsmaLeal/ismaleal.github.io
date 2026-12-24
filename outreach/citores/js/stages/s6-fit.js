@@ -377,5 +377,5 @@ export default function setup() {
     // without the stars, the two first steps stay
   });
 
-  return { view, draw, translate: update, done: () => joined === 1 };
+  return { view, draw, translate: update, done: () => joined === 1, guided: () => steps.guided };
 }

@@ -123,6 +123,7 @@ export function createFold(id) {
 
    Returns an object with:
      step             the current step, from 0 to lastStep
+     guided           true until the last step is reached for the first time (see guided in deck.js)
      backButton, nextButton
      goTo(step)       changes step and calls onStep(step, previousStep)
      say(text, isAsking)   writes the caption (see say)
@@ -133,6 +134,7 @@ export function createSteps(id, lastStep, onStep) {
   const fold = createFold(id);
   const steps = {
     step: 0,
+    guided: true,
     backButton: byId(id + 'prev'),
     nextButton: byId(id + 'next'),
     lead: createLead(id),
@@ -142,6 +144,7 @@ export function createSteps(id, lastStep, onStep) {
   steps.goTo = (step) => {
     const previousStep = steps.step;
     steps.step = clamp(step, 0, lastStep);
+    if (steps.step === lastStep) steps.guided = false;
     setVisible(steps.backButton, steps.step > 0);
     setVisible(steps.nextButton, steps.step < lastStep);
     if (steps.step !== previousStep) {

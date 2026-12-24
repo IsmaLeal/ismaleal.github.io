@@ -109,5 +109,6 @@ export default function setup() {
     },
     translate: update,
     done: () => finished,
+    guided: () => steps.guided && !failed,      // without the stars the next step cannot be reached
   };
 }

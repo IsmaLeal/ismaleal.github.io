@@ -9,6 +9,9 @@
      leave()      it no longer is
      done()       true once the reader has done all that the stage asks: the arrow to the next
                   stage then leads (it pulses; see "one lead" in ../citores.css)
+     guided()     true while the reader is led step by step and has not reached the last step: on a
+                  touch screen the arrow to the next stage is not there (class guided in
+                  ../../outreach.css)
      translate()  the language has changed */
 import { byId } from './dom.js';
 import { clamp } from './math.js';
@@ -129,6 +132,7 @@ function startAnimation() {
     lastTime = now;
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
     nextButton.classList.toggle('hint', Boolean(stageAt(activeIndex)?.done?.()));
+    nextButton.classList.toggle('guided', Boolean(stageAt(activeIndex)?.guided?.()));
   }
   requestAnimationFrame(frame);
 }

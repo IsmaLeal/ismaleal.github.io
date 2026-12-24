@@ -588,5 +588,5 @@ export default function setup() {
   };
   slider.value = YOUR_ANGLE;
   steps.goTo(TEAR);
-  return { view, draw, translate: update, done: () => won };
+  return { view, draw, translate: update, done: () => won, guided: () => steps.guided };
 }
