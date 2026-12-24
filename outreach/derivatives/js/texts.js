@@ -78,13 +78,9 @@ export const TEXTS = {
     es: (speed, time, km) => `A ${speed} km/h, en ${time}: ${withComma(distance(km))}.`,
     en: (speed, time, km) => `At ${speed} km/h, in ${time}: ${distance(km)}.`,
   },
-  s2missLess: {
+  s2miss: {
     es: (km) => `Ahora fallo solo por ${withComma(distance(km))}.`,
     en: (km) => `Now I miss by only ${distance(km)}.`,
-  },
-  s2miss: {
-    es: (km) => `Fallo: ${withComma(distance(km))}.`,
-    en: (km) => `Miss: ${distance(km)}.`,
   },
 
   /* ---------- 3 · Small steps ---------- */
