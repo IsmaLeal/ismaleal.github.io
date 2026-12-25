@@ -122,7 +122,8 @@ export class NumberMatrix {
      another in a frame (this.pointed), and there it stays, at the left end. After each picture of the way,
      frame(close, at): how much of the way near the row is done, from 0 to 1, and the place along the row, in
      cells from its left end; then() at the end.
-     On its way to the right it stops at the number of the diagonal, and calls hold(goOn): it waits there for goOn(). */
+     On its way to the right it stops at the number of the diagonal, and calls hold(goOn): it waits there for goOn().
+     With hold null it does not stop there. */
   sweep(i, near, ms, frame, hold, then) {
     this.waiting = false;
     this.flight += 1;
@@ -143,6 +144,7 @@ export class NumberMatrix {
       this.draw();
       frame(1, i + 0.5);
     };
+    if (lessMotion() && !hold) { land(); return; }
     if (lessMotion()) { stand(); hold(() => { if (flight === this.flight) land(); }); return; }
     let start = performance.now();
     let held = false;
@@ -164,7 +166,7 @@ export class NumberMatrix {
         this.put(left.zoom, left.x + (right.x - left.x) * way, left.y);
         at = 0.5 + way * (this.n - 1);
         this.pointed = Math.floor(at);
-        if (!held && (this.pointed >= i || f >= 0.5)) {
+        if (hold && !held && (this.pointed >= i || f >= 0.5)) {
           held = true;
           stand();
           hold(() => { start += performance.now() - now; requestAnimationFrame(tick); });
