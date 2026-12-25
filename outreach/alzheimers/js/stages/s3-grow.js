@@ -24,20 +24,17 @@ export default function setup(world) {
   const key = byId("s3key");
   const on = { grow: false, spread: false };
   const seen = new Set();          // the combinations of the switches already watched to their verdict
-  let toyDone = false;
+  let toyDone = false;             // the glass has filled up by itself
   let toyState = "idle";
-  let fills = 0;                   // how many times the glass has filled up
   let emptied = false;             // the glass has been let go with nothing in it
   let verdict = false;             // the run of the switches has shown what it had to show
   let active = false;
 
+  // the glass has two things to show, in any order: it fills up from any level, and from nothing it does not
   const growth = new Growth(byId("c3toy"), (state) => {
-    if (state === "full" && toyState !== "held") {
-      toyDone = true;
-      if (toyState !== "full") fills += 1;
-      steps.ready();
-    }
+    if (state === "full" && toyState !== "held") toyDone = true;
     if (state === "empty") emptied = true;
+    if (toyDone && emptied) steps.ready();
     toyState = state;
     if (steps.step === ONE) write();
   });
@@ -105,7 +102,7 @@ export default function setup(world) {
     for (const toy of toys) toy.pause();
     // every step begins as the first time
     if (step === MEET) { meetings.clear(); meetState = "idle"; }
-    if (step === ONE) { growth.clear(); toyState = "idle"; toyDone = false; fills = 0; emptied = false; }
+    if (step === ONE) { growth.clear(); toyState = "idle"; toyDone = false; emptied = false; }
     if (step === GROWS || step === DISH) { toys[step].clear(); dishesDone.delete(step); }
     if (step === SWITCHES) seen.clear();
     if (step < SWITCHES) {
@@ -175,11 +172,12 @@ export default function setup(world) {
       say(byId("s3dDval"), numberText(dishes.D, 1));
       say(byId("s3dAval"), numberText(dishes.alpha, 1));
     } else if (step === ONE) {
+      const both = toyDone && emptied;
       // filled by hand after the empty glass: only its growing has not been seen
       const byHand = toyState === "full" && emptied && !toyDone;
-      const again = toyState === "full" && (fills > 1 || emptied);
-      tell(caption, byHand ? ` | ${tr("s4less")}` : tr(again ? "s3c1fullAgain" : `s3c1${toyState}`));
-      showKeyIdea(key, toyDone ? tr("s3k1") : "");
+      if (both && toyState === "empty") tell(caption, [tr("s3c1empty"), tr("s3c1fullAgain")].map((words, k) => words.split(" | ")[k]).join(" | "));
+      else tell(caption, byHand ? ` | ${tr("s4less")}` : tr(both && toyState === "full" ? "s3c1fullAgain" : `s3c1${toyState}`));
+      showKeyIdea(key, both ? tr("s3k1") : "");
     } else {
       tell(caption, switchesText());
       showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
