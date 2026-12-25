@@ -67,7 +67,7 @@ export default function setup(skin, view) {
     const grownUp = model.isFull;
     const todo = step === 0 && sparks === 0 ? 's5bdo0' : step === KNOB_STEP && !moved ? 's5bdo4'
       : step === KNOB_STEP && !tried ? 's5bdo4tap' : step === LAST_STEP ? 'doGoOn' : grownUp ? 'doNext' : sparks === 0 ? 's5bdo0' : 's5bdowatch';
-    steps.guide(`s5bc${step}`, todo, step > 0 ? `s5bk${step}` : '');
+    steps.guide(step === 3 && sparks === 0 ? 's5bc3first' : `s5bc${step}`, todo, step > 0 ? `s5bk${step}` : '');
     setVisible(sliderBox, steps.step >= KNOB_STEP);
     setVisible(etaShown, steps.step >= KNOB_STEP);
     etaShown.textContent = `η = ${eta().toFixed(1)}`;

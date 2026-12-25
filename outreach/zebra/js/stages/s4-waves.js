@@ -18,6 +18,8 @@ const CUT = 3.5;             // and of the finger that cuts
 const BEAT = 2.6;            // seconds between the sparks that go off by themselves until the first touch
 const CURLED = 3;            // seconds after the last cut at which the ends have curled
 const LOOK = 0.25;           // seconds between one look at the waves and the next (lookAtWaves)
+const FRESH = 1;             // seconds after a stroke in which its loose ends are looked for,
+const NEAR = 25;             // and how far from it, in cells: what a wave runs in that time
 const HEART_BEAT = 2.4;      // seconds between the beats of the heart: a spiral of this model turns
                              // about twice as fast (180 steps of the model, 1.2 s)
 const SHOCK = 0.9;           // what the shock does to every cell: it fires (u at least this)
@@ -52,6 +54,7 @@ export default function setup(skin, view) {
   let tappedAt = 0;         // seconds
   let cut = 0;              // pixels, since the grid was laid or the last shock
   let sinceCut = 0;         // seconds
+  let stroke = null;        // the box of the last stroke that cut, in cells: [left, top, right, bottom]
   let loose = false;        // a cut has left loose ends
   let spiral = false;       // and they have curled
   let calm = false;         // no wave is left in the figure
@@ -131,14 +134,16 @@ export default function setup(skin, view) {
     spiral = false;
   }
 
-  /* What the finger has done to the waves: a stroke that has crossed none leaves no loose ends. */
+  /* What the finger has done to the waves: a stroke that has crossed none leaves no loose ends. Waves also break by
+     themselves, beside words that change: only ends that appear near the stroke, soon after it, are the reader's. */
   function lookAtWaves() {
     if (seconds < nextLook) return;
     nextLook = seconds + LOOK;
     const [left, top, width, height] = figureBox('s4');
     calm = !model.fires(left / world.side, top / world.side, (left + width) / world.side, (top + height) / world.side);
     if (cut === 0 || spiral) return;
-    loose = model.hasLooseEnd();
+    if (loose) loose = model.hasLooseEnd();
+    else loose = sinceCut < FRESH && model.hasLooseEnd([stroke[0] - NEAR, stroke[1] - NEAR, stroke[2] + NEAR, stroke[3] + NEAR]);
     spiral = loose && sinceCut > CURLED;
     if (loose) shocked = false;
   }
@@ -209,7 +214,10 @@ export default function setup(skin, view) {
     lastTap = [x, y];
     tappedAt = seconds;
   }, (from, to) => {
-    model.cut(from.x / world.side, from.y / world.side, to.x / world.side, to.y / world.side, CUT);
+    const [ax, ay, bx, by] = [from.x, from.y, to.x, to.y].map((pixels) => pixels / world.side);
+    model.cut(ax, ay, bx, by, CUT);
+    const piece = [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
+    stroke = cut === 0 || sinceCut > FRESH ? piece : piece.map((edge, i) => (i < 2 ? Math.min : Math.max)(edge, stroke[i]));
     cut += Math.hypot(to.x - from.x, to.y - from.y);
     sinceCut = 0;
     spiral = false;

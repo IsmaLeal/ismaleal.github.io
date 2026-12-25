@@ -253,6 +253,7 @@ export const TEXTS = {
     en: 'Drag the frame along the strip and watch the background.',
   },
   s2do1: { es: 'Llévalo a las dos puntas de la tira.', en: 'Take it to both ends of the strip.' },
+  s2do1b: { es: 'Llévalo a la otra punta de la tira.', en: 'Take it to the other end of the strip.' },
   s2do2: {
     es: '¿Quieres más mandos? Dale a «⛶ pantalla completa».',
     en: 'Want more controls? Press “⛶ full screen”.',
@@ -437,7 +438,7 @@ export const TEXTS = {
     es: 'Busca un sitio donde el dibujo no se esté quieto.',
     en: 'Look for a place where the pattern will not keep still.',
   },
-  smdo2: { es: 'Prueba también los cuatro botones.', en: 'Try the four buttons too.' },
+  smdo2: { es: 'Prueba también alguno de los cuatro botones.', en: 'Try any of the four buttons too.' },
   smn: {
     es: 'Aquí no sobrevive nada: la dorada cae y se apaga.',
     en: 'Nothing survives here: the gold falls and goes out.',
@@ -528,8 +529,8 @@ export const TEXTS = {
     en: 'With these numbers, each drop stays a round spot.',
   },
   s3k0: {
-    es: 'Es la misma ecuación que en la cebra, solo que con otros números.',
-    en: 'It is the same equation as on the zebra, only with other numbers.',
+    es: 'Es la misma ecuación de siempre, solo que con otros números.',
+    en: 'It is the same equation as ever, only with other numbers.',
   },
   s3c1: {
     es: 'Mira la cola: ahí no hay manchas, hay anillos.',
@@ -768,6 +769,10 @@ export const TEXTS = {
   s5bc3: {
     es: 'El copo crecía por todo el borde a la vez. La chispa crece casilla a casilla, por sorteo: cada una tiene tantas papeletas como su número. Toca otra vez, y saldrá distinta.',
     en: 'The snowflake grew along its whole edge at once. The spark grows one cell at a time, by lottery: each has as many tickets as its number. Tap again, and it comes out different.',
+  },
+  s5bc3first: {
+    es: 'El copo crecía por todo el borde a la vez. La chispa crece casilla a casilla, por sorteo: cada una tiene tantas papeletas como su número.',
+    en: 'The snowflake grew along its whole edge at once. The spark grows one cell at a time, by lottery: each has as many tickets as its number.',
   },
   s5bk3: {
     es: 'Una casilla con el doble de número tiene el doble de papeletas, pero no gana siempre. Por eso salen ramas.',

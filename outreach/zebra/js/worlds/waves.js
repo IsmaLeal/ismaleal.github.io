@@ -97,15 +97,17 @@ export function createWaves() {
       return false;
     },
 
-    /* Does any wave have a loose end? In a whole ring, every cell of the front is rested and every cell of the
-       back is tired; only at a loose end do the front and the back meet. */
-    hasLooseEnd() {
+    /* Does any wave have a loose end between these two corners, in cells (anywhere, if left out)? In a whole ring,
+       every cell of the front is rested and every cell of the back is tired; only at a loose end do they meet. */
+    hasLooseEnd([left, top, right, bottom] = [0, 0, columns, rows]) {
       const crosses = (values, i, level) => {
         const four = [values[i], values[i + 1], values[i + columns], values[i + columns + 1]];
         return Math.min(...four) < level && Math.max(...four) > level;
       };
-      for (let y = BY_THE_WORDS; y < rows - 1 - BY_THE_WORDS; y++) {
-        for (let x = BY_THE_WORDS; x < columns - 1 - BY_THE_WORDS; x++) {
+      const from = (edge) => Math.max(BY_THE_WORDS, Math.floor(edge));
+      const to = (edge, last) => Math.min(last - 1 - BY_THE_WORDS, Math.ceil(edge));
+      for (let y = from(top); y < to(bottom, rows); y++) {
+        for (let x = from(left); x < to(right, columns); x++) {
           const i = y * columns + x;
           if ((fired[i] > FIRES) === (fired[i + 1] > FIRES) && (fired[i] > FIRES) === (fired[i + columns] > FIRES)) continue;
           if (crosses(fired, i, FIRES) && crosses(tired, i, TURNS) && isOpenAround(x, y)) return true;

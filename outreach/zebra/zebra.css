@@ -777,7 +777,7 @@
 
   .stage:not(.title):not(.end) {
     padding-top: 3.1rem;
-    padding-bottom: 2.9rem;
+    padding-bottom: 3.4rem;        /* the round arrows (../outreach.css) take 2.95rem of it */
   }
 
   .ctl button {

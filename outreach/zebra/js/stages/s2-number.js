@@ -93,7 +93,7 @@ export default function setup(skin) {
   /* What the picture shows, what to do and the key idea; the two lines stay on the whole screen. */
   function showGuidance() {
     let see = moved ? PATTERNS.find(([upTo]) => kill() < upTo)[1] : 's2c0';
-    let todo = !moved ? 's2do0' : !ends.low || !ends.high ? 's2do1' : beenFull ? 'doGoOn' : 's2do2';
+    let todo = !moved ? 's2do0' : !ends.low && !ends.high ? 's2do1' : !ends.low || !ends.high ? 's2do1b' : beenFull ? 'doGoOn' : 's2do2';
     if (isFull()) todo = 's2dofull';
     if (!onStrip()) see = 's2k';
     if (empty) [see, todo] = ['s2cempty', 's2doempty'];

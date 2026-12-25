@@ -175,7 +175,8 @@ export default function setup(skin, view) {
       const seen = map.data === NETHERLANDS || flatSeen ? 'doGoOn' : 's6donl';
       const todo = count === 0 ? 's6domap' : count < ENOUGH ? 's6do1' : !settled() ? 's6dowait'
         : !comparable() ? 'doGoOn' : compared.has(map.data) ? seen : 's6docompare';
-      line = ['s6c9', todo, 's6k5'];
+      // in the Netherlands with no network of step 1 to compare, what the comparison would say
+      line = ['s6c9', todo, map.data === NETHERLANDS && !ghost() ? 's6k3nl' : 's6k5'];
     }
     steps.guide(...line);
     setVisible(tokyoButton, steps.step === 0);
