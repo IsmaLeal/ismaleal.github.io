@@ -101,6 +101,7 @@ export class Brain {
        onHover(index | null, clientX, clientY)  the mouse moves onto a region, or off it
        onTurn()                                 a drag or a pinch begins
        zoomable (default true)                  wheel and pinch zoom
+       wider (default 1)                        how much larger it is where the width of the canvas is what limits it
      } */
   constructor(canvas, regions, fibres, options = {}) {
     this.canvas = canvas;
@@ -112,6 +113,7 @@ export class Brain {
     this.onTurn = options.onTurn || null;
     this.cortex = null;     // the Cortex that draws the surface, once loaded
     this.zoomable = options.zoomable !== false;
+    this.wider = options.wider || 1;
     this.yaw = YAW;
     this.pitch = PITCH;
     this.zoom = 1;
@@ -442,7 +444,7 @@ export class Brain {
       [-sy * cp, -cy * cp, sp], // towards the viewer
     ];
     const tall = Math.hypot(HALF_HEIGHT * cp, HALF_LENGTH * sp);
-    this.scale = Math.min((this.width * 0.48) / HALF_LENGTH, (this.height * 0.48) / tall) * this.zoom;
+    this.scale = Math.min((this.width * 0.48 * this.wider) / HALF_LENGTH, (this.height * 0.48) / tall) * this.zoom;
     const cx = this.width / 2 + this.panX;
     const cyScreen = this.height / 2 + this.panY;
     this.place = (pos) => {

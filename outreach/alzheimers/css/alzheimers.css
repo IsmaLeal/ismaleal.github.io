@@ -782,3 +782,9 @@ body { font-size: 1rem; }
   .pair.graph .edges { top: -2.5rem; }
   .nzoom { top: -5.45rem; }
 }
+
+/* stage 3, the whole brain, on a phone held upright: what to do is long, and a little smaller, so that the brain
+   under it has the room */
+@media (max-width: 860px) and (orientation: portrait) {
+  .stage#s2:has(.cv[data-step="5"]:not([hidden])) .txt .caption .do { font-size: 0.9em; }
+}

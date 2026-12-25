@@ -99,7 +99,7 @@ export const T = {
     s2c2flow: "Por la fibra gorda pasa más. Y la región grande necesita el doble para llenarse. | Mira cuándo le llega a la última.",
     s2c2even: "Todas iguales. | Prueba otra vez, o pulsa «siguiente».",
     s2k2: "Nadie dirige esto: cada región solo mira a sus vecinas.",
-    s2c5idle: "Ahora te dejo probar mi modelo de difusión en el cerebro entero. Aún las proteínas mal plegadas no se multiplican, solo se mueven. | Toca una región para sembrar proteínas mal plegadas. Verás cómo se diluyen como los vasos. Prueba a tocar una misma región muchas veces.",
+    s2c5idle: "Ahora te dejo probar mi modelo de difusión en el cerebro entero. | Toca una región para sembrar proteínas mal plegadas. Sin multiplicación, verás cómo se diluyen, como los vasos. Prueba a tocar una misma región muchas veces.",
     s2k5: "Repartirse, sin más, solo diluye.",
 
 
@@ -320,7 +320,7 @@ export const T = {
     s2c2flow: "More gets through the thick fibre. And the large region needs twice as much to fill up. | Watch when it reaches the last one.",
     s2c2even: "All equal. | Try again, or press “next”.",
     s2k2: "Nobody is in charge: each region only looks at its neighbours.",
-    s2c5idle: "Now I’ll let you try my diffusion model on the whole brain. The misfolded proteins still do not multiply, they only move. | Tap a region to seed misfolded proteins. You’ll see them dilute like the glasses. Try tapping the same region many times.",
+    s2c5idle: "Now I’ll let you try my diffusion model on the whole brain. | Tap a region to seed misfolded proteins. Without multiplication, you’ll see them dilute, like the glasses. Try tapping the same region many times.",
     s2k5: "Spreading, by itself, only dilutes.",
 
 

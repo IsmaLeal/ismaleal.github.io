@@ -62,6 +62,7 @@ export default function setup(world) {
   });
   const toys = { [CROWD]: crowd, [TWO]: vessels, [FOUR]: vessels, [MANY]: many, [CLOUD]: cloud };
   const brain = world.brain("c2", {
+    wider: 1.08,
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
     onTurn: hideCard,
     onTap(i, x, y, touch) {
