@@ -99,7 +99,7 @@ export const T = {
     s2c2flow: "Por la fibra gorda pasa más. Y la región grande necesita el doble para llenarse. | Mira cuándo le llega a la última.",
     s2c2even: "Todas iguales. | Prueba otra vez, o pulsa «siguiente».",
     s2k2: "Nadie dirige esto: cada región solo mira a sus vecinas.",
-    s2c5idle: "Ahora te dejo probar mi modelo de difusión en el cerebro entero (ojalá haberlo visto así mientras lo hacía pfff). | Toca una región para sembrar proteínas mal plegadas. Verás cómo se diluyen como los vasos. Prueba a tocar una misma región muchas veces.",
+    s2c5idle: "Ahora te dejo probar mi modelo de difusión en el cerebro entero. Aún las proteínas mal plegadas no se multiplican, solo se mueven. | Toca una región para sembrar proteínas mal plegadas. Verás cómo se diluyen como los vasos. Prueba a tocar una misma región muchas veces.",
     s2k5: "Repartirse, sin más, solo diluye.",
 
 
@@ -130,7 +130,7 @@ export const T = {
     m3clear: "vaciar",
 
     // the steps with crowds of dots (crowd.js, cloud.js, meetings.js), the dishes (dishes.js), and the first words of stage 1
-    s1intro: "Toca una región y verás lo que pasaría en mi modelo si una proteína mal plegada apareciera ahí. Prueba sembrando el Alzheimer en distintas zonas del cerebro.",
+    s1intro: "Toca una región y verás lo que pasaría en mi modelo si una proteína mal plegada apareciera ahí (ojalá haberlo visto así mientras lo hacía pfff). Prueba sembrando el Alzheimer en distintas zonas del cerebro.",
     s1dare: "Reto: ¿consigues encontrar alguna zona inicial que haga que el Alzheimer se esparza igual de rápido por ambos hemisferios?",
     s1reveal: "desvelar",
     s1go: "Prueba",
@@ -320,7 +320,7 @@ export const T = {
     s2c2flow: "More gets through the thick fibre. And the large region needs twice as much to fill up. | Watch when it reaches the last one.",
     s2c2even: "All equal. | Try again, or press “next”.",
     s2k2: "Nobody is in charge: each region only looks at its neighbours.",
-    s2c5idle: "Now I’ll let you try my diffusion model on the whole brain (I wish I had seen it like this while I was making it, pfff). | Tap a region to seed misfolded proteins. You’ll see them dilute like the glasses. Try tapping the same region many times.",
+    s2c5idle: "Now I’ll let you try my diffusion model on the whole brain. The misfolded proteins still do not multiply, they only move. | Tap a region to seed misfolded proteins. You’ll see them dilute like the glasses. Try tapping the same region many times.",
     s2k5: "Spreading, by itself, only dilutes.",
 
 
@@ -351,7 +351,7 @@ export const T = {
     m3clear: "empty it",
 
     // the steps with crowds of dots (crowd.js, cloud.js, meetings.js), the dishes (dishes.js), and the first words of stage 1
-    s1intro: "Tap a region and you will see what would happen in my model if a misfolded protein turned up there. Try seeding Alzheimer’s in different parts of the brain.",
+    s1intro: "Tap a region and you will see what would happen in my model if a misfolded protein turned up there (I wish I had seen it like this while I was making it, pfff). Try seeding Alzheimer’s in different parts of the brain.",
     s1dare: "A challenge: can you find a starting point that makes Alzheimer’s spread equally fast through both hemispheres?",
     s1reveal: "reveal",
     s1go: "Try it",
