@@ -3,7 +3,7 @@
    begins exactly where the brain draws its regions (Brain.screen) and its fibres, bent or straight
    (edges.js), so that nothing jumps. In the ring every fibre is a straight line. A tap on a node of the
    ring lights its fibres (focus); with a partner, only the fibre between the two is lit. */
-import { css, INK } from "./colour.js";
+import { COLUMN, css, INK, mix, ROW } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { edges } from "./edges.js";
 import { prepare } from "./vessel.js";
@@ -36,6 +36,7 @@ export class Ring {
     this.flight = 0;           // counts the flights: one that is overtaken stops
     this.focus = null;
     this.partner = null;       // with a focus: the node at the other end of the only fibre that is lit
+    this.tints = [0, 0];       // how much of their own colours (ROW, COLUMN) the focus and the partner have, 0 to 1
     this.only = null;          // the only node that answers a tap (none does if it is negative), or null: all do
     this.nodes = [];
     canvas.addEventListener("pointerdown", (event) => {
@@ -140,9 +141,12 @@ export class Ring {
     const size = Math.max(2.6, Math.min(5.5, radius / 34));
     this.nodes.forEach(([x, y], i) => {
       const r = size * (1 + (1 - s) * (brain.sizes[i] - 1));
-      ctx.fillStyle = css(INK, lit && !lit.has(i) ? 0.35 : 0.95);
+      const end = this.focus === null ? -1 : [this.focus, this.partner].indexOf(i);
+      const tint = end < 0 ? 0 : this.tints[end];
+      ctx.fillStyle = css(tint ? mix(INK, [ROW, COLUMN][end], tint) : INK, lit && !lit.has(i) ? 0.35 : 0.95);
       ctx.beginPath();
-      ctx.arc(x, y, i === this.focus || (this.focus !== null && i === this.partner) ? r * 1.6 : r, 0, Math.PI * 2);
+      // a point that takes its colour swells, and stays a little larger
+      ctx.arc(x, y, end < 0 ? r : r * (1.6 + 0.7 * tint + 1.6 * Math.sin(Math.PI * tint)), 0, Math.PI * 2);
       ctx.fill();
     });
   }

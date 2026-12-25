@@ -3,7 +3,7 @@
    until the 83 x 83 fit. Then it is brought near with the wheel, two fingers, or the buttons (zoomBy, whole),
    and moved by two fingers, or by the mouse. A tap chooses a number, and so does a finger that goes over the
    numbers, one after another, as on the picture of the matrix (matrix.js): this.row, this.column. */
-import { css, INK, POINTED } from "./colour.js";
+import { COLUMN, css, INK, POINTED, ROW } from "./colour.js";
 import { language, lessMotion, numberText } from "./dom.js";
 import { prepare } from "./vessel.js";
 
@@ -55,6 +55,8 @@ export class NumberMatrix {
     this.column = null;
     this.still = false;        // the page does not scroll under a finger here, not even with the whole matrix
     this.alone = false;        // the chosen number is lit without its row
+    this.own = false;          // the chosen row, and the column of the chosen number, have colours of their own (ROW, COLUMN)
+    this.bands = [0, 0];       // with `own`: how much of the row and of the column those colours cover, 0 to 1
     this.pointed = null;       // while the view goes along a row (sweep): the column the arrow is on, in a frame
     this.zoom = 1;
     this.panX = 0;                 // how far the middle of the matrix is from that of the canvas
@@ -115,8 +117,9 @@ export class NumberMatrix {
   /* From the whole matrix: near row i in `near` ms, along it from left to right and back in ms, one number after
      another in a frame (this.pointed), and there it stays, at the left end. After each picture of the way,
      frame(close, at): how much of the way near the row is done, from 0 to 1, and the place along the row, in
-     cells from its left end; then() at the end. */
-  sweep(i, near, ms, frame, then) {
+     cells from its left end; then() at the end.
+     On its way to the right it stops at the number of the diagonal, and calls hold(goOn): it waits there for goOn(). */
+  sweep(i, near, ms, frame, hold, then) {
     this.waiting = false;
     this.flight += 1;
     const flight = this.flight;
@@ -129,8 +132,16 @@ export class NumberMatrix {
       frame(1, 0.5);
       then();
     };
-    if (lessMotion()) { land(); return; }
-    const start = performance.now();
+    const stand = () => {          // on the diagonal
+      const [left, right] = [this.along(i, 0), this.along(i, this.n - 1)];
+      this.put(left.zoom, left.x + ((right.x - left.x) * i) / (this.n - 1), left.y);
+      this.pointed = i;
+      this.draw();
+      frame(1, i + 0.5);
+    };
+    if (lessMotion()) { stand(); hold(() => { if (flight === this.flight) land(); }); return; }
+    let start = performance.now();
+    let held = false;
     const tick = (now) => {
       if (flight !== this.flight) { this.pointed = null; return; }
       const time = Math.max(0, now - start);
@@ -149,6 +160,12 @@ export class NumberMatrix {
         this.put(left.zoom, left.x + (right.x - left.x) * way, left.y);
         at = 0.5 + way * (this.n - 1);
         this.pointed = Math.floor(at);
+        if (!held && (this.pointed >= i || f >= 0.5)) {
+          held = true;
+          stand();
+          hold(() => { start += performance.now() - now; requestAnimationFrame(tick); });
+          return;
+        }
       }
       this.draw();
       frame(close, at);
@@ -329,6 +346,26 @@ export class NumberMatrix {
     }
   }
 
+  /* The chosen row and the column of the chosen number, each in its colour, which goes over what is on the canvas. */
+  drawBands(ctx, w, h) {
+    const { x, y, side, cell } = this.box();
+    const wide = Math.max(cell, 4);
+    const strong = cell < 10 ? 0.65 : 0.42;        // thin, they need more colour to be seen
+    const reach = (from, room, share) => (share === 1 ? from + side
+      : Math.max(0, from) + (Math.min(room, from + side) - Math.max(0, from)) * share);
+    const [across, down] = this.bands;
+    if (across > 0) {
+      ctx.fillStyle = css(ROW, strong);
+      ctx.fillRect(x, y + (this.row + 0.5) * cell - wide / 2, reach(x, w, across) - x, wide);
+    }
+    if (this.column === null) return;
+    if (down > 0) {
+      ctx.fillStyle = css(COLUMN, strong);
+      ctx.fillRect(x + (this.column + 0.5) * cell - wide / 2, y, wide, reach(y, h, down) - y);
+    }
+    ctx.clearRect(x + this.column * cell, y + this.row * cell, cell, cell);       // where they cross, only the yellow of the fibre
+  }
+
   draw() {
     const page = prepare(this.canvas);
     if (!page) return;
@@ -344,7 +381,8 @@ export class NumberMatrix {
     }
     const { x, y, side, cell } = this.box();
     if (this.row !== null) {
-      if (this.column === null) {  // a row chosen whole: seen also when the whole matrix is small
+      if (this.own) this.drawBands(ctx, w, h);
+      else if (this.column === null) {  // a row chosen whole: seen also when the whole matrix is small
         const tall = Math.max(cell, 4);
         ctx.fillStyle = css(LIT, 0.5);
         ctx.fillRect(x, y + (this.row + 0.5) * cell - tall / 2, side, tall);

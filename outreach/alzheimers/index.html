@@ -66,7 +66,7 @@
         </div>
         <!-- in the guided steps: an arrow from the point the reader tapped to its row in the matrix of numbers -->
         <div class="rowlink" id="s0link" hidden>
-          <svg aria-hidden="true"><line class="fibre" style="display: none"></line><line class="shaft"></line><polygon></polygon></svg>
+          <svg aria-hidden="true"><line class="fibre" style="display: none"></line><line class="flow" style="display: none"></line><line class="shaft"></line><polygon></polygon></svg>
           <!-- three cards: the small button under them brings the second one in the place of the first, and then
                the third one under it; the button that goes on takes its place under the third -->
           <div class="say">
@@ -75,6 +75,11 @@
             <p id="s0cell" data-i18n="s0cell" hidden></p>
             <p id="s0all" data-i18n="s0all" hidden></p>
             <button type="button" class="go" id="s0on" data-i18n="s0go" hidden></button>
+          </div>
+          <!-- on the way along the row, while the view waits on the diagonal for a touch -->
+          <div class="say zero" id="s0zero">
+            <p data-i18n="s0zero"></p>
+            <button type="button" class="more" data-i18n-label="s0more" aria-label="Sigue leyendo">→</button>
           </div>
         </div>
         <div class="cv chart" id="s0numbers" hidden>

@@ -13,6 +13,8 @@ export const SPREAD = [155, 214, 156];      // --a2: what spreads
 export const GROWTH = [254, 172, 158];      // --a1: what multiplies
 export const CHANGE = [205, 200, 122];      // --curve: the change of every moment
 export const POINTED = [96, 220, 255];     // --pointed: the number the arrow is on, and its fibre
+export const ROW = [140, 224, 142];         // --a2, a little stronger: a region that is a row of the matrix, and that row
+export const COLUMN = [218, 152, 240];      // --a3, the same: the region at the other end of a fibre, and its column
 export const ROOM = [143, 184, 222];        // the room that is left
 
 export function mix(a, b, s) {

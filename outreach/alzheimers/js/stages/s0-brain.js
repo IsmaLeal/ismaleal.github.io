@@ -12,10 +12,12 @@
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
    fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
    is a region, with its fibres. 3: the graph again and the whole matrix of numbers, with an arrow from that
-   point to its row, and three cards (`cards`). With the first one the view goes along the row, number by number,
-   each in a frame and its fibre lit in the colour of the frame, and back, and stays close, at its left end;
+   point to its row, and three cards (`cards`). With the first one the point takes a colour, which runs to its row and
+   spreads over it (paint), and the view goes along the row, number by number,
+   each in a frame and its fibre lit in the colour of the frame (on the diagonal it stops, says why there is a 0, and
+   waits for a touch), and back, and stays close, at its left end;
    with the second one only one number of the row is lit, and its fibre, and the arrow comes from the middle of
-   that fibre; with the third one the whole matrix is seen again. 4: that matrix stays whole;
+   that fibre, and the point at the other end of the fibre takes another colour, which does the same with its column; with the third one the whole matrix is seen again. 4: that matrix stays whole;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
    5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and the reader is led to
    go over it (`guide` 1): its rows light all the fibres of a point; and then over the numbers (2): each one lights one
@@ -23,7 +25,8 @@
    point to tap go on with the button #s0go, and the step of the cards with #s0on, under the last of them.
    All of it is a row of parts (PARTS), and two small buttons go from any of them to the one before or after. */
 import { hideCard, showCard } from "../card.js";
-import { byId, createParts, fold, language, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
+import { byId, createParts, fold, language, lessMotion, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
+import { COLUMN, css, ROW } from "../colour.js";
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
 import { regionName } from "../names.js";
@@ -66,6 +69,14 @@ export default function setup(world) {
   /* Where the arrow points in the row while its first card is there: `at`, cells from its left end; `close`, from
      0 (the place of the row that is best to reach) to 1 (that cell). */
   let tip = { close: 0, at: 0.5 };
+  /* The colour of the point and its row, before the view goes along the row, and with the second card that of the point at
+     the other end and its column, in ms: the point takes its colour (TINT), the colour runs to
+     the row or to the column (RUN) and spreads over it (SPREAD, from when the head of the run gets there). */
+  const [TINT, RUN, SPREAD] = [600, 700, 1000];
+  const HEAD = 0.6;                      // the part of RUN in which the head gets there; then its tail does
+  let painting = 0;                      // counts the times it has begun: one that is overtaken stops
+  let held = null;                       // while the view waits on the diagonal: what makes it go on
+  let flow = null;                       // the colour on its way: { end: 0 the row, 1 the column; from, to: 0 to 1 }
   const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
   const leftmost = (i) => A[i].findIndex((w, j) => j !== i && w > 0);   // the first column of row i with a connection
   /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
@@ -190,7 +201,8 @@ export default function setup(world) {
         settleWords(() => numbers.along(picked, 0));
         tip = { close: 0, at: 0.5 };
         link(false);
-        numbers.sweep(picked, NEAR_MS, ALONG_MS, (close, at) => { tip = { close, at }; link(false); }, () => { swept = 2; stage.translate(); });
+        paint(0, () => numbers.sweep(picked, NEAR_MS, ALONG_MS, (close, at) => { tip = { close, at }; link(false); },
+          (goOn) => { held = goOn; link(false); byId("s0zero").classList.add("on"); }, () => { swept = 2; stage.translate(); }));
       }
     },
   });
@@ -252,6 +264,19 @@ export default function setup(world) {
       fibre.setAttribute("x2", R.left - P.left + ring.nodes[partner][0]);
       fibre.setAttribute("y2", R.top - P.top + ring.nodes[partner][1]);
     }
+    const run = el.querySelector(".flow");
+    run.style.display = flow ? "" : "none";
+    // the end of the row and that of the column that the two colours come to, on the canvas
+    const top = N.top - P.top + Math.max(0, box.y);
+    const bottom = N.top - P.top + Math.min(N.height, box.y + box.side);
+    if (flow) {
+      const [start, goal] = flow.end === 0 ? [node, [left, rowY]] : [other, [number[0], top]];
+      const [a, b] = [flow.from, flow.to].map((f) => [0, 1].map((k) => start[k] + (goal[k] - start[k]) * f));
+      run.setAttribute("x1", a[0]); run.setAttribute("y1", a[1]);
+      run.setAttribute("x2", b[0]); run.setAttribute("y2", b[1]);
+      run.style.stroke = css([ROW, COLUMN][flow.end]);
+    }
+    if (held) placeZero([N.left - P.left + box.x + (picked + 0.5) * box.cell, rowY], [[left, rowY], [right, rowY]], node, [R.top - P.top, P.width, P.height]);
     if (!all) return;
     const words = el.querySelector(".say");
     // beside the arrow, not over it: off its middle, across it, by as much as the box of the words needs,
@@ -267,7 +292,7 @@ export default function setup(world) {
     const low = P.height - hang - words.offsetHeight / 2;
     const near = [Math.max(half, Math.min(P.width - half, mid[0] + across[0] * off)), Math.max(high, Math.min(low, mid[1] + across[1] * off))];
     const at = clearing(words, near, number ? [node, other, number] : [node, end],
-      number ? [[from, end], [node, other]]
+      number ? [[from, end], [node, other], [[left, rowY], [right, rowY]], [[number[0], top], [number[0], bottom]]]
         : [[from, end], [node, [(left + right) / 2, rowY]], [node, [right, rowY]], [[left, rowY], [right, rowY]]], [R.top - P.top, P.width, P.height, hang]);
     words.style.left = `${at[0]}px`;
     words.style.top = `${at[1]}px`;
@@ -301,10 +326,63 @@ export default function setup(world) {
     }
     return best;
   }
+  /* The colour of one end at the time t (ms) since it began: 0, the point and its row; 1, the point at the other end
+     of the fibre and its column. */
+  function paintAt(end, t) {
+    const share = (from, ms) => Math.max(0, Math.min(1, (t - from) / ms));
+    const smooth = (s) => s * s * (3 - 2 * s);
+    ring.tints[end] = smooth(share(0, TINT));
+    const way = share(TINT, RUN);
+    flow = way > 0 && way < 1 ? { end, from: smooth(Math.max(0, (way - 1 + HEAD) / HEAD)), to: smooth(Math.min(1, way / HEAD)) } : null;
+    numbers.bands[end] = smooth(share(TINT + HEAD * RUN, SPREAD));
+  }
+  /* That colour, from its beginning, and then(); at once if the reader wants no movement, or with `now`. */
+  function paint(end, then = () => {}, now = false) {
+    painting += 1;
+    const turn = painting;
+    const start = performance.now();
+    const show = (t) => { paintAt(end, t); ring.draw(); link(false); };
+    if (now || lessMotion()) { show(Infinity); then(); return; }
+    const tick = (time) => {
+      if (turn !== painting) return;
+      show(Math.max(0, time - start));
+      if (numbers.bands[end] < 1) requestAnimationFrame(tick); else then();
+    };
+    requestAnimationFrame(tick);
+  }
+  /* No colours, neither on the points nor on the matrix, and nothing waits on the diagonal. */
+  function unpaint() {
+    painting += 1;
+    for (const end of [0, 1]) paintAt(end, 0);
+    numbers.own = false;
+    release();
+  }
+  /* The view waits on the diagonal of the row until the reader touches the stage: its words come, and go. */
+  function release() {
+    const goOn = held;
+    held = null;
+    byId("s0zero").classList.remove("on");
+    return goOn;
+  }
+  byId("s0").addEventListener("click", (event) => {
+    if (!held || event.target.closest("a, .parts, .edges, .handle")) return;
+    release()();
+  });
+  /* Those words: near the zero, off it, off the arrow and the row and, if there is room, off the first card. */
+  function placeZero(cell, row, node, [top, width, height]) {
+    const el = byId("s0zero");
+    const card = byId("s0link").querySelector(".say");
+    const [cx, cy, hw, hh] = [card.offsetLeft, card.offsetTop, card.offsetWidth / 2, card.offsetHeight / 2];
+    const rows = [-1, 0, 1].map((k) => [[cx - hw, cy + k * hh], [cx + hw, cy + k * hh]]);
+    const at = clearing(el, [cell[0], cell[1] - el.offsetHeight / 2 - 34], [cell], [[node, cell], row, ...rows], [top, width, height, 24]);
+    el.style.left = `${at[0]}px`;
+    el.style.top = `${at[1]}px`;
+  }
   /* The first visit goes on to its step `to`; after the last one, everything is there and answers. */
   function step(to) {
     tour = to > 5 ? 0 : to;
     mark = null;
+    unpaint();
     hideCard();
     if (tour === 2) {              // the regions go back into the brain: the point is one of them
       ring.only = -1;
@@ -320,8 +398,8 @@ export default function setup(world) {
       brain.draw();                // at its new size
       pair.classList.add("loose");
       few = degree.reduce((best, d, i) => (i !== picked && d > 0 && (best < 0 || d < degree[best]) ? i : best), -1);
-      ring.only = -1;
-      mark = picked;
+      ring.only = -1;              // and no circle beats on the point: its own colour is to be seen
+      numbers.own = true;
       cards = 1;
       swept = 0;
       tip = { close: 0, at: 0.5 };
@@ -338,6 +416,8 @@ export default function setup(world) {
     } else if (tour === 4) {       // the matrix stays whole, with that row lit again; and another point to tap
       numbers.column = null;
       numbers.alone = false;
+      numbers.own = true;          // in its colour still
+      paintAt(0, Infinity);
       ring.partner = null;
       ring.draw();
       ring.only = few;
@@ -345,6 +425,7 @@ export default function setup(world) {
       numbers.whole();
     } else if (tour === 5) {       // the row of the point of few fibres
       ring.only = -1;
+      ring.draw();
       numbers.row = few;
       numbers.column = null;
       // its few numbers first, and then along the row to where there are none
@@ -373,18 +454,16 @@ export default function setup(world) {
     }
     stage.translate();
     const follow = () => link(false);
-    if (cards === 3) {             // away from the row: the whole matrix
-      mark = null;                 // no circle beats on the point any more: only the button that goes on beats
-      beacon();
+    if (cards === 3) {             // away from the row: the whole matrix; the colours stay
       settleWords(() => ({ zoom: 1, x: 0, y: 0 }));
       numbers.whole(900, follow);
       return;
     }
     const box = numbers.box();
-    if (box.x + (numbers.column + 1) * box.cell < numbers.width) { link(); return; }
+    if (box.x + (numbers.column + 1) * box.cell < numbers.width) { link(); paint(1); return; }
     // some rows have only zeros at their left end: along the row to the first number that is not
     settleWords(() => numbers.along(picked, numbers.column));
-    numbers.lookAt(picked, numbers.column, 900, null, SWEPT, follow);
+    numbers.lookAt(picked, numbers.column, 900, () => { if (cards === 2) paint(1); }, SWEPT, follow);
   }
   byId("s0more").addEventListener("click", nextCard);
   byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 5) step(tour + 1); else if (guide === 1) { lookAcross(2); stage.translate(); } });
@@ -444,6 +523,7 @@ export default function setup(world) {
     if (on === graph) return;
     graph = on;
     hideCard();
+    unpaint();
     fold(byId("s0"));
     const led = on && !toured;     // the first visit, or one that was left half way: from its first step
     tour = led ? 1 : 0;
@@ -481,6 +561,7 @@ export default function setup(world) {
     const n = Number(number);
     const from = part();
     hideCard();
+    unpaint();
     if (kind === "open" || kind === "all" || kind === "simple") {
       if (graph) { lookAcross(0); toured = false; }
       opening.end();
@@ -522,7 +603,9 @@ export default function setup(world) {
       ring.only = -1;
       ring.focus = picked;
       ring.partner = null;
-      mark = picked;
+      mark = null;
+      numbers.own = true;
+      paintAt(0, Infinity);
       cards = 1;
       swept = 2;                   // the view has been along the row
       tip = { close: 1, at: 0.5 };
@@ -537,6 +620,7 @@ export default function setup(world) {
       numbers.settle();
       ring.draw();
       for (let k = 1; k < n; k += 1) nextCard();
+      if (n === 3) paint(1, undefined, true);
       beacon();
     } else if (kind === "guide") {
       if (n === 1) step(6);
