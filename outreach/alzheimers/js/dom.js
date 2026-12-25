@@ -86,7 +86,7 @@ const small = window.matchMedia("(max-width: 860px) and (orientation: portrait),
 const FOLD_MS = 550;               // as the transitions of the "what has been read" block of alzheimers.css
 
 export function fold(stage, smooth = false) {
-  if (stage.classList.contains("told")) return;
+  if (stage.classList.contains("told") || stage.dataset.open) return;        // not while the page opens (opening.js)
   shift(stage, smooth, () => {
     stage.classList.add("told");
     if (!stage.classList.contains("steps")) turnPage(stage);

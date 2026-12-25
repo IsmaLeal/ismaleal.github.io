@@ -123,6 +123,8 @@ export class Brain {
     this.target = null;     // what colours them once the transition is over
     this.fade = null;       // the transition of the values: { from, start }
     this.flight = null;     // the transition of the view: { from, to, start, ms }
+    this.reveal = 1;        // how much of the regions and the connections has come out, from the front to the back
+    this.growth = null;     // while they come out: { start, ms }
     this.phase = 0;         // how far the drops on the fibres have travelled
     this.focus = null;      // the region whose fibres stand out, or null
     this.partner = null;    // with a focus: the region at the other end of the one fibre lit over the rest
@@ -132,6 +134,9 @@ export class Brain {
     this.width = 0;
     this.height = 0;
     this.sizes = regions.map((r) => Math.max(0.72, Math.min(1.4, Math.cbrt(r.volume / MEAN_VOLUME))));
+    const front = regions.map((r) => r.pos[1]);
+    const [least, most] = [Math.min(...front), Math.max(...front)];
+    this.turnOf = front.map((y) => (most - y) / (most - least));     // when each one comes out, from 0 to 1
     // the centre of the box that holds the cortex
     this.centre = [44.8, 55.7, 42];
     this.screen = regions.map(() => [0, 0, 0]);
@@ -319,6 +324,19 @@ export class Brain {
     this.flyTo({ yaw: YAW }, 2600);
   }
 
+  /* The regions come out, one after another, and their connections behind them. */
+  comeOut(ms) {
+    if (lessMotion()) this.reveal = 1; else this.growth = { start: performance.now(), ms };
+    this.requestDraw();
+  }
+
+  /* How much of a region, or of the connection of two, there is, from 0 to 1. */
+  out(i, j = null) {
+    if (this.reveal === 1) return 1;
+    const from = j === null ? 0.5 * this.turnOf[i] : 0.2 + 0.5 * Math.max(this.turnOf[i], this.turnOf[j]);
+    return ease(Math.max(0, Math.min(1, (this.reveal - from) / 0.3)));
+  }
+
   /* From close to these regions, with all of them in sight, back to the first view: the eye stays with them for a
      moment, and then goes away slowly. */
   leaveFrom(indices) {
@@ -388,7 +406,11 @@ export class Brain {
         if (after) after();
       }
     }
-    if (this.fade || this.flight) this.requestDraw();
+    if (this.growth) {
+      this.reveal = Math.min(1, Math.max(0, (now - this.growth.start) / this.growth.ms));
+      if (this.reveal === 1) this.growth = null;
+    }
+    if (this.fade || this.flight || this.growth) this.requestDraw();
   }
 
   /* Index of the region whose point is nearest to (px, py) within `reach` CSS pixels, or null.
@@ -478,6 +500,8 @@ export class Brain {
     const ctx = this.ctx;
     const focus = this.focus;
     for (const { i, j, weight } of this.fibres.curves) {
+      const out = this.out(i, j);
+      if (out === 0) continue;
       const mine = focus === null || i === focus || j === focus;
       const strength = weight / this.fibres.heaviest;
       const lit = conc ? (conc[i] + conc[j]) / 2 : 0;
@@ -487,7 +511,7 @@ export class Brain {
       ctx.lineWidth = 0.9 + 2.2 * strength;
       ctx.beginPath();
       ctx.moveTo(this.screen[i][0], this.screen[i][1]);
-      ctx.lineTo(this.screen[j][0], this.screen[j][1]);
+      ctx.lineTo(...[0, 1].map((k) => this.screen[i][k] + out * (this.screen[j][k] - this.screen[i][k])));
       ctx.stroke();
     }
   }
@@ -526,7 +550,7 @@ export class Brain {
       const surface = this.cortex.draw({
         width: this.width, height: this.height, dpr: this.dpr, turn: this.turn, centre: this.centre,
         scale: this.scale, shiftX: this.panX, shiftY: this.panY,
-        values, conc, lens, focus: this.focus, phase: this.phase, fibres: simple,
+        values, conc, lens, focus: this.focus, phase: this.phase, fibres: simple && this.reveal === 1,
       });
       ctx.drawImage(surface, 0, 0, this.width, this.height);
     } else {
@@ -539,6 +563,8 @@ export class Brain {
     const order = this.screen.map((p, i) => i).sort((p, q) => this.screen[p][2] - this.screen[q][2]);
     const lit = this.focus === null ? null : this.fibres.around(this.focus);
     for (const i of order) {
+      const out = this.out(i);
+      if (out === 0) continue;
       const [x, y, z] = this.screen[i];
       const near = 0.5 + 0.5 * Math.max(-1, Math.min(1, z / 36));
       const value = values ? Math.max(0, Math.min(1, values[i])) : 0;
@@ -546,7 +572,7 @@ export class Brain {
       if (lens) colour = lens.colour.map((v, k) => [70, 90, 125][k] * (1 - value) + v * value);
       else if (values) colour = concColour(value);
       const { body, halo } = ball(colour);
-      const r = base * this.sizes[i] * (0.62 + 0.5 * near);
+      const r = base * this.sizes[i] * (0.62 + 0.5 * near) * out;
       if (value > 0.01) {
         const reach = r * (2 + 2.6 * Math.sqrt(value));
         ctx.globalCompositeOperation = "lighter";

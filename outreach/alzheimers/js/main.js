@@ -9,7 +9,7 @@
    edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
    Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),
    cloud.js (how long they take to get far), meetings.js (a protein that spoils another when they meet) and dishes.js (each rule alone, and both).
-   The first stage: ring.js (the regions in a ring), matrix.js (the 83 x 83 matrix as a picture) and numbers.js
+   The first stage: opening.js (how it comes little by little), ring.js (the regions in a ring), matrix.js (the 83 x 83 matrix as a picture) and numbers.js
    (its numbers).
    A stage script exports a function of the world (below) that returns { brain, enter, leave, translate,
    redraw }: enter and leave when it comes on screen and goes; translate writes its texts again; redraw,
@@ -296,12 +296,15 @@ async function start() {
   document.fonts.load("16px \"Berenis ADF Pro\"").then(redrawAll);
 
   // the surface of the brain comes last: the page works without it
-  const cortex = new Cortex(await load("../data/cortex.bin", "arrayBuffer"), regions, world.fibres);
+  const surface = await load("../data/cortex.bin", "arrayBuffer").catch((error) => { console.error(error); return null; });
+  const cortex = surface && new Cortex(surface, regions, world.fibres);
   for (const { brain } of stages) {
     if (!brain) continue;
     brain.cortex = cortex;
     brain.draw();
   }
+  await document.fonts.ready;
+  world.loaded = true;             // the first stage opens now
   stages[active].enter();
 }
 

@@ -2,6 +2,7 @@
    no other stage has: the same thing as mathematicians see it. The regions leave the brain and stand in a
    ring (ring.js), and with them comes the matrix of the weights twice: in colours (matrix.js) and with its
    numbers (numbers.js); a point of the graph and its row in the two matrices light together.
+   The page opens little by little, at each touch of the reader (../opening.js); the switch comes when a point has been tapped.
    The reader is led to the two other sides of the switch, one at a time, and at the reader's own pace: no clock
    decides anything. A small circle beats on the corner of a side not pressed yet (.unseen in alzheimers.css).
    Its words come when the reader has touched the brain, and stay until that side is pressed.
@@ -26,6 +27,7 @@ import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
 import { regionName } from "../names.js";
 import { NumberMatrix, SWEPT } from "../numbers.js";
+import { Opening } from "../opening.js";
 import { Ring } from "../ring.js";
 
 // the phone layouts of alzheimers.css
@@ -82,7 +84,7 @@ export default function setup(world) {
     // the graph and its matrices seen and touched: enough, whatever sides of the switch were left unpressed
     if (explored || (!pending.size && !graph)) done = true;
     setHighlighted(byId("next"), done);
-    setGuided((tour > 0 || guide > 0) && !done);
+    setGuided((tour > 0 || guide > 0 || opening.step !== null) && !done);
   }
   function explore() {
     if (guide) return;             // first, what the reader is being led to
@@ -125,7 +127,7 @@ export default function setup(world) {
   /* The reader has touched the brain, anywhere, and the finger is up: the words of the next side come, and they stay
      until that side is pressed, whatever region is selected or not. */
   function look() {
-    if (telling || !nextSide()) return;
+    if (telling || opening.step !== null || !nextSide()) return;
     telling = true;
     byId("s0").dispatchEvent(new CustomEvent("told", { bubbles: true }));        // the texts, and the card after its region
   }
@@ -134,9 +136,11 @@ export default function setup(world) {
     touch, line: i === null ? "" : tr("s0links", { n: degree[i] }),
   });
   const brain = world.brain("c0", {
-    onHover: card,
+    onHover(i, x, y) { if (!opening.early) card(i, x, y); },
     onTurn() { hideCard(); turning = true; fold(byId("s0"), true); },
     onTap(i, x, y, touch) {
+      if (opening.early || (opening.step !== null && i === null)) return;
+      opening.end();
       fold(byId("s0"), true);
       brain.focus = i;
       brain.selected = i;
@@ -145,10 +149,12 @@ export default function setup(world) {
       look();
     },
   });
+  const opening = new Opening(byId("s0"), brain, () => lead());
   for (const end of ["pointerup", "pointercancel"]) {
     brain.canvas.addEventListener(end, () => {
       if (!turning) return;
       turning = false;
+      opening.turn();
       look();
     });
   }
@@ -464,12 +470,12 @@ export default function setup(world) {
     enter() {
       brain.draw();
       // the first time, once the surface is there, the brain turns into view
-      if (!arrived && brain.cortex) { arrived = true; brain.arrive(); }
+      if (!arrived && world.loaded) { arrived = true; brain.arrive(); opening.start(); }
       writeTips();
       lead();
     },
-    leave() {},
-    redraw() { ring.draw(); matrix.draw(); numbers.draw(); beacon(); },
+    leave() { opening.end(); },    // it was passed by: when the reader comes back everything is there
+    redraw() { opening.place(); ring.draw(); matrix.draw(); numbers.draw(); beacon(); },
     translate() {
       numbers.draw();
       writeTips();
@@ -492,6 +498,8 @@ export default function setup(world) {
         tell(byId("s0cap"), `${see} | ${next ? tr(next === "simple" ? "s0saySimple" : "s0sayGraph", { all: all() }) : todo}`);
       }
       // with all the connections, and with the graph, the note is empty: their words are elsewhere
+      if (opening.step === 1) opening.split();
+      opening.place();
       sayNote(byId("s0note"), !graph && edges.mode === "simple" ? tr("s0noteSimple", { some: fibres.mainCount }) : "");
     },
   };

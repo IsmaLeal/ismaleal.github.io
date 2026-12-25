@@ -33,7 +33,7 @@
 <main class="deck" id="deck">
 
   <!-- s0: one brain, turned by hand, zoomed by wheel, pinch or the buttons; a tap lights the fibres of a region -->
-  <section class="stage" id="s0" aria-labelledby="s0h">
+  <section class="stage" id="s0" aria-labelledby="s0h" data-open="0">
     <div class="txt">
       <h1 class="ttl first" id="s0h" data-i18n="title"></h1>
       <p class="first" data-i18n="s0q"></p>
@@ -43,6 +43,8 @@
       <!-- as mathematicians see it, the first time: the reader is led step by step; this button goes on where no tap does -->
       <button class="go" type="button" id="s0go" data-i18n="s0go" hidden></button>
       <p class="note" id="s0note"></p>
+      <!-- while the page opens (js/opening.js): a finger that taps, where the next thing comes -->
+      <button class="tapcue" type="button" id="s0tap" data-i18n-label="s0tap" aria-label="Toca para seguir" hidden></button>
     </div>
     <div class="fig">
       <!-- as mathematicians see it (.graph): the regions in a ring, over the brain, and the matrix, in colours and in numbers -->
