@@ -26,6 +26,7 @@ export default function setup(world) {
   const allVolume = volumes.reduce((a, b) => a + b, 0);
   let shown = "idle";              // the state that the caption tells
   let led = false;                 // the first words have been read: what to do in the two rooms is on the screen
+  let fromLast = false;            // there was already something in the last of the four when they were let go
   let evened = false;              // the two rooms have evened out since they were last emptied
   let conc = new Float64Array(regions.length);
   let time = 0;
@@ -34,7 +35,8 @@ export default function setup(world) {
   let active = false;
 
   const vessels = new Vessels(byId("c2toy"), (state) => {
-    if (state === "even" && shown === "flow") finish();
+    if (state === "even" && (shown === "flow" || done.has(steps.step))) finish();
+    if (state === "flow" && shown !== "flow") fromLast = vessels.levels[vessels.levels.length - 1] > 0.05;
     shown = state;
     write();
   });
@@ -147,7 +149,12 @@ export default function setup(world) {
     if (led && !crowd.reminds) { crowd.reminds = true; crowd.draw(); }
     byId("s2go").hidden = !waits;
     byId("s2clear").parentElement.hidden = step !== CROWD || waits;         // nothing to empty yet
-    tell(caption, waits ? tr("s2c0idle").split(" | ")[0] : tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held")));
+    let words = waits ? tr("s2c0idle").split(" | ")[0] : tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held"));
+    // let go level with the rest, before anything has run: what to do is still what it was
+    let todo = said === "even" && !particles && !done.has(step) ? tr(`s2c${step}idle`) : "";
+    if (step === FOUR && said === "flow" && fromLast) todo = tr("s2c0flow");
+    if (todo) words = `${words.split(" | ")[0]} | ${todo.split(" | ")[1]}`;
+    tell(caption, words);
     // those of the particles are there only while they can be seen to be true, and then always, also on a phone;
     // the 83 glasses have none. That of their dish has its place from the moment the dish is there, so that the dish does
     // not move under the finger, and it is seen from the first touch on

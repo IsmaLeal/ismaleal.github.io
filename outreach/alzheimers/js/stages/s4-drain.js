@@ -13,12 +13,14 @@ export default function setup() {
   const slider = byId("s4open");
   let active = false;
   let emptied = false;             // the reader has seen the drain win
+  let refilled = false;            // and then, with the drain closed again, the glass fill
   const seen = new Set();          // how the levels let go have ended in the step BLOCK: "ill", "clean"
   let less = false;                // the drain has been blocked, and nothing has been cleaned yet: a lower level is asked for
 
   const glasses = new DrainGlasses(byId("c4"), byId("s4tag"), (state) => {
     const step = SCENES[steps.step];
     if (step === OPEN && state === "empty") { emptied = true; steps.ready(); }
+    if (step === OPEN && state === "open" && emptied && glasses.now.c > 0.02) refilled = true;
     if (step === BLOCK && (state === "ill" || state === "clean")) {
       seen.add(state);
       less = !seen.has("clean");
@@ -43,6 +45,7 @@ export default function setup() {
       if (goesOn && active) map.comeFrom(glasses.now);          // the same glass, now beside the map
     } else glasses.use(SCENES[step]);
     emptied = false;
+    refilled = false;
     less = false;
     seen.clear();
     slider.value = "0";
@@ -57,7 +60,9 @@ export default function setup() {
     if (step === MAP) told = `${map.placed}${state === "run" ? "run" : "idle"}`;
     const words = tr(`s4c${step}${told}`);
     const both = seen.size > 1 && (state === "ill" || state === "clean");
-    const now = less ? "s4less" : both ? "s4on" : null;      // what to do now, if not what the words say
+    let now = less ? "s4less" : both ? "s4on" : null;        // what to do now, if not what the words say
+    if (refilled || (step === OPEN && state === "open" && emptied)) now = "s4on";
+    else if (step === OPEN && state === "open" && slider.value === slider.max) now = "s4wait";
     tell(caption, now ? `${words.split(" | ")[0]} | ${tr(now)}` : words);
     const key = { [OPEN]: emptied, [BLOCK]: state === "ill", [DROPS]: state === "ill", [MAP]: seenAll() }[step];
     showKeyIdea(byId("s4key"), key ? tr(`s4k${step}`) : "");

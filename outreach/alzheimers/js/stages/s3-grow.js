@@ -27,6 +27,7 @@ export default function setup(world) {
   let toyDone = false;
   let toyState = "idle";
   let fills = 0;                   // how many times the glass has filled up
+  let emptied = false;             // the glass has been let go with nothing in it
   let verdict = false;             // the run of the switches has shown what it had to show
   let active = false;
 
@@ -36,6 +37,7 @@ export default function setup(world) {
       if (toyState !== "full") fills += 1;
       steps.ready();
     }
+    if (state === "empty") emptied = true;
     toyState = state;
     if (steps.step === ONE) write();
   });
@@ -103,7 +105,7 @@ export default function setup(world) {
     for (const toy of toys) toy.pause();
     // every step begins as the first time
     if (step === MEET) { meetings.clear(); meetState = "idle"; }
-    if (step === ONE) { growth.clear(); toyState = "idle"; toyDone = false; fills = 0; }
+    if (step === ONE) { growth.clear(); toyState = "idle"; toyDone = false; fills = 0; emptied = false; }
     if (step === GROWS || step === DISH) { toys[step].clear(); dishesDone.delete(step); }
     if (step === SWITCHES) seen.clear();
     if (step < SWITCHES) {
@@ -134,11 +136,13 @@ export default function setup(world) {
 
   function switchesText() {
     const state = which();
+    // the two together have been seen, and with them all there was to try: only what is seen
+    if (seen.has("both") && (state === "none" || (verdict && (state === "spread" || seen.has("spread"))))) return tr(`s3c3${state}`).split(" | ")[0];
     if (state === "none") {
-      if (seen.has("both") || !seen.has("grow")) return tr("s3c3none");
+      if (!seen.has("grow")) return tr("s3c3none");
       return tr(seen.has("spread") ? "s3c3noneBoth" : "s3c3noneSpread");
     }
-    if (!verdict) return tr(state === "both" ? "s3c3bothRun" : "s3c3run");
+    if (!verdict) return tr(state === "both" ? (seen.has("spread") ? "s3c3bothRun" : "s3c3bothFirst") : "s3c3run");
     if (state === "grow" && !seen.has("spread")) return tr("s3c3growNext");
     if (state === "spread" && !seen.has("both")) return tr("s3c3spreadNext");
     return tr(`s3c3${state}`);
@@ -171,7 +175,10 @@ export default function setup(world) {
       say(byId("s3dDval"), numberText(dishes.D, 1));
       say(byId("s3dAval"), numberText(dishes.alpha, 1));
     } else if (step === ONE) {
-      tell(caption, tr(toyState === "full" && fills > 1 ? "s3c1fullAgain" : `s3c1${toyState}`));
+      // filled by hand after the empty glass: only its growing has not been seen
+      const byHand = toyState === "full" && emptied && !toyDone;
+      const again = toyState === "full" && (fills > 1 || emptied);
+      tell(caption, byHand ? ` | ${tr("s4less")}` : tr(again ? "s3c1fullAgain" : `s3c1${toyState}`));
       showKeyIdea(key, toyDone ? tr("s3k1") : "");
     } else {
       tell(caption, switchesText());
@@ -203,7 +210,9 @@ export default function setup(world) {
     enter() {
       active = true;
       steps.onScreen(true);
-      if (steps.step < SWITCHES) resumeToy(); else timeline.refresh();
+      if (steps.step < SWITCHES) resumeToy();
+      else if (which() !== "none" && timeline.frame < UNITS / DT) timeline.start(false);       // the run goes on from where it was left
+      else timeline.refresh();
     },
     leave() {
       active = false;
