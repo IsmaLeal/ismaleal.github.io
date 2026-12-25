@@ -95,8 +95,8 @@ export const TEXTS = {
   prev: { es: '← atrás', en: '← back' },
   next: { es: 'siguiente →', en: 'next →' },
   goOn: { es: 'seguir', en: 'go on' },
-  doNext: { es: 'Dale a «siguiente».', en: 'Press “next”.' },
-  doGoOn: { es: 'Cuando quieras, dale a «seguir ↓».', en: 'Whenever you like, press “go on ↓”.' },
+  doNext: { es: 'Dale a “siguiente”.', en: 'Press “next”.' },
+  doGoOn: { es: 'Cuando quieras, dale a “seguir ↓”.', en: 'Whenever you like, press “go on ↓”.' },
   fullOn: { es: '⛶ pantalla completa', en: '⛶ full screen' },
   fullOff: { es: '✕ salir', en: '✕ exit' },
 
@@ -109,7 +109,7 @@ export const TEXTS = {
   },
   s0do: { es: 'Toca un hueco vacío y suelta otra gota.', en: 'Tap an empty spot and let another drop fall.' },
   s0do2: {
-    es: 'Suelta las que quieras. Para ver por qué pasa, dale a «seguir ↓».',
+    es: 'Suelta las que quieras. Para ver por qué pasa, dale a “seguir ↓”.',
     en: 'Drop as many as you like. To see why it happens, press “go on ↓”.',
   },
   s0on: { es: 'toca aquí', en: 'tap here' },
@@ -178,7 +178,7 @@ export const TEXTS = {
     en: 'Done. The picture has stopped, and it is waiting for you.',
   },
   s1do0done: {
-    es: 'Pinta más, o dale a «siguiente» y míralo a cámara lenta.',
+    es: 'Pinta más, o dale a “siguiente” y míralo a cámara lenta.',
     en: 'Paint more, or press “next” and watch it in slow motion.',
   },
   s1dowatch: { es: 'Míralo a cámara lenta.', en: 'Watch it in slow motion.' },
@@ -255,7 +255,7 @@ export const TEXTS = {
   s2do1: { es: 'Llévalo a las dos puntas de la tira.', en: 'Take it to both ends of the strip.' },
   s2do1b: { es: 'Llévalo a la otra punta de la tira.', en: 'Take it to the other end of the strip.' },
   s2do2: {
-    es: '¿Quieres más mandos? Dale a «⛶ pantalla completa».',
+    es: '¿Quieres más mandos? Dale a “⛶ pantalla completa”.',
     en: 'Want more controls? Press “⛶ full screen”.',
   },
   s2dofull: { es: 'Mueve los mandos y toca el dibujo.', en: 'Move the controls and tap the picture.' },
@@ -484,11 +484,11 @@ export const TEXTS = {
   s3grow: { es: 'que crezca', en: 'make it grow' },
   s3dowait: { es: 'Espera a que se llene.', en: 'Wait until it fills up.' },
   s3dowatch: { es: 'Fíjate en los huecos entre las rayas.', en: 'Look at the gaps between the stripes.' },
-  s3doother: { es: 'Prueba otro animal, o «seguir ↓».', en: 'Try another animal, or “go on ↓”.' },
+  s3doother: { es: 'Prueba otro animal, o “seguir ↓”.', en: 'Try another animal, or “go on ↓”.' },
   s3seefish: { es: 'Un pez ángel pequeñito, todavía sin rayas.', en: 'A tiny angelfish, still without stripes.' },
   s3dofish: { es: 'Pasa el dedo por la cabeza, de arriba abajo.', en: 'Run your finger down its head.' },
   s3cfish: { es: 'Las rayas se van buscando sitio ellas solas.', en: 'The stripes find their own room.' },
-  s3dogrow: { es: 'Dale a «que crezca».', en: 'Press “make it grow”.' },
+  s3dogrow: { es: 'Dale a “que crezca”.', en: 'Press “make it grow”.' },
   s3k: {
     es: 'Ojo, esto es un modelo de juguete. La idea de Turing es una hipótesis, con apoyo experimental en algunos casos.',
     en: 'Careful, this is a toy model. Turing’s idea is a hypothesis, with experimental support in some cases.',
@@ -681,7 +681,7 @@ export const TEXTS = {
     es: 'Una descarga hace disparar a la vez todas las células del corazón.',
     en: 'A shock fires every cell of the heart at once.',
   },
-  s4doshock: { es: 'Dale a «⚡ desfibrilar».', en: 'Press “⚡ defibrillate”.' },
+  s4doshock: { es: 'Dale a “⚡ desfibrilar”.', en: 'Press “⚡ defibrillate”.' },
   s4c9: {
     es: 'Se dispararon todas a la vez, y descansan todas a la vez: la espiral no encuentra a quién disparar, y se apaga. Vuelve el latido.',
     en: 'They all fired at once, and they all rest at once: the spiral finds nobody to fire, and it goes out. The beat comes back.',
@@ -694,7 +694,7 @@ export const TEXTS = {
     es: 'Quienes las grabaron proponen que pueden causar dos de los fallos del ritmo más peligrosos: la taquicardia y la fibrilación ventriculares.',
     en: 'Those who filmed them suggest they can cause two of the most dangerous faults of the heart’s rhythm: ventricular tachycardia and ventricular fibrillation.',
   },
-  s4doleave: { es: 'Dale a «✕ salir» para seguir.', en: 'Press “✕ exit” to go on.' },
+  s4doleave: { es: 'Dale a “✕ salir” para seguir.', en: 'Press “✕ exit” to go on.' },
   s4k3: {
     es: 'Una descarga eléctrica de verdad hace algo parecido. En 1975 pararon la fibrilación en corazones de perro haciendo disparar a la vez una parte suficientemente grande del músculo.',
     en: 'A real electric shock does something similar. In 1975, fibrillation was stopped in dogs’ hearts by firing a large enough part of the muscle at once.',
@@ -725,13 +725,13 @@ export const TEXTS = {
     es: 'Este copo es la historia del aire que le has puesto, del centro a las puntas.',
     en: 'This snowflake is the story of the air you gave it, from the middle to the tips.',
   },
-  s5do2: { es: 'Haz otro distinto, o dale a «seguir ↓».', en: 'Make a different one, or press “go on ↓”.' },
+  s5do2: { es: 'Haz otro distinto, o dale a “seguir ↓”.', en: 'Make a different one, or press “go on ↓”.' },
   s5see3: {
     es: 'Ha crecido entero en el mismo aire.',
     en: 'It has grown all the way in the same air.',
   },
   s5do3: {
-    es: 'Haz «otro copo», y mueve la barra mientras crece.',
+    es: 'Haz “otro copo”, y mueve la barra mientras crece.',
     en: 'Make “another one”, and move the slider while it grows.',
   },
   s5dry: { es: 'aire seco', en: 'dry air' },
@@ -829,7 +829,7 @@ export const TEXTS = {
     es: 'Los caminos que usa se quedan, y los demás desaparecen.',
     en: 'The roads it uses stay, and the others disappear.',
   },
-  s6dotokyo: { es: 'Dale a «Tokio», o a «siguiente» para ir a España.', en: 'Press “Tokyo”, or “next” to go to Spain.' },
+  s6dotokyo: { es: 'Dale a “Tokio”, o a “siguiente” para ir a España.', en: 'Press “Tokyo”, or “next” to go to Spain.' },
   s6tokyo: { es: 'Tokio', en: 'Tokyo' },
   s6ctokyo: {
     es: 'Cada copo está en una ciudad de alrededor de Tokio. El moho las está uniendo.',
@@ -855,7 +855,7 @@ export const TEXTS = {
     es: 'Compara sus caminos con las líneas violeta, las del tren.',
     en: 'Compare its roads with the violet lines, the railway.',
   },
-  s6do1next: { es: 'Dale a «siguiente»: ahora, con montañas.', en: 'Press “next”: now, with mountains.' },
+  s6do1next: { es: 'Dale a “siguiente”: ahora, con montañas.', en: 'Press “next”: now, with mountains.' },
   s6tap: { es: 'toca aquí', en: 'tap here' },
   s6again: { es: '↻ otra vez', en: '↻ again' },
   s6es: { es: 'España', en: 'Spain' },
@@ -889,7 +889,7 @@ export const TEXTS = {
     es: 'Cada puntito anda lo mismo en cada paso, pero medido sobre el terreno. Para que se note, aquí las montañas son 60 veces más altas.',
     en: 'Each little dot walks the same at every step, but measured over the ground. To make it show, here the mountains are 60 times taller.',
   },
-  s6docompare: { es: 'Dale a «sin montañas» y compara.', en: 'Press “without mountains” and compare.' },
+  s6docompare: { es: 'Dale a “sin montañas” y compara.', en: 'Press “without mountains” and compare.' },
   s6c10: {
     es: 'En verde, la red sin montañas. Mira dónde no coinciden: con ellas, el moho tiende a pasar por menos cuestas.',
     en: 'In green, the network without mountains. Look where they differ: with them, the mould tends to go over fewer slopes.',

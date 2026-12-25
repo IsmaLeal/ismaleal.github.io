@@ -37,11 +37,11 @@ export default {
     en: 'A cigar again: it runs from the dark corner to the light one, and the rest of the box is empty. No wonder: the three neighbours are light or dark together. | Press next.',
   },
   s5c1: {
-    es: '¿Y con los 5000 puntitos? Eso no cabe en ninguna caja. Pero la nube sigue teniendo sus lados largos, y el ordenador sabe encontrarlos. | Dale a «con todos los puntitos».',
+    es: '¿Y con los 5000 puntitos? Eso no cabe en ninguna caja. Pero la nube sigue teniendo sus lados largos, y el ordenador sabe encontrarlos. | Dale a “con todos los puntitos”.',
     en: 'And with all 5,000 dots? That fits in no box. But the cloud still has its long sides, and the computer knows how to find them. | Press "with every dot".',
   },
   s5c1b: {
-    es: 'La misma gente, ahora con todos sus puntitos. De todos los lados de la nube, el ordenador se queda con los tres más largos y me la enseña desde ahí. | Entra: lleva la barra del zoom hacia «cerca».',
+    es: 'La misma gente, ahora con todos sus puntitos. De todos los lados de la nube, el ordenador se queda con los tres más largos y me la enseña desde ahí. | Entra: lleva la barra del zoom hacia “cerca”.',
     en: 'The same people, now with all their dots. Of all the sides of the cloud, the computer keeps the three longest and shows it to me from there. | Go in: take the zoom slider towards "close".',
   },
   s5c1c: {

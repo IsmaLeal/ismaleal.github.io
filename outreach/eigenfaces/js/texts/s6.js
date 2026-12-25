@@ -56,7 +56,7 @@ export default {
     en: 'The mean face, and eight new sliders: one per eigenface. | Move the knob of number 1.',
   },
   s6c1tag: {
-    es: '¿Qué dirías que cambia? | Ponle nombre en el menú de «la 1 cambia».',
+    es: '¿Qué dirías que cambia? | Ponle nombre en el menú de “la 1 cambia”.',
     en: 'What would you say it changes? | Name it in the "number 1 changes" menu.',
   },
   s6c1light: {
@@ -88,7 +88,7 @@ export default {
 
   /* step 3: the identity line */
   s6c3: {
-    es: (name) => `Una línea recta: en «nadie», la cara media; más allá, ${name}. | Arrastra el punto hasta ${name}.`,
+    es: (name) => `Una línea recta: en “nadie”, la cara media; más allá, ${name}. | Arrastra el punto hasta ${name}.`,
     en: (name) => `A straight line: at "nobody", the mean face; further along, ${name}. | Drag the point to ${name}.`,
   },
   s6c3person: {

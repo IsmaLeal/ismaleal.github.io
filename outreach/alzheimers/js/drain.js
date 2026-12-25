@@ -6,7 +6,7 @@ import { Mixed, picturesFor } from "./liquid.js";
 import { createLoop } from "./loop.js";
 import { drawProtein } from "./misfold.js";
 import { BASE, BEST, endOf, openingOf, stepRegion } from "./region.js";
-import { atMost, bindLevels, drawGlass, glassWidth, halves, prepare, text } from "./vessel.js";
+import { arrow, atMost, bindLevels, drawGlass, glassWidth, halves, prepare, text } from "./vessel.js";
 
 export const [OPEN, BLOCK, DROPS] = [0, 1, 2];
 const PACE = 2.2;                  // of the model's time, per second
@@ -23,6 +23,10 @@ const BESIDE = 200;                // px that the words beside the glass need: w
 const CLOG = [126, 134, 146];      // what blocks the drain: grey, so that it is not taken for the proteins that go through it
 const RUNS = 0.25;                 // glasses that would run through the open drain per second, if all were misfolded: slower than in the
                                    // sum, to be seen; as many misfold meanwhile, so that the level is that of the sum
+// where the reader lets the level go in the scene BLOCK, first and then: around borderAt(1.4) = 0.33 (region.js), under which
+// the region gets clean and over which it falls ill
+const LOW = [0.2, 0.3];
+const HIGH = [0.4, 1];
 const START = { [OPEN]: [1, -BASE], [BLOCK]: [0.15, 1.4], [DROPS]: [0, 1.4] };
 
 /* The drain under a glass. opening, best: from 0 to 1, how open it is and how open it has been; flow: how much runs. */
@@ -121,7 +125,8 @@ export class DrainGlasses {
       },
       onLevel: (_, level) => {
         if (this.scene !== BLOCK) return;
-        this.glass.c = level;
+        // the first time the level does not leave its marks
+        this.glass.c = this.aim === LOW ? Math.max(LOW[0], Math.min(LOW[1], level)) : level;
         this.draw();
         this.onChange(this.state);
       },
@@ -145,6 +150,7 @@ export class DrainGlasses {
     this.tagged = false;
     this.tag.classList.remove("on");
     this.begin("idle");
+    this.aim = scene === BLOCK ? LOW : null;     // the levels marked on the glass: LOW, then HIGH, then none
     this.drops = 0;                // that have fallen
     this.falling = null;           // seconds since the drop in the air was let go
     this.before = glass && !lessMotion() ? { ...glass, share: 0 } : null;       // the glass of the scene before
@@ -228,6 +234,7 @@ export class DrainGlasses {
     this.past.push([this.time, glass.c, openingOf(glass.l)]);
     if (!glass.end) return true;
     this.state = glass.end;
+    if (this.scene === BLOCK) this.aim = this.aim && glass.end === "clean" ? HIGH : null;
     this.onChange(this.state);
     return false;
   }
@@ -294,6 +301,7 @@ export class DrainGlasses {
     const s = before ? before.share * before.share * (3 - 2 * before.share) : 1;
     const seen = (key) => (before ? before[key] + (glass[key] - before[key]) * s : glass[key]);
     drawGlass(ctx, place, seen("c"), this.scene === BLOCK ? (this.state === "idle" ? 2 : 1) : 0, { mixed: this.mixed });
+    if (this.aim && this.state !== "run") this.drawAim(ctx, place);
     drawDrain(ctx, place, { opening: openingOf(seen("l")), best: seen("best"), level: seen("c"), travel: glass.travel, long });
     if (this.scene === DROPS && this.state !== "run") this.drawDrop(ctx, place, 0, true);
     if (this.falling !== null) this.drawDrop(ctx, place, this.falling / FALL, false);
@@ -307,6 +315,39 @@ export class DrainGlasses {
     this.tag.style.left = `${this.canvas.offsetLeft + from}px`;
     this.tag.style.top = `${this.canvas.offsetTop + y + high / 2}px`;
     this.tag.style.maxWidth = `${w - from}px`;
+  }
+
+  /* On the glass, the levels to let go from: a band, or all from a line up. The words go while the hand is on the glass. */
+  drawAim(ctx, { x, y, w, h }) {
+    const [from, to] = this.aim.map((level) => y + h * (1 - level));
+    const up = this.aim === HIGH;
+    const fill = ctx.createLinearGradient(0, from, 0, to);
+    fill.addColorStop(0, css(GROWTH, 0.34));
+    fill.addColorStop(1, css(GROWTH, up ? 0 : 0.34));
+    ctx.fillStyle = fill;
+    ctx.fillRect(x + 1, to, w - 2, from - to);
+    ctx.strokeStyle = css(GROWTH);
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    for (const line of up ? [from] : [from, to]) { ctx.moveTo(x + 1, line); ctx.lineTo(x + w - 1, line); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (this.state === "held") return;
+    // the words on a small label, over the proteins, and with the line up an arrow
+    const words = tr(up ? "aimHigh" : "aimLow");
+    const [mx, my] = [x + w / 2, (up ? from : to) - 20];
+    text(ctx, words, mx, my, { size: 16, alpha: 0 });              // sets the font, to measure them
+    const wide = ctx.measureText(words).width + 14;
+    ctx.fillStyle = "rgba(0,33,71,0.93)";
+    ctx.strokeStyle = css(GROWTH);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(mx - wide / 2, my - 13, wide, 26, 7);
+    ctx.fill();
+    ctx.stroke();
+    text(ctx, words, mx, my, { size: 16, colour: GROWTH });
+    if (up) arrow(ctx, mx, my - 18, mx, my - 54, GROWTH, 4);
   }
 
   /* The drop: waiting over the glass, or on its way to the level. */

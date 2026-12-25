@@ -242,7 +242,7 @@ export const TEXTS = {
     en: 'And that is what it writes down: how far that dot has moved at each instant. Careful, the axis below is now time.\nHit next.',
   },
   s3c2: {
-    es: 'Con una nota pura sale un seno perfecto. ¿Y con tu voz?\nDale a 🎙 grabar mi voz y di «aaaa».',
+    es: 'Con una nota pura sale un seno perfecto. ¿Y con tu voz?\nDale a 🎙 grabar mi voz y di “aaaa”.',
     en: 'A pure note gives a perfect sine. What about your voice?\nHit 🎙 record my voice and say “aaaa”.',
   },
   s3c2again: {
@@ -282,7 +282,7 @@ export const TEXTS = {
     en: 'The small graph is the whole recording, and the box is the moment you’re looking at.\nDrag the box to another moment.',
   },
   s3tip: {
-    es: 'graba otra vez diciendo «sss» y compara: no se parece en nada',
+    es: 'graba otra vez diciendo “sss” y compara: no se parece en nada',
     en: 'record again saying “sss” and compare: nothing alike',
   },
   sound: { es: '🔊 sonido', en: '🔊 sound' },
@@ -735,7 +735,7 @@ export const TEXTS = {
     en: 'A tie. The air doesn’t move: silence.\nHit next.',
   },
   nc5: {
-    es: 'Ahora empujan igual de fuerte y a la vez: silencio. ¿Y si el auricular llega un pelín tarde?\nMueve la barra hacia «tarde».',
+    es: 'Ahora empujan igual de fuerte y a la vez: silencio. ¿Y si el auricular llega un pelín tarde?\nMueve la barra hacia “tarde”.',
     en: 'Now they push just as hard and at the same time: silence. What if the headphone is a tiny bit late?\nMove the slider towards “late”.',
   },
   nc5still: {
@@ -755,7 +755,7 @@ export const TEXTS = {
     en: (percent) => `You hear ${percent} %. A high noise goes back and forth faster, so the same delay ruins it much more.`,
   },
   nc5dolate: {
-    es: '\nMueve la barra un poquito hacia «tarde».',
+    es: '\nMueve la barra un poquito hacia “tarde”.',
     en: '\nMove the slider a little towards “late”.',
   },
   nc5dopitch: {

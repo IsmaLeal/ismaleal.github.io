@@ -189,7 +189,7 @@ export const TEXTS = {
     en: 'With a tiny step, the straight line and the curve are the same.',
   },
   s6limit: {
-    es: 'Hacer el paso minúsculo se escribe «lim». Esto es la derivada.',
+    es: 'Hacer el paso minúsculo se escribe “lim”. Esto es la derivada.',
     en: 'Making the step tiny is written "lim". This is the derivative.',
   },
   s6time: {
@@ -296,15 +296,15 @@ export const TEXTS = {
     en: 'Tap a place to put me there.',
   },
   s9hill: {
-    es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. Juntas dicen hacia dónde voy, y cómo de rápido. Pulsa «un paso».',
+    es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. Juntas dicen hacia dónde voy, y cómo de rápido. Pulsa “un paso”.',
     en: 'My arrow is two speeds: one along x, one along y. Together they say where I go, and how fast. Press "one step".',
   },
   s9parts: {
-    es: (x, y) => `Aquí no hay colina, pero la flecha se hace igual, con dos velocidades: hacia la derecha, lo rápido que cambia «${x}»; hacia arriba, lo rápido que cambia «${y}». Mueve la bola.`,
+    es: (x, y) => `Aquí no hay colina, pero la flecha se hace igual, con dos velocidades: hacia la derecha, lo rápido que cambia “${x}”; hacia arriba, lo rápido que cambia “${y}”. Mueve la bola.`,
     en: (x, y) => `There is no hill here, but the arrow is made the same way, from two speeds: to the right, how fast "${x}" changes; upwards, how fast "${y}" changes. Move the ball.`,
   },
   s9many: {
-    es: 'Ahora pon más coches. Toca más lugares, y pulsa «un paso».',
+    es: 'Ahora pon más coches. Toca más lugares, y pulsa “un paso”.',
     en: 'Now put more cars. Tap more places, and press "one step".',
   },
   s9flow: { es: 'Con pasos muy pequeños, el camino fluye. Pulsa ▶.', en: 'With very small steps, the way flows. Press ▶.' },
