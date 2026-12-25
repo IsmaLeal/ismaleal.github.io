@@ -12,12 +12,13 @@
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
    fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
    is a region, with its fibres, and the reader can turn it. 3: the graph again and the whole matrix of numbers, with an arrow from that
-   point to its row, and three cards (`cards`). With the first one the point takes a colour, which runs to its row and
-   spreads over it (paint), and the view goes along the row, number by number,
+   point to its row, and three cards (`cards`). With the first one the point takes a colour, which goes to its row and
+   grows on its way until it covers it (paint), and the view goes along the row, number by number,
    each in a frame and its fibre lit in the colour of the frame (on the diagonal it stops, marks all of it, says why there is a 0, and
    waits for a touch), and back, and stays close, at its left end;
    with the second one only one number of the row is lit, and its fibre, and the arrow comes from the middle of
-   that fibre, and the point at the other end of the fibre takes another colour, which does the same with its column; with the third one the whole matrix is seen again. 4: that matrix stays whole;
+   that fibre, and the point at the other end of the fibre takes another colour, which runs to the top of its
+   column and comes down over it; with the third one the whole matrix is seen again. 4: that matrix stays whole;
    another point to tap, that of fewest fibres (`few`), and this time no other one answers.
    5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and the reader is led to
    go over it (`guide` 1): its rows light all the fibres of a point; and then over the numbers (2): each one lights one
@@ -70,13 +71,14 @@ export default function setup(world) {
      0 (the place of the row that is best to reach) to 1 (that cell). */
   let tip = { close: 0, at: 0.5 };
   /* The colour of the point and its row, before the view goes along the row, and with the second card that of the point at
-     the other end and its column, in ms: the point takes its colour (TINT), the colour runs to
-     the row or to the column (RUN) and spreads over it (SPREAD, from when the head of the run gets there). */
-  const [TINT, RUN, SPREAD] = [600, 700, 1000];
+     the other end and its column, in ms: the point takes its colour (TINT), and that of the row
+     goes from the point to the row (GROW), growing evenly on its way until it is as long as the row; that of the column runs
+     to its top (RUN) and comes down over it (SPREAD, from when the head of the run gets there). */
+  const [TINT, GROW, RUN, SPREAD] = [600, 1400, 700, 1000];
   const HEAD = 0.6;                      // the part of RUN in which the head gets there; then its tail does
   let painting = 0;                      // counts the times it has begun: one that is overtaken stops
   let held = null;                       // while the view waits on the diagonal: what makes it go on
-  let flow = null;                       // the colour on its way: { end: 0 the row, 1 the column; from, to: 0 to 1 }
+  let flow = null;                       // the colour on its way: { way } to the row, { from, to } to the column, 0 to 1
   const strongest = (i) => A[i].indexOf(Math.max(...A[i]));       // the column of the largest number of row i
   const leftmost = (i) => A[i].findIndex((w, j) => j !== i && w > 0);   // the first column of row i with a connection
   /* The middle column of the stretch of row i, SEEN numbers long, with the most zeros. */
@@ -203,7 +205,7 @@ export default function setup(world) {
         tip = { close: 0, at: 0.5 };
         link(false);
         paint(0, () => numbers.sweep(picked, NEAR_MS, ALONG_MS, (close, at) => { tip = { close, at }; link(false); },
-          (goOn) => { held = goOn; link(false); byId("s0zero").classList.add("on"); numbers.markDiagonal(picked); }, () => { swept = 2; stage.translate(); }));
+          (goOn) => { held = goOn; link(false); byId("s0link").classList.add("waiting"); numbers.markDiagonal(picked); }, () => { swept = 2; stage.translate(); }));
       }
     },
   });
@@ -265,22 +267,28 @@ export default function setup(world) {
       fibre.setAttribute("x2", R.left - P.left + ring.nodes[partner][0]);
       fibre.setAttribute("y2", R.top - P.top + ring.nodes[partner][1]);
     }
-    const run = el.querySelector(".flow");
-    run.style.display = flow ? "" : "none";
-    // the end of the row and that of the column that the two colours come to, on the canvas
     const top = N.top - P.top + Math.max(0, box.y);
     const bottom = N.top - P.top + Math.min(N.height, box.y + box.side);
-    if (flow) {
-      const [start, goal] = flow.end === 0 ? [node, [left, rowY]] : [other, [number[0], top]];
-      const [a, b] = [flow.from, flow.to].map((f) => [0, 1].map((k) => start[k] + (goal[k] - start[k]) * f));
+    const grown = el.querySelector(".grown");
+    grown.style.display = flow && flow.way ? "" : "none";
+    if (flow && flow.way) {        // from the point to all that the canvas shows of the row
+      const { wide, strong } = numbers.band();
+      const goal = [left, right, rowY - wide / 2, rowY + wide / 2];
+      const [x0, x1, y0, y1] = [node[0] - 8, node[0] + 8, node[1] - 8, node[1] + 8].map((v, k) => v + (goal[k] - v) * flow.way);
+      const shape = { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 8 * (1 - flow.way) };
+      for (const [name, value] of Object.entries(shape)) grown.setAttribute(name, value);
+      grown.style.fill = css(ROW, 0.95 + (strong - 0.95) * flow.way);
+    }
+    const run = el.querySelector(".flow");
+    run.style.display = flow && flow.to ? "" : "none";
+    if (flow && flow.to) {         // from the other point to the top of its column, on the canvas
+      const goal = [number[0], top];
+      const [a, b] = [flow.from, flow.to].map((f) => [0, 1].map((k) => other[k] + (goal[k] - other[k]) * f));
       run.setAttribute("x1", a[0]); run.setAttribute("y1", a[1]);
       run.setAttribute("x2", b[0]); run.setAttribute("y2", b[1]);
-      run.style.stroke = css([ROW, COLUMN][flow.end]);
+      run.style.stroke = css(COLUMN);
     }
-    // the ends of what the canvas shows of the diagonal, as far along it as down it
-    const ends = [Math.max(0, -box.x, -box.y), Math.min(box.side, N.width - box.x, N.height - box.y)]
-      .map((d) => [N.left - P.left + box.x + d, N.top - P.top + box.y + d]);
-    if (held) placeZero([N.left - P.left + box.x + (picked + 0.5) * box.cell, rowY], [[left, rowY], [right, rowY]], ends, node, [R.top - P.top, P.width, P.height]);
+    if (held) placeZero([N.left - P.left + box.x + (picked + 0.5) * box.cell, rowY], [R.top - P.top, P.width, P.height]);
     if (!all) return;
     const words = el.querySelector(".say");
     // beside the arrow, not over it: off its middle, across it, by as much as the box of the words needs,
@@ -336,9 +344,15 @@ export default function setup(world) {
     const share = (from, ms) => Math.max(0, Math.min(1, (t - from) / ms));
     const smooth = (s) => s * s * (3 - 2 * s);
     ring.tints[end] = smooth(share(0, TINT));
-    const way = share(TINT, RUN);
-    flow = way > 0 && way < 1 ? { end, from: smooth(Math.max(0, (way - 1 + HEAD) / HEAD)), to: smooth(Math.min(1, way / HEAD)) } : null;
-    numbers.bands[end] = smooth(share(TINT + HEAD * RUN, SPREAD));
+    const way = share(TINT, end === 0 ? GROW : RUN);
+    flow = null;
+    if (end === 0) {
+      if (way > 0 && way < 1) flow = { way: smooth(way) };
+      numbers.bands[0] = way === 1 ? 1 : 0;
+      return;
+    }
+    if (way > 0 && way < 1) flow = { from: smooth(Math.max(0, (way - 1 + HEAD) / HEAD)), to: smooth(Math.min(1, way / HEAD)) };
+    numbers.bands[1] = smooth(share(TINT + HEAD * RUN, SPREAD));
   }
   /* That colour, from its beginning, and then(); at once if the reader wants no movement, or with `now`. */
   function paint(end, then = () => {}, now = false) {
@@ -371,7 +385,7 @@ export default function setup(world) {
   function release() {
     const goOn = held;
     held = null;
-    byId("s0zero").classList.remove("on");
+    byId("s0link").classList.remove("waiting");
     numbers.markDiagonal(null);
     return goOn;
   }
@@ -379,13 +393,11 @@ export default function setup(world) {
     if (!held || event.target.closest("a, .parts, .edges, .handle")) return;
     release()();
   });
-  /* Those words: near the zero, off it, off the arrow, the row and the diagonal and, if there is room, off the first card. */
-  function placeZero(cell, row, diagonal, node, [top, width, height]) {
+  /* Those words take the place of the first card, or the nearest one that leaves the zero in sight. */
+  function placeZero(cell, [top, width, height]) {
     const el = byId("s0zero");
     const card = byId("s0link").querySelector(".say");
-    const [cx, cy, hw, hh] = [card.offsetLeft, card.offsetTop, card.offsetWidth / 2, card.offsetHeight / 2];
-    const rows = [-1, 0, 1].map((k) => [[cx - hw, cy + k * hh], [cx + hw, cy + k * hh]]);
-    const at = clearing(el, [cell[0], cell[1] - el.offsetHeight / 2 - 34], [cell], [[node, cell], row, diagonal, ...rows], [top, width, height, 24]);
+    const at = clearing(el, [card.offsetLeft, card.offsetTop], [cell], [], [top, width, height, 24]);
     el.style.left = `${at[0]}px`;
     el.style.top = `${at[1]}px`;
   }

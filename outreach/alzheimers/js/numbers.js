@@ -332,6 +332,12 @@ export class NumberMatrix {
     };
   }
 
+  /* How wide the colour of a row or of a column is, and how strong: thin, it needs more to be seen. */
+  band() {
+    const { cell } = this.box();
+    return { wide: Math.max(cell, 4), strong: cell < 10 ? 0.65 : 0.42 };
+  }
+
   /* The numbers of the rows i0..i1 and the columns j0..j1, for a first cell at (x, y). */
   write(ctx, x, y, cell, [i0, i1], [j0, j1]) {
     ctx.textAlign = "center";
@@ -399,22 +405,22 @@ export class NumberMatrix {
     for (let k = Math.ceil(from); k <= to; k += 1) ctx.fillText("0", ...spot(k));
   }
 
-  /* The chosen row and the column of the chosen number, each in its colour, which goes over what is on the canvas. */
-  drawBands(ctx, w, h) {
+  /* The chosen row and the column of the chosen number, each in its colour. That of the column comes down over what
+     is on the canvas; that of the row is there whole, or not yet (s0-brain.js brings it). */
+  drawBands(ctx, h) {
     const { x, y, side, cell } = this.box();
-    const wide = Math.max(cell, 4);
-    const strong = cell < 10 ? 0.65 : 0.42;        // thin, they need more colour to be seen
-    const reach = (from, room, share) => (share === 1 ? from + side
-      : Math.max(0, from) + (Math.min(room, from + side) - Math.max(0, from)) * share);
+    const { wide, strong } = this.band();
     const [across, down] = this.bands;
-    if (across > 0) {
+    if (across === 1) {
       ctx.fillStyle = css(ROW, strong);
-      ctx.fillRect(x, y + (this.row + 0.5) * cell - wide / 2, reach(x, w, across) - x, wide);
+      ctx.fillRect(x, y + (this.row + 0.5) * cell - wide / 2, side, wide);
     }
     if (this.column === null) return;
     if (down > 0) {
+      const [from, to] = [Math.max(0, y), Math.min(h, y + side)];
+      const end = down === 1 ? y + side : from + (to - from) * down;
       ctx.fillStyle = css(COLUMN, strong);
-      ctx.fillRect(x + (this.column + 0.5) * cell - wide / 2, y, wide, reach(y, h, down) - y);
+      ctx.fillRect(x + (this.column + 0.5) * cell - wide / 2, y, wide, end - y);
     }
     ctx.clearRect(x + this.column * cell, y + this.row * cell, cell, cell);       // where they cross, only the yellow of the fibre
   }
@@ -434,7 +440,7 @@ export class NumberMatrix {
     }
     const { x, y, side, cell } = this.box();
     if (this.row !== null) {
-      if (this.own) this.drawBands(ctx, w, h);
+      if (this.own) this.drawBands(ctx, h);
       else if (this.column === null) {  // a row chosen whole: seen also when the whole matrix is small
         const tall = Math.max(cell, 4);
         ctx.fillStyle = css(LIT, 0.5);
