@@ -4,7 +4,7 @@
    fibres with WebGL), fibres.js (which fibres, and their curves), vessel.js, vessels.js and growth.js (the
    glasses of the stages 2 and 3), liquid.js (the proteins that fill every glass), becomeglasses.js (two rooms that
    become two glasses), comecloser.js (from the dish to a small piece of it), region.js (one region that cleans), drain.js (the glass with a drain of stage 4),
-   plane.js (the map of the stages 4 and 5), threads.js (a run of the brain as 83 lines, in stage 6), timeline.js (a slider and a play button),
+   plane.js (the map of the stages 4 and 5), shatter.js and fireworks.js (the equations that become the brain, and its fireworks, in stage 6), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
    edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
    Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),

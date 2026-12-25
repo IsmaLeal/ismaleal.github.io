@@ -78,6 +78,17 @@ void main() {
   gl_FragColor = vec4(colour * alpha, alpha);
 }`;
 
+// the same surface with a light of its own for each region, red, green and blue, that shines over the rest
+const LIT_VERTEX = SURFACE_VERTEX
+  .replace("uniform float values[", "uniform vec4 glows[")
+  .replace("varying float value;", "varying vec3 glow;")
+  .replace("value = ", "glow = ")
+  .replace(/values\[(.*?)\]/g, "glows[$1].rgb");
+const LIT_FRAGMENT = SURFACE_FRAGMENT
+  .replace("varying float value;", "varying vec3 glow;")
+  .replace("void main() {", "void main() {\n  float value = 0.0;")
+  .replace("colour *= 0.82", "colour += (1.0 - exp(-1.5 * glow)) * (mix(0.25, 1.0, groove) * (0.3 + 0.6 * key + 0.25 * facing) + 0.7 * rim);\n  colour *= 0.82");
+
 // a ribbon along a curve with three points, as wide as the connection is strong
 const FIBRE_VERTEX = `
 attribute vec3 a;
@@ -278,11 +289,13 @@ export class Cortex {
     const view = ["turn", "centre", "scale", "shift", "values", "lens"];
     this.surface = this.program(SURFACE_VERTEX, SURFACE_FRAGMENT, view);
     this.bundles = this.program(FIBRE_VERTEX, FIBRE_FRAGMENT, [...view, "pixel", "thick", "focus", "phase", "plain"]);
-    if (!this.surface || !this.bundles) return;
+    this.lit = this.program(LIT_VERTEX, LIT_FRAGMENT, [...view, "glows"]);
+    if (!this.surface || !this.bundles || !this.lit) return;
     for (const [name, size] of [["position", 3], ["normal", 3], ["fold", 1], ["near", 3], ["share", 3]]) {
       this.surface.parts.push([name, size, this.store(gl.ARRAY_BUFFER, this[name]), 0, 0]);
     }
     this.surface.index = this.store(gl.ELEMENT_ARRAY_BUFFER, this.index);
+    Object.assign(this.lit, { parts: this.surface.parts, index: this.surface.index });
     const ribbon = this.store(gl.ARRAY_BUFFER, this.ribbons.vertices);
     let offset = 0;
     for (const [name, size] of [["a", 3], ["bend", 3], ["b", 3], ["where", 2], ["link", 3]]) {
@@ -321,6 +334,7 @@ export class Cortex {
      turn: the rows of the rotation (screen right, screen up, towards the viewer);
      values: what tints each region, 0 to 1, or null; conc: the concentrations that light the fibres, or null;
      lens: { colour } to show the values in one colour, or null for the scale of concentrations;
+     glows: instead of the values, the light of each region (four numbers each: red, green, blue, and one not used);
      focus: the region whose fibres stand out, or null; phase: how far the drops have travelled;
      fibres: false draws the surface alone. */
   draw(view) {
@@ -333,8 +347,8 @@ export class Cortex {
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    let at = this.use(surface, view);
-    gl.uniform1fv(at.values, view.values || this.empty);
+    let at = this.use(view.glows ? this.lit : surface, view);
+    if (view.glows) gl.uniform4fv(at.glows, view.glows); else gl.uniform1fv(at.values, view.values || this.empty);
     gl.drawElements(gl.TRIANGLES, this.index.length, gl.UNSIGNED_SHORT, 0);
     if (view.fibres === false) return canvas;
     // the fibres add their light to the surface

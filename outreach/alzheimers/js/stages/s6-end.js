@@ -1,179 +1,185 @@
-/* Stage 6 · the end. The reader paints the brain with a finger, and the model with clearance (equation (10) of the report,
-   fullStep in model.js) runs on it, live: under the brain its two lines, and under each term a bar, as long as the
-   term is large now. Then that same run is unfolded, also with a finger, from the brain into its 83 lines (threads.js);
-   if nothing has been painted, a run from where the disease begins. And the thanks, and where all this comes from. */
+/* Stage 6 · the end. The two equations of the model (equation (10) of the report), alone and with no words. A touch breaks
+   them into points of light that make the brain (shatter.js). Then every touch of the brain is a firework that comes out
+   of a term of the equations, which are now small under the brain (fireworks.js). In the second step, over the same
+   brain, the thanks and where all this comes from. */
 import { byId, createSteps, lessMotion, showKeyIdea, tell, tr } from "../dom.js";
+import { Fireworks } from "../fireworks.js";
 import { createLoop } from "../loop.js";
-import { fullStep, fullTerms, PARAMS } from "../model.js";
-import { lightOf } from "../region.js";
-import { Threads } from "../threads.js";
-import { DROPS_PER_STEP, SEED_BRAAK_I } from "./shared.js";
+import { SHATTER, Shatter } from "../shatter.js";
+import { prepare } from "../vessel.js";
 
-const PACE = 55;                   // steps of the model in a second
-const TURN = 0.1;                  // radians in a second: the brain turns slowly while the model runs
-const STILL = 1e-4;                // it is over when every region is as good as ill and nothing changes more than this in a step
-const LIT = 0.5;                   // of the light of a region that is ill: half of the regions over it, and the brain is lit
-const MOST = 3000;                 // steps that are kept
+const TURN = 0.12;                 // radians in a second: the brain turns slowly
+const COMING = 2.4;                // radians that it turns while the points make it
 
-// the terms as they are written: those of the model of the report, in its letters
+// the light of each term, and the terms as they are written, with the number of their light
+const COLOURS = [[244, 239, 230], [255, 194, 60], [96, 232, 128], [255, 112, 98], [206, 128, 255], [84, 176, 255]];
 const LINES = [
-  [["change", "\\dfrac{dp_i}{dt}", "eqProtein"], "=", ["spread", "-\\dfrac{\\rho}{v_i}\\textstyle\\sum_{j} L_{ij}\\,p_j", "eqSpread"], "+",
-    ["growth", "(\\lambda_{\\text{crit}}-\\lambda_i)\\,p_i", "eqGrowth"], "-", ["brake", "\\alpha\\,p_i^2", "eqBrake"]],
-  [["clear", "\\dfrac{d\\lambda_i}{dt}", "eqCleaning"], "=", ["wear", "-\\beta\\,p_i\\,(\\lambda_i-\\lambda_{\\min})", "eqWear"]],
+  [[1, "\\dfrac{dp_i}{dt}"], [0, "="], [2, "-\\dfrac{\\rho}{v_i}\\textstyle\\sum_{j} L_{ij}\\,p_j"], [0, "+"],
+    [3, "(\\lambda_{\\text{crit}}-\\lambda_i)\\,p_i"], [0, "-"], [4, "\\alpha\\,p_i^2"]],
+  [[5, "\\dfrac{d\\lambda_i}{dt}"], [0, "="], [5, "-\\beta\\,p_i\\,(\\lambda_i-\\lambda_{\\min})"]],
 ];
 
 export default function setup(world) {
-  const { regions, L, volumes } = world;
-  const n = regions.length;
   const caption = byId("s6cap");
-  const emptyButton = byId("s6empty");
-  let active = false;
-  let run = null;                  // { state: { c, l }, history: [c of every step], phase, still }
-  let most = {};                   // the largest that each term has been in this run
+  const key = byId("s6key");
+  const holder = byId("s6eqs");
+  const frame = holder.parentElement;
+  const sky = byId("c6sky");
+  let state = "equations";         // then "coming", while the points fly, and "brain"
+  let shatter = null;
+  let fired = 0;                   // how many fireworks
   let steps = null;
-  let owed = 0;                    // steps of the model that the time gone by still asks for
-  let own = true;                  // the run that is unfolded is the one the reader has painted
 
-  /* ---------- the two lines ---------- */
-  const bars = {};
-  const labels = [];
-  const math = (element, latex) => {
-    if (window.katex) window.katex.render(latex, element, { throwOnError: false });
-    else element.textContent = latex;
-  };
+  const terms = [];                // the pieces that a rocket can come out of: { element, colour }
   for (const line of LINES) {
     const row = document.createElement("p");
-    for (const piece of line) {
-      const span = document.createElement("span");
-      if (typeof piece === "string") { span.className = "sign"; math(span, piece); } else {
-        const [name, latex, key] = piece;
-        span.className = `term ${name}`;
-        const [formula, bar, label] = ["span", "i", "small"].map((tag) => document.createElement(tag));
-        math(formula, latex);
-        span.append(formula, bar, label);
-        bars[name] = span;
-        labels.push([label, key]);
-      }
-      row.append(span);
+    for (const [colour, latex] of line) {
+      const piece = document.createElement("span");
+      piece.dataset.colour = colour;
+      piece.style.color = `rgb(${COLOURS[colour].join()})`;
+      if (window.katex) window.katex.render(latex, piece, { throwOnError: false }); else piece.textContent = latex;
+      if (colour > 0) terms.push({ element: piece, colour: COLOURS[colour] });
+      row.append(piece);
     }
-    byId("s6eqs").append(row);
+    holder.append(row);
   }
 
-  function light(terms) {
-    for (const [name, element] of Object.entries(bars)) {
-      const now = terms ? terms[name] : 0;
-      most[name] = Math.max(most[name] || 0, now);
-      element.style.setProperty("--now", (most[name] > 0 ? now / most[name] : 0).toFixed(3));
-    }
+  const brain = world.brain("c6", { onTap: (i, x, y) => { if (state === "brain") fire(i === null ? nearestTo(x, y) : i); }, zoomable: false, curved: true });
+  const works = new Fireworks(brain, lessMotion());
+  const first = brain.yaw;
+
+  /* The equations as large as their place lets them be. */
+  function fit() {
+    const [w, h] = [holder.clientWidth, holder.clientHeight];
+    if (!w || !h) return;
+    holder.style.fontSize = "20px";
+    const rows = [...holder.children];
+    const wide = Math.max(...rows.map((row) => row.scrollWidth));
+    const high = rows.reduce((sum, row) => sum + row.offsetHeight, 0);
+    const small = state !== "equations";
+    holder.style.fontSize = `${(20 * Math.min((0.97 * w) / wide, ((small ? 0.8 : 0.6) * h) / high)).toFixed(2)}px`;
   }
 
-  /* ---------- the brain that is painted ---------- */
-  const brain = world.brain("c6", { onStroke: paint });
-  const newRun = () => ({ state: { c: new Float64Array(n), l: new Float64Array(n).fill(PARAMS.l0) }, history: [new Float64Array(n)], phase: 0, still: false });
-
-  const step = (its) => {
-    const before = its.state.c;
-    fullStep(L, volumes, its.state);
-    if (its.history.length < MOST) its.history.push(its.state.c);
-    its.phase += DROPS_PER_STEP;
-    its.still = its.state.c.every((c, i) => lightOf(c) > 0.98 && Math.abs(c - before[i]) < STILL);
+  const inFrame = (x, y) => {
+    const box = frame.getBoundingClientRect();
+    return [x - box.left, y - box.top];
   };
+  const nearestTo = (x, y) => brain.nearest(...inFrame(x, y), Infinity);
 
-  const show = (smooth = false) => brain.show(run ? run.state.c.map(lightOf) : new Float64Array(n), { smooth, phase: run ? run.phase : 0 });
+  function paint() {
+    if (state !== "equations") {
+      brain.glows = works.lights();
+      brain.draw();
+    }
+    brain.canvas.style.opacity = state === "equations" ? 0 : shatter ? shatter.brainShare.toFixed(3) : 1;
+    const page = prepare(sky);
+    if (!page || state === "equations") return;
+    if (shatter) shatter.draw(page.ctx);
+    works.draw(page.ctx);
+  }
 
-  function paint(i) {
-    if (!run) { run = newRun(); most = {}; }
-    const c = Float64Array.from(run.state.c);
-    c[i] = Math.min(1, c[i] + PARAMS.c0);
-    run.state.c = c;
-    run.still = false;
-    threads.forget();
-    show();
+  const loop = createLoop((seconds) => {
+    if (shatter) {
+      shatter.step(seconds);
+      const s = Math.min(1, shatter.t / SHATTER);
+      const before = Math.min(1, (shatter.t - seconds) / SHATTER);
+      brain.yaw += COMING * ((1 - before) ** 3 - (1 - s) ** 3);
+      if (state === "coming" && shatter.brainShare > 0.75) { state = "brain"; look(); write(); }
+      if (shatter.over) shatter = null;
+    }
+    if (!lessMotion() && !brain.drag) brain.yaw += seconds * TURN;
+    works.step(seconds);
+    paint();
+    return !lessMotion() || Boolean(shatter) || works.busy;
+  });
+
+  /* How the equations look: alone and large, away while the points fly, or small under the brain. */
+  function look() {
+    frame.dataset.show = state;
+    fit();
+  }
+
+  function shatterAt(x, y) {
+    if (lessMotion()) state = "brain";
+    else {
+      brain.yaw = first - COMING;
+      brain.pitch = 0.2;
+      brain.resize();
+      brain.project();
+      shatter = new Shatter(holder, frame, COLOURS, brain, inFrame(x, y));
+      state = "coming";
+    }
+    look();
     write();
     loop.start();
   }
 
-  const loop = createLoop((seconds) => {
-    owed = Math.min(8, owed + seconds * PACE);
-    for (; owed >= 1 && !run.still; owed -= 1) step(run);
-    if (!lessMotion()) brain.yaw += seconds * TURN;
-    light(fullTerms(L, volumes, run.state));
-    show();
-    const lit = run.state.c.filter((c) => lightOf(c) > LIT).length > n / 2;
-    if (lit) steps.ready();
-    if (lit !== run.lit || run.still) { run.lit = lit; write(); }
-    return !run.still;
-  });
-
-  function empty() {
-    loop.stop();
-    run = null;
-    threads.forget();
-    light(null);
-    show(true);
-    write();
+  function fire(region) {
+    const { element, colour } = terms[fired % terms.length];
+    const box = element.getBoundingClientRect();
+    fired += 1;
+    works.fire(region, colour, inFrame(box.left + box.width / 2, box.top + box.height / 2));
+    if (!lessMotion()) {
+      for (const move of element.getAnimations()) move.cancel();
+      element.animate([{ transform: "scale(1.3)", filter: "brightness(1.5) drop-shadow(0 0 0.5em currentColor)" }, { transform: "none", filter: "none" }], { duration: 900, easing: "ease-out" });
+    }
+    if (fired === 1) { steps.ready(); write(); }
+    loop.start();
   }
-  emptyButton.addEventListener("click", empty);
-  // with the keyboard: the arrows go from one region to another, and Enter paints it
+
+  frame.addEventListener("click", (event) => {
+    if (state === "equations") shatterAt(event.clientX, event.clientY);
+    else if (state === "brain" && event.target !== brain.canvas) fire(Math.floor(Math.random() * brain.regions.length));
+  });
+  // with the keyboard: Enter is a touch, and the arrows go from one region to another
   brain.canvas.addEventListener("keydown", (event) => {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (way) brain.hover = brain.towards(brain.hover, way);
-    else if ((event.key === "Enter" || event.key === " ") && brain.hover !== null) paint(brain.hover);
-    else return;
+    if (way && state === "brain") brain.hover = brain.towards(brain.hover, way);
+    else if (event.key === "Enter" || event.key === " ") {
+      const box = holder.getBoundingClientRect();
+      if (state === "equations") shatterAt(box.left + box.width / 2, box.top + box.height / 2);
+      else if (state === "brain") fire(brain.hover === null ? Math.floor(Math.random() * brain.regions.length) : brain.hover);
+    } else return;
     event.preventDefault();
-    brain.draw();
-  });
-
-  /* ---------- and its lines ---------- */
-  const threads = new Threads(byId("c6lines"), brain, (open) => {
-    if (open) steps.ready();
-    write();
-  });
-
-  /* The run to its end, at once: the lines show all of it. */
-  function finished() {
-    own = Boolean(run);
-    const its = run || newRun();
-    if (!run) for (const i of SEED_BRAAK_I) its.state.c[i] = PARAMS.c0;
-    while (!its.still && its.history.length < MOST) step(its);
-    return its.history;
-  }
-
-  steps = createSteps("s6", 1, (now) => {
-    loop.stop();
-    threads.pause();
-    if (now === 1 && !threads.ready) threads.take(finished());
-    if (active) enter();
-    write();
+    paint();
   });
 
   function write() {
     if (!steps) return;
-    const first = steps.step === 0;
-    emptyButton.hidden = !run;
-    const told = first ? (!run ? "idle" : run.still ? "still" : "run") : !threads.seen ? "idle" : own ? "own" : "seen";
-    tell(caption, tr(`s6c${steps.step}${told}`));
-    showKeyIdea(byId("s6key"), first ? (run && (run.lit || run.still) ? tr("s6k0") : "") : tr("s6k1"));
-    byId("s6key").classList.remove("seen");
+    const last = steps.step === 1;
+    // while the points fly there is nothing to do, but the words keep their place, and so does the key idea before its
+    // time: the drawing does not change its size under the finger
+    const told = state !== "brain" ? "s6c0" : !fired ? "s6c1" : last ? "" : "s6c2";
+    tell(caption, told ? tr(told) : "");
+    caption.style.visibility = state === "coming" ? "hidden" : "";
+    showKeyIdea(key, last ? tr("s6k1") : tr("s6k0"));
+    key.classList.toggle("waiting", !last && !fired);
+    key.classList.remove("seen");
   }
 
-  function enter() {
-    if (steps.step === 1) { threads.resume(); return; }
-    show();
-    light(run ? fullTerms(L, volumes, run.state) : null);
-    if (run && !run.still) loop.start();
-  }
+  steps = createSteps("s6", 1, (now) => {
+    // the first step begins again with the equations
+    if (now === 0) {
+      loop.stop();
+      works.clear();
+      Object.assign(brain, { yaw: first, hover: null });
+      shatter = null;
+      fired = 0;
+      state = "equations";
+    }
+    look();
+    paint();
+    write();
+  });
 
+  const redraw = () => { fit(); paint(); };
   steps.goTo(0);
+  document.fonts.addEventListener("loadingdone", fit);
   return {
     brain,
-    enter() { active = true; steps.onScreen(true); enter(); },
-    leave() { active = false; steps.onScreen(false); loop.stop(); threads.pause(); },
-    translate() {
-      for (const [label, key] of labels) label.textContent = tr(key);
-      write();
-      threads.draw();
-    },
-    redraw() { threads.draw(); },
+    enter() { steps.onScreen(true); redraw(); if (state !== "equations") loop.start(); },
+    leave() { steps.onScreen(false); loop.stop(); },
+    translate: write,
+    redraw,
   };
 }

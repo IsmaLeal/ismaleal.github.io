@@ -24,7 +24,6 @@ const CLOSE = 3;           // and how much larger they are seen, at most
 // A finger covers what it touches: it may move further than a mouse within a tap, and reach further.
 const TAP_MOVE = { mouse: 5, touch: 12 };
 const TAP_REACH = { mouse: 22, touch: 34 };
-const STROKE_REACH = { mouse: 18, touch: 24 };
 
 const ease = (s) => s * s * (3 - 2 * s);
 
@@ -101,9 +100,8 @@ export class Brain {
        onTap(index | null, clientX, clientY, touch)  a tap on a region, or on empty space (null)
        onHover(index | null, clientX, clientY)  the mouse moves onto a region, or off it
        onTurn()                                 a drag or a pinch begins
-       onStroke(index)                          one finger, or the mouse pressed, goes over a region: with it, that finger
-                                                does not turn the brain
        zoomable (default true)                  wheel and pinch zoom
+       curved (default false)                   always the main fibres as curves, whatever edges.js says
        wider (default 1)                        how much larger it is where the width of the canvas is what limits it
      } */
   constructor(canvas, regions, fibres, options = {}) {
@@ -114,8 +112,8 @@ export class Brain {
     this.onTap = options.onTap || null;
     this.onHover = options.onHover || null;
     this.onTurn = options.onTurn || null;
-    this.onStroke = options.onStroke || null;
-    this.stroked = null;    // the last region that the finger has gone over
+    this.curved = Boolean(options.curved);
+    this.glows = null;      // the light of each region, for a surface in many colours (cortex.js), or null
     this.cortex = null;     // the Cortex that draws the surface, once loaded
     this.zoomable = options.zoomable !== false;
     this.wider = options.wider || 1;
@@ -169,8 +167,6 @@ export class Brain {
       if (this.pointers.size === 1) {
         this.drag = { x: event.clientX, y: event.clientY, x0: event.clientX, y0: event.clientY, turning: false };
         c.classList.add("grab");
-        this.stroked = null;
-        this.stroke(event);
       } else {
         // a second finger: a pinch, not a turn and not a tap
         this.drag = null;
@@ -205,7 +201,6 @@ export class Brain {
       }
       if (this.drag && this.pointers.size === 1) {
         const { drag } = this;
-        if (this.onStroke) { this.stroke(event); return; }
         if (!drag.turning) {
           const slack = TAP_MOVE[event.pointerType === "mouse" ? "mouse" : "touch"];
           if (Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) < slack) return;
@@ -258,24 +253,6 @@ export class Brain {
       const [px, py] = this.local(event);
       this.zoomAt(px, py, Math.exp(-event.deltaY * 0.0015));
     }, { passive: false });
-  }
-
-  /* The finger goes over the brain: the regions under its way since the last time, one by one. */
-  stroke(event) {
-    if (!this.onStroke) return;
-    const { drag } = this;
-    const [x, y] = this.local(event);
-    const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
-    const pieces = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 6));
-    const reach = STROKE_REACH[event.pointerType === "mouse" ? "mouse" : "touch"];
-    for (let k = 1; k <= pieces; k += 1) {
-      const back = 1 - k / pieces;
-      const i = this.nearest(x - dx * back, y - dy * back, reach);
-      if (i !== null && i !== this.stroked) this.onStroke(i);
-      this.stroked = i;
-    }
-    drag.x = event.clientX;
-    drag.y = event.clientY;
   }
 
   /* The region that is next to this one that way on the screen ([-1, 0] is left), or this one if there is none; from null, the one in the middle. */
@@ -588,12 +565,12 @@ export class Brain {
     ctx.clearRect(0, 0, this.width, this.height);
     const base = Math.max(3.4, Math.min(this.width, this.height) / 62) * Math.min(1.5, Math.max(1, this.zoom ** 0.4));
     const conc = lens && !lens.flow ? null : this.conc;
-    const simple = edges.mode === "simple";
+    const simple = this.curved || edges.mode === "simple";
     if (this.cortex && this.cortex.ready) {
       const surface = this.cortex.draw({
         width: this.width, height: this.height, dpr: this.dpr, turn: this.turn, centre: this.centre,
         scale: this.scale, shiftX: this.panX, shiftY: this.panY,
-        values, conc, lens, focus: this.focus, phase: this.phase, fibres: simple && this.reveal === 1,
+        values, conc, lens, glows: this.glows, focus: this.focus, phase: this.phase, fibres: simple && this.reveal === 1,
       });
       ctx.drawImage(surface, 0, 0, this.width, this.height);
     } else {
