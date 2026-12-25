@@ -14,11 +14,13 @@ export default function setup() {
   let active = false;
   let emptied = false;             // the reader has seen the drain win
   let less = false;                // the drain has been blocked: a lower level is asked for, until all is cleaned
+  let blocked = false;             // it has been blocked at least once in this step: once all is cleaned, there is nothing left to try
 
   const glasses = new DrainGlasses(byId("c4"), byId("s4tag"), (state) => {
     const step = SCENES[steps.step];
     if (step === OPEN && state === "empty") { emptied = true; steps.ready(); }
     if (step === BLOCK && (state === "ill" || state === "clean")) less = state === "ill";
+    if (step === BLOCK && state === "ill") blocked = true;
     if ((step === BLOCK || step === DROPS) && state === "ill") steps.ready();
     write();
   });
@@ -40,6 +42,7 @@ export default function setup() {
     } else glasses.use(SCENES[step]);
     emptied = false;
     less = false;
+    blocked = false;
     slider.value = "0";
     if (active) drawing().resume();
     write();
@@ -51,7 +54,8 @@ export default function setup() {
     let told = step === DROPS && state === "clean" ? `clean${Math.min(2, glasses.drops)}` : state;
     if (step === MAP) told = `${map.placed}${state === "run" ? "run" : "idle"}`;
     const words = tr(`s4c${step}${told}`);
-    tell(caption, less ? `${words.split(" | ")[0]} | ${tr("s4less")}` : words);
+    const now = less ? "s4less" : step === BLOCK && state === "clean" && blocked ? "s4on" : null;      // what to do now, if not what the words say
+    tell(caption, now ? `${words.split(" | ")[0]} | ${tr(now)}` : words);
     const key = { [OPEN]: emptied, [BLOCK]: state === "ill", [DROPS]: state === "ill", [MAP]: seenAll() }[step];
     showKeyIdea(byId("s4key"), key ? tr(`s4k${step}`) : "");
     byId("s4key").classList.remove("seen");
