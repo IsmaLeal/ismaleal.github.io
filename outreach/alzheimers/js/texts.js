@@ -254,7 +254,7 @@ export const T = {
     aria6: "Cerebro que se pinta: las regiones por las que pasas se llenan de proteína, y el modelo sigue solo. Con las flechas eliges una región y con Intro la pintas",
     aria6eqs: "Las dos ecuaciones del modelo. La proteína de cada región cambia porque se reparte, se multiplica y se frena. La limpieza, porque la proteína la estropea",
     aria6lines: "Las 83 regiones del cerebro, que se estiran en 83 líneas: su proteína en el tiempo. Con las flechas izquierda y derecha las estiras y las recoges",
-    source: "Trabajo de máster junto con Georgia Brennan, Universidad de Oxford (2024). Conectoma de braingraph.org (Kerepesi et al., 2017).",
+    source: "Trabajo de máster con Georgia Brennan, Universidad de Oxford (2024). Conectoma de braingraph.org (Kerepesi et al., 2017).",
   },
   en: {
     title: "A mathematical brain",
@@ -500,6 +500,6 @@ export const T = {
     aria6: "Brain to be painted: the regions you go over fill with protein, and the model goes on by itself. The arrows choose a region and Enter paints it",
     aria6eqs: "The two equations of the model. The protein of each region changes because it spreads, multiplies and slows down. The cleaning, because the protein makes it worse",
     aria6lines: "The 83 regions of the brain, which stretch into 83 lines: their protein over time. The left and right arrows stretch them out and take them back",
-    source: "Master's project together with Georgia Brennan, University of Oxford (2024). Connectome from braingraph.org (Kerepesi et al., 2017).",
+    source: "Master's project with Georgia Brennan, University of Oxford (2024). Connectome from braingraph.org (Kerepesi et al., 2017).",
   },
 };
