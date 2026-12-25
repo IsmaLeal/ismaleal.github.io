@@ -23,11 +23,13 @@ export default function setup(world) {
   const caption = byId("s3cap");
   const key = byId("s3key");
   const label = byId("s3pause");
+  const tag = byId("s3tag");
   const on = { grow: false, spread: false };
   const seen = new Set();          // the combinations of the switches already watched to their verdict
   let toyDone = false;             // the glass has filled up by itself
   let toyState = "idle";
   let emptied = false;             // the glass has been let go with nothing in it
+  let begun = false;               // one of the switches has been touched
   let verdict = false;             // the run of the switches has shown what it had to show
   let active = false;
   let close = false;               // the brain is seen from close to the two regions, with their label, until a touch
@@ -106,7 +108,7 @@ export default function setup(world) {
     if (step === MEET) { meetings.clear(); meetState = "idle"; }
     if (step === ONE) { growth.clear(); toyState = "idle"; toyDone = false; emptied = false; }
     if (step === GROWS || step === DISH) { toys[step].clear(); dishesDone.delete(step); }
-    if (step === SWITCHES) seen.clear();
+    if (step === SWITCHES) { seen.clear(); begun = false; }
     if (step < SWITCHES) {
       timeline.pause();
       if (active) resumeToy();
@@ -146,6 +148,7 @@ export default function setup(world) {
 
   function flip(name) {
     on[name] = !on[name];
+    begun = true;
     verdict = false;
     if (which() === "none") jump(() => timeline.goTo(0));
     else if (lessMotion()) jump(() => timeline.goTo(UNITS / DT));
@@ -153,18 +156,45 @@ export default function setup(world) {
     write();
   }
 
+  /* What to do now; what is seen is said under the brain (putTag). Which two regions these are is said once, before
+     anything has been switched on. */
   function switchesText() {
     const state = which();
-    // the two together have been seen, and with them all there was to try: only what is seen
-    if (seen.has("both") && (state === "none" || (verdict && (state === "spread" || seen.has("spread"))))) return tr(`s3c3${state}`).split(" | ")[0];
+    // the two together have been seen, and with them all there was to try: nothing more to ask for
+    if (verdict && state === "both") return "";
+    if (seen.has("both") && (state === "none" || (verdict && seen.has("spread")))) return "";
     if (state === "none") {
-      if (!seen.has("grow")) return tr("s3c3none");
+      if (!seen.has("grow")) return begun ? ` | ${tr("s3c3none").split(" | ")[1]}` : tr("s3c3none");
       return tr(seen.has("spread") ? "s3c3noneBoth" : "s3c3noneSpread");
     }
-    if (!verdict) return tr(state === "both" ? (seen.has("spread") ? "s3c3bothRun" : "s3c3bothFirst") : "s3c3run");
+    if (!verdict) return tr(state === "both" ? "s3c3bothRun" : "s3c3run");
     if (state === "grow" && !seen.has("spread")) return tr("s3c3growNext");
     if (state === "spread" && !seen.has("both")) return tr("s3c3spreadNext");
     return tr(`s3c3${state}`);
+  }
+
+  /* What is seen, in red in the drawing: with one rule, once it has shown what it does alone; with both, from the beginning. */
+  function writeTag() {
+    const state = which();
+    const told = steps.step === SWITCHES && state !== "none" && (verdict || state === "both");
+    if (told) tag.textContent = tr(`s3t${state}`);
+    tag.classList.toggle("on", told);
+    putTag();
+  }
+  /* Under the brain as it is at first; on a phone held sideways, where there is no room under it, at its left. */
+  function putTag() {
+    const { canvas } = brain;
+    if (!canvas.clientWidth) return;
+    const beside = canvas.offsetLeft > 60;
+    tag.style.width = beside ? `${canvas.offsetLeft + 8}px` : "max-content";
+    tag.style.maxWidth = beside ? "none" : `${Math.min(canvas.clientWidth, 420)}px`;
+    const half = tag.offsetHeight / 2;
+    const foot = canvas.offsetTop + canvas.clientHeight;
+    const under = canvas.offsetTop + canvas.clientHeight / 2 + 30 * (brain.scale / brain.zoom) + 8;
+    // on the smallest phones, once the last words have come, there is no room left for it: the brain is what is seen
+    tag.style.opacity = !beside && under + 2 * half - foot > 0.2 * canvas.clientHeight ? 0 : "";
+    tag.style.left = `${beside ? 0 : canvas.offsetLeft + (canvas.clientWidth - tag.offsetWidth) / 2}px`;
+    tag.style.top = `${beside ? foot - half - 34 : Math.min(under + half, foot - half)}px`;
   }
 
   /* The switch to touch next: first what multiplies, then what spreads alone, then both. */
@@ -205,6 +235,7 @@ export default function setup(world) {
       showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
       showKeyIdea(byId("s3lesson"), seen.has("both") ? tr("s3lesson5") : "");
     }
+    writeTag();
     // while the label is there, nothing else asks for anything; what is hidden keeps its place
     for (const el of [caption, byId("s3grow").parentElement]) el.style.visibility = close ? "hidden" : "";
     // the two regions are marked until the protein leaves them
@@ -243,6 +274,6 @@ export default function setup(world) {
       timeline.pause();
     },
     translate() { write(); for (const toy of toys) toy.draw(); timeline.refresh(); if (close) comeClose(); },
-    redraw() { for (const toy of toys) toy.draw(); if (close) comeClose(); },
+    redraw() { for (const toy of toys) toy.draw(); if (close) comeClose(); putTag(); },
   };
 }
