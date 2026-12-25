@@ -1,6 +1,5 @@
 /* The page's elements and its language: finding elements, writing texts and numbers, and the
    back / next controls of a stage that is told step by step (after ../zebra/js/dom.js). */
-import { obeyed } from "./glint.js";
 import { T } from "./texts.js";
 
 const state = { lang: "es" };
@@ -272,13 +271,8 @@ export function createSteps(id, lastStep, onStep) {
     if (steps.step > 0) fold(stage);
     stage.dispatchEvent(new CustomEvent("told", { bubbles: true }));
   };
-  // the reader has done what this step asks for: the first time, the light of its red words goes if they stay (glint.js)
-  steps.ready = () => {
-    const first = !done.has(steps.step);
-    done.add(steps.step);
-    lead();
-    if (first) obeyed(stage);
-  };
+  // the reader has done what this step asks for
+  steps.ready = () => { done.add(steps.step); lead(); };
   // the stage comes on screen (true) or goes (false)
   steps.onScreen = (on) => { shown = on; lead(); };
 

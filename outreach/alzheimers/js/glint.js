@@ -100,8 +100,8 @@ export function newOrder(box) {
   born(box);
 }
 
-/* The reader has done what the red words of the caption of this stage ask. If they stay as they are, their light goes:
-   it comes back with other words. */
+/* The reader has done what the red words of the caption of this stage ask (only the first stage says so, for a tap
+   on a point of its brain). If they stay as they are, their light goes: it comes back with other words. */
 export function obeyed(stage) {
   const box = stage.querySelector(".caption .do");
   const light = box && lights.get(box);

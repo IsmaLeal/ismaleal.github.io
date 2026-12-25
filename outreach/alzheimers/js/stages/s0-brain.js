@@ -176,7 +176,9 @@ export default function setup(world) {
       brain.selected = i;
       brain.requestDraw();
       card(i, x, y, touch);
-      if (i !== null) obeyed(byId("s0"));       // a point has been tapped: the light of the red words goes, unless look() brings others
+      // a point has been tapped. If that is what the red words ask, their light goes, unless look() brings others; on a
+      // phone they may be the words of the next side of the switch instead, and those are not done with a point
+      if (i !== null && !(telling && phone.matches && nextSide())) obeyed(byId("s0"));
       look();
     },
   });
