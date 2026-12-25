@@ -4,7 +4,7 @@
    fibres with WebGL), fibres.js (which fibres, and their curves), vessel.js, vessels.js and growth.js (the
    glasses of the stages 2 and 3), liquid.js (the proteins that fill every glass), becomeglasses.js (two rooms that
    become two glasses), comecloser.js (from the dish to a small piece of it), region.js (one region that cleans), drain.js (the glass with a drain of stage 4),
-   plane.js (the map of stage 5), timeline.js (a slider and a play button),
+   plane.js (the map of the stages 4 and 5), threads.js (a run of the brain as 83 lines, in stage 6), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
    edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
    Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),
@@ -28,6 +28,7 @@ import s2 from "./stages/s2-spread.js";
 import s3 from "./stages/s3-grow.js";
 import s4 from "./stages/s4-drain.js";
 import s5 from "./stages/s5-map.js";
+import s6 from "./stages/s6-end.js";
 import sp from "./stages/sp-protein.js";
 
 // the stages in the order of the page: the id of the section of each one, and its script.
@@ -39,6 +40,7 @@ const STAGES = [
   { id: "s3", setup: s3 },
   { id: "s4", setup: s4 },
   { id: "s5", setup: s5 },
+  { id: "s6", setup: s6 },
 ];
 let stages = [];
 let active = 0;

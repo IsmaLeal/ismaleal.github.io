@@ -8,8 +8,10 @@
   <title>Un cerebro matemático | Isma Leal</title>
   <meta name="description" content="Una simulación sencilla de cómo una proteína mal plegada podría extenderse por las conexiones del cerebro.">
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
   <link rel="stylesheet" href="../outreach.css">
   <link rel="stylesheet" href="./css/alzheimers.css">
+  <script defer src="../vendor/katex/katex.min.js"></script>
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
@@ -285,6 +287,34 @@
         <button type="button" id="s5prev" data-i18n="prev"></button>
         <span class="val" id="s5count"></span>
         <button type="button" id="s5next" data-i18n="next"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- s6: the end: the reader paints the brain, with the two lines of the model under it, and unfolds what has been painted (js/threads.js);
+       the thanks, and where all this comes from -->
+  <section class="stage steps" id="s6" aria-labelledby="s6h">
+    <div class="txt">
+      <h2 id="s6h"><span class="num">7</span><span data-i18n="s6h"></span></h2>
+      <p class="caption" id="s6cap" aria-live="polite"></p>
+      <p class="key" id="s6key" aria-live="polite"></p>
+      <p class="end" data-step="1" data-i18n="end" hidden></p>
+      <p class="note" data-step="1" hidden><span data-i18n="source"></span> <span data-i18n="sourceMore"></span></p>
+      <p class="note links" data-step="1" hidden><a href="../../resources/pdf/alzheimers.pdf" target="_blank" rel="noopener" data-i18n="linkPdf"></a> · <a href="https://github.com/IsmaLeal/alzheimers-progression" target="_blank" rel="noopener" data-i18n="linkCode"></a></p>
+    </div>
+    <div class="fig">
+      <div class="cv" data-step="0">
+        <canvas id="c6" role="img" data-i18n-label="aria6" aria-label="Cerebro que se pinta con el dedo" tabindex="0"></canvas>
+        <button type="button" class="empty" id="s6empty" data-i18n="m3clear" hidden></button>
+        <div class="eqs" id="s6eqs" role="img" data-i18n-label="aria6eqs" aria-label="Las dos ecuaciones del modelo"></div>
+      </div>
+      <div class="cv" data-step="1" hidden>
+        <canvas id="c6lines" role="img" data-i18n-label="aria6lines" aria-label="Las 83 regiones del cerebro, que se estiran en 83 líneas" tabindex="0"></canvas>
+      </div>
+      <div class="ctl nav">
+        <button type="button" id="s6prev" data-i18n="prev"></button>
+        <span class="val" id="s6count"></span>
+        <button type="button" id="s6next" data-i18n="next"></button>
       </div>
     </div>
   </section>

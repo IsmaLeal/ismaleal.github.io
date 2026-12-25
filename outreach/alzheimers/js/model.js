@@ -77,6 +77,30 @@ export function fullStep(L, volumes, state, params = PARAMS) {
   state.c = next;
 }
 
+/* How large each term of eq. 10 is now, whatever its sign, on average over the regions. change = spread + growth - brake,
+   and clear = wear, before the average. */
+export function fullTerms(L, volumes, { c, l }, params = PARAMS) {
+  const { rho, alpha, lcrit, linf, beta } = params;
+  const n = volumes.length;
+  const sum = { change: 0, spread: 0, growth: 0, brake: 0, clear: 0, wear: 0 };
+  for (let i = 0; i < n; i += 1) {
+    let lp = 0;
+    const row = L[i];
+    for (let j = 0; j < n; j += 1) lp += row[j] * c[j];
+    const spread = -rho * lp / volumes[i];
+    const growth = (lcrit - l[i]) * c[i];
+    const brake = alpha * c[i] * c[i];
+    const wear = Math.abs(beta * c[i] * (linf - l[i])) / n;
+    sum.change += Math.abs(spread + growth - brake) / n;
+    sum.spread += Math.abs(spread) / n;
+    sum.growth += Math.abs(growth) / n;
+    sum.brake += brake / n;
+    sum.clear += wear;
+    sum.wear += wear;
+  }
+  return sum;
+}
+
 /* Runs the model from the seeded regions. Returns { t, c, l } with c[k] a Float64Array per step k, and
    l[k] the clearance of each region (l is empty without clearance).
    withClearance = true: the coupled model (eq. 10); false: Fisher-KPP (eq. 7). */
