@@ -64,7 +64,7 @@ export default function setup() {
     if (refilled || (step === OPEN && state === "open" && emptied)) now = "s4on";
     else if (step === OPEN && state === "open" && slider.value === slider.max) now = "s4wait";
     tell(caption, now ? `${words.split(" | ")[0]} | ${tr(now)}` : words);
-    const key = { [OPEN]: emptied, [BLOCK]: state === "ill", [DROPS]: state === "ill", [MAP]: seenAll() }[step];
+    const key = { [OPEN]: emptied, [BLOCK]: state === "ill" || both, [DROPS]: state === "ill", [MAP]: seenAll() }[step];
     showKeyIdea(byId("s4key"), key ? tr(`s4k${step}`) : "");
     byId("s4key").classList.remove("seen");
   }
