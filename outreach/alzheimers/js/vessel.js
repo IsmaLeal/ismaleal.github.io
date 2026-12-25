@@ -57,6 +57,14 @@ export function text(ctx, words, x, y, { size = 16, colour = INK, alpha = 1, ali
   ctx.fillText(words, x, y);
 }
 
+/* Words in two lines of about the same length. */
+export function halves(words) {
+  const spaces = [...words.matchAll(/ /g)].map(({ index }) => index);
+  if (!spaces.length) return [words];
+  const at = spaces.reduce((best, i) => (Math.abs(i - words.length / 2) < Math.abs(best - words.length / 2) ? i : best));
+  return [words.slice(0, at), words.slice(at + 1)];
+}
+
 /* An arrow from (x0, y0) to (x1, y1); nothing when it is shorter than a pixel. */
 export function arrow(ctx, x0, y0, x1, y1, colour, width = 2.5) {
   const length = Math.hypot(x1 - x0, y1 - y0);

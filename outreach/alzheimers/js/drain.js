@@ -6,7 +6,7 @@ import { Mixed, picturesFor } from "./liquid.js";
 import { createLoop } from "./loop.js";
 import { drawProtein } from "./misfold.js";
 import { BASE, BEST, endOf, openingOf, stepRegion } from "./region.js";
-import { atMost, bindLevels, drawGlass, glassWidth, prepare, text } from "./vessel.js";
+import { atMost, bindLevels, drawGlass, glassWidth, halves, prepare, text } from "./vessel.js";
 
 export const [OPEN, BLOCK, DROPS] = [0, 1, 2];
 const PACE = 2.2;                  // of the model's time, per second
@@ -329,7 +329,11 @@ export class DrainGlasses {
     ctx.stroke();
     text(ctx, tr("growthTimeAxis"), x + w, y + h + 16, { size: 16, alpha: 0.7, align: "right" });
     text(ctx, tr("drainProtein"), x, y - 26, { size: 16, colour: GROWTH, align: "left" });
-    text(ctx, tr("drainWord"), x + w, y - 26, { size: 16, colour: ROOM, align: "right" });
+    // in two lines where the two names do not fit in one
+    const power = tr("drainPower");
+    const fits = ctx.measureText(tr("drainProtein")).width + 16 + ctx.measureText(power).width < w;
+    const lines = fits ? [power] : halves(power);
+    lines.forEach((words, i) => text(ctx, words, x + w, y - 26 + (i - (lines.length - 1) / 2) * 18, { size: 16, colour: ROOM, align: "right" }));
     const past = this.past.length ? this.past : [[0, this.glass.c, openingOf(this.glass.l)]];
     for (const [k, colour] of [[2, ROOM], [1, GROWTH]]) {
       const at = (p) => [x + (p[0] / span) * w, y + h * (1 - p[k])];

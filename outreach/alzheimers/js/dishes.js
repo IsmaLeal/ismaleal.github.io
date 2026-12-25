@@ -8,7 +8,7 @@ import { concColour, css, GROWTH, INK, SPREAD } from "./colour.js";
 import { cornerOf, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { PARAMS } from "./model.js";
-import { atMost, FONT, isUpright, prepare, text, wordSize } from "./vessel.js";
+import { atMost, FONT, halves, isUpright, prepare, text, wordSize } from "./vessel.js";
 
 const CELLS = 114;                 // across a dish
 const FINE = 342;                  // across one where nothing spreads: its drop keeps a sharp edge
@@ -82,14 +82,6 @@ function finished({ name }, grid, u) {
   let growing = 0;
   for (const k of inside) { all += u[k]; growing += u[k] * (1 - u[k]); }
   return growing < SETTLED * all;
-}
-
-/* Words in two lines of about the same length. */
-function halves(words) {
-  const spaces = [...words.matchAll(/ /g)].map(({ index }) => index);
-  if (!spaces.length) return [words];
-  const at = spaces.reduce((best, i) => (Math.abs(i - words.length / 2) < Math.abs(best - words.length / 2) ? i : best));
-  return [words.slice(0, at), words.slice(at + 1)];
 }
 
 export class Dishes {
