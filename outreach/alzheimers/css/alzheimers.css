@@ -40,49 +40,51 @@ body { font-size: 1rem; }
 @media (prefers-reduced-motion: reduce) { .caption .do::before, .tapcue::before { animation: none; } }
 
 /* A yellow light round what to do now, and round the words under the switch of the first stage (.tip, below), which
-   say it too, each time those words change (js/glint.js), and only in the stage on the screen (.here, js/main.js):
-   born in the middle of the lower edge of the red box, it stretches to both sides and splits in two, and the two
-   halves go round the box, one each way, slowly: they cross at the top, meet again where they were born, rest there
-   and set off again, until the words change, or until the reader has done what they ask (.done): then it stops and
-   fades. Each half is a dash on a way all round the box from that middle, which is 1000 long whatever the size of
-   the box (js/glint.js): the lengths of the dashes here are in those units, and --unit is how many of them a pixel
-   is. The head of a half is where its dash begins, so that its tail and its light, longer and wider, begin there
-   too; faster, it is longer. */
+   say it too (js/glint.js), only in the stage on the screen (.here, js/main.js). It comes 5 s after those words have
+   come or changed, and like a drop: a dot falls on the middle of the lower edge of the red box and splashes to both
+   sides along that edge; the two halves leave at the speed they keep, and go round the box, one each way, 3 s each
+   time, crossing at the top and where the drop fell, until the words change, or until the reader has done what they
+   ask (.done): then the light stops and fades. One drop falls: after it, the halves only go round.
+   Each half is a dash on a way all round the box from that middle, which is 1000 long whatever the size of the box
+   (js/glint.js): the lengths of the dashes here are in those units, and --unit is how many of them a pixel is. The
+   head of a half is where its dash begins, so that its tail and its light, longer and wider, begin there too. */
 .caption .do .glint, .edges .tip .glint { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; will-change: transform; transition: opacity 0.7s ease, visibility 0.7s; }
 .edges .tip .glint { left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }        /* the words under the switch have a border: over it */
 .stage:not(.here) .glint, .stage#s0:is([data-open="0"], [data-open="1"], [data-open="2"], [data-open="3"]) .glint { display: none; }
 .caption .do .glint.done { opacity: 0; visibility: hidden; }
 .caption .do .glint.done * { animation-play-state: paused; }
-.glint path { fill: none; stroke: var(--curve); stroke-linecap: round; stroke-dasharray: 0 1000; stroke-dashoffset: 50; }
-/* born in 0.9 s: the head goes 50 from the middle, and the tail stays there; then round and round, 8 s each time, slow
-   where the two halves meet */
+.glint path { fill: none; stroke: var(--curve); stroke-linecap: round; stroke-dashoffset: 70; }
+/* at 5 s the drop falls, in 0.18 s; where it lands the halves are born, in 0.21 s: the head goes 70 from the middle and
+   the tail stays there; that is the speed of the way round, 1000 in 3 s, which begins then */
 .glint .tail {
-  stroke-width: calc(var(--unit) * 1.6px); stroke-opacity: 0.55;
-  animation: glint-in 0.14s both, glint-tail-born 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both, glint-tail-round 8s cubic-bezier(0.37, 0, 0.63, 1) 0.9s infinite;
+  stroke-width: calc(var(--unit) * 1.6px); stroke-opacity: 0.55; stroke-dasharray: 70 930;
+  animation: glint-in 0.1s 5.18s both, glint-tail-born 0.21s linear 5.18s both, glint-round 3s linear 5.39s infinite;
 }
 .glint .core {
-  stroke-width: calc(var(--unit) * 2.6px);
-  animation: glint-in 0.14s both, glint-core-born 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both, glint-core-round 8s cubic-bezier(0.37, 0, 0.63, 1) 0.9s infinite;
+  stroke-width: calc(var(--unit) * 2.6px); stroke-dasharray: 26 974;
+  animation: glint-in 0.1s 5.18s both, glint-core-born 0.21s linear 5.18s both, glint-round 3s linear 5.39s infinite;
 }
 .glint .halo {
-  stroke-width: calc(var(--unit) * 7px); stroke-opacity: 0.17;
-  animation: glint-in 0.14s both, glint-halo-born 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both, glint-halo-round 8s cubic-bezier(0.37, 0, 0.63, 1) 0.9s infinite;
+  stroke-width: calc(var(--unit) * 7px); stroke-opacity: 0.17; stroke-dasharray: 40 960;
+  animation: glint-in 0.1s 5.18s both, glint-halo-born 0.21s linear 5.18s both, glint-round 3s linear 5.39s infinite;
 }
-.glint .spark { fill: var(--curve); transform-box: fill-box; transform-origin: center; opacity: 0; animation: glint-spark 0.7s ease-out both; }
+.glint .drop { fill: var(--curve); transform-box: fill-box; transform-origin: center; opacity: 0; animation: glint-drop 0.6s 5s both; }
 @keyframes glint-in { from { opacity: 0; } }
-@keyframes glint-tail-born { from { stroke-dashoffset: 0; stroke-dasharray: 0 1000; } to { stroke-dashoffset: 50; stroke-dasharray: 50 950; } }
-@keyframes glint-core-born { from { stroke-dashoffset: 0; stroke-dasharray: 0 1000; } to { stroke-dashoffset: 50; stroke-dasharray: 20 980; } }
-@keyframes glint-halo-born { from { stroke-dashoffset: 0; stroke-dasharray: 0 1000; } to { stroke-dashoffset: 50; stroke-dasharray: 30 970; } }
-@keyframes glint-tail-round { from { stroke-dashoffset: 50; stroke-dasharray: 50 950; } 50% { stroke-dasharray: 75 925; } to { stroke-dashoffset: 1050; stroke-dasharray: 50 950; } }
-@keyframes glint-core-round { from { stroke-dashoffset: 50; stroke-dasharray: 20 980; } 50% { stroke-dasharray: 30 970; } to { stroke-dashoffset: 1050; stroke-dasharray: 20 980; } }
-@keyframes glint-halo-round { from { stroke-dashoffset: 50; stroke-dasharray: 30 970; } 50% { stroke-dasharray: 45 955; } to { stroke-dashoffset: 1050; stroke-dasharray: 30 970; } }
-@keyframes glint-spark { from { transform: scale(0.2); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
-/* with less motion: the light stays where it was born, a line under the words */
+@keyframes glint-tail-born { from { stroke-dashoffset: 0; stroke-dasharray: 0 1000; } to { stroke-dashoffset: 70; stroke-dasharray: 70 930; } }
+@keyframes glint-core-born { from { stroke-dashoffset: 0; stroke-dasharray: 0 1000; } to { stroke-dashoffset: 70; stroke-dasharray: 26 974; } }
+@keyframes glint-halo-born { from { stroke-dashoffset: 0; stroke-dasharray: 0 1000; } to { stroke-dashoffset: 70; stroke-dasharray: 40 960; } }
+@keyframes glint-round { from { stroke-dashoffset: 70; } to { stroke-dashoffset: 1070; } }
+/* the drop: it falls three and a half times its size, faster and faster, lands at 30% (0.18 s), and is a ring that fades */
+@keyframes glint-drop {
+  from { transform: translateY(-350%) scale(1); opacity: 0; animation-timing-function: ease-in; }
+  12% { opacity: 1; }
+  30% { transform: translateY(0) scale(1); opacity: 1; animation-timing-function: ease-out; }
+  to { transform: translateY(0) scale(3); opacity: 0; }
+}
+/* with less motion: nothing falls or goes round; at 5 s the light comes where it would be born, a line under the words */
 @media (prefers-reduced-motion: reduce) {
-  .glint :is(.tail, .core, .halo, .spark) { animation: none; }
-  .glint .tail { stroke-dasharray: 50 950; }
-  .glint .core { stroke-dasharray: 20 980; }
-  .glint .halo { stroke-dasharray: 30 970; }
+  .glint :is(.tail, .core, .halo) { animation: glint-in 0.3s 5s both; }
+  .glint .drop { animation: none; }
 }
 
 /* the first stage opens little by little (js/opening.js; data-open is the step, and it goes when all is there) */

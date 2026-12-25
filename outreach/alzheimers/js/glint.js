@@ -1,10 +1,10 @@
 /* A yellow light round every red "what to do now" of the page: the second part of a caption (.do; tell() in dom.js
    writes them), which is an order, and the words under the switch of the first stage on a computer (.tip,
    stages/s0-brain.js), which are one too. Not round the red words that only describe (.tag, the cards beside an arrow).
-   Each time those words change, or come back into sight, the light is born in the middle of their lower edge, stretches
-   to both sides and splits in two; the two halves go round the edge of the red box, one each way, cross at the top and
-   meet again where they were born; and so on, until the words change again or go, or the reader has done what they
-   ask and they stay as they are (obeyed). Only in the stage on the screen (.here, main.js).
+   Each time those words change, or come back into sight, the light is born again: 5 s later a drop falls on the middle
+   of their lower edge and splashes to both sides; the two halves go round the edge of the red box, one each way, and
+   cross at the top and where the drop fell; and so on, until the words change again or go, or the reader has done what
+   they ask and they stay as they are (obeyed). Only in the stage on the screen (.here, main.js).
    What it looks like and how it moves is in css/alzheimers.css (.glint). Here: the drawing, an SVG inside the red box;
    its two ways round the box, which follow the size of the box; and its coming back when new words are written there,
    which takes it away: put back, it is born again. */
@@ -25,15 +25,16 @@ function round(w, h, r, left) {
   return `M ${w / 2} ${h} H ${x(w - r)} ${turn} ${x(w)} ${h - r} V ${r} ${turn} ${x(w - r)} 0 H ${x(r)} ${turn} ${x(0)} ${r} V ${h - r} ${turn} ${x(r)} ${h} Z`;
 }
 
-/* The drawing: a spark where the light is born, and for each half the layers of its dash, all on the same way round. */
+/* The drawing: the drop that falls where the light is born, and for each half the layers of its dash, all on the same
+   way round. */
 function make() {
   const svg = document.createElementNS(SVG, "svg");
   svg.classList.add("glint");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("preserveAspectRatio", "none");
-  const spark = document.createElementNS(SVG, "circle");
-  spark.classList.add("spark");
-  svg.append(spark);
+  const drop = document.createElementNS(SVG, "circle");
+  drop.classList.add("drop");
+  svg.append(drop);
   for (const left of [false, true]) {
     for (const layer of LAYERS) {
       const path = document.createElementNS(SVG, "path");
@@ -56,10 +57,10 @@ function shape(box, svg) {
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   svg.style.setProperty("--unit", unit);
   for (const path of svg.querySelectorAll("path")) path.setAttribute("d", round(w, h, r, "left" in path.dataset));
-  const spark = svg.querySelector(".spark");
-  spark.setAttribute("cx", w / 2);
-  spark.setAttribute("cy", h);
-  spark.setAttribute("r", 4 * unit);
+  const drop = svg.querySelector(".drop");         // where it lands: the middle of the lower edge
+  drop.setAttribute("cx", w / 2);
+  drop.setAttribute("cy", h);
+  drop.setAttribute("r", 3 * unit);
 }
 
 /* The light of this red box is born: its drawing, made the first time, is put in the box, again if it was there. */
