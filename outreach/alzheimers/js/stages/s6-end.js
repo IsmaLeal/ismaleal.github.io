@@ -1,15 +1,17 @@
-/* Stage 6 · the end. The two equations of the model (equation (10) of the report), alone and with no words. A touch breaks
-   them into points of light that make the brain (shatter.js). Then every touch of the brain is a firework that comes out
-   of a term of the equations, which are now small under the brain (fireworks.js). In the second step, over the same
-   brain, the thanks and where all this comes from. */
+/* Stage 6 · the end. The two equations of the model (equation (10) of the report), alone and with no words. At a touch they
+   go down, and the brain comes over them. Then every touch of the brain is a firework that comes out of a term of the
+   equations (fireworks.js); the first one stops half way, for a label that says what comes. In the second step, over the
+   same brain, the thanks and where all this comes from. */
 import { byId, createSteps, lessMotion, showKeyIdea, tell, tr } from "../dom.js";
 import { Fireworks } from "../fireworks.js";
 import { createLoop } from "../loop.js";
-import { SHATTER, Shatter } from "../shatter.js";
 import { prepare } from "../vessel.js";
 
 const TURN = 0.12;                 // radians in a second: the brain turns slowly
-const COMING = 2.4;                // radians that it turns while the points make it
+const COMING = 1.7;                // seconds: the equations go down, and the brain comes
+const ROUND = 1.6;                 // radians that the brain turns meanwhile
+const MANY = 4;                    // fireworks, with the first one: from then on the reader is told to go on
+const ease = (s) => s * s * (3 - 2 * s);
 
 // the light of each term, and the terms as they are written, with the number of their light
 const COLOURS = [[244, 239, 230], [255, 194, 60], [96, 232, 128], [255, 112, 98], [206, 128, 255], [84, 176, 255]];
@@ -25,8 +27,10 @@ export default function setup(world) {
   const holder = byId("s6eqs");
   const frame = holder.parentElement;
   const sky = byId("c6sky");
-  let state = "equations";         // then "coming", while the points fly, and "brain"
-  let shatter = null;
+  const pause = byId("s6pause");
+  let state = "equations";         // then "coming", and "brain"
+  let since = 0;                   // seconds, while the brain comes
+  let held = false;                // the first firework waits half way
   let fired = 0;                   // how many fireworks
   let steps = null;
 
@@ -45,7 +49,7 @@ export default function setup(world) {
   }
 
   const brain = world.brain("c6", { onTap: (i, x, y) => { if (state === "brain") fire(i === null ? nearestTo(x, y) : i); }, zoomable: false, curved: true });
-  const works = new Fireworks(brain, lessMotion());
+  const works = new Fireworks(brain, world, lessMotion());
   const first = brain.yaw;
 
   /* The equations as large as their place lets them be. */
@@ -57,7 +61,7 @@ export default function setup(world) {
     const wide = Math.max(...rows.map((row) => row.scrollWidth));
     const high = rows.reduce((sum, row) => sum + row.offsetHeight, 0);
     const small = state !== "equations";
-    holder.style.fontSize = `${(20 * Math.min((0.97 * w) / wide, ((small ? 0.8 : 0.6) * h) / high)).toFixed(2)}px`;
+    holder.style.fontSize = `${(20 * Math.min((0.97 * w) / wide, ((small ? 0.92 : 0.6) * h) / high)).toFixed(2)}px`;
   }
 
   const inFrame = (x, y) => {
@@ -71,64 +75,89 @@ export default function setup(world) {
       brain.glows = works.lights();
       brain.draw();
     }
-    brain.canvas.style.opacity = state === "equations" ? 0 : shatter ? shatter.brainShare.toFixed(3) : 1;
+    brain.canvas.style.opacity = state === "equations" ? 0 : state === "coming" ? ease(Math.min(1, since / (0.8 * COMING))).toFixed(3) : 1;
     const page = prepare(sky);
     if (!page || state === "equations") return;
-    if (shatter) shatter.draw(page.ctx);
     works.draw(page.ctx);
   }
 
   const loop = createLoop((seconds) => {
-    if (shatter) {
-      shatter.step(seconds);
-      const s = Math.min(1, shatter.t / SHATTER);
-      const before = Math.min(1, (shatter.t - seconds) / SHATTER);
-      brain.yaw += COMING * ((1 - before) ** 3 - (1 - s) ** 3);
-      if (state === "coming" && shatter.brainShare > 0.75) { state = "brain"; look(); write(); }
-      if (shatter.over) shatter = null;
-    }
-    if (!lessMotion() && !brain.drag) brain.yaw += seconds * TURN;
+    if (state === "coming") {
+      since += seconds;
+      const left = (1 - Math.min(1, since / COMING)) ** 3;
+      brain.yaw = first - ROUND * left;
+      brain.zoom = 1 - 0.55 * left;
+      if (left === 0) { state = "brain"; frame.dataset.show = state; write(); }
+    } else if (!lessMotion() && !brain.drag && !held) brain.yaw += seconds * TURN;
     works.step(seconds);
     paint();
-    return !lessMotion() || Boolean(shatter) || works.busy;
+    return !lessMotion() || works.busy;
   });
 
-  /* How the equations look: alone and large, away while the points fly, or small under the brain. */
+  /* The equations, alone and large, or small under the brain. */
   function look() {
     frame.dataset.show = state;
     fit();
   }
 
-  function shatterAt(x, y) {
-    if (lessMotion()) state = "brain";
-    else {
-      brain.yaw = first - COMING;
-      brain.pitch = 0.2;
-      brain.resize();
-      brain.project();
-      shatter = new Shatter(holder, frame, COLOURS, brain, inFrame(x, y));
-      state = "coming";
-    }
+  function comeOut() {
+    const rows = [...holder.children];
+    const before = rows.map((row) => row.getBoundingClientRect());
+    since = 0;
+    state = lessMotion() ? "brain" : "coming";
     look();
     write();
+    // each line goes from where it was to its new place, getting smaller on the way
+    if (state === "coming") rows.forEach((row, i) => {
+      const now = row.getBoundingClientRect();
+      const [dx, dy] = [before[i].left - now.left, before[i].top - now.top];
+      row.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${before[i].width / now.width})` }, { transform: "none" }], { duration: 1000 * 0.75 * COMING, easing: "cubic-bezier(0.6, 0, 0.2, 1)" });
+    });
     loop.start();
   }
 
+  /* The label beside the firework that waits at [x, y]. */
+  function hold([x, y]) {
+    pause.hidden = false;
+    const label = pause.firstElementChild;
+    const [w, h] = [label.offsetWidth, label.offsetHeight];
+    const beside = x + 18 + w <= frame.clientWidth;
+    label.style.left = `${beside ? x + 18 + w / 2 : Math.max(w / 2, Math.min(frame.clientWidth - w / 2, x))}px`;
+    // on a phone held upright it may go over the empty place above the drawing
+    const above = Math.max(0, frame.getBoundingClientRect().top - caption.getBoundingClientRect().bottom);
+    label.style.top = `${Math.max(h / 2 - above, beside ? y : y - 26 - h / 2 - label.lastElementChild.offsetHeight)}px`;
+    write();
+  }
+
+  function goOn() {
+    held = false;
+    pause.hidden = true;
+    works.release();
+    write();
+    loop.start();
+  }
+  pause.querySelector("button").addEventListener("click", goOn);
+
   function fire(region) {
+    if (held) return;
     const { element, colour } = terms[fired % terms.length];
     const box = element.getBoundingClientRect();
     fired += 1;
-    works.fire(region, colour, inFrame(box.left + box.width / 2, box.top + box.height / 2));
+    const stops = fired === 1 && steps.step === 0;
+    held = stops;                  // until the label has been read, no other firework
+    works.fire(region, colour, inFrame(box.left + box.width / 2, box.top + box.height / 2), stops ? hold : null);
     if (!lessMotion()) {
       for (const move of element.getAnimations()) move.cancel();
       element.animate([{ transform: "scale(1.3)", filter: "brightness(1.5) drop-shadow(0 0 0.5em currentColor)" }, { transform: "none", filter: "none" }], { duration: 900, easing: "ease-out" });
     }
-    if (fired === 1) { steps.ready(); write(); }
+    if (fired === MANY) steps.ready();
+    write();
     loop.start();
   }
 
   frame.addEventListener("click", (event) => {
-    if (state === "equations") shatterAt(event.clientX, event.clientY);
+    if (pause.contains(event.target)) return;
+    if (state === "equations") comeOut();
     else if (state === "brain" && event.target !== brain.canvas) fire(Math.floor(Math.random() * brain.regions.length));
   });
   // with the keyboard: Enter is a touch, and the arrows go from one region to another
@@ -136,8 +165,7 @@ export default function setup(world) {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (way && state === "brain") brain.hover = brain.towards(brain.hover, way);
     else if (event.key === "Enter" || event.key === " ") {
-      const box = holder.getBoundingClientRect();
-      if (state === "equations") shatterAt(box.left + box.width / 2, box.top + box.height / 2);
+      if (state === "equations") comeOut();
       else if (state === "brain") fire(brain.hover === null ? Math.floor(Math.random() * brain.regions.length) : brain.hover);
     } else return;
     event.preventDefault();
@@ -147,13 +175,13 @@ export default function setup(world) {
   function write() {
     if (!steps) return;
     const last = steps.step === 1;
-    // while the points fly there is nothing to do, but the words keep their place, and so does the key idea before its
-    // time: the drawing does not change its size under the finger
-    const told = state !== "brain" ? "s6c0" : !fired ? "s6c1" : last ? "" : "s6c2";
-    tell(caption, told ? tr(told) : "");
-    caption.style.visibility = state === "coming" ? "hidden" : "";
+    const many = fired >= MANY;
+    const told = state === "equations" ? 0 : last ? 2 : !fired ? 1 : many ? 3 : 2;
+    tell(caption, last && fired ? "" : tr(`s6c${told}`));
+    // while there is nothing to do up here, the words keep their place: the drawing does not change its size
+    caption.style.visibility = state === "coming" || held ? "hidden" : "";
     showKeyIdea(key, last ? tr("s6k1") : tr("s6k0"));
-    key.classList.toggle("waiting", !last && !fired);
+    key.classList.toggle("waiting", !last && !many);
     key.classList.remove("seen");
   }
 
@@ -162,11 +190,12 @@ export default function setup(world) {
     if (now === 0) {
       loop.stop();
       works.clear();
-      Object.assign(brain, { yaw: first, hover: null });
-      shatter = null;
+      Object.assign(brain, { yaw: first, zoom: 1, hover: null });
+      held = false;
+      pause.hidden = true;
       fired = 0;
       state = "equations";
-    }
+    } else if (held) goOn();
     look();
     paint();
     write();

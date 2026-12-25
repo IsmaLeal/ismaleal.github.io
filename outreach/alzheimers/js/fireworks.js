@@ -1,13 +1,19 @@
 /* The fireworks of the last stage. fire() sends a rocket from a term of the equations to a region of the brain, and
-   there it bursts. From that region a wave of light of the same colour goes through the brain along its connections:
-   each region is reached by the shortest way through the main fibres (fibres.js), and lights up when the wave gets
-   there. It is a drawing on the real connections, not a run of the model.
+   there it bursts. What comes after the burst is a run of the model with clearance (equation (10) of the report, fullStep
+   in model.js) that begins in that region: each region lights up as its protein grows, and then its light goes out. The
+   lights along the fibres are a drawing: each one leaves a region when the run gets there, and reaches the next one when
+   the run does.
    lights() gives the light of every region now, which cortex.js paints on the surface; draw() paints the rest over the
    brain, on a canvas of its own. */
 import { css } from "./colour.js";
+import { fullStep, PARAMS } from "./model.js";
+import { lightOf } from "./region.js";
 
-const LONGEST = 2.4;               // seconds from the burst until the wave has reached the last region
+const FIRST = 0.5;                 // seconds from the burst until the run gets to the second region: that part is played faster
+const REST = 3;                    // seconds from there to the last region, at an even pace
+const EVERY = 4;                   // steps of the model between two that are kept
 const RISE = 0.45;                 // seconds that a rocket flies
+const HALF = 0.4;                  // of the time of a rocket that is stopped on its way
 const GLOW = 1.1;                  // seconds: how long the light of a region lasts
 const TAIL = 0.42;                 // of a fibre: the tail of the light that goes along it
 const MOST_WAVES = 7;
@@ -40,44 +46,65 @@ export function drawGlow(ctx, colour, x, y, r, alpha) {
   ctx.drawImage(glowOf(colour), x - r, y - r, 2 * r, 2 * r);
 }
 
-/* When a wave that begins at `from` gets to each region, in seconds. ways[i]: [[the region at the other end, seconds]]. */
-function arrivals(ways, from) {
-  const at = new Float64Array(ways.length).fill(Infinity);
-  const open = new Set(ways.keys());
-  at[from] = 0;
-  while (open.size) {
-    let i = -1;
-    for (const k of open) if (i < 0 || at[k] < at[i]) i = k;
-    open.delete(i);
-    for (const [j, cost] of ways[i]) at[j] = Math.min(at[j], at[i] + cost);
+const between = (p, q, s) => [p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s];
+const eased = (t) => 1 - (1 - t) ** 1.7;
+
+/* The run of the model that begins in one region: { levels: [the light of every region, every EVERY steps], at: when each region
+   has half of its light, in seconds, stepAt(t): how many steps the run has done after t seconds }. */
+function runFrom(region, { L, volumes }) {
+  const n = volumes.length;
+  const state = { c: new Float64Array(n), l: new Float64Array(n).fill(PARAMS.l0) };
+  state.c[region] = PARAMS.c0;
+  const levels = [];
+  const half = new Array(n).fill(null);
+  half[region] = 0;
+  for (let k = 0; k < 3000; k += 1) {
+    if (k % EVERY === 0) levels.push(Float32Array.from(state.c, lightOf));
+    if (levels[levels.length - 1].every((v) => v > 0.97)) break;
+    fullStep(L, volumes, state);
+    state.c.forEach((c, i) => { if (half[i] === null && lightOf(c) > 0.5) half[i] = k + 1; });
   }
-  return at;
+  const last = Math.max(...half);
+  const second = 0.95 * Math.min(...half.filter((_, i) => i !== region));
+  return {
+    levels,
+    at: half.map((k) => (k < second ? (FIRST * k) / second : FIRST + (REST * (k - second)) / (last - second))),
+    stepAt: (t) => (t < FIRST ? (second * t) / FIRST : second + ((last - second) * (t - FIRST)) / REST),
+  };
 }
 
 export class Fireworks {
-  /* brain: the Brain that they go over; calm: no rockets and no sparks, only the light of the regions. */
-  constructor(brain, calm) {
-    Object.assign(this, { brain, calm, rockets: [], waves: [], sparks: [], flashes: [], count: 0 });
-    this.curves = brain.fibres.curves.slice(0, brain.fibres.mainCount).map((curve) => ({
-      ...curve, cost: Math.hypot(...curve.a.map((v, k) => v - curve.b[k])) * (1.6 - curve.strength),
-    }));
-    this.ways = brain.regions.map(() => []);
-    for (const { i, j, cost } of this.curves) {
-      this.ways[i].push([j, cost]);
-      this.ways[j].push([i, cost]);
-    }
+  /* brain: the Brain that they go over; world: that of main.js; calm: no rockets and no sparks, only the light of the regions. */
+  constructor(brain, world, calm) {
+    Object.assign(this, { brain, world, calm, runs: new Map(), rockets: [], waves: [], sparks: [], flashes: [], count: 0 });
+    this.curves = brain.fibres.curves.slice(0, brain.fibres.mainCount);
   }
 
   clear() {
     for (const list of [this.rockets, this.waves, this.sparks, this.flashes]) list.length = 0;
+    this.waiting = null;
   }
 
   get busy() { return this.rockets.length + this.waves.length + this.sparks.length + this.flashes.length > 0; }
 
-  /* from: where the rocket leaves, [x, y]; region: where it bursts. */
-  fire(region, colour, from) {
-    if (this.calm) this.burst(region, colour);
-    else this.rockets.push({ region, colour, from, t: 0, side: (Math.random() - 0.5) * 0.5 });
+  /* from: where the rocket leaves, [x, y]; region: where it bursts. onHalf([x, y]): it stops half way, and waits for release(). */
+  fire(region, colour, from, onHalf = null) {
+    if (!this.runs.has(region)) this.runs.set(region, runFrom(region, this.world));
+    if (!this.calm) this.rockets.push({ region, colour, from, t: 0, side: (Math.random() - 0.5) * 0.5, onHalf, held: false });
+    else if (onHalf) { this.waiting = { region, colour }; onHalf(this.brain.screen[region]); } else this.burst(region, colour);
+  }
+
+  release() {
+    for (const rocket of this.rockets) Object.assign(rocket, { held: false, onHalf: null });
+    if (this.waiting) this.burst(this.waiting.region, this.waiting.colour);
+    this.waiting = null;
+  }
+
+  /* Where a rocket is, or was, when it has done the share s of its way. */
+  onWay({ region, from, side }, s) {
+    const [x1, y1] = this.brain.screen[region];
+    const bend = [(from[0] + x1) / 2 + side * (y1 - from[1]), (from[1] + y1) / 2 - side * (x1 - from[0])];
+    return between(between(from, bend, s), between(bend, [x1, y1], s), s);
   }
 
   spark(x, y, vx, vy, colour, life, size, crackle = false) {
@@ -87,9 +114,7 @@ export class Fireworks {
 
   burst(region, colour) {
     if (this.waves.length >= MOST_WAVES) this.waves.shift();
-    const at = arrivals(this.ways, region);
-    const last = Math.max(...at.filter(Number.isFinite));
-    this.waves.push({ colour, at: at.map((s) => (s / last) * LONGEST), t: 0, reached: new Set([region]) });
+    this.waves.push({ colour, run: this.runs.get(region), t: 0, reached: new Set([region]) });
     if (this.calm) return;
     const [x, y] = this.brain.screen[region];
     const size = Math.min(this.brain.width, this.brain.height);
@@ -119,7 +144,13 @@ export class Fireworks {
 
   step(seconds) {
     const { brain } = this;
-    for (const rocket of this.rockets) rocket.t += seconds / RISE;
+    for (const rocket of this.rockets) {
+      if (rocket.held) continue;
+      rocket.t += seconds / RISE;
+      if (!rocket.onHalf || rocket.t < HALF) continue;
+      Object.assign(rocket, { t: HALF, held: true });
+      rocket.onHalf(this.onWay(rocket, eased(HALF)));
+    }
     const there = this.rockets.filter((rocket) => rocket.t >= 1);
     this.rockets = this.rockets.filter((rocket) => rocket.t < 1);
     for (const { region, colour } of there) this.burst(region, colour);
@@ -127,7 +158,7 @@ export class Fireworks {
     const middle = [brain.width / 2 + brain.panX, brain.height / 2 + brain.panY];
     for (const wave of this.waves) {
       wave.t += seconds;
-      wave.at.forEach((at, i) => {
+      wave.run.at.forEach((at, i) => {
         if (at > wave.t || wave.reached.has(i)) return;
         wave.reached.add(i);
         if (this.calm) return;
@@ -141,7 +172,7 @@ export class Fireworks {
         }
       });
     }
-    this.waves = this.waves.filter((wave) => wave.t < LONGEST + 5 * GLOW);
+    this.waves = this.waves.filter((wave) => wave.t < FIRST + REST + 5 * GLOW);
 
     const slower = Math.exp(-DRAG * seconds);
     for (const s of this.sparks) {
@@ -171,11 +202,14 @@ export class Fireworks {
     const all = new Float32Array(4 * n);
     const weight = new Float32Array(n);
     const most = new Float32Array(n);
-    for (const { colour, at, t } of this.waves) {
+    for (const { colour, run, t } of this.waves) {
+      const { levels, at } = run;
+      const k = Math.min(levels.length - 1, run.stepAt(t) / EVERY);
+      const [before, after] = [levels[Math.floor(k)], levels[Math.ceil(k)]];
       at.forEach((when, i) => {
-        const since = t - when;
-        if (!(since > 0)) return;
-        const much = Math.min(1, since / 0.1) * Math.exp(-since / GLOW);
+        const level = before[i] + (after[i] - before[i]) * (k % 1);
+        const much = level * Math.exp(-Math.max(0, t - when) / GLOW);
+        if (much < 0.002) return;
         const share = much ** 3;
         weight[i] += share;
         most[i] = Math.max(most[i], much);
@@ -195,11 +229,10 @@ export class Fireworks {
     ctx.globalCompositeOperation = "lighter";
     ctx.lineCap = "round";
     const flat = (pos) => brain.place(pos);
-    const between = (p, q, s) => [p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s];
 
     if (this.waves.length) {
       const drawn = this.curves.map(({ a, bend, b }) => [flat(a), flat(bend), flat(b)]);
-      for (const { colour, at, t } of this.waves) {
+      for (const { colour, run: { at }, t } of this.waves) {
         // along the fibres: the wave goes from the end it reaches first, as long as the fibre takes
         const heads = [];
         ctx.beginPath();
@@ -238,15 +271,11 @@ export class Fireworks {
       const [x, y] = brain.screen[region];
       drawGlow(ctx, colour, x, y, r * (0.5 + 0.5 * Math.min(1, t / 0.2)), Math.min(1, t / 0.06) * 0.85 * (1 - t / 0.7) ** 2);
     }
-    for (const { region, colour, from, t, side } of this.rockets) {
-      const [x1, y1] = brain.screen[region];
-      const bend = [(from[0] + x1) / 2 + side * (y1 - from[1]), (from[1] + y1) / 2 - side * (x1 - from[0])];
-      const where = (s) => between(between(from, bend, s), between(bend, [x1, y1], s), s);
-      const eased = 1 - (1 - t) ** 1.7;
+    for (const rocket of this.rockets) {
       for (let k = 0; k < 16; k += 1) {
-        const s = eased - k * 0.024;
+        const s = eased(rocket.t) - k * 0.024;
         if (s < 0) break;
-        drawGlow(ctx, colour, ...where(s), base * (1.9 - 0.09 * k), 0.95 * (1 - k / 16));
+        drawGlow(ctx, rocket.colour, ...this.onWay(rocket, s), base * ((rocket.held ? 2.8 : 1.9) - 0.09 * k), 0.95 * (1 - k / 16));
       }
     }
     for (const { x, y, vx, vy, colour, life, size, t, beat } of this.sparks) {
