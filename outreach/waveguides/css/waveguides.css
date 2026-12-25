@@ -67,7 +67,7 @@ body { font-size: 1.1rem; }
   border: 1px solid var(--ink); border-radius: 0.35rem; padding: 0.3rem 0.7rem; width: 9.5rem;
 }
 .ctl input[type="text"]:focus { outline: none; border-color: var(--curve); }
-.stage .ctl button.scale { border-color: var(--curve); color: var(--curve); }      /* from one size to the other (stage 6) */
+.stage .ctl button.scale:not(.hint) { border-color: var(--curve); color: var(--curve); }      /* from one size to the other (stage 6) */
 
 /* ---------- the optional maths ----------
    The button that opens them takes the place of "next" on the last step of a stage (createSteps in js/dom.js):
