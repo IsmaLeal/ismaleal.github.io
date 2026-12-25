@@ -6,7 +6,7 @@
    fibres are drawn with the 2D canvas.
    It draws when something changes: show() for the protein, draw() or requestDraw() for the rest. Only
    the short transitions (a change of data, the way back to the first view) ask for more frames. */
-import { concColour, css, GROWTH, INK } from "./colour.js";
+import { COLUMN, concColour, css, GROWTH, INK, ROW } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { edges } from "./edges.js";
 
@@ -29,6 +29,9 @@ const TAP_REACH = { mouse: 22, touch: 34 };
 const ease = (s) => s * s * (3 - 2 * s);
 
 /* A ball lit from above and its halo, painted once for each colour and kept. */
+const LIT = [250, 230, 128];       // the fibres of the chosen region, when it has its colour: the yellow of ring.js
+const NOBODY = 999;                // in the place of the focus, for the fibres of the surface: no region, so none of them stands out
+const SWELL = 1.5;                 // a region that has its colour is this much larger
 const balls = new Map();
 const SPRITE = 64;
 
@@ -135,7 +138,8 @@ export class Brain {
     this.growth = null;     // while they come out: { start, ms }
     this.phase = 0;         // how far the drops on the fibres have travelled
     this.focus = null;      // the region whose fibres stand out, or null
-    this.partner = null;    // with a focus: the region at the other end of the one fibre lit over the rest
+    this.partner = null;    // with a focus: the region at the other end of the only fibre that is lit
+    this.tinted = false;    // the focus and its partner in the colours they have in the ring (ROW, COLUMN), and their fibres in its yellow
     this.marked = [];       // the regions with a ring of their own, in the colour of the protein
     this.selected = null;   // index of a region to ring, or null
     this.hover = null;      // index of the region under the mouse, or null
@@ -515,20 +519,23 @@ export class Brain {
 
   /* Every connection of the data, as a straight line between its two regions: the thicker and brighter,
      the stronger. conc, the concentration of each region, or null, lights them; with a region in focus,
-     its own connections stand out and the others fade. */
+     its own connections stand out and the others fade; with a partner too, only the one between the two does. */
   drawLines(conc) {
     const ctx = this.ctx;
     const focus = this.focus;
+    const partner = focus === null ? null : this.partner;
     for (const { i, j, weight } of this.fibres.curves) {
       const out = this.out(i, j);
       if (out === 0) continue;
-      const mine = focus === null || i === focus || j === focus;
+      const mine = focus === null || (partner === null ? i === focus || j === focus : (i === focus && j === partner) || (j === focus && i === partner));
       const strength = weight / this.fibres.heaviest;
       const lit = conc ? (conc[i] + conc[j]) / 2 : 0;
       let alpha = 0.12 + 0.3 * strength + 0.6 * Math.min(1, lit);
       if (focus !== null) alpha = mine ? Math.max(0.45, alpha * 1.6) : alpha * 0.25;
-      ctx.strokeStyle = css(conc ? concColour(lit) : INK, Math.min(0.9, alpha).toFixed(3));
-      ctx.lineWidth = 0.9 + 2.2 * strength;
+      const alone = partner !== null && mine;      // the only one lit: seen however weak it is
+      const yellow = focus !== null && mine && (this.tinted || alone);
+      ctx.strokeStyle = css(conc ? concColour(lit) : yellow ? LIT : INK, alone ? 0.95 : Math.min(0.9, alpha).toFixed(3));
+      ctx.lineWidth = (alone ? 2 : 0.9) + 2.2 * strength;
       ctx.beginPath();
       ctx.moveTo(this.screen[i][0], this.screen[i][1]);
       ctx.lineTo(...[0, 1].map((k) => this.screen[i][k] + out * (this.screen[j][k] - this.screen[i][k])));
@@ -566,22 +573,24 @@ export class Brain {
     const base = this.pointSize();
     const conc = lens && !lens.flow ? null : this.conc;
     const simple = this.curved || edges.mode === "simple";
+    const one = this.focus !== null && this.partner !== null;      // only the fibre between the two is lit
+    const focus = one ? NOBODY : this.focus;
     if (this.cortex && this.cortex.ready) {
       const surface = this.cortex.draw({
         width: this.width, height: this.height, dpr: this.dpr, turn: this.turn, centre: this.centre,
         scale: this.scale, shiftX: this.panX, shiftY: this.panY,
-        values, conc, lens, glows: this.glows, focus: this.focus, phase: this.phase, fibres: simple && this.reveal === 1,
+        values, conc, lens, glows: this.glows, focus, phase: this.phase, fibres: simple && this.reveal === 1,
       });
       ctx.drawImage(surface, 0, 0, this.width, this.height);
     } else {
       this.drawOutline(base);
-      if (simple) this.fibres.drawFlat(ctx, (pos) => this.place(pos).slice(0, 2), conc, this.focus);
+      if (simple) this.fibres.drawFlat(ctx, (pos) => this.place(pos).slice(0, 2), conc, focus);
     }
     if (!simple) this.drawLines(conc);
-    if (this.focus !== null && this.partner !== null) this.drawFibre(this.focus, this.partner, base);
+    else if (one) this.drawFibre(this.focus, this.partner, base);
     // the regions, back to front: the near ones larger and brighter
     const order = this.screen.map((p, i) => i).sort((p, q) => this.screen[p][2] - this.screen[q][2]);
-    const lit = this.focus === null ? null : this.fibres.around(this.focus);
+    const lit = this.focus === null ? null : one ? new Set([this.focus, this.partner]) : this.fibres.around(this.focus);
     for (const i of order) {
       const out = this.out(i);
       if (out === 0) continue;
@@ -591,8 +600,11 @@ export class Brain {
       let colour = INK;
       if (lens) colour = lens.colour.map((v, k) => [70, 90, 125][k] * (1 - value) + v * value);
       else if (values) colour = concColour(value);
+      // the chosen region and its partner, in the colours they have in the ring
+      const end = this.tinted && this.focus !== null ? [this.focus, this.partner].indexOf(i) : -1;
+      if (end >= 0) colour = [ROW, COLUMN][end];
       const { body, halo } = ball(colour);
-      const r = base * this.sizes[i] * (0.62 + 0.5 * near) * out;
+      const r = base * this.sizes[i] * (0.62 + 0.5 * near) * out * (end >= 0 ? SWELL : 1);
       if (value > 0.01) {
         const reach = r * (2 + 2.6 * Math.sqrt(value));
         ctx.globalCompositeOperation = "lighter";

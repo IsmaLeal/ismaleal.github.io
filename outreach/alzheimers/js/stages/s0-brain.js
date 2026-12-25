@@ -174,6 +174,7 @@ export default function setup(world) {
       fold(byId("s0"), true);
       brain.focus = i;
       brain.selected = i;
+      brain.partner = null;        // a region, with all its fibres
       brain.requestDraw();
       card(i, x, y, touch);
       // a point has been tapped. If that is what the red words ask, their light goes, unless look() brings others; on a
@@ -394,11 +395,13 @@ export default function setup(world) {
     numbers.own = true;
     for (const end of [0, 1]) paintAt(end, Infinity);
   }
-  /* No colours, neither on the points nor on the matrix, and nothing waits on the diagonal. */
+  /* No colours, neither on the points nor on the matrix nor in the brain, and nothing waits on the diagonal. */
   function unpaint() {
     painting += 1;
     for (const end of [0, 1]) paintAt(end, 0);
     numbers.own = false;
+    brain.tinted = false;
+    brain.partner = null;
     release();
   }
   /* The view waits on the diagonal of the row until the reader touches the stage: its words come, and go. */
@@ -569,9 +572,14 @@ export default function setup(world) {
     });
   }
 
-  /* To the graph and its two matrices (true), or back to the brain (false). */
+  /* To the graph and its two matrices (true), or back to the brain (false). Once the first visit is over, what is chosen
+     in one goes to the other, in the same colours: a point of the graph is a region of the brain, with all its fibres,
+     or with a partner, the one fibre between the two. Not when goTo sets a part: that is as it was at first. */
   function setGraph(on) {
     if (on === graph) return;
+    const free = !moving && toured && tour === 0;
+    const from = on ? brain : ring;
+    const kept = free && from.focus !== null ? { row: from.focus, column: from.partner } : null;
     graph = on;
     hideCard();
     unpaint();
@@ -585,15 +593,23 @@ export default function setup(world) {
     pair.classList.remove("duo");
     byId("s0matrix").hidden = !on || led;
     byId("s0numbers").hidden = !on || led;
-    brain.focus = null;
-    brain.selected = null;
+    brain.focus = !on && kept ? kept.row : null;
+    brain.selected = brain.focus;
+    brain.partner = !on && kept ? kept.column : null;
+    brain.tinted = !on && free;    // from now on the brain has the colours of the graph too
     brain.draw();                  // at its new size: the ring begins where the brain has its regions
     pair.classList.add("loose");
     ring.only = null;              // in the first step every point answers
     mark = led ? HUB : null;
-    ring.go(on);
-    if (on && !led) paintAll();
+    ring.go(on, kept !== null);
+    if (on ? !led : free) paintAll();      // on the way back to the brain too: the points keep their colours
     if (on && !led) { matrix.row = null; matrix.column = null; matrix.arrive(); numbers.open(); } else numbers.stop();
+    if (kept) {
+      ring.focus = kept.row;
+      ring.partner = kept.column;
+      ring.draw();
+      if (on) for (const view of [matrix, numbers]) choose(view, kept.row, kept.column);
+    }
     beacon();
     stage.translate();
     lead();
