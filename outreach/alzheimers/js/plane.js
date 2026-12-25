@@ -1,6 +1,6 @@
-/* Stage 5 · the map: every point is a region, its height the protein and its place from left to right the cleaning.
-   Its scenes follow one another on one canvas: the point beside the glass that it stands for; that point let go
-   anywhere, and the glass that lives its time while its point draws the trail; hundreds at once, whose trails take the colour of where they end, until the border between the
+/* The map, the last step of s4 and the stage s5: every point is a region, its height the protein and its place from
+   left to right the cleaning. Its scenes: the point beside the glass that it stands for, taken to three marked places
+   one after another and then anywhere, and let go: the glass lives its time while its point draws the trail; hundreds at once, whose trails take the colour of where they end, until the border between the
    two colours is seen; two points almost together, one on each side of the border; and the same small drop again and
    again, with the glass that it falls into beside the map. The trails are those of the model for one region (region.js), run beforehand; the points go along them at
    about the same pace everywhere, not at the pace of the model. */
@@ -12,7 +12,7 @@ import { createLoop } from "./loop.js";
 import { BEST, borderAt, endOf, ILL, LCRIT, openingOf, stepRegion } from "./region.js";
 import { atMost, drawGlass, glassWidth, prepare, sharpness, text } from "./vessel.js";
 
-export const [POINT, TRAILS, RAIN, TWINS, STAIRS, BRAIN] = [0, 1, 2, 3, 4, 5];
+export const [TRAILS, RAIN, TWINS, STAIRS, BRAIN] = [1, 2, 3, 4, 5];
 const TOP = 0.7;                   // the most protein on the map
 const PIECE = 0.006;               // of the map, between two places of a trail
 const PACE = 0.3;                  // of the map, per second
@@ -24,6 +24,11 @@ const DROP = 0.1;
 const SLOWER = 0.6;                // of that pace, while the glass is seen beside its point
 const ARRIVE = 0.9;                // seconds that the glass of the scene before takes to its place beside the map
 const JUMP = 0.45;                 // seconds that a drop takes to fall into the glass, and then to lift the point
+/* The places of the map where the reader lets the point go first, one after another. From each to the next only one
+   thing changes: first the cleaning, then the protein. They end ill, clean and ill. */
+export const PLACES = [{ c: 0.15 * TOP, l: 0.27 * BEST }, { c: 0.15 * TOP, l: 0.88 * BEST }, { c: 0.85 * TOP, l: 0.88 * BEST }];
+const RING = 20;                   // radius of the mark of a place
+const NEAR = 34;                   // a point let go as near as this to a place is in it
 const colourOf = (ill) => (ill ? GROWTH : ROOM);
 
 /* The way of a region from its start to its end: { points: [[c, l]…], ill }, evenly along the map. */
@@ -43,7 +48,7 @@ function trailOf(c, l) {
 }
 
 export class Plane {
-  /* onChange(state, info), after every change. The states: "idle", "moved" (the first scene), "held" (the
+  /* onChange(state, info), after every change. The states: "idle", "held" (the
      point is in the hand), "run", "low" (the twins
      have next to nothing left), "rest". onBrain(c, begins): in the scene of the brain, the protein of the point that
      travels now, on every frame; begins: it has just been let go. */
@@ -55,7 +60,7 @@ export class Plane {
     this.mixed = new Mixed();                            // what is in the glass
     this.beside = 1;                                     // how much of the glass is there, beside the map
     this.loop = createLoop((seconds) => this.move(seconds));
-    this.use(POINT);
+    this.use(TRAILS);
     this.bind();
   }
 
@@ -66,6 +71,7 @@ export class Plane {
     // the one that the hand moves; it stays where it is when the glass goes into it
     if ((scene !== TRAILS && scene !== RAIN && scene !== TWINS) || !this.point || (scene === TRAILS && this.point.c < 0.02)) this.point = { c: 0.42, l: 0.55 };
     this.from = null;                                    // the glass that comes from another drawing: see comeFrom
+    this.placed = 0;                                     // how many of the PLACES have been seen to their end
     this.clock = 0;                                      // seconds that the glass has lived
     this.runs = [];                                      // { trail, at, wait, plain }: at, how far along it
     this.time = 0;
@@ -121,7 +127,6 @@ export class Plane {
     });
     this.canvas.addEventListener("pointermove", (event) => {
       if (event.pointerId !== held) return;
-      if (this.scene === POINT) this.touch(place(event));
       if (this.scene === TRAILS && this.state === "held") this.hold(place(event));
     });
     for (const name of ["pointerup", "pointercancel"]) {
@@ -136,8 +141,7 @@ export class Plane {
       if (by) {
         const c = Math.max(0, Math.min(TOP, this.point.c + by[0]));
         const l = Math.max(0.02, Math.min(BEST, this.point.l + by[1]));
-        if (this.scene === POINT) this.touch({ c, l });
-        else if (this.scene === TRAILS) this.hold({ c, l });
+        if (this.scene === TRAILS) this.hold({ c, l });
         else { this.point = { c, l }; this.aimed = true; this.draw(); }
       } else if (event.key === "Enter" || event.key === " ") this.touch(this.point);
       else return;
@@ -145,8 +149,18 @@ export class Plane {
     });
   }
 
-  /* The point is in the hand: the time stands still for its glass. */
+  /* The place where the point is to be let go now, if there is one left. */
+  get goal() {
+    return this.scene === TRAILS ? PLACES[this.placed] : undefined;
+  }
+
+  isNear({ c, l }, place) {
+    return Math.hypot(((l - place.l) / BEST) * this.box.w, ((c - place.c) / TOP) * this.box.h) < NEAR;
+  }
+
+  /* The point is in the hand: the time stands still for its glass. Taken on its way from a place, it goes back to it. */
   hold({ c, l }) {
+    if (this.goal && this.state === "run") this.runs.pop();
     this.point = { c, l };
     if (this.state !== "held") this.change("held");
     this.loop.start();
@@ -154,12 +168,15 @@ export class Plane {
 
   /* The reader touches the map there. */
   touch({ c, l }) {
-    if (this.scene === POINT) {
-      this.point = { c, l };
-      this.change("moved");
-    } else if (this.scene === TRAILS) {
-      this.runs.push({ trail: trailOf(Math.max(0.006, c), l), at: 0, wait: 0 });
-      this.change("run");
+    if (this.scene === TRAILS) {
+      const { goal } = this;
+      if (goal && this.state === "run") return;
+      if (goal && !this.isNear({ c, l }, goal)) this.change("idle");            // let go on the way: it waits there
+      else {
+        const from = goal || { c: Math.max(0.006, c), l };
+        this.runs.push({ trail: trailOf(from.c, from.l), at: 0, wait: 0 });
+        this.change("run");
+      }
     } else if (this.scene === RAIN) {
       if (this.state !== "idle") return;
       this.runs = this.rain().map((run) => ({ ...run }));
@@ -191,29 +208,18 @@ export class Plane {
     this.onChange(state);
   }
 
-  /* What the reader has seen of the points let go one by one: both ends, or not. */
-  get bothEnds() {
-    const over = this.runs.slice(this.old).filter(({ trail, at }) => at >= trail.points.length - 1);
-    return new Set(over.map(({ trail }) => trail.ill)).size > 1;
-  }
-
   /* How this last point ends. */
   get lastIll() {
     return this.runs[this.runs.length - 1].trail.ill;
   }
 
-  /* How many points have been let go one by one, if all of them have ended ill; if not, 0. */
-  get onlyIll() {
-    return this.runs.every(({ trail }) => trail.ill) ? this.runs.length : 0;
-  }
-
   move(seconds) {
-    const goal = this.scene === POINT || this.scene === TRAILS || this.scene === STAIRS ? 1 : 0;
+    const goal = this.scene === TRAILS || this.scene === STAIRS ? 1 : 0;
     this.beside += (goal - this.beside) * (lessMotion() ? 1 : 1 - Math.exp(-seconds * 5));
     const moving = Math.abs(goal - this.beside) > 0.002;
     if (!moving) this.beside = goal;
     else this.fresh = true;
-    const flows = this.scene === POINT || (this.scene === TRAILS && this.state !== "held") || (this.scene === STAIRS && this.point.c > 0.003);
+    const flows = (this.scene === TRAILS && this.state !== "held") || (this.scene === STAIRS && this.point.c > 0.003);
     if (flows) {
       this.travel += seconds * 90 * (0.25 + this.point.c);
       this.mixed.drain(seconds * 0.25 * openingOf(this.point.l) * this.point.c);
@@ -250,6 +256,7 @@ export class Plane {
       if (twins.every(({ trail, at }) => trail.points[Math.floor(at)][0] < 0.02)) this.change("low");
     }
     if (!going && (this.state === "run" || this.state === "low")) {
+      if (this.goal) this.placed += 1;
       const { drops, c } = this.stairs;
       this.change(this.scene === STAIRS && c < 0.05 ? `clean${Math.min(2, drops)}` : "rest");
     }
@@ -324,7 +331,8 @@ export class Plane {
 
     this.drawLayer(ctx, w, h, at);
     if (this.border > 0) this.drawBorder(ctx, at);
-    if (this.scene === POINT || this.beside > 0.01) this.drawGlass(ctx, at, left, aside, long);
+    if (this.goal) drawPlace(ctx, at([this.goal.c, this.goal.l]), this.state === "run");
+    if (this.beside > 0.01) this.drawGlass(ctx, at, left, aside, long);
     if (this.scene === TRAILS || this.scene === TWINS || this.scene === STAIRS || this.scene === BRAIN) {
       for (const run of this.runs.slice(this.old)) this.drawRun(ctx, run, at);
     }
@@ -490,7 +498,7 @@ export class Plane {
     drawDrain(ctx, glass, { opening: openingOf(l), best: 1, level: c, travel: this.travel, long: drain });
     ctx.globalAlpha = seen;
     if (this.scene === STAIRS) this.drawDrop(ctx, glass, own);
-    else if (this.scene !== TWINS) dot(ctx, there, 9, INK, this.state === "idle" || this.state === "held");
+    else if (this.scene !== TWINS) dot(ctx, there, 9, INK, this.state !== "run");
     if (this.scene === TRAILS) drawClock(ctx, glass.x + glass.w / 2, box.y - 16, this.clock);
     ctx.restore();
   }
@@ -530,6 +538,22 @@ function drawClock(ctx, x, y, seconds) {
     ctx.stroke();
   }
   ctx.lineCap = "butt";
+}
+
+/* The mark of a place where the point is to be let go; taken: the point has begun there. */
+function drawPlace(ctx, [x, y], taken) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, RING, 0, Math.PI * 2);
+  if (!taken) {
+    ctx.fillStyle = css(CHANGE, 0.16);
+    ctx.fill();
+  }
+  ctx.strokeStyle = css(CHANGE, taken ? 0.4 : 1);
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([6, 5]);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /* A point; lit: "touch me". */

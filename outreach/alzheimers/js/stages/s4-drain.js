@@ -1,8 +1,9 @@
 /* Stage 4 · the brain cleans, too: the glass gets a drain; the protein blocks it; the same
-   small drop again and again, until it wins; and the map where the reader moves that glass (plane.js). */
+   small drop again and again, until it wins; and the map where the reader takes that glass from one place to another and
+   lets it go (plane.js). */
 import { byId, createSteps, fold, showKeyIdea, tell, tr } from "../dom.js";
 import { BLOCK, DrainGlasses, DROPS, OPEN } from "../drain.js";
-import { Plane } from "../plane.js";
+import { PLACES, Plane, TRAILS } from "../plane.js";
 
 const MAP = "map";
 const SCENES = [OPEN, BLOCK, DROPS, MAP];       // of the steps
@@ -22,9 +23,10 @@ export default function setup() {
     write();
   });
   const map = new Plane(byId("c4map"), (state) => {
-    if (state === "moved") steps.ready();
-    write();
+    if (seenAll()) steps.ready();
+    if (state !== "held") write();       // in the hand, the words stay as they are: the map must not move under the finger
   });
+  const seenAll = () => map.placed === PLACES.length;
   const drawing = () => (SCENES[steps.step] === MAP ? map : glasses);
   let before = null;               // the step before this one
   const steps = createSteps("s4", SCENES.length - 1, (step) => {
@@ -33,7 +35,7 @@ export default function setup() {
     glasses.pause();
     map.pause();
     if (SCENES[step] === MAP) {
-      map.use(0);
+      map.use(TRAILS);
       if (goesOn && active) map.comeFrom(glasses.now);          // the same glass, now beside the map
     } else glasses.use(SCENES[step]);
     emptied = false;
@@ -46,10 +48,11 @@ export default function setup() {
   function write() {
     const step = SCENES[steps.step];
     const { state } = drawing();
-    const told = step === DROPS && state === "clean" ? `clean${Math.min(2, glasses.drops)}` : state;
+    let told = step === DROPS && state === "clean" ? `clean${Math.min(2, glasses.drops)}` : state;
+    if (step === MAP) told = `${map.placed}${state === "run" ? "run" : "idle"}`;
     const words = tr(`s4c${step}${told}`);
     tell(caption, less ? `${words.split(" | ")[0]} | ${tr("s4less")}` : words);
-    const key = { [OPEN]: emptied, [BLOCK]: state === "ill", [DROPS]: state === "ill", [MAP]: state === "moved" }[step];
+    const key = { [OPEN]: emptied, [BLOCK]: state === "ill", [DROPS]: state === "ill", [MAP]: seenAll() }[step];
     showKeyIdea(byId("s4key"), key ? tr(`s4k${step}`) : "");
     byId("s4key").classList.remove("seen");
   }

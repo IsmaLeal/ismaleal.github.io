@@ -1,13 +1,11 @@
-/* Stage 5 · the map: how much protein a region has and how well it cleans say how it ends (plane.js); and then the
+/* Stage 5 · the border: on the map of the stage before, where a region starts says how it ends (plane.js); and then the
    whole brain. All its regions begin at the point that the reader lets go. In the model of the report, equation (10),
    nothing passes between regions that have the same, so that they stay together: the point is the 83 of them, and the
    brain has at every moment the colour of the point. */
 import { hideCard, showCard } from "../card.js";
 import { byId, createSteps, showKeyIdea, tell, tr } from "../dom.js";
-import { BRAIN, Plane, RAIN, STAIRS, TRAILS, TWINS } from "../plane.js";
+import { BRAIN, Plane, RAIN, STAIRS, TWINS } from "../plane.js";
 import { lightOf } from "../region.js";
-
-const TRIES = 3;                   // points let go, none of them clean at its end, before the reader is told where to try
 
 export default function setup(world) {
   const { regions } = world;
@@ -16,11 +14,11 @@ export default function setup(world) {
   const ends = new Set();          // the ends of the brain that the reader has seen: ill or not
   let active = false;
 
-  const sceneNow = () => steps.step + TRAILS;      // the first scene of the map is in the stage before
+  const sceneNow = () => steps.step + RAIN;      // the first scene of the map is in the stage before
 
   const change = (state) => {
     const scene = sceneNow();
-    if (scene === TRAILS ? plane.bothEnds : scene !== BRAIN && state === "rest") steps.ready();
+    if (scene !== BRAIN && state === "rest") steps.ready();
     write();
   };
   const plane = new Plane(byId("c5map"), change);
@@ -39,8 +37,8 @@ export default function setup(world) {
     onTurn: hideCard,
   });
 
-  const steps = createSteps("s5", BRAIN - TRAILS, (step) => {
-    const scene = step + TRAILS;
+  const steps = createSteps("s5", BRAIN - RAIN, (step) => {
+    const scene = step + RAIN;
     hideCard();
     plane.pause();
     small.pause();
@@ -60,14 +58,12 @@ export default function setup(world) {
   function write() {
     const scene = sceneNow();
     const { state } = scene === BRAIN ? small : plane;
-    if (state === "held") return;       // the words stay as they are: the map must not move under the finger
     let told = state;
-    if (scene === TRAILS && state === "rest" && !plane.bothEnds) told = plane.onlyIll >= TRIES ? "hint" : "one";
     if (scene === BRAIN && state === "rest") told = small.lastIll ? "all" : "none";
     if (scene === BRAIN && state === "rest" && ends.size < 2) told += "only";      // where to try
     tell(caption, tr(`s5c${scene}${told}`));
     const idea = {
-      [TRAILS]: state === "rest" && plane.bothEnds, [RAIN]: state === "rest", [TWINS]: state === "rest", [STAIRS]: state === "rest",
+      [RAIN]: state === "rest", [TWINS]: state === "rest", [STAIRS]: state === "rest",
       [BRAIN]: ends.size > 1 && state === "rest",
     }[scene];
     showKeyIdea(key, idea ? tr(`s5k${scene}`) : "");
