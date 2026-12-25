@@ -53,8 +53,7 @@ export default function setup(world) {
   const pending = new Set(TIPS);         // those not pressed yet
   let telling = false;                   // the words of the next side are on the screen
   let turning = false;                   // the finger on the brain is turning it
-  let explored = false;                  // a point of the graph or a matrix has been touched
-  let done = false;                      // nothing is left to be led to
+  let explored = false;                  // the explanation of the graph is over, and a point or a matrix has been touched
   let moving = false;                    // goTo is pressing the sides of the switch itself: none is locked
   let tour = 0;                          // the step of the first visit to the graph (1 to 5), or 0: not in it
   let toured = false;                    // that visit is over
@@ -98,16 +97,16 @@ export default function setup(world) {
 
   const nextSide = () => (graph ? null : TIPS.find((mode) => pending.has(mode)) || null);
 
-  /* The arrow to the next stage: once the two sides have been pressed, and the graph or a matrix touched
-     (or left for the brain). */
+  /* The arrow to the next stage lights up only when the graph and its matrices have been explained to the end, and
+     nothing leads the reader at this moment. Until then it is there, dark, for whoever wants to go on (on a phone it
+     comes once the page has opened). */
   function lead() {
-    // the graph and its matrices seen and touched: enough, whatever sides of the switch were left unpressed
-    if (explored || (!pending.size && !graph)) done = true;
-    setHighlighted(byId("next"), done);
-    setGuided((tour > 0 || guide > 0 || opening.step !== null) && !done);
+    const led = tour > 0 || guide > 0 || opening.step !== null || nextSide() !== null;
+    setHighlighted(byId("next"), explored && !led);
+    setGuided(opening.step !== null);
   }
   function explore() {
-    if (guide) return;             // first, what the reader is being led to
+    if (tour || guide) return;     // first, what the reader is being led to: a touch of the matrix in between is not the end
     explored = true;
     lead();
   }
