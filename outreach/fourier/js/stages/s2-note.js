@@ -81,11 +81,12 @@ export default function setup() {
   }
 
   /* One thing at a time: "listen" alone; then the slider comes in; once it has been moved,
-     the key idea and the "real speed" button come in, and the arrow to the next stage leads. */
+     the key idea and the "real speed" button come in, and the arrow to the next stage leads.
+     With the sound stopped before the slider has been moved, "listen" leads again. */
   function showGuidance() {
     let captionKey = 's2c0';
     let leading = listenButton;
-    if (listened) {
+    if (listened && tone) {
       captionKey = 's2c1';
       leading = sliderLabel;
     }
@@ -260,6 +261,7 @@ export default function setup() {
     done: () => listened && moved,
     leave() {   // the deck has already stopped the sound
       tone = null;
+      showGuidance();
       showListenButton();
     },
     translate() {

@@ -159,6 +159,7 @@ export default function setup() {
   let real = null;            // step 6, made when first needed: see getReal
   const eardrumPast = [];     // the last GRAPH_SECONDS of the eardrum: { time, push }, oldest first
   let touched = false;        // steps 4 and 5: the reader has moved something in this step
+  let highTried = false;      // step 5: the high noise has been heard with the headphone late
   let live = null;            // while the microphone records: { analyser, samples, start }
   let statusKey = '';         // what the status line says, as a key of texts.js; '' = nothing
 
@@ -311,8 +312,9 @@ export default function setup() {
     if (step === STEP_STRENGTH) return touched && strength === 1 ? 'next' : 'strength';
     if (step === STEP_TIMING) {
       if (!touched) return 'delay';
+      if (highTried) return 'next';
       if (noise === LOW_NOISE) return 'pitch';
-      return noiseHeard(copyNow(), delayNow()) < STILL_BELOW ? 'delay' : 'next';
+      return 'delay';
     }
     if (step === STEP_REAL) return headphoneOn ? '' : 'headphone';
     return headphoneOn ? 'next' : 'headphone';
@@ -443,6 +445,8 @@ export default function setup() {
     headphoneOn = false;
     flipped = false;
     touched = false;
+    highTried = false;
+    if (!isRecording()) statusKey = '';   // what was said of the last try to record has been read
     strength = 1;
     delay = 0;
     strengthSlider.value = SLIDER_STEPS / MOST_STRENGTH;
@@ -765,6 +769,7 @@ export default function setup() {
     eardrumPast.push({ time, push: heardPush(1) });
     while (eardrumPast[0].time < time - GRAPH_SECONDS) eardrumPast.shift();
     keepSoundCurrent();
+    if (isListening() && noise === HIGH_NOISE && noiseHeard(copyNow(), delayNow()) >= STILL_BELOW) highTried = true;
     showCaption();
     showGuidance();
     showStatus();
@@ -790,7 +795,7 @@ export default function setup() {
   strengthSlider.addEventListener('input', () => {
     strength = MOST_STRENGTH * Number(strengthSlider.value) / SLIDER_STEPS;
     if (Math.abs(strength - 1) < STRENGTH_SNAP) strength = 1;
-    touched = true;
+    if (strength !== 1) touched = true;   // still a tie: nothing has changed yet
   });
   delaySlider.addEventListener('input', () => {
     delay = MOST_DELAY * Number(delaySlider.value) / SLIDER_STEPS;

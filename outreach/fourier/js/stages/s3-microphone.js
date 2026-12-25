@@ -146,7 +146,8 @@ export default function setup() {
   let time = 0;               // seconds this stage has been on screen
   let pureGraphStart = 0;     // `time` when the graph of the pure note began
 
-  // the recording on show: { samples, sampleRate, peak }, or null before there is one
+  // the recording on show: { samples, sampleRate, peak, note }, or null before there is one;
+  // note: what the status line says of it, as a key of texts.js; '' = nothing
   let clip = null;
   let overview = null;        // the whole clip as one low-high pair per pixel column
   let playStart = -1;         // audio clock when the clip began to play; -1 when it has not
@@ -173,6 +174,7 @@ export default function setup() {
   let recordFailed = false;   // the last try to record failed: the example leads
   let played = false;         // the clip on show has been played, by itself or with "listen"
   let sliderMoved = false;    // step 4: the reader has moved the slow-motion slider…
+  let voiceReached = false;   // …as far as where the voice can be heard…
   let sliderReleased = false; // …and has let go of it
   let boxDragged = false;     // step 4: the reader has dragged the box on the whole recording
   let dragging = false;
@@ -228,9 +230,9 @@ export default function setup() {
     return (bestStart + windowLength / 2) / sampleRate;
   }
 
-  function setClip(samples, sampleRate) {
+  function setClip(samples, sampleRate, note = '') {
     const peak = Math.max(1e-9, peakBetween(samples, 0, samples.length));
-    clip = { samples, sampleRate, peak };
+    clip = { samples, sampleRate, peak, note };
     overview = null;
     envelope = computeEnvelope();
     loudestMoment = findLoudestMoment();
@@ -412,12 +414,12 @@ export default function setup() {
       });
     } catch (error) {
       recordingEnded();
-      recordingFailed(error.textKey || 'recno');
+      if (steps.step === 2) recordingFailed(error.textKey || 'recno');
       return;
     }
     recordingEnded();
     if (!recording) {   // given up: the reader moved on while the browser asked for permission
-      showStatus('');
+      if (steps.step === 2) showStatus('');
       return;
     }
     showStatus('');
@@ -447,8 +449,7 @@ export default function setup() {
 
     const fromFile = await fetchExampleFile(context);
     const example = fromFile || getExample();
-    setClip(example.samples, example.sampleRate);
-    showStatus(fromFile ? '' : 'exsynth');
+    setClip(example.samples, example.sampleRate, fromFile ? '' : 'exsynth');
     if (isActive('s3')) {
       steps.goTo(3);
       play();
@@ -482,6 +483,7 @@ export default function setup() {
 
   const steps = createSteps('s3', LAST_STEP, (step) => {
     recordFailed = false;
+    showStatus(step >= 3 ? clip.note : '');   // what was said of the microphone belongs to step 2
     if (step === 1) pureGraphStart = time;
 
     setVisible(exampleButton, step === 2);
@@ -504,12 +506,12 @@ export default function setup() {
     // steps 3 and 4 show a recording: the reader's voice, or the example if there is none yet
     if (step >= 3 && !clip) {
       const { samples, sampleRate } = getRecording();
-      setClip(samples, sampleRate);
-      if (!hasVoice()) showStatus('exsynth');
+      setClip(samples, sampleRate, hasVoice() ? '' : 'exsynth');
     }
     if (step === 3) played = false;
     if (step === 4) {   // the slow motion as it begins: at its slowest, at the loudest moment, with sound
       sliderMoved = false;
+      voiceReached = false;
       sliderReleased = false;
       boxDragged = false;
       soundWanted = true;
@@ -1061,11 +1063,13 @@ export default function setup() {
   slowdownSlider.addEventListener('input', () => {
     slowdown = slowdownFromSlider();
     sliderMoved = true;
+    if (slowdown < SILENT_FROM_SLOWDOWN) voiceReached = true;
     showSlowdown();
     tuneSlowSound();
   });
   slowdownSlider.addEventListener('change', () => {   // the reader has let go of the slider
-    sliderReleased = true;
+    if (voiceReached) sliderReleased = true;
+    else sliderMoved = false;   // still too slow to be heard: the caption asks for it again
   });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);

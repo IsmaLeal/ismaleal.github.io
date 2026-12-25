@@ -136,10 +136,8 @@ export default function setup() {
   let barOfCycles = null;     // barOfCycles[cycles]: the bar of that wave; -1 above the desk
   let barGains = null;        // barGains[bar] multiplies the strength of the waves of the bar
   const chosenBars = new Set();   // the bars that a drag up or down moves
-  let everChose = false;      // has the reader chosen a bar?
   let levelsTouched = false;  // has the reader raised or lowered a bar?
-  let choseHigh = false;      // has the reader pressed "choose high"?
-  let loweredHigh = false;    // …and then lowered those bars?
+  let loweredHigh = false;    // has the reader lowered the high bars, all of them and no other?
   let mix = null;             // the whole recording with the bars applied
   let dragging = '';          // what the pointer drags: '', 'piece' or 'desk'
   let deskDrag = null;        // while the pointer is down on the desk; see onPointerDown
@@ -163,13 +161,15 @@ export default function setup() {
     updateSum();
   }
 
-  /* Lays the desk out for the recording on show, every bar as recorded and none chosen. */
+  /* Lays the desk out for the recording on show, every bar as recorded and none chosen or moved yet. */
   function setUpDesk() {
     bars = barsOfSlice(recording.sampleRate, BAR_COUNT, DESK_TOP_HERTZ);
     barOfCycles = new Int16Array(SLICE_SAMPLES / 2 + 1).fill(-1);
     bars.forEach(({ first, last }, bar) => barOfCycles.fill(bar, first, last + 1));
     barGains = new Float32Array(bars.length).fill(1);
     chosenBars.clear();
+    levelsTouched = false;
+    loweredHigh = false;
     mix = null;
   }
 
@@ -210,6 +210,7 @@ export default function setup() {
     setUpDesk();
     heard.rebuiltCount = 0;   // nothing of this recording has been heard yet
     heard.original = false;
+    statusKey = '';           // what it says is of another recording
     choosePiece(loudestSliceStart(recording.samples));
   }
 
@@ -236,11 +237,17 @@ export default function setup() {
     showPlayButtons();
   }
 
+  /* Are the chosen bars the high half of the desk, those of the button "choose high"? */
+  function highChosen() {
+    const firstHigh = Math.floor(bars.length / 2);
+    return chosenBars.size === bars.length - firstHigh && [...chosenBars].every((bar) => bar >= firstHigh);
+  }
+
   /* Raises (or, with a negative amount, lowers) every chosen bar by the same amount. */
   function moveChosenBars(amount) {
     for (const bar of chosenBars) barGains[bar] = clamp(barGains[bar] + amount, 0, MOST_GAIN);
     levelsTouched = true;
-    if (choseHigh && amount < 0) loweredHigh = true;
+    if (amount < 0 && highChosen()) loweredHigh = true;
     mix = null;   // it was made with the old bars
     updateSum();
   }
@@ -261,7 +268,6 @@ export default function setup() {
     if (!hadThem) {
       for (let bar = firstBar; bar <= lastBar; bar++) chosenBars.add(bar);
     }
-    everChose = true;
   }
 
   /* The recording rebuilt with waveCount waves in every piece; made when first asked for. */
@@ -381,13 +387,19 @@ export default function setup() {
     return level < 0 ? LIKENESS_LEVELS.length : level;
   }
 
+  /* The slider is at its end: there are no more waves to add. A noisy recording can get here with a
+     sum that is still not like it. */
+  function noMoreWaves() {
+    return waveCount === WAVE_COUNTS[WAVE_COUNTS.length - 1];
+  }
+
   /* What the reader should do next in this step: 'slider', 'rebuilt', 'original', 'next',
      'choose' and 'level' (both gestures on the desk), 'high' (the button "choose high"),
      or '' when the stage is done. */
   function nextAction(step) {
     const rebuiltIsNew = heard.rebuiltCount !== waveCount;   // not heard yet with this many waves
     if (step === STEP_ADD) {
-      return wavesTouched && likenessLevel() >= ALIKE_LEVEL ? 'next' : 'slider';
+      return wavesTouched && (likenessLevel() >= ALIKE_LEVEL || noMoreWaves()) ? 'next' : 'slider';
     }
     if (step === STEP_HEAR) {
       if (rebuiltIsNew) return 'rebuilt';
@@ -395,10 +407,9 @@ export default function setup() {
     }
     if (step === STEP_COUNT) return rebuiltIsNew ? 'rebuilt' : 'next';
     if (step === STEP_PLAY) {
-      if (!everChose) return 'choose';
-      if (!levelsTouched) return 'level';
-      if (!choseHigh) return 'high';
-      return loweredHigh ? '' : 'level';
+      if (loweredHigh) return '';
+      if (!levelsTouched) return chosenBars.size > 0 ? 'level' : 'choose';
+      return highChosen() ? 'level' : 'high';
     }
     return 'next';
   }
@@ -448,6 +459,8 @@ export default function setup() {
 
   const steps = createSteps('s6', STEP_PLAY, (step) => {
     stopPlaying();
+    if (!isRecording()) statusKey = '';   // what was said of the last try to record has been read
+    showStatus();
     // in free play the reader drags knobs up and down: there, a drag must not scroll the page
     canvas.style.touchAction = step === STEP_PLAY ? 'none' : '';
     updateSum();   // free play and the other steps show different sums
@@ -464,9 +477,7 @@ export default function setup() {
       heard.original = false;
     }
     if (step === STEP_PLAY) {
-      everChose = false;
       levelsTouched = false;
-      choseHigh = false;
       loweredHigh = false;
       chosenBars.clear();
       barGains.fill(1);
@@ -476,7 +487,9 @@ export default function setup() {
 
   /* The caption of step 1 says, in words, how alike the sum and the original are. */
   function likenessCaption() {
-    return t('s6c1n')(waveCount, likenessLevel());
+    const said = t('s6c1n')(waveCount, likenessLevel());
+    return nextAction(STEP_ADD) === 'next' && likenessLevel() < ALIKE_LEVEL
+      ? said.split('\n')[0] + t('pressnext') : said;
   }
 
   /* The caption of step 2 says what to press next: the rebuilt recording, then the original
@@ -506,7 +519,7 @@ export default function setup() {
       text = `${t('s6c4')(waveCount, NUMBERS_PER_WAVE * waveCount)} ${t(then)}`;
     } else {
       const action = nextAction(STEP_PLAY);
-      if (action === 'level') text = t(choseHigh ? 's6c5down' : 's6c5b');
+      if (action === 'level') text = t(highChosen() ? 's6c5down' : chosenBars.size > 1 ? 's6c5several' : 's6c5b');
       else text = t({ choose: 's6c5', high: 's6c5n', '': 's6c5end' }[action]);
     }
     steps.say(text);
@@ -560,7 +573,6 @@ export default function setup() {
     for (let bar = Math.min(firstBar, lastBar); bar <= Math.max(firstBar, lastBar); bar++) {
       chosenBars.add(bar);
     }
-    everChose = true;
   }
 
   function dragOnDesk(x, y) {
@@ -598,7 +610,6 @@ export default function setup() {
     if (drag.kind === '') {   // a tap
       if (chosenBars.has(drag.bar)) chosenBars.delete(drag.bar);
       else chosenBars.add(drag.bar);
-      everChose = true;
     }
     if (drag.kind === 'level') {   // the reader hears at once what the change does
       stopPlaying();
@@ -978,10 +989,7 @@ export default function setup() {
   resetButton.addEventListener('click', resetDesk);
   allButton.addEventListener('click', () => chooseBars(0, bars.length - 1));
   lowButton.addEventListener('click', () => chooseBars(0, Math.floor(bars.length / 2) - 1));
-  highButton.addEventListener('click', () => {
-    chooseBars(Math.floor(bars.length / 2), bars.length - 1);
-    choseHigh = true;
-  });
+  highButton.addEventListener('click', () => chooseBars(Math.floor(bars.length / 2), bars.length - 1));
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerRelease);

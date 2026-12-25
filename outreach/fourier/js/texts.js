@@ -99,8 +99,8 @@ export const TEXTS = {
     en: 'Isn’t it crazy that you can send a voice message? I mean, imagine sending a friend the smell of your perfume. Why can we do it with hearing and not with smell?',
   },
   s0hint: {
-    es: 'dale a la flecha ↓, o desliza hacia arriba',
-    en: 'hit the arrow ↓, or swipe up',
+    es: 'dale a la flecha ↓',
+    en: 'hit the arrow ↓',
   },
 
   /* ---------- Stage 1 · the air vibrates ---------- */
@@ -179,6 +179,11 @@ export const TEXTS = {
   s1c6: {
     es: 'Acabas de colocar el aire como está en un instante de una nota. Une los puntos y ahí la tienes: la onda.\nDale a siguiente y le damos al play.',
     en: 'You’ve just placed the air the way it is at one instant of a note. Join the points and there it is: the wave.\nHit next and we’ll press play.',
+  },
+  // the reader has gone on without placing the air
+  s1c6given: {
+    es: 'Así está el aire en un instante de una nota. Une los puntos y ahí la tienes: la onda.\nDale a siguiente y le damos al play.',
+    en: 'This is how the air is at one instant of a note. Join the points and there it is: the wave.\nHit next and we’ll press play.',
   },
   s1c7: {
     es: 'Arriba, el aire yendo y viniendo. Abajo, la misma onda viajando hacia el oído.',
@@ -455,6 +460,11 @@ export const TEXTS = {
     es: 'Vamos a meterle más frecuencias a la nota.\nArrastra hacia arriba las barras vacías.',
     en: 'Let’s throw more frequencies into the note.\nDrag the empty bars upwards.',
   },
+  // a bar has been raised, and nothing sounds
+  s5c1silent: {
+    es: 'Cada barra es una frecuencia. Abajo, la onda que sale al sumarlas.\nDale a ▶ escuchar.',
+    en: 'Each bar is a frequency. Below, the wave they add up to.\nHit ▶ listen.',
+  },
   s5c2: {
     es: 'La nota es la misma, pero suena distinta y su onda tiene otra forma. Sigue jugando con las barras lo que quieras.\nSigue con la flecha ↓ de abajo.',
     en: 'The note is the same, but it sounds different and its wave has another shape. Play with the bars as long as you like.\nTo go on, hit the arrow ↓ below.',
@@ -539,6 +549,10 @@ export const TEXTS = {
   s6c5b: {
     es: 'Ya la tienes elegida, en rosa.\nArrastra hacia arriba para que suene más, o hacia abajo para que suene menos.',
     en: 'You’ve got it, in pink.\nDrag up to make it louder, or down to make it quieter.',
+  },
+  s6c5several: {
+    es: 'Ya las tienes elegidas, en rosa.\nArrastra hacia arriba para que suenen más, o hacia abajo para que suenen menos.',
+    en: 'You’ve got them, in pink.\nDrag up to make them louder, or down to make them quieter.',
   },
   s6c5n: {
     es: 'Eso que oyes es el audio con tu cambio.\nAhora dale a elegir agudas.',

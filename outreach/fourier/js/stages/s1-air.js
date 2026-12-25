@@ -58,6 +58,7 @@ export default function setup() {
   let touched = false;          // has the reader grabbed a column in this step?
   let seenRight = false;        // step 4: the reader has dragged the column to the right
   let seenLeft = false;
+  let placedAll = false;        // step 5: the reader has placed every column; step 6 says so
   let leftAtStart = 0;          // step 5: how many columns had to be placed
   let solvedAt = -1;            // step 5: seconds into the step when every point was placed
   let grabbed = -1;             // the column being dragged, or -1
@@ -104,7 +105,7 @@ export default function setup() {
   }
 
   function captionOfPlaceAll() {
-    if (solvedAt >= 0) return t('s1c5ok');
+    if (solvedAt >= 0 || columnsLeft() === 0) return t('s1c5ok');
     // a column dragged clearly away from its circle gets a correction
     const goal = grabbed >= 0 ? target(grabbed) : 0;
     if (goal > 0.12 && shifts[grabbed] < -0.08) return t('s1c5up');
@@ -126,6 +127,7 @@ export default function setup() {
     let caption = t('s1c' + step);
     if (step === STEP.DRAG_ONE) caption = captionOfDragOne();
     if (step === STEP.PLACE_ALL) caption = captionOfPlaceAll();
+    if (step === STEP.CURVE && !placedAll) caption = t('s1c6given');
     if (step === LAST_STEP) caption += ' ' + t('godown');
     steps.say(caption);
     steps.lead(nextLeads() ? steps.nextButton : null);
@@ -159,6 +161,7 @@ export default function setup() {
       shifts[LEAD_COLUMN] = 0.7 * MAX_DRAG;
     }
     if (step === STEP.PLACE_ALL) {
+      placedAll = false;
       waveTime = 0;   // the circles show the wave at time 0
       // coming from step 4 the lead column stays where the reader left it; coming back from
       // step 6 every column starts again from its rest position
@@ -240,7 +243,10 @@ export default function setup() {
     if (steps.step === STEP.PLACE_ALL) {
       const goal = target(grabbed);
       if (Math.abs(shifts[grabbed] - goal) < TOLERANCE) shifts[grabbed] = goal;   // snaps in
-      if (columnsLeft() === 0) solvedAt = steps.seconds;
+      if (columnsLeft() === 0) {
+        solvedAt = steps.seconds;
+        placedAll = true;
+      }
     }
     grabbed = -1;
     canvas.style.cursor = '';

@@ -100,7 +100,7 @@ export default function setup() {
   let pluckedAt = -1;             // clock at the last pluck; -1 = none since the step began
   let tappedAt = -1;              // clock at the last tap on a panel; -1 = none
   let tappedHarmonic = 0;
-  let pluckedOnce = false;        // has the string ever been plucked?
+  let pluckedOnce = false;        // has the string been plucked since step 1 began?
   let pluckedSelection = '';      // what was selected at the last pluck
   let changedSincePluck = false;  // the controls have changed since the last pluck
   let toured = 0;                 // step 2: how many selections of TOUR the reader has plucked
@@ -220,7 +220,7 @@ export default function setup() {
     const step = steps.step;
     if (step === STEP_FIT) return found.size < NEEDED_TO_GO_ON ? 'knob' : 'next';
     if (step === STEP_HEAR) {
-      if (pluckedAt >= 0) return 'next';
+      if (pluckedOnce) return 'next';
       return heard.size < NEEDED_TO_GO_ON ? 'panels' : 'pluck';
     }
     if (toured < TOUR.length) {
@@ -374,14 +374,16 @@ export default function setup() {
 
   /* Step 1: what the last tap or the pluck sounded like, and what to do next. */
   function hearCaption(action, stringNote) {
-    if (action === 'next') return t('s4c2ok')(stringNote);
+    if (pluckedAt >= 0) return t('s4c2ok')(stringNote);
     if (!lastHeard) return t(action === 'pluck' ? 's4cpluckall' : 's4c1');
     const said = t('s4hear')(lastHeard, noteName(lastHeard * STRING_FREQUENCY), stringNote);
-    return `${said} ${t(action === 'pluck' ? 's4cpluckall' : 's4ctapmore')}`;
+    return `${said} ${t({ panels: 's4ctapmore', pluck: 's4cpluckall', next: 'pressnext' }[action])}`;
   }
 
   function pluckedCaption(stringNote) {
     if (pluckedSelection === ONLY_FUNDAMENTAL) return t('s4only');
+    // with a strength changed by hand it is no longer the mix of a guitar
+    if (DRAWN_AMPLITUDES.some((amplitude, i) => Math.abs(strengths[i] - amplitude) > 0.01)) return t('s4mix');
     if (pluckedSelection === EVERY_HARMONIC) return t('s4all')(stringNote);
     if (pluckedSelection === FIRST_SIX) return t('s4six6');
     return t('s4mix');
@@ -433,6 +435,7 @@ export default function setup() {
     if (step === STEP_HEAR) {
       heard.clear();
       pluckedOnce = false;
+      selectGuitar();   // coming back from step 2, where the reader may have switched some off
     }
     if (step === STEP_CHOOSE) {
       toured = 0;

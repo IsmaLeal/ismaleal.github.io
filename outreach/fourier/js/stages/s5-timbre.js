@@ -35,7 +35,8 @@ export default function setup() {
   let dragging = false;
   let selected = 0;           // the bar the keyboard changes
   let listened = false;       // has the reader pressed "listen"?
-  let touched = false;        // has the reader changed a bar yet?
+  let touched = false;        // has the reader raised a bar other than the first yet?
+  let heard = false;          // has the reader heard the note with that change?
   let bars = null;            // where the bars were drawn in the last frame, for the pointer
 
   /* ---------- changing the amplitudes ---------- */
@@ -46,35 +47,39 @@ export default function setup() {
   }
 
   /* One thing at a time: "listen" alone; then the figure says "drag me"; once a bar has been
-     changed, the key idea and the two presets come in, and the arrow to the next stage leads. */
+     changed and the change heard, the key idea and the two presets come in, and the arrow to the
+     next stage leads. A bar changed with no sound: "listen" leads. */
   function showGuidance() {
-    let captionKey = 's5c0';
-    if (listened) captionKey = 's5c1';
-    if (listened && touched) captionKey = 's5c2';
+    if (tone && touched) heard = true;
+    let captionKey = listened ? 's5c1' : 's5c0';
+    if (touched) captionKey = heard ? 's5c2' : 's5c1silent';
     setText(caption, captionKey);
-    lead(listened ? null : listenButton);
-    setVisible(pureButton, listened && touched);
-    setVisible(stringButton, listened && touched);
-    showKeyIdea(keyIdea, listened && touched ? 's5k' : '');
+    lead(heard || (listened && !touched) ? null : listenButton);
+    setVisible(pureButton, heard);
+    setVisible(stringButton, heard);
+    showKeyIdea(keyIdea, heard ? 's5k' : '');
     parts.show();
   }
 
   /* The parts of this stage: 0 "listen" alone · 1 the bars say "drag me" · 2 a bar has been changed.
-     Each begins as the reader first found it: no sound, and the first harmonic alone. */
-  const parts = createParts('s5', 3, () => (listened ? (touched ? 2 : 1) : 0), (part) => {
+     Each begins as the reader first found it: no sound, and the first harmonic alone; in the last,
+     the bars of the string, for a reader who has changed none. */
+  const parts = createParts('s5', 3, () => (heard ? 2 : listened ? 1 : 0), (part) => {
     if (tone) tone.stop();
     tone = null;
     listened = part >= 1;
     touched = part >= 2;
+    heard = part >= 2;
     selected = 0;
-    setAmplitudes([1]);
+    setAmplitudes(part >= 2 ? DRAWN_AMPLITUDES : [1]);
     showListenButton();
     showGuidance();
   });
 
-  /* The reader has changed a bar, with the pointer or with the keyboard. */
+  /* The reader has changed a bar, with the pointer or with the keyboard. With the first one alone
+     the note is still pure: the other bars are still to be raised. */
   function barTouched() {
-    if (touched) return;
+    if (touched || !amplitudes.slice(1).some((amplitude) => amplitude > 0)) return;
     touched = true;
     showGuidance();
   }
@@ -95,6 +100,7 @@ export default function setup() {
     amplitudes[index] = clamp((bars.baseline - y) / bars.fullHeight, 0, 1);
     if (amplitudes[index] < SMALLEST_AMPLITUDE) amplitudes[index] = 0;
     amplitudesChanged();
+    barTouched();
   }
 
   /* Keyboard, when the canvas has the focus: ← → choose a bar, + − change it. */
@@ -138,7 +144,6 @@ export default function setup() {
   canvas.addEventListener('keydown', onKeyDown);
   canvas.addEventListener('pointerdown', (event) => {
     dragging = true;
-    barTouched();
     canvas.setPointerCapture(event.pointerId);   // the drag goes on when the pointer leaves the canvas
     dragBar(event);
   });
@@ -244,7 +249,7 @@ export default function setup() {
   return {
     view,
     draw,
-    done: () => listened && touched,
+    done: () => heard,
     leave() {   // the deck has already stopped the sound
       tone = null;
       showListenButton();
