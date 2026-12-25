@@ -86,6 +86,12 @@ function saidOnce(stage, title) {
   }, true);
 }
 
+/* A caption put together from two (see createSteps): what the reader is looking at, from the first;
+   what to do now, from the second. */
+export function seeAndDo(seeing, doing) {
+  return `${seeing.split('|')[0]}|${doing.split('|')[1]}`;
+}
+
 /* A stage told step by step. In index.html the stage has a caption (id + 'cap') and two buttons:
    ← back (id + 'prev') and next → (id + 'next').
    From the second step on, the stage has the class "told": its first paragraph, read already,

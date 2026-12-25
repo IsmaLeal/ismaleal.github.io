@@ -27,7 +27,7 @@ import {
   textSize,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -109,6 +109,7 @@ export default function setup() {
   let countStops = FEWER_COUNTS;
   let count = FEWER_COUNTS[0];    // how many eigenfaces the sum adds (step 0, faces of free play)
   let countTouched = false;       // has the reader moved the slider?
+  let sawAlike = false;           // step 0: the sum has looked like the original
 
   let firstFace = null;       // the entry of faces.samples that step 0 rebuilds; see useFaces
   let playFaces = [];         // those that "another face" shows in free play, in turn
@@ -211,9 +212,16 @@ export default function setup() {
     return level < 0 ? LIKENESS_LEVELS.length : level;
   }
 
-  /* Step 0: has the reader added eigenfaces until the sum looks like the original? */
+  /* Step 0: does the sum look like the original, with the eigenfaces the reader has added? */
   function looksAlike() {
     return countTouched && likenessLevel() >= ALIKE_LEVEL;
+  }
+
+  function buildCaption() {
+    if (!countTouched) return t('s7c0')(face.name);
+    const text = t('s7c0n')(count, likenessLevel());
+    // taken back to fewer eigenfaces: there is nothing left to add for
+    return sawAlike && !looksAlike() ? seeAndDo(text, t('s7c0n')(count, ALIKE_LEVEL)) : text;
   }
 
   /* ---------- guess who ---------- */
@@ -232,6 +240,7 @@ export default function setup() {
        picture     that sum
        knownAt     how many numbers the reader needed; -1 until the reader presses "I know!"
        knownIn     the step in which the reader pressed it
+       changed     the reader has changed the ID card since then
        computerAt  how many the computer needed; null until searchFurther has found out
        used        the count of numbers searchFurther tries next, and
        probe       the mystery's first `used` numbers, the rest 0
@@ -246,6 +255,7 @@ export default function setup() {
       picture: null,
       knownAt: -1,
       knownIn: -1,
+      changed: false,
       computerAt: null,
       used: faces.count,
       probe: mystery.coords.slice(),
@@ -296,6 +306,7 @@ export default function setup() {
   function reveal() {
     guess.knownAt = guess.shown;
     guess.knownIn = steps.step;
+    guess.changed = false;
     searchFurther(faces.count);
     showControls();
   }
@@ -306,11 +317,11 @@ export default function setup() {
   }
 
   /* Do the caption and the guidance follow the game: in step 1, and in free play while its
-     mystery is not recognised yet, or was just recognised there and its card is untouched? */
+     mystery is not recognised yet, or was recognised there and its card is untouched since? */
   function followsGame() {
     if (steps.step === STEP_GUESS) return true;
     return showsMystery()
-      && (guess.knownAt < 0 || (guess.knownIn === STEP_PLAY && !edited));
+      && (guess.knownAt < 0 || (guess.knownIn === STEP_PLAY && !guess.changed));
   }
 
   /* ---------- free play: the ID card on show ---------- */
@@ -325,8 +336,10 @@ export default function setup() {
   }
 
   function forgetEdits() {
-    if (showsMystery()) guess.coords = guess.mystery.coords.slice();
-    else face.coords = face.trueCoords.slice();
+    if (showsMystery()) {
+      guess.coords = guess.mystery.coords.slice();
+      guess.changed = false;
+    } else face.coords = face.trueCoords.slice();
     edited = false;
     updateCardPicture();
   }
@@ -343,15 +356,21 @@ export default function setup() {
     }
   }
 
+  /* Free play: the reader said who it was with no numbers at all, and there is nothing to drag? */
+  function isCardEmpty() {
+    return showsMystery() && guess.shown === 0;
+  }
+
   /* What the reader should do next: 'slider', 'more', 'know', 'next', 'card' (drag over the ID card),
      or '' for nothing in particular. */
   function nextAction(step) {
     if (!faces) return '';
-    if (step === STEP_BUILD) return looksAlike() ? 'next' : 'slider';
+    if (step === STEP_BUILD) return sawAlike || looksAlike() ? 'next' : 'slider';
     if (followsGame()) {
       if (guess.knownAt >= 0) return step === STEP_GUESS ? 'next' : '';
       return guess.shown < faces.count ? 'more' : 'know';
     }
+    if (isCardEmpty()) return 'more';
     return edited ? '' : 'card';
   }
 
@@ -365,7 +384,7 @@ export default function setup() {
     steps.lead(action === 'next' || (action === '' && steps.isLast()));
 
     let idea = '';
-    if (step === STEP_BUILD && faces && looksAlike()) idea = 's7k';
+    if (step === STEP_BUILD && action === 'next') idea = 's7k';
     if (step === STEP_GUESS && guess && guess.knownAt >= 0) idea = 's7k2';
     showKeyIdea(keyIdea, idea);
   }
@@ -416,9 +435,11 @@ export default function setup() {
     if (!faces) {
       text = t(loadFailed ? 's7nodata' : 'loading');
     } else if (step === STEP_BUILD) {
-      text = countTouched ? t('s7c0n')(count, likenessLevel()) : t('s7c0')(face.name);
+      text = buildCaption();
     } else if (followsGame()) {
       text = guessCaption();
+    } else if (isCardEmpty()) {
+      text = t('s7c3empty');
     } else {
       text = t(edited ? 's7c3b' : 's7c3');
     }
@@ -453,6 +474,7 @@ export default function setup() {
       coords[k] = amount * faces.spread[k];
     }
     edited = true;
+    if (showsMystery()) guess.changed = true;
     updateCardPicture();
     showControls();
   }
@@ -786,6 +808,7 @@ export default function setup() {
   countSlider.addEventListener('input', () => {
     countTouched = true;
     setCount(Number(countSlider.value));
+    if (steps.step === STEP_BUILD && looksAlike()) sawAlike = true;
   });
   moreButton.addEventListener('click', addNumber);
   knowButton.addEventListener('click', reveal);

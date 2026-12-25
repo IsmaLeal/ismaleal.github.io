@@ -33,7 +33,7 @@ import {
   labelWidth, pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -148,6 +148,7 @@ export default function setup() {
   let mix = 0;               // step 4: from 0 (the other face) to 1 (the face on show), as
                              // the slider of stage 3 goes
   let sawMean = false;       // step 4: the reader has left the slider in the middle
+  let atMean = false;        // step 4: … and it is there since it was last let go
 
   // the large view
   let zoomSet = 0;           // from 0 (the whole photo) to 1 (closest), as the slider says
@@ -158,7 +159,8 @@ export default function setup() {
   let countShown = 0;        // step 2: how much the measures of the photo show, 0 to 1
 
   let time = 0;              // seconds, the clock of the figure
-  const done = new Set();    // done by the reader in this step: axis ids, 'drag', 'mix'
+  const done = new Set();    // done by the reader in this step: axis ids, 'drag', 'mix', 'numbers'
+                             // (step 0: they have shown), 'count' (step 2: it has shown)
   const changedDots = new Set();   // step 1: the dots the reader has changed, as indices
   let draggedPx = 0;         // how far the reader has dragged the photo, in this step
   let dragging = '';         // '', 'turn', 'overview' or 'large'
@@ -325,15 +327,15 @@ export default function setup() {
   function nextAction(step) {
     if (!faces) return '';
     if (step === STEP_ZOOM) {
-      if (!numbersShown()) return 'zoom';
-      return done.has('drag') ? 'next' : 'drag';
+      if (done.has('numbers') && done.has('drag')) return 'next';
+      return numbersShown() ? 'drag' : 'zoom';
     }
     if (step === STEP_DOT) {
       if (changedDots.size === 0) return 'marked';
       if (changedDots.size > 1) return 'next';
       return changedDots.has(indexOf(marked)) ? 'tap' : 'marked';
     }
-    if (step === STEP_COUNT) return isZoomedOut() ? 'next' : 'zoom';
+    if (step === STEP_COUNT) return done.has('count') ? 'next' : 'zoom';
     if (step === STEP_POINT) return dotAxes.some(({ id }) => done.has(id)) ? 'add' : 'dots';
     return sawMean ? '' : 'mix';
   }
@@ -368,7 +370,8 @@ export default function setup() {
     if (!faces) return t(loadFailed ? 's2nodata' : 'loading');
     if (step === STEP_ZOOM) {
       if (action === 'zoom') return t('s2c0')(sample().name);
-      return t(action === 'drag' ? 's2c0b' : 's2c0c');
+      if (action === 'drag') return t('s2c0b');
+      return numbersShown() ? t('s2c0c') : seeAndDo(t('s2c0')(sample().name), t('s2c0c'));
     }
     if (step === STEP_DOT) {
       if (changedDots.size === 0) return t('s2c1');
@@ -385,7 +388,8 @@ export default function setup() {
     if (sawMean) {
       const [from, to] = [other.pixels, photo].map((pixels) => Math.round(WHITE
         * pixels[indexOf(markedDots[0])]));
-      return t('s2c4c')(from, to, Math.round((from + to) / 2));
+      const text = t('s2c4c')(from, to, Math.round((from + to) / 2));
+      return atMean ? text : seeAndDo(t('s2c4b'), text);
     }
     return t(done.has('mix') ? 's2c4b' : 's2c4');
   }
@@ -436,6 +440,7 @@ export default function setup() {
   const steps = createSteps('s2', STEP_MEAN, (step, previousStep) => {
     done.clear();
     sawMean = false;
+    atMean = false;
     changedDots.clear();
     draggedPx = 0;
     lit = { axis: -1, since: -Infinity };
@@ -923,11 +928,13 @@ export default function setup() {
     if (Math.abs(zoomSet - zoomDrawn) < 0.002) zoomDrawn = zoomSet;
     aimDrawn = aimDrawn.map((value, axis) => value + (aim[axis] - value) * follow);
     const counting = step === STEP_COUNT && isZoomedOut();
+    if (counting) done.add('count');
     countShown += ((counting ? 1 : 0) - countShown) * follow;
 
     const withBox = step >= STEP_POINT;
     lastLayout = faces && !withBox ? zoomLayout() : null;
     lastView = lastLayout ? largeView(lastLayout.large) : null;
+    if (zoomSet > 0 && numbersShown()) done.add('numbers');
     updateTouchAction();
     showCaption();
     showGuidance();
@@ -1010,7 +1017,8 @@ export default function setup() {
   });
   // a slider let go near the middle clicks into it: the average is seen
   mixSlider.addEventListener('change', () => {
-    if (!faces || mix < MIX_MIDDLE[0] || mix > MIX_MIDDLE[1]) return;
+    atMean = mix >= MIX_MIDDLE[0] && mix <= MIX_MIDDLE[1];
+    if (!faces || !atMean) return;
     mix = 0.5;
     mixSlider.value = Number(mixSlider.max) / 2;
     sawMean = true;

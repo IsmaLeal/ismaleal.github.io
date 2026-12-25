@@ -65,6 +65,11 @@ export default {
     es: 'El carné de una cara: una barrita por número. | Arrastra por encima y mira qué le haces a la cara.',
     en: 'A face’s ID card: one small bar per number. | Drag over it and watch what you do to the face.',
   },
+  // the reader said who it was before the first number
+  s7c3empty: {
+    es: 'El carné de una cara: una barrita por número. Este está vacío. | Dale a +1 número.',
+    en: 'A face’s ID card: one small bar per number. This one is empty. | Press +1 number.',
+  },
   s7c3b: {
     es: 'Así de fácil es convertirse en otra persona. | Vuelve al original, prueba otra cara o pasa a la siguiente etapa.',
     en: 'That’s how easy it is to turn into someone else. | Go back to the original, try another face or go to the next stage.',

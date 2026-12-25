@@ -95,6 +95,11 @@ export default {
     es: (name, short) => `Aquí está ${name}: la media de sus fotos. ¿Y si me paso de largo? | Sigue hasta súper-${short}.`,
     en: (name, short) => `Here’s ${name}: the average of their photos. And if I overshoot? | Keep going, to super-${short}.`,
   },
+  // the same, once the reader has already been further along
+  s6c3here: {
+    es: (name) => `Aquí está ${name}: la media de sus fotos.`,
+    en: (name) => `Here’s ${name}: the average of their photos.`,
+  },
   s6c3super: {
     es: (name, short) => `Lo que hace distinto a este famoso, multiplicado por dos: una caricatura. | Ahora cruza al otro lado, hasta anti-${short}.`,
     en: (name, short) => `What makes ${name} different, times two: a caricature. | Now cross to the other side, to anti-${short}.`,

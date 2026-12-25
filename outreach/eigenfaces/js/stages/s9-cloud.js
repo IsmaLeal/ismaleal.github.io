@@ -64,6 +64,7 @@ export default function setup() {
   let example = null;        // a face for when the reader has given none; see faceOfYou
   let shownYou = null;       // the face that the cloud has as the reader's
   let chosen = null;         // whose look-alikes are on show: a person index, YOU or null
+  let hopped = false;        // step 1: the reader has gone from somebody to one of their look-alikes
   let nearby = [];           // their look-alikes: [{ index, person }]
   let strangers = 0;         // people nearer the reader in the drawing than the first look-alike
   let cards = [];            // where the last frame drew the cards, for the pointer
@@ -160,7 +161,8 @@ export default function setup() {
       const name = face.example ? face.example.name : '';
       return t(strangers > 0 ? 's9c0' : 's9c0none')(name, strangers, nearby[0].person.name);
     }
-    return t(chosen === null || chosen === YOU ? 's9c1' : 's9c1b');
+    if (chosen === null || chosen === YOU) return t('s9c1');
+    return t(hopped ? 's9c1c' : 's9c1b');
   }
 
   function showGuidance(step) {
@@ -188,6 +190,7 @@ export default function setup() {
   /* Everything in its place for a step. */
   function arrange(step, previousStep) {
     showYou(faceOfYou());
+    hopped = false;
     if (step === STEP_YOU) {
       otherTrios = 0;
       backToFirstTrio();
@@ -235,6 +238,7 @@ export default function setup() {
     if (!faces || steps.step !== STEP_PLAY) return;
     const card = cardAt(x, y);
     const who = card ? card.who : cloud.pick(x, y, FACE_SIZE, clearance());
+    if (chosen !== YOU && nearby.some(({ index }) => index === who)) hopped = true;
     if (who !== null) choose(who);
   }
 

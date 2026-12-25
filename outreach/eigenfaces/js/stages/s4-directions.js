@@ -31,7 +31,7 @@ import {
   COLOR, openCanvas, clear, stroke, fillRect, outlineRect, pencilLine, label, labelWidth, pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -103,6 +103,7 @@ export default function setup() {
   let flipStart = null;       // when the faces began to flip
   let angle = 0;              // the arrow, on the map (see s4-map.js)
   let turned = false;         // step 1: the reader has turned the arrow
+  let found = false;          // step 1: … and has left it along the long side
   let walked = 0;             // step 2: how far along the arrow the point is, in brightness
   let walkedRange = [0, 0];   // step 2: the least and the most that `walked` has been
   let dragging = '';          // '', 'turn' or 'walk'
@@ -249,7 +250,7 @@ export default function setup() {
       if (flipStart === null) return 'flip';
       return flipState().done ? 'next' : '';
     }
-    if (step === STEP_TURN) return isAtBest() ? 'next' : 'turn';
+    if (step === STEP_TURN) return found || isAtBest() ? 'next' : 'turn';
     return hasWalked() ? 'next' : 'walk';
   }
 
@@ -276,21 +277,22 @@ export default function setup() {
     showKeyIdea(keyIdea, keyIdeaFor(step, action));
   }
 
-  function captionKey(step) {
+  function captionOf(step) {
     const action = nextAction(step);
     if (step === STEP_NEIGHBOURS) {
-      if (action === 'flip') return 's4c0';
-      return action === 'next' ? 's4c0c' : 's4c0b';
+      if (action === 'flip') return t('s4c0');
+      return t(action === 'next' ? 's4c0c' : 's4c0b');
     }
     if (step === STEP_TURN) {
-      if (action === 'next') return 's4c2c';
-      return turned ? 's4c2b' : 's4c2';
+      if (isAtBest()) return t('s4c2c');
+      if (found) return seeAndDo(t('s4c2b'), t('s4c2c'));   // turned away again
+      return t(turned ? 's4c2b' : 's4c2');
     }
-    return action === 'next' ? 's4c3b' : 's4c3';
+    return t(action === 'next' ? 's4c3b' : 's4c3');
   }
 
   function showCaption() {
-    steps.say(faces ? t(captionKey(steps.step)) : '');
+    steps.say(faces ? captionOf(steps.step) : '');
   }
 
   const steps = createSteps('s4', STEP_PICTURE, (step) => {
@@ -303,6 +305,7 @@ export default function setup() {
     if (step === STEP_TURN) {
       angle = best - Math.PI / 2;   // across the cloud: the shadows spread the least
       turned = false;
+      found = false;
     }
     if (step === STEP_PICTURE) {
       angle = best;
@@ -342,6 +345,7 @@ export default function setup() {
   }
 
   function onPointerUp() {
+    if (dragging === 'turn' && isAtBest()) found = true;
     dragging = '';
     canvas.style.cursor = '';
   }

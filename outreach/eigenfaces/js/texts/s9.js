@@ -48,6 +48,10 @@ export default {
     es: 'Abajo, los que más se le parecen. | Toca a uno para saltar hasta él.',
     en: 'Below, the ones who look most alike. | Tap one to hop over there.',
   },
+  s9c1c: {
+    es: 'Abajo, los que más se le parecen. | Sigue saltando o pasa a la siguiente etapa.',
+    en: 'Below, the ones who look most alike. | Keep hopping or go to the next stage.',
+  },
 
   /* controls */
   s9other: { es: '🎲 otros 3 números', en: '🎲 3 other numbers' },

@@ -181,7 +181,10 @@ export default function setup() {
 
   function showCaption() {
     const step = steps.step;
-    steps.say(t(CAPTIONS[step][nextAction(step)]));
+    let action = nextAction(step);
+    // a colour asked for after the first random face: the colour is on show, the face is asked for afresh
+    if (action === 'faceagain' && freeView === 'color') action = 'face';
+    steps.say(t(CAPTIONS[step][action]));
   }
 
   /* The sliders of the space on show, as many as the step has; the buttons of step 4, the one

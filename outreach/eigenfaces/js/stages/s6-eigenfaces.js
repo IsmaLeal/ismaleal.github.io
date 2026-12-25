@@ -28,7 +28,7 @@ import {
   COLOR, openCanvas, clear, stroke, fillRect, outlineRect, arrow, dot, label, labelWidth, pulseAt, isPhone,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -185,6 +185,8 @@ export default function setup() {
   let lineAt = 0;
   let drawnLineAt = 0;
   const visited = new Set();   // stops reached: 'person', 'super', 'anti'
+  let told = '';               // the stop the caption is about: the last one reached for the first
+                               // time, or where the knob was last let go; '' for the line itself
   let staring = null;          // while the trick runs: { seconds, returnTo }
   let stared = false;
 
@@ -318,8 +320,10 @@ export default function setup() {
     return cachedPicture('travel', key, () => faces.faceFrom(travelCoords(drawnTravel), SLIDERS));
   }
 
+  /* A slider chosen after number 1: the page says what number 1 is, named or not. */
   function selectSlider(index) {
     selected = index;
+    if (index !== 0 && moved.has(0)) lightShown = true;
     tagMenu.value = tags[index];
   }
 
@@ -327,8 +331,8 @@ export default function setup() {
     let value = (2 * position - 1) * RANGE;
     if (Math.abs(value) < SNAP) value = 0;
     travel[index] = value;
-    if (!moved.has(index) && index !== 0 && moved.has(0)) lightShown = true;
     moved.add(index);
+    if (index === 0 && tags[0]) lightShown = true;   // named already
     if (steps.step === STEP_PLAY) reached = distanceToTarget() < REACHED;
   }
 
@@ -387,6 +391,7 @@ export default function setup() {
     for (const stop of lineStops()) {
       if (Math.abs(lineAt - stop.at) < LINE_SNAP) {
         lineAt = stop.at;
+        if (!visited.has(stop.place) && stop.place !== 'nobody') told = stop.place;
         visited.add(stop.place);
       }
     }
@@ -408,6 +413,7 @@ export default function setup() {
     lineAt = staring.returnTo;
     drawnLineAt = lineAt;
     staring = null;
+    if (stared && nextStop() === null) told = '';
   }
 
   function updateStaring(dt) {
@@ -475,7 +481,7 @@ export default function setup() {
     }
     if (step === STEP_NAMED) return namedMoved.size < 2 ? 'slider' : 'next';
     if (step === STEP_IDENTITY) {
-      if (staring) return staring.seconds < STARE_SECONDS ? '' : 'next';
+      if (staring && staring.seconds < STARE_SECONDS) return '';
       if (nextStop() !== null) return 'line';
       return stared ? 'next' : 'stare';
     }
@@ -521,7 +527,9 @@ export default function setup() {
   function travelCaption(action) {
     if (!moved.has(0)) return t('s6c1');
     if (action === 'tag') return t('s6c1tag');
-    if (!moved.has(1)) return t('s6c1light');
+    if (!moved.has(1)) {
+      return action === 'next' ? seeAndDo(t('s6c1light'), t('s6c1done')) : t('s6c1light');
+    }
     return t(action === 'next' ? 's6c1done' : 's6c1more');
   }
 
@@ -532,12 +540,22 @@ export default function setup() {
       return t('s6c3stare')(Math.ceil(STARE_SECONDS - staring.seconds));
     }
     if (staring) return t('s6c3after')(name);
+    // what to do: the stop still to reach, the trick, or the way on
+    const texts = {
+      line: t('s6c3')(name),
+      person: t('s6c3person')(name, short),
+      super: t('s6c3super')(name, short),
+      anti: t('s6c3anti')(short, opposite ? opposite.name : ''),
+      done: t('s6c3done'),
+    };
     const stop = nextStop();
-    if (stop === 1) return t('s6c3')(name);
-    if (stop === LINE_TO) return t('s6c3person')(name, short);
-    if (stop === LINE_FROM) return t('s6c3super')(name, short);
-    if (!stared) return t('s6c3anti')(short, opposite ? opposite.name : '');
-    return t('s6c3done');
+    let todo = stared ? 'done' : 'anti';
+    if (stop === 1) todo = 'line';
+    if (stop === LINE_TO) todo = 'person';
+    if (stop === LINE_FROM) todo = 'super';
+    // what is on show: the stop the reader has been to last, in whatever order
+    if (told === 'person' && todo !== 'person') return seeAndDo(t('s6c3here')(name), texts[todo]);
+    return seeAndDo(texts[told || (todo === 'done' ? 'done' : 'line')], texts[todo]);
   }
 
   function captionFor(step) {
@@ -595,6 +613,7 @@ export default function setup() {
     stopStaring();
     lineAt = 0;
     visited.clear();
+    told = '';
     stared = false;
     if (loadState === 'ready' && step === STEP_PLAY) newTarget();
     showControls();
@@ -681,6 +700,10 @@ export default function setup() {
   }
 
   function onPointerUp() {
+    if (dragging && dragging.kind === 'line') {
+      const stop = lineStops().find(({ at }) => at === lineAt);
+      if (stop) told = stop.place === 'nobody' ? '' : stop.place;
+    }
     dragging = null;
     canvas.style.cursor = '';
   }

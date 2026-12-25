@@ -27,6 +27,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setPressed, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  seeAndDo,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -140,11 +141,13 @@ export default function setup() {
   let examples = [];         // the samples of ../faces.js that can be the example face
   let exampleCount = 0;      // example faces shown so far: the next is the one after them
   let object = null;         // step 3: the thing that is not a face; see setObject
+  let triedOwn = false;      // step 3: the reader has given a photo of something
   let objectExample = 0;     // step 3: the example on show, in OBJECT_EXAMPLES
   let cameraFor = '';        // what the camera is open for: '', 'face' or 'object'
   let statusKey = '';        // what the status line says, as a key of texts/s8.js
   let tapped = null;         // step 1: the person of the dot tapped last
   let touchedEdits = new Set();   // step 2: the sliders the reader has moved
+  let sawSuper = false;      // step 2: the reader has taken their face to "super-you"
   let edited = null;         // step 2: the changed face { pixels, person }; null: to be made
   let dragging = '';         // what the pointer drags: '', 'left' or 'right' (an eye)
   let layout = {};           // where the last frame put things, for the pointer
@@ -286,6 +289,7 @@ export default function setup() {
   /* Puts on show a photo of something that is not a face, cut out in its middle.
      kind: 'mine' for the reader's photo, or the name key of an example. */
   function setObject(photo, kind) {
+    if (kind === 'mine') triedOwn = true;
     const box = middleBox(photo.width, photo.height);
     const pixels = alignFace(photo, eyesForBox(box), faces.width, faces.height);
     const residual = faces.distanceFromFaceSpace(pixels);
@@ -381,7 +385,7 @@ export default function setup() {
     if (!face) return '';
     if (step === STEP_LOOKALIKES) return tapped ? 'next' : 'dot';
     if (step === STEP_EDIT) return touchedEdits.size > 1 ? 'next' : `edit${touchedEdits.size}`;
-    return object && object.kind === 'mine' ? 'next' : 'camera';
+    return triedOwn ? 'next' : 'camera';
   }
 
   function showGuidance(step) {
@@ -410,7 +414,10 @@ export default function setup() {
   }
 
   function objectCaption() {
-    if (!object || object.kind !== 'mine') return t('s8c3');
+    if (!object || object.kind !== 'mine') {
+      const text = t(object && object.kind === 's8upside' ? 's8c3upside' : 's8c3');
+      return triedOwn ? seeAndDo(text, t('s8c3no')) : text;   // an example after a photo of theirs
+    }
     return t({ face: 's8c3yes', notface: 's8c3no', plain: 's8c3plain' }[object.verdict]);
   }
 
@@ -434,7 +441,8 @@ export default function setup() {
     } else if (step === STEP_EDIT) {
       const { person } = editedFace();
       if (touchedEdits.size === 0) text = t('s8cedit');
-      else text = person ? t('s8cedit2')(person.name) : t('s8ceditnobody');
+      else if (person) text = t('s8cedit2')(person.name);
+      else text = sawSuper ? seeAndDo(t('s8ceditnobody'), t('s8cedit2')('')) : t('s8ceditnobody');
     } else {
       text = objectCaption();
     }
@@ -463,6 +471,7 @@ export default function setup() {
     setVisible(saveButton, step === STEP_LOOKALIKES);
     if (step === STEP_EDIT) {
       touchedEdits = new Set();
+      sawSuper = false;
       resetEdits();
     }
     // dragging the eyes must not scroll the page
@@ -988,6 +997,7 @@ export default function setup() {
     slider.addEventListener('input', () => {
       edited = null;
       touchedEdits.add(name);
+      if (name === 'self' && Number(slider.value) > 90) sawSuper = true;
     });
   }
   editReset.addEventListener('click', resetEdits);

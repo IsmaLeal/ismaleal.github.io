@@ -141,9 +141,9 @@ export default function setup() {
       if (placedBy === 'dots') return 'all';
       return cloudView.wentInside ? 'next' : 'zoom';
     }
+    if (side >= 0 && !sidesSeen.has(side)) return 'watch';
     const unseen = [0, 1, 2].find((index) => !sidesSeen.has(index));
-    if (unseen === undefined) return 'next';
-    return unseen === side ? 'watch' : `side${unseen}`;
+    return unseen === undefined ? 'next' : `side${unseen}`;
   }
 
   function captionOf(step) {
@@ -186,7 +186,9 @@ export default function setup() {
     wanted.target = [0, 0, 0];
     wanted.zoom = 0;
     side = -1;
+    sidesSeen.clear();
     cloudView.still = false;
+    cloudView.wentInside = false;   // going into the box is not going into the cloud of every dot
     // coming back from the sides, the cloud of step 1 is already the one of every dot
     placeBy(step === STEP_BOX || (step === STEP_ALL && previousStep < STEP_ALL) ? 'dots' : 'sides');
     if (step === STEP_BOX && previousStep !== STEP_ALL) wanted.turn = START_TURN;

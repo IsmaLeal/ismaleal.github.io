@@ -28,7 +28,7 @@ import {
   textSize, isPhone,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, showKeyIdea, createSteps, seeAndDo,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -277,6 +277,7 @@ export default function setup() {
   let mix = 0;                 // 0 = face a, 1 = face b
   let mixTouched = false;
   let sawGhost = false;        // the reader has left the slider in the middle
+  let atGhost = false;         // … and it is there since it was last let go
   const mixed = new Float32Array(DOTS);
   let zooming = false;         // the reader came from an earlier step: the sketch zooms in
   // step 3
@@ -443,7 +444,7 @@ export default function setup() {
   }
 
   function betweenCaption() {
-    if (sawGhost) return t('s3c2b');
+    if (sawGhost) return atGhost ? t('s3c2b') : seeAndDo(t('s3c2mid'), t('s3c2b'));
     return mixTouched ? t('s3c2mid') : t('s3c2');
   }
 
@@ -503,6 +504,7 @@ export default function setup() {
     mixSlider.value = 0;
     mixTouched = false;
     sawGhost = false;
+    atGhost = false;
     zooming = previousStep < step;
     stop = 0;
     setVisible(randomButton, step === STEP_STATIC);
@@ -998,7 +1000,8 @@ export default function setup() {
   });
   // a slider let go near the middle clicks into it: the ghost is seen
   mixSlider.addEventListener('change', () => {
-    if (mix < MIDDLE[0] || mix > MIDDLE[1]) return;
+    atGhost = mix >= MIDDLE[0] && mix <= MIDDLE[1];
+    if (!atGhost) return;
     mix = 0.5;
     mixSlider.value = Number(mixSlider.max) / 2;
     sawGhost = true;

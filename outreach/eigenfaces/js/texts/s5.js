@@ -62,8 +62,8 @@ export default {
     en: 'Along arrow 2, the face goes from narrow to wide.',
   },
   s5c2c: {
-    es: 'Y por la 3, de frente oscura (flequillos, gorras) a frente despejada.',
-    en: 'And along arrow 3, from a dark forehead (fringes, caps) to a bright one.',
+    es: 'Por la flecha 3, la cara va de frente oscura (flequillos, gorras) a frente despejada.',
+    en: 'Along arrow 3, the face goes from a dark forehead (fringes, caps) to a bright one.',
   },
   s5c2watch: {
     es: 'Mira la cara de abajo.',
