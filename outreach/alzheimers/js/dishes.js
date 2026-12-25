@@ -5,7 +5,7 @@
    du/dt = D (d²u/dx² + d²u/dy²) + alpha u (1 - u), by Euler steps on a grid; nothing crosses the edge of a dish.
    With the three, how much protein there is in each one over time: the mean level of the dish, 1 when it is full. */
 import { concColour, css, GROWTH, INK, SPREAD } from "./colour.js";
-import { tr } from "./dom.js";
+import { cornerOf, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { PARAMS } from "./model.js";
 import { atMost, FONT, prepare, text, wordSize } from "./vessel.js";
@@ -183,6 +183,17 @@ export class Dishes {
     this.note();
   }
 
+  /* A place of the dish with hardly any protein, [x, y] from its centre, in radii: the centre, if it has thinned out
+     there, or else the emptiest place not far from it. */
+  calmest() {
+    const [u] = this.levels;
+    const { cells, inside } = this.grid;
+    const from = (k) => [(2 * ((k % cells) + 0.5)) / cells - 1, (2 * (Math.floor(k / cells) + 0.5)) / cells - 1];
+    const middle = Math.floor(cells / 2) * (cells + 1);
+    if (u[middle] < FADED) return [0, 0];
+    return from(inside.filter((k) => Math.hypot(...from(k)) < 0.6).reduce((best, k) => (u[k] < u[best] ? k : best), middle));
+  }
+
   note() {
     this.levels.forEach((u, d) => this.past[d].push([this.time, amountOf(this.grid, u)]));
   }
@@ -218,6 +229,7 @@ export class Dishes {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
+    this.corner = cornerOf(this.canvas);
     const graph = this.dishes.length > 1 ? this.placeThree(ctx, w, h) : this.placeOne(w, h);
     this.dishes.forEach((_, d) => this.drawDish(ctx, d));
     if (graph) this.drawAmount(ctx, graph);

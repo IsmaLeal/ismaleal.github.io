@@ -5,10 +5,12 @@
    when the circle gets to each of the two rings, the second one twice as far, the time stays written on the ring.
    Then the room becomes a piece of the brain: three regions, one in the middle and one on each ring, and the two
    fibres that join them. Twice as far, four times as slow: the fibre to the far one is four times as thin, which is
-   how the model weighs a connection (its number of fibres over its length squared). */
+   how the model weighs a connection (its number of fibres over its length squared).
+   The reader gets to the room from the dish of the step before, by coming closer to it (comecloser.js). */
 import { hit } from "./collide.js";
 import { CHANGE, css, INK, SPREAD } from "./colour.js";
-import { lessMotion, numberText } from "./dom.js";
+import { Closer } from "./comecloser.js";
+import { cornerOf, lessMotion, numberText } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { drawTurned, turnedPictures } from "./misfold.js";
 import { atMost, prepare, sharpness, text, wordSize } from "./vessel.js";
@@ -60,6 +62,12 @@ export class Cloud {
     this.time = 0;
     this.after = 0;                // seconds since the circle got to the last ring
     this.state = "idle";
+    this.from = null;              // the eye on its way from the dish: see comeFrom
+  }
+
+  /* The dish of many.js (its leave()) becomes the room. */
+  comeFrom(dish) {
+    if (dish && !lessMotion()) this.from = new Closer(dish);
   }
 
   /* The well folded ones, all over the room but in its middle, where the others are let go. */
@@ -145,6 +153,52 @@ export class Cloud {
     return canvas;
   }
 
+  /* The room on the way to it, with its middle at (x, y): as large as `size`, with the same proteins again all around it
+     while its walls are not there yet. */
+  drawComing(ctx, whole, x, y, { size, grains, walls }, clip) {
+    const [wide, high] = this.room.map((side) => side * whole * size);
+    let picture = this.background(whole);
+    if (this.still.half === undefined) {                // smaller copies, each one half of the last: few pixels do not flicker
+      this.still.half = [picture];
+      for (let k = 0; k < 4; k += 1) {
+        const last = this.still.half[k];
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(last.width / 2));
+        canvas.height = Math.max(1, Math.round(last.height / 2));
+        canvas.getContext("2d").drawImage(last, 0, 0, canvas.width, canvas.height);
+        this.still.half.push(canvas);
+      }
+    }
+    picture = this.still.half[Math.min(4, Math.max(0, Math.floor(-Math.log2(size))))];
+    const { width, height } = ctx.canvas.getBoundingClientRect();
+    ctx.save();
+    clip();
+    const [i0, i1] = [Math.floor(-x / wide - 0.5), Math.ceil((width - x) / wide + 0.5)];
+    const [j0, j1] = [Math.floor(-y / high - 0.5), Math.ceil((height - y) / high + 0.5)];
+    for (let j = j0; j <= j1; j += 1) {
+      for (let i = i0; i <= i1; i += 1) {
+        ctx.globalAlpha = i || j ? grains * (1 - walls) : grains;
+        if (ctx.globalAlpha > 0) ctx.drawImage(picture, x + (i - 0.5) * wide, y + (j - 0.5) * high, wide, high);
+      }
+    }
+    ctx.globalAlpha = grains;
+    const unit = whole * size;
+    for (const dot of this.dots) drawTurned(ctx, this.drawn, true, x + dot.x * unit, y + dot.y * unit, dot.angle, SIZE * unit);
+    ctx.globalAlpha = walls;
+    ctx.strokeStyle = css(INK, 0.6);
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(x - wide / 2, y - high / 2, wide, high);
+    ctx.strokeStyle = css(INK, 0.7);
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 6]);
+    for (let k = 1; k <= RINGS; k += 1) {
+      ctx.beginPath();
+      ctx.arc(x, y, k * unit, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   release() {
     this.clear();
     this.state = "run";
@@ -153,6 +207,12 @@ export class Cloud {
   }
 
   move(seconds) {
+    if (this.from) {
+      this.from.move(seconds);
+      if (this.from.over) this.from = null;
+      this.draw();
+      return this.from !== null;
+    }
     if (this.state === "idle") return false;
     if (this.state === "rest") {
       this.after += seconds;
@@ -178,7 +238,7 @@ export class Cloud {
 
   resume() {
     this.draw();
-    if (this.state === "run" || (this.state === "rest" && this.after < READ + GROW)) this.loop.start();
+    if (this.from || this.state === "run" || (this.state === "rest" && this.after < READ + GROW)) this.loop.start();
   }
 
   draw() {
@@ -206,6 +266,11 @@ export class Cloud {
     const cy = head + bottom / 2;
     const top = cy - (high * whole) / 2;
     const seconds = (time) => `${numberText(time, 1)} s`;
+    if (this.from) {
+      this.drawn = turnedPictures(SIZE * whole, this.drawn);
+      this.from.draw(ctx, cornerOf(this.canvas), cx, cy, (x, y, view, clip) => this.drawComing(ctx, whole, x, y, view, clip));
+      return;
+    }
     const disc = (x, y, r) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); };
 
     ctx.strokeStyle = css(INK, 0.6);

@@ -77,7 +77,7 @@ export default function setup(world) {
   });
   let before = null;               // the step before this one
   const steps = createSteps("s2", BRAIN, (step) => {
-    const goesOn = active && before === CROWD && step === TWO;
+    const goesOn = active && before === step - 1;
     before = step;
     hideCard();
     running = false;
@@ -89,7 +89,8 @@ export default function setup(world) {
       else if (step === MANY) many.clear();
       else if (step === CLOUD) cloud.clear();
       else vessels.use(CHAIN_OF_STEP[step]);
-      if (goesOn) vessels.comeFrom(crowd.now);        // the same proteins, now as a level
+      if (goesOn && step === TWO) vessels.comeFrom(crowd.now);        // the same proteins, now as a level
+      if (goesOn && step === CLOUD) cloud.comeFrom(many.leave());     // the same dish, from much closer
       if (active) toys[step].resume();
     } else {
       conc = new Float64Array(regions.length);

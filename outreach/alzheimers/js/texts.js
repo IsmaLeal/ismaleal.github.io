@@ -84,7 +84,7 @@ export const T = {
     aria3brain: "Cerebro sembrado en dos regiones: lo que hace cada parte del modelo",
 
     s2h: "Difusión: repartir iguala",
-    s2p: "Imagina dos zonas conectadas del cerebro: una llena de proteína mal plegada y la otra sin nada. Además de multiplicarse, las proteínas también se mueven, y poco a poco pasan de una a otra. Eso se llama difusión.",
+    s2p: "Imagina dos zonas conectadas del cerebro: solo hay proteínas sanas. Vamos a poner proteínas mal plegadas, pero no se van a multiplicar. Por ahora solo se van a mover, y poco a poco se van a equilibrar. Eso se llama difusión.",
     s2see: "Veamos cómo es la difusión de partículas mal plegadas.",
     s2c1idle: "En vez de contar puntos, vamos a mirar un nivel. Cada vaso es una región del cerebro, el nivel es cuánta proteína mal plegada tiene, y el tubo es la fibra que las une. | Arrastra el nivel de un vaso y suelta.",
     s2c1held: " | Suelta cuando quieras.",
@@ -301,7 +301,7 @@ export const T = {
     aria3brain: "Brain seeded in two regions: what each part of the model does",
 
     s2h: "Diffusion: spreading evens out",
-    s2p: "Picture two connected areas of the brain: one full of misfolded protein, the other with none. Besides multiplying, the proteins also move, and little by little they pass from one to the other. That is called diffusion.",
+    s2p: "Picture two connected areas of the brain: there are only healthy proteins. We are going to add misfolded proteins, but they will not multiply. For now they will only move, and little by little they will even out. That is called diffusion.",
     s2see: "Let’s see how misfolded particles diffuse.",
     s2c1idle: "Instead of counting dots, let’s look at a level. Each glass is a region of the brain, the level is how much misfolded protein it has, and the pipe is the fibre that joins them. | Drag the level of a glass and let go.",
     s2c1held: " | Let go whenever you like.",

@@ -116,9 +116,30 @@ export class Many {
   turn() {
     this.dish.pour(levelsOfDish(this.levels, this.rows));
     this.dish.paint(0);
-    this.stood = cornerOf(this.canvas);
+    this.stood = this.corner;
     this.state = "turn";
     this.time = lessMotion() ? WHOLE : 0;
+  }
+
+  /* What the reader leaves on going to the next step, which goes on from it (comecloser.js): the dish, or the glasses,
+     which then turn into it there. corner: where the canvas was; place: the dish on it; turned: the seconds of the turn
+     that have gone by. Null if nothing has been drawn. */
+  leave() {
+    const { dish } = this;
+    if (!this.corner) return null;
+    if (!this.turned) this.turn();
+    const there = this.state === "dish";
+    if (!there) dish.placeOne(...this.size);
+    return {
+      corner: there ? dish.corner : this.corner,
+      stood: this.stood,
+      place: { ...dish.places[0] },
+      turned: there ? WHOLE : this.time,
+      move: (seconds) => { dish.move(seconds); dish.paint(0); },
+      calmest: () => dish.calmest(),
+      draw: (ctx, place) => { dish.places = [place]; dish.drawDish(ctx, 0, true); },
+      drawTurn: (ctx, time, place, x, y) => { dish.places = [place]; this.drawTurn(ctx, time, place, x, y); },
+    };
   }
 
   /* The level of the glass in the hand goes to where the finger is. */
@@ -216,19 +237,13 @@ export class Many {
     const page = prepare(this.canvas);
     if (!page) return;
     const { ctx, w, h } = page;
+    this.corner = cornerOf(this.canvas);
     if (this.state !== "turn") this.layout(w, h);
     const { glasses, levels } = this;
     if (this.state === "turn") {
       this.dish.placeOne(w, h);
       // the glasses begin where the reader saw them last
-      const [left, top] = cornerOf(this.canvas);
-      const [x, y] = [this.stood[0] - left, this.stood[1] - top];
-      const rows = { ...this.rows, x0: this.rows.x0 + x, y0: this.rows.y0 + y };
-      const place = this.dish.places[0];
-      drawFromAbove(ctx, this.time, levels, rows, place, () => {
-        ctx.translate(x, y);
-        this.drawPipes(ctx, 1);
-      }, () => this.dish.drawDish(ctx, 0, true));
+      this.drawTurn(ctx, this.time, this.dish.places[0], this.stood[0] - this.corner[0], this.stood[1] - this.corner[1]);
       return;
     }
     const faint = this.large ? 1 - 0.55 * this.large.much : 1;      // the rest, behind the one that is held
@@ -276,6 +291,15 @@ export class Many {
     ctx.roundRect(glass.x - 2, glass.y - 14, glass.w + 4, glass.h + 18, 14);
     ctx.fill();
     drawGlass(ctx, glass, levels[i], this.held ? 1 : 0);
+  }
+
+  /* One moment of the turn into the dish, with the glasses (x, y) away from where they stood. */
+  drawTurn(ctx, time, place, x, y) {
+    const rows = { ...this.rows, x0: this.rows.x0 + x, y0: this.rows.y0 + y };
+    drawFromAbove(ctx, time, this.levels, rows, place, () => {
+      ctx.translate(x, y);
+      this.drawPipes(ctx, 1);
+    }, () => this.dish.drawDish(ctx, 0, true));
   }
 
   drawPipes(ctx, faint) {
