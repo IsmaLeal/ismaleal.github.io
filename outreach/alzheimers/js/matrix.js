@@ -124,7 +124,7 @@ export class MatrixView {
     this.flight = 0;
     const tick = (now) => {
       if (this.flight === 1) return;
-      this.flight = Math.min(1, (now - start) / FLIGHT_MS);
+      this.flight = Math.max(0, Math.min(1, (now - start) / FLIGHT_MS));
       this.draw();
       if (this.flight < 1) requestAnimationFrame(tick);
     };
