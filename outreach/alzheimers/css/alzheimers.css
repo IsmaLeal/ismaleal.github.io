@@ -325,7 +325,7 @@ body { font-size: 1rem; }
 .stage #c0 { transition: opacity 0.5s ease; }
 .stage #c0ring { pointer-events: none; touch-action: none; }
 .pair.loose #c0 { opacity: 0; }
-.pair.graph #c0ring { pointer-events: auto; cursor: pointer; }
+.pair.graph.loose #c0ring { pointer-events: auto; cursor: pointer; }        /* not when the regions are back in the brain: it can be turned */
 .pair.loose .zoom { display: none; }
 /* over the corner of the matrix: the fibres fly to their cells again */
 .again {

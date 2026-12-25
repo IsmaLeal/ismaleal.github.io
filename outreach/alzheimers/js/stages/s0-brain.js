@@ -11,7 +11,7 @@
    The first time, the graph and the matrices do not come all at once: the reader is led (`tour`), and nothing
    but the next thing to do answers. 1: the graph alone, and a point to tap: a circle beats on that of most
    fibres (HUB), and any other one will do (`picked`). 2: the regions go back into the brain, where that point
-   is a region, with its fibres. 3: the graph again and the whole matrix of numbers, with an arrow from that
+   is a region, with its fibres, and the reader can turn it. 3: the graph again and the whole matrix of numbers, with an arrow from that
    point to its row, and three cards (`cards`). With the first one the point takes a colour, which runs to its row and
    spreads over it (paint), and the view goes along the row, number by number,
    each in a frame and its fibre lit in the colour of the frame (on the diagonal it stops, marks all of it, says why there is a 0, and
@@ -157,6 +157,7 @@ export default function setup(world) {
     onTurn() { hideCard(); turning = true; fold(byId("s0"), true); },
     onTap(i, x, y, touch) {
       if (opening.early || (opening.step !== null && i === null)) return;
+      if (graph) { card(i, x, y, touch); return; }         // in the first visit to the graph the point is chosen already
       opening.end();
       fold(byId("s0"), true);
       brain.focus = i;
