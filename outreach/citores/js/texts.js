@@ -330,8 +330,8 @@ export const TEXTS = {
     en: 'The browser will ask to know where you point and where you are. Say yes.',
   },
   s5aim_noSensor: {
-    es: 'Aún no sé adónde apunta tu móvil. Muévelo un poco.',
-    en: 'I don’t know where your phone points yet. Move it a little.',
+    es: 'Aún no sé adónde apunta tu móvil. Muévelo un poco, o toca una estrella.',
+    en: 'I don’t know where your phone points yet. Move it a little, or touch a star.',
   },
   s5aim_denied: {
     es: 'Sin permiso no puedo seguir al móvil. Arrastra el cielo con el dedo y toca una estrella.',

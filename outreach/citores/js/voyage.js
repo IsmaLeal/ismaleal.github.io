@@ -404,6 +404,7 @@ export function createVoyage(view, box, stars) {
 
   element.addEventListener('pointerdown', (event) => {
     const place = pointerPosition(element, event);
+    if (!frame) followBox(0);        // touched before the first frame is drawn
     glide = null;
     element.setPointerCapture?.(event.pointerId);
     if (event.isPrimary) fingers.clear();
