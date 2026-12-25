@@ -18,6 +18,8 @@ const FALL = 0.55;                 // seconds that it takes to fall
 const CHANGEOVER = 0.8;            // seconds that the glass takes to be as the next scene begins
 const SPAN = 22;                   // of the model's time, in the drawing over time
 const LEAST = 0.002;               // with the drain in the hand the glass is never quite empty: it can fill again
+const [CENTRE, ASIDE] = [0.5, 0.26];       // where the middle of the glass is, in widths of the drawing: alone, and with little room for words
+const BESIDE = 200;                // px that the words beside the glass need: with fewer, the glass makes room for them
 const CLOG = [126, 134, 146];      // what blocks the drain: grey, so that it is not taken for the proteins that go through it
 const RUNS = 0.25;                 // glasses that would run through the open drain per second, if all were misfolded: slower than in the
                                    // sum, to be seen; as many misfold meanwhile, so that the level is that of the sum
@@ -97,9 +99,13 @@ export function drawDropAt(ctx, x, y, lit = 0) {
 }
 
 export class DrainGlasses {
-  /* onChange(state), after every change: "idle", "held", "run"; then "clean" or "ill"; with the drain in the hand "open" or "empty". */
-  constructor(canvas, onChange) {
+  /* tag: the words beside the glass, from the first time that the reader moves the drain until the scene changes.
+     onChange(state), after every change: "idle", "held", "run"; then "clean" or "ill"; with the drain in the hand "open" or "empty". */
+  constructor(canvas, tag, onChange) {
     this.canvas = canvas;
+    this.tag = tag;
+    this.tagged = false;
+    this.tight = false;            // there is little room beside the glass
     this.onChange = onChange;
     this.place = { x: 0, y: 0, w: 1, h: 1 };
     this.mixed = new Mixed();
@@ -136,6 +142,8 @@ export class DrainGlasses {
   use(scene) {
     const { glass } = this;
     this.scene = scene;
+    this.tagged = false;
+    this.tag.classList.remove("on");
     this.begin("idle");
     this.drops = 0;                // that have fallen
     this.falling = null;           // seconds since the drop in the air was let go
@@ -158,6 +166,8 @@ export class DrainGlasses {
     this.glass.best = openingOf(this.glass.l);
     this.before = null;
     this.state = "open";
+    this.tagged = true;
+    this.tag.classList.add("on");
     this.onChange(this.state);
     this.loop.start();
   }
@@ -239,7 +249,7 @@ export class DrainGlasses {
 
   /* Where the middle of the glass is, in widths of the drawing; and how much the drawing over time is there. */
   goal() {
-    return this.scene === OPEN ? { middle: 0.5, graph: 0 } : { middle: 0.16, graph: 1 };
+    return this.scene === OPEN ? { middle: this.tagged && this.tight ? ASIDE : CENTRE, graph: 0 } : { middle: 0.16, graph: 1 };
   }
 
   /* The glass, for the drawing that takes it on: plane.js, comeFrom. */
@@ -271,7 +281,9 @@ export class DrainGlasses {
     const high = Math.max(50, Math.min(h - top - long - 30, atMost(400)));
     const y = top + Math.max(0, (h - top - long - 30 - high) / 2);
     const wide = Math.min(glassWidth(140, high), across * 0.29);
+    this.tight = (w - wide) / 2 < BESIDE;
     this.place = { x: left + view.middle * across - wide / 2, y, w: wide, h: high };
+    if (this.scene === OPEN) this.placeTag(w);
     if (view.graph > 0.01) {
       ctx.save();
       ctx.globalAlpha = view.graph;
@@ -285,6 +297,16 @@ export class DrainGlasses {
     drawDrain(ctx, place, { opening: openingOf(seen("l")), best: seen("best"), level: seen("c"), travel: glass.travel, long });
     if (this.scene === DROPS && this.state !== "run") this.drawDrop(ctx, place, 0, true);
     if (this.falling !== null) this.drawDrop(ctx, place, this.falling / FALL, false);
+  }
+
+  /* The words, where they will be when the glass is in its place: they do not move with it. */
+  placeTag(w) {
+    const { y, w: wide, h: high } = this.place;
+    const across = Math.min(w - 12, atMost(720));
+    const from = (w - across) / 2 + (this.tight ? ASIDE : CENTRE) * across + wide / 2 + 14;
+    this.tag.style.left = `${this.canvas.offsetLeft + from}px`;
+    this.tag.style.top = `${this.canvas.offsetTop + y + high / 2}px`;
+    this.tag.style.maxWidth = `${w - from}px`;
   }
 
   /* The drop: waiting over the glass, or on its way to the level. */

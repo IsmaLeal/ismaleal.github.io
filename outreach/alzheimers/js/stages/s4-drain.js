@@ -13,7 +13,7 @@ export default function setup() {
   let active = false;
   let emptied = false;             // the reader has seen the drain win
 
-  const glasses = new DrainGlasses(byId("c4"), (state) => {
+  const glasses = new DrainGlasses(byId("c4"), byId("s4tag"), (state) => {
     const step = SCENES[steps.step];
     if (step === OPEN && state === "empty") { emptied = true; steps.ready(); }
     if ((step === BLOCK || step === DROPS) && state === "ill") steps.ready();
