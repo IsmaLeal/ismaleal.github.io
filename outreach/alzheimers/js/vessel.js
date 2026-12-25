@@ -38,6 +38,10 @@ export function wordSize(size) {
 const computer = window.matchMedia("(min-width: 861px) and (min-height: 501px)");
 export const onComputer = () => computer.matches;
 
+/* A phone held upright (alzheimers.css). */
+const upright = window.matchMedia("(max-width: 860px) and (orientation: portrait)");
+export const isUpright = () => upright.matches;
+
 /** A largest size for a drawing, in px, that grows with the words. On a computer there is none: the drawing fills
     its place. */
 export const atMost = (size) => (onComputer() ? Infinity : size * (wordSize(16) / 16));

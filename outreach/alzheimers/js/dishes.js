@@ -8,7 +8,7 @@ import { concColour, css, GROWTH, INK, SPREAD } from "./colour.js";
 import { cornerOf, tr } from "./dom.js";
 import { createLoop } from "./loop.js";
 import { PARAMS } from "./model.js";
-import { atMost, FONT, prepare, text, wordSize } from "./vessel.js";
+import { atMost, FONT, isUpright, prepare, text, wordSize } from "./vessel.js";
 
 const CELLS = 114;                 // across a dish
 const FINE = 342;                  // across one where nothing spreads: its drop keeps a sharp edge
@@ -262,7 +262,13 @@ export class Dishes {
       ctx.arc(x, y, (r * DROP.reach) / (WIDTH / 2), 0, Math.PI * 2);
       ctx.fill();
     }
-    text(ctx, tr(`dish_${dish.name}`), x, y - r - wordSize(16) * 0.9, { size: 16, colour: dish.colour });
+    if (this.named(d)) text(ctx, tr(`dish_${dish.name}`), x, y - r - wordSize(16) * 0.9, { size: 16, colour: dish.colour });
+  }
+
+  /* Whether the name of the dish is in the drawing. On a phone held upright the two small ones have it under them, with
+     the slider of their rule (index.html). */
+  named(d) {
+    return d === 0 || !isUpright();
   }
 
   placeOne(w, h) {
@@ -272,9 +278,32 @@ export class Dishes {
     return null;
   }
 
+  /* On a phone held upright: the large dish with the drawing of how much each one has at its right, and under them the two
+     small ones, each over the slider of its rule: first the one that only spreads. */
+  placeUpright(ctx, w, h) {
+    const line = wordSize(16);
+    const words = line * 1.6;
+    const gap = 8;
+    ctx.font = `${line}px ${FONT}`;
+    const narrowest = Math.max(...["dishAmount", "growthTimeAxis"].map((key) => ctx.measureText(tr(key)).width)) + 4;
+    const room = h - words - gap - 4;                        // for the two diameters
+    const large = Math.max(20, Math.min(w - 2 * gap - narrowest, 0.6 * room));
+    const small = Math.max(20, Math.min(w / 2 - gap, room - large));
+    const top = (h - words - gap - large - small) / 2 + words;
+    const y = top + large + gap + small / 2;
+    this.places = [
+      { x: 2 + large / 2, y: top + large / 2, r: large / 2 },
+      { x: (3 * w) / 4, y, r: small / 2 },
+      { x: w / 4, y, r: small / 2 },
+    ];
+    const from = large + 2 * gap;
+    return { x: from, y: top + line, w: w - from - 6, h: large - 2.6 * line, title: [tr("dishAmount")] };
+  }
+
   /* The large dish, the two small ones in a column at its right, and the place of the drawing of how much each
      one has: under them, or at their right when its words fit there and the dishes come out larger. */
   placeThree(ctx, w, h) {
+    if (isUpright()) return this.placeUpright(ctx, w, h);
     const words = wordSize(16) * 1.6;
     const gap = Math.max(10, w * 0.02);
     ctx.font = `${wordSize(16)}px ${FONT}`;
@@ -288,9 +317,10 @@ export class Dishes {
     const low = h < 260;
     const foot = Math.max(low ? 36 : 84, h * (low ? 0.17 : 0.24)) + (low ? 3.2 : 3.6) * wordSize(16);
     const under = fit(Math.min(w, atMost(860)) - 4, h - foot - 4);
-    const beside = fit(w * 0.6, h - 6);
     const title = low ? halves(tr("dishAmount")) : [tr("dishAmount")];
-    const aside = beside > under && w * 0.4 - 2 * gap - 8 > Math.max(...title.map((words) => ctx.measureText(words).width));
+    const drawing = Math.max(0.2 * w, ...[...title, tr("growthTimeAxis")].map((words) => ctx.measureText(words).width)) + 2 * gap + 8;
+    const beside = fit(w - drawing, h - 6);
+    const aside = beside > under;
     const R = aside ? beside : under;
     const r = Math.max(10, (2 * R - words - gap) / 4);
     const column = Math.max(2 * r, widest);

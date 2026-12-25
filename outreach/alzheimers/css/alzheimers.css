@@ -788,3 +788,15 @@ body { font-size: 1rem; }
 @media (max-width: 860px) and (orientation: portrait) {
   .stage#s2:has(.cv[data-step="5"]:not([hidden])) .txt .caption .do { font-size: 0.9em; }
 }
+
+/* stage 4, the three dishes: each of the two small ones has its name and the slider of its rule under it (js/dishes.js) */
+@media (max-width: 860px) and (orientation: portrait) {
+  .stage .ctl.run.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .stage .ctl.run.two label { flex-wrap: wrap; justify-content: center; gap: 0 0.5rem; min-height: 0; white-space: nowrap; }
+  .stage .ctl.run.two label:is(.spread, .grow) > span:is(:first-child, .val) { min-width: 0; }
+  .stage .ctl.run.two input { order: 3; flex: 0 0 86%; width: 86%; margin: -0.55rem 0; }
+}
+/* beside the buttons, on a phone held sideways: the two sliders one under the other */
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage .ctl.run.two label { display: grid; grid-template-columns: 6.4rem auto 2rem; justify-content: start; }
+}
