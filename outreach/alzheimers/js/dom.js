@@ -1,5 +1,6 @@
 /* The page's elements and its language: finding elements, writing texts and numbers, and the
    back / next controls of a stage that is told step by step (after ../zebra/js/dom.js). */
+import { obeyed } from "./glint.js";
 import { T } from "./texts.js";
 
 const state = { lang: "es" };
@@ -59,7 +60,8 @@ export function say(element, text) {
 
 /* A caption in its two parts, "what you see | what to do now": the second one has a look of its own (.do in
    alzheimers.css). A text with no " | " is only the first part. A part that is there already stays the same
-   element, with its new words: what is moving on it (the finger that taps, a fold) goes on. */
+   element, with its new words: what is moving on it (the finger that taps, a fold) goes on. Only the light round
+   what to do now is born again with its new words (glint.js sees them written). */
 export function tell(element, words) {
   if (element.dataset.told === words) return;
   element.dataset.told = words;
@@ -270,8 +272,13 @@ export function createSteps(id, lastStep, onStep) {
     if (steps.step > 0) fold(stage);
     stage.dispatchEvent(new CustomEvent("told", { bubbles: true }));
   };
-  // the reader has done what this step asks for
-  steps.ready = () => { done.add(steps.step); lead(); };
+  // the reader has done what this step asks for: the first time, the light of its red words goes if they stay (glint.js)
+  steps.ready = () => {
+    const first = !done.has(steps.step);
+    done.add(steps.step);
+    lead();
+    if (first) obeyed(stage);
+  };
   // the stage comes on screen (true) or goes (false)
   steps.onScreen = (on) => { shown = on; lead(); };
 

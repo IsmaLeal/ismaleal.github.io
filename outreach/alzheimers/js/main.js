@@ -6,7 +6,8 @@
    become two glasses), comecloser.js (from the dish to a small piece of it), region.js (one region that cleans), drain.js (the glass with a drain of stage 4),
    plane.js (the map of the stages 4 and 5), fireworks.js (the fireworks of the brain, in stage 6), timeline.js (a slider and a play button),
    card.js (the region card), names.js (the region names), colour.js, dom.js (elements, language, steps),
-   edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves).
+   edges.js (all the connections, or the main ones), texts.js (the words), loop.js (a drawing that moves),
+   glint.js (a light round the red words that say what to do, when they change).
    Where the two rules come from: crowd.js (dots that cross between two rooms), many.js (83 glasses),
    cloud.js (how long they take to get far), meetings.js (a protein that spoils another when they meet) and dishes.js (each rule alone, and both).
    The first stage: opening.js (how it comes little by little), ring.js (the regions in a ring), matrix.js (the 83 x 83 matrix as a picture) and numbers.js
@@ -21,6 +22,7 @@ import { Cortex } from "./cortex.js";
 import { byId, fold, foldOnTouch, lessMotion, reread, setGuided, setHighlighted, setLanguage, setPressed, tell, tr } from "./dom.js";
 import { edges, onEdges, setEdges } from "./edges.js";
 import { Fibres } from "./fibres.js";
+import { lightOrders } from "./glint.js";
 import { laplacian, PARAMS, simulate, stepCount } from "./model.js";
 import s0 from "./stages/s0-brain.js";
 import s1 from "./stages/s1-seed.js";
@@ -90,6 +92,7 @@ function setActive(index) {
   }
   hideCard();
   active = index;
+  STAGES.forEach(({ id }, i) => byId(id).classList.toggle("here", i === index));       // the stage on the screen (alzheimers.css)
   document.querySelectorAll("#dots button").forEach((b, i) => b.setAttribute("aria-current", i === index ? "true" : "false"));
   setHighlighted(byId("next"), false);
   setGuided(false);
@@ -288,6 +291,7 @@ async function start() {
   stages = STAGES.map((stage) => stage.setup(world));
   bindPage();
   applyLanguage("es");
+  lightOrders();
   setActive(0);
   // the glasses and the chart write on their canvas: again, once the font of the page is there
   document.fonts.load("16px \"Berenis ADF Pro\"").then(redrawAll);

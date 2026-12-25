@@ -31,6 +31,7 @@ import { hideCard, showCard } from "../card.js";
 import { byId, createParts, fold, language, lessMotion, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
 import { COLUMN, css, ROW } from "../colour.js";
 import { edges } from "../edges.js";
+import { newOrder, obeyed } from "../glint.js";
 import { MatrixView } from "../matrix.js";
 import { regionName } from "../names.js";
 import { NumberMatrix, SWEPT } from "../numbers.js";
@@ -123,14 +124,20 @@ export default function setup(world) {
           lead();
         });
       }
-      tip.textContent = tr(mode === "simple" ? "s0tipSimple" : "s0tipGraph", { all: all() });
+      const words = tr(mode === "simple" ? "s0tipSimple" : "s0tipGraph", { all: all() });
+      if (tip.textContent !== words) {       // written only when they change: the light round them is in there (glint.js)
+        tip.textContent = words;
+        newOrder(tip);
+      }
     }
     if (edges.mode === "simple" && pending.delete("simple")) telling = false;      // pressed in another stage
     for (const mode of TIPS) {
       const b = side(mode);
       if (!b) continue;
+      const tells = telling && mode === nextSide();
       b.classList.toggle("unseen", mode === nextSide());
-      b.classList.toggle("telling", telling && mode === nextSide());
+      if (tells && !b.classList.contains("telling")) newOrder(b.querySelector(".tip"));      // its words come into sight: their light is born
+      b.classList.toggle("telling", tells);
     }
     lock();
   }
@@ -169,6 +176,7 @@ export default function setup(world) {
       brain.selected = i;
       brain.requestDraw();
       card(i, x, y, touch);
+      if (i !== null) obeyed(byId("s0"));       // a point has been tapped: the light of the red words goes, unless look() brings others
       look();
     },
   });
