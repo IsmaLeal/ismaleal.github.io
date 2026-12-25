@@ -256,7 +256,7 @@ export class Dishes {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.stroke();
-    if (this.state === "idle") {
+    if (this.state === "idle" && this.dishes.length > 1) {        // a dish on its own is touched anywhere: no mark
       ctx.fillStyle = css([254, 172, 158], 0.35);
       ctx.beginPath();
       ctx.arc(x, y, (r * DROP.reach) / (WIDTH / 2), 0, Math.PI * 2);
