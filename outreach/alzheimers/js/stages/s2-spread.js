@@ -71,7 +71,7 @@ export default function setup(world) {
       if (i === null) { hideCard(); return; }
       conc[i] = 1;
       taps += 1;
-      if (taps === MANY_TAPS) steps.ready();         // so many take very long to even out: the way on is open before
+      if (taps === MANY_TAPS) finish();         // so many take very long to even out: the way on is open before
       brain.selected = i;
       shown = "flow";
       showCard(regions[i], x, y, { touch });

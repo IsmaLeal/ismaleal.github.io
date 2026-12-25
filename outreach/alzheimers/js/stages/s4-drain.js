@@ -28,11 +28,9 @@ export default function setup() {
     write();
   });
   const map = new Plane(byId("c4map"), (state) => {
-    if (state === "run" && seenAll()) loose = true;
-    if (state === "rest" && loose) steps.ready();
+    if (seenAll()) steps.ready();
     if (state !== "held") write();       // in the hand, the words stay as they are: the map must not move under the finger
   });
-  let loose = false;               // on the map: after the marked places, the glass has been let go where the reader likes
   const seenAll = () => map.placed === PLACES.length;
   const drawing = () => (SCENES[steps.step] === MAP ? map : glasses);
   let before = null;               // the step before this one
@@ -47,7 +45,6 @@ export default function setup() {
     } else glasses.use(SCENES[step]);
     emptied = false;
     refilled = false;
-    loose = false;
     seen.clear();
     slider.value = "0";
     if (active) drawing().resume();
@@ -67,9 +64,8 @@ export default function setup() {
     if (refilled) now = "s4on";
     else if (step === OPEN && state === "open" && emptied) now = "s4wait";
     else if (step === OPEN && state === "open" && slider.value === slider.max) now = "s4wait";
-    if (step === MAP && loose && state === "rest") words = tr("s4again");
     tell(caption, now ? `${words.split(" | ")[0]} | ${tr(now)}` : words);
-    const key = { [OPEN]: emptied, [BLOCK]: both, [DROPS]: state === "ill", [MAP]: seenAll() }[step];
+    const key = { [OPEN]: refilled, [BLOCK]: both, [DROPS]: state === "ill", [MAP]: seenAll() }[step];
     showKeyIdea(byId("s4key"), key ? tr(`s4k${step}`) : "");
     byId("s4key").classList.remove("seen");
   }
