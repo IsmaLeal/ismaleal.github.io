@@ -68,10 +68,14 @@ export default function setup() {
   let knowsDrop = false;       // told already: how to let go of a star
   let knowsAim = false;        // told already: what the sky behind the phone is
   let aiming = 'off';          // see onState in phone-sky.js
+  let turnedNorth = false;     // the reader has dragged the sky while it follows the phone
   const isFollowing = () => ['on', 'flat', 'noNorth'].includes(aiming);
   const isAiming = () => isFollowing() || aiming === 'asking' || aiming === 'noSensor';
+  // without a north, once the reader has dragged the sky it is as with one: what is behind the phone, and a star to touch
+  const aimTold = () => (aiming === 'noNorth' && turnedNorth ? 'on' : aiming);
   const phone = createPhoneSky((forward, up) => voyage?.aim(forward, up), (state) => {
     aiming = state;
+    if (state === 'asking') turnedNorth = false;
     if (!isFollowing()) voyage?.stopAiming();
     else if (voyage?.picks.length === 0) {
       // no sky of the list any more: the names follow the view, as after a drag
@@ -82,7 +86,7 @@ export default function setup() {
     update();
   });
   const stopAiming = () => {
-    if (isAiming()) phone.stop();
+    if (aiming !== 'off') phone.stop();
   };
 
   /* A star found by its name is touched at once, and the view goes to it, or to the pair. */
@@ -146,9 +150,9 @@ export default function setup() {
     if (voyage.place === 'space') return verdict();
     if (voyage.picks.length === 2) return t('who')(stars.angle(...voyage.picks));
     if (voyage.picks.length === 1) return t(knowsDrop ? 's5c1again' : 's5c1')(stars.name(voyage.picks[0]) || t('nameless'));
-    if (aiming !== 'off' && !(aiming === 'on' && knowsAim)) {
+    if (aiming !== 'off' && !(aimTold() === 'on' && knowsAim)) {
       const guessed = isFollowing() && !phone.knowsPlace() ? ` ${t('s5aimGuessed')}` : '';
-      return t(`s5aim_${aiming}`) + guessed;
+      return t(`s5aim_${aimTold()}`) + guessed;
     }
     return voyage.wandered || strayed || (played > 0 && !found) ? t('s5cAny') : t('s5c0')(found ? t('constellationNames')[found] : t(SKIES[sky].name));
   }
@@ -176,7 +180,7 @@ export default function setup() {
     byId('s5').classList.toggle('quiet', !voyage || (aiming === 'off' && voyage.place === 'ground' && voyage.picks.length === 0));
     if (played > 0 || (voyage && hadPicks > voyage.picks.length)) knowsDrop = true;
     hadPicks = voyage?.picks.length ?? 0;
-    if (hadPicks > 0 && aiming === 'on') knowsAim = true;
+    if (hadPicks > 0 && aimTold() === 'on') knowsAim = true;
     statusElement.textContent = played > 0 ? t('s5score')(right, played) : '';
   }
 
@@ -218,10 +222,15 @@ export default function setup() {
     stars = loaded;
     voyage = createVoyage(view, byId('s5box'), stars);
     voyage.canLook = true;
-    voyage.onAimDrag = phone.turnNorth;
+    voyage.onAimDrag = (degrees) => {
+      phone.turnNorth(degrees);
+      turnedNorth = true;
+    };
+    view.element.addEventListener('pointerup', update);      // the words change once the finger is up
     voyage.alone = fullSky.isFull();
     voyage.onPick = () => {
       if (voyage.picks.length > 0 || voyage.wandered) voyage.suggested = null;
+      if (voyage.picks.length > 0 && aiming === 'denied') phone.stop();      // told already
       if (voyage.wandered) {
         voyage.constellations?.follow();
         search.clear();

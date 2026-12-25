@@ -151,10 +151,12 @@ export const TEXTS = {
   },
   s2c0: { es: 'Arrastra la estrella hasta que se ponga dorada.', en: 'Drag the star until it turns gold.' },
   s2cGold: { es: '¡Dorado! Ahora sepáralas: ¿hasta cuántos grados sigue dorado?', en: 'Gold! Now pull them apart: up to how many degrees does it stay gold?' },
+  s2cGoldBack: { es: '¡Dorado! Ahora sepáralas sin salir del dorado.', en: 'Gold! Now pull them apart while it stays gold.' },
   s2cGoldDone: { es: 'Dorado: ellas están más cerca entre sí.', en: 'Gold: they are closer to each other.' },
   s2cLostDone: { es: 'Lila: tú estás más cerca de una.', en: 'Lilac: you are closer to one of them.' },
   s2cLost: { es: 'Te has pasado. Vuelve al dorado.', en: 'Too far. Go back to the gold.' },
   s2cWide: { es: (a) => `A ${Math.round(a)}° no hay dorado, la pongas donde la pongas.`, en: (a) => `At ${Math.round(a)}° there is no gold, wherever you put it.` },
+  s2cWideBack: { es: (a) => `A ${Math.round(a)}° no hay dorado, la pongas donde la pongas. Júntalas.`, en: (a) => `At ${Math.round(a)}° there is no gold, wherever you put it. Bring them closer.` },
   s2cNear: { es: '¡Casi! Aún caben unos grados más.', en: 'Almost! A few more degrees still fit.' },
   s2cDone: { es: '60°: los tres lados iguales. De aquí no pasa nadie.', en: '60°: three equal sides. Nobody gets past this.' },
   s2record: { es: (a) => `tu récord: ${a}°`, en: (a) => `your record: ${a}°` },
@@ -162,7 +164,8 @@ export const TEXTS = {
 
   /* ---------- Stage 3 · why 60 ----------
      s3cN is what step N asks, s3cNdone what it says once done, s3kN its key idea (on a phone the
-     caption says the key idea itself, and s3cNdone is not shown). */
+     caption says the key idea itself, and s3cNdone is not shown). s3c1lilac: step 1 is done, and the
+     reader has taken the stars out of the gold. */
   s3h: { es: '¿Y por qué 60?', en: 'And why 60?' },
   s3p1: {
     es: 'El porqué está en el triángulo. Y se ve sin una sola ecuación.',
@@ -175,6 +178,7 @@ export const TEXTS = {
   s3k0: { es: 'Las tres esquinas de un triángulo llenan siempre media vuelta: 180°.', en: 'The three corners of a triangle always fill half a turn: 180°.' },
   s3c1: { es: 'Mueve las estrellas hasta que el lado grueso, el más corto, sea el que las une.', en: 'Move the stars until the thick side, the shortest, is the one that joins them.' },
   s3c1done: { es: '¡Dorado! Mira qué esquina es la más cerrada: la tuya.', en: 'Gold! Look which corner is the narrowest: yours.' },
+  s3c1lilac: { es: 'Lila: la esquina más cerrada no es la tuya.', en: 'Lilac: the narrowest corner is not yours.' },
   s3k1: { es: 'El lado más corto está enfrente de la esquina más cerrada. Si es el de las estrellas, esa esquina es la tuya.', en: 'The shortest side is across from the narrowest corner. If it is the one between the stars, that corner is yours.' },
   s3c2: { es: 'Tu esquina mide 70°. Desliza la estrella: ¿consigues que las otras dos sean, a la vez, más abiertas?', en: 'Your corner is 70°. Slide the star: can you make the other two, both at once, wider?' },
   s3c2done: { es: 'No hay manera: harían falta más de 140°, y solo quedan 110°.', en: 'No way: they would need more than 140°, and only 110° are left.' },
@@ -261,9 +265,12 @@ export const TEXTS = {
   s4you: { es: 'tú, más cerca de una', en: 'you, closer to one' },
   s4them: { es: 'ellas, entre sí', en: 'they, to each other' },
 
+  /* s4cTouching and s4cMore ask for more until the reader has been to 60 degrees; from then on, s4cTouchingDone and s4cMoreDone. */
   s4c5: { es: '¿Y más separadas? Mueve la barra.', en: 'And farther apart? Move the slider.' },
-  s4cTouching: { es: 'Así de juntas ganan más ellas: algunas son vecinas de verdad, como Mizar y Alcor.', en: 'This close, they win more often: some are true neighbours, like Mizar and Alcor.' },
+  s4cTouching: { es: 'Ganan más ellas: algunas son vecinas de verdad, como Mizar y Alcor. ¿Y más separadas?', en: 'They win more: some are true neighbours, like Mizar and Alcor. And farther apart?' },
+  s4cTouchingDone: { es: 'Así de juntas ganan más ellas: algunas son vecinas de verdad, como Mizar y Alcor.', en: 'This close, they win more often: some are true neighbours, like Mizar and Alcor.' },
   s4cMore: { es: 'Más separadas, más puntos tuyos. ¿Cuándo serán todos?', en: 'Farther apart, more dots are yours. When will it be all of them?' },
+  s4cMoreDone: { es: 'Más separadas, más puntos tuyos.', en: 'Farther apart, more dots are yours.' },
   s4cAll: { es: '¡Los 100! Son los 60° de antes.', en: 'All 100! It’s the 60° from before.' },
   s4k5: { es: 'Desde 60°, siempre tú: 9 millones de parejas, ni una excepción.', en: 'From 60° on, always you: 9 million pairs, not one exception.' },
   s4close: { es: 'pegadas', en: 'touching' },
@@ -327,8 +334,8 @@ export const TEXTS = {
     en: 'I don’t know where your phone points yet. Move it a little.',
   },
   s5aim_denied: {
-    es: 'Sin permiso no puedo seguir al móvil. Arrastra el cielo con el dedo.',
-    en: 'Without permission I can’t follow your phone. Drag the sky with your finger.',
+    es: 'Sin permiso no puedo seguir al móvil. Arrastra el cielo con el dedo y toca una estrella.',
+    en: 'Without permission I can’t follow your phone. Drag the sky with your finger and touch a star.',
   },
   skyDipper: { es: 'El Carro, en la Osa Mayor', en: 'The Big Dipper, in Ursa Major' },
   skyOrion: { es: 'Orión', en: 'Orion' },

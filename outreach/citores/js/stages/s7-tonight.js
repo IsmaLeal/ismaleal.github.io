@@ -134,6 +134,7 @@ export default function setup() {
       setNight();
       update();
     }, () => {
+      if (state !== 'finding') return;       // the reader has gone on touching stars
       state = 'noPlace';
       picks = [];
       update();
@@ -164,7 +165,7 @@ export default function setup() {
     if (touched !== undefined) picks = picks.filter((one) => one !== touched);
     else if (best === null) return;
     else picks = picks.length === 2 ? [best] : [...picks, best];
-    if (state === 'noPlace') state = '';
+    if (state === 'noPlace' || state === 'finding') state = '';
     if (picks.length === 2) measured = true;
     update();
   });

@@ -155,7 +155,7 @@ export default function setup() {
     }
     if (!moved) return t('s4c5');
     if (degree() >= 60) return t('s4cAll');
-    return t(degree() === 0 ? 's4cTouching' : 's4cMore');
+    return t(`${degree() === 0 ? 's4cTouching' : 's4cMore'}${reachedAll ? 'Done' : ''}`);
   }
 
   function keyIdea() {

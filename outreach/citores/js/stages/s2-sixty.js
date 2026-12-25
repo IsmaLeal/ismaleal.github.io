@@ -43,6 +43,7 @@ export default function setup() {
   let trail = [[...START]];    // every place the star has painted
   let grabbed = null;          // from the finger to the star, while dragging
   let touched = false;
+  let opening = false;         // the reader has been asked how far apart the gold lasts
   let record = 0;              // widest angle reached in the gold, in degrees
   let done = false;
   let reveal = 0;              // the whole zone fades in, from 0 to 1, once the corner is found
@@ -125,7 +126,10 @@ export default function setup() {
     if (apart(star, corner) < SNAP) {
       star = corner;
       finish();
-    } else if (isGold(star)) record = Math.max(record, Math.floor(angleOf(star)));
+    } else if (isGold(star)) {
+      record = Math.max(record, Math.floor(angleOf(star)));
+      if (angleOf(star) < GOOD) opening = true;
+    }
     if (apart(star, trail[trail.length - 1]) > 0.01) trail.push([...star]);
     if (onComputer()) fold.tell();       // the caption already answers; there nothing moves when the words turn grey
     update();
@@ -134,8 +138,12 @@ export default function setup() {
   function caption() {
     const angle = angleOf(star);
     if (done && apart([Math.abs(star[0]), star[1]], CORNER) < 1e-6) return t('s2cDone');
-    if (isGold(star)) return t(done ? 's2cGoldDone' : record >= GOOD ? 's2cNear' : 's2cGold');
-    if (angle > 60) return t('s2cWide')(angle);
+    if (isGold(star)) {
+      if (done) return t('s2cGoldDone');
+      if (record < GOOD) return t('s2cGold');
+      return t(opening && angle >= GOOD ? 's2cNear' : 's2cGoldBack');
+    }
+    if (angle > 60) return t(done ? 's2cWide' : 's2cWideBack')(angle);
     if (done) return t('s2cLostDone');
     return t(record > 0 ? 's2cLost' : 's2c0');
   }
@@ -175,6 +183,7 @@ export default function setup() {
   });
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
+      if (grabbed && isGold(star)) opening = true;     // it went straight to a wide gold: what it was told there asks it
       grabbed = null;
     });
   }

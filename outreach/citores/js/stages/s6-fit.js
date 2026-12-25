@@ -49,6 +49,7 @@ export default function setup() {
   const finished = [false, false]; // has the one that does not fit been tried?
   let guess = 0;
   let stars = null;
+  let failed = false;
   let near = [];                   // step 2: { place, partner, star }, places in light years
   let joining = false;
   let joined = 0;                  // from 0 to 1
@@ -78,6 +79,7 @@ export default function setup() {
   function caption() {
     const { step } = steps;
     if (step === TRUE) {
+      if (!stars) return t(failed ? 'failed' : 'loading');
       if (joined === 1) return t('s6c2done');
       return joining ? t('s6cJoining') : t('s6c2');
     }
@@ -383,6 +385,8 @@ export default function setup() {
     update();
   }, () => {
     // without the stars, the two first steps stay
+    failed = true;
+    update();
   });
 
   return { view, draw, translate: update, done: () => joined === 1, guided: () => steps.guided };

@@ -11,8 +11,9 @@
               below 180 / 3 = 60 degrees
 
    What each step asks is one sentence that stays as it is while the reader plays: the figure answers,
-   not the text. The sentence changes once, when the step has been done and the finger is up, and
-   its room is kept from the start, so that the figure never moves under a finger.
+   not the text. The sentence changes only with the finger up: when the step has been done and, in
+   step 1, when what it says is no longer what is seen. Its room is kept from the start, so that the
+   figure never moves under a finger.
 
    The figure has two parts: the triangle, and the half turn with a piece for each corner (first
    yours, then that of the star on the left, then that of the star on the right). The half turn is
@@ -112,8 +113,7 @@ export default function setup() {
   let time = 0;
   // what the reader has done
   let faceMoved = false;              // step 1: a star has been moved
-  let faceSeen = false;               //         the short side has been that between the stars
-  let faceDone = false;               //         … and the finger is up
+  let faceDone = false;               //         the finger is up, with the short side between the stars
   let faceTrying = 0;                 //         seconds since the first move
   let shareMoved = false;             // step 2: the star has been slid
   const beaten = new Set();           //         the stars that have been as wide as you, or wider
@@ -159,7 +159,7 @@ export default function setup() {
       START.forEach((point, i) => {
         free[i] = [...point];
       });
-      [faceMoved, faceSeen, faceDone, faceTrying] = [false, false, false, 0];
+      [faceMoved, faceDone, faceTrying] = [false, false, 0];
     } else if (step === SHARE) {
       along = PINNED_ARM;
       beaten.clear();
@@ -178,7 +178,10 @@ export default function setup() {
 
   /* What a step asks, and what it says once done: the key idea itself where it is not shown apart. */
   const asked = (step) => t(`s3c${step}`);
-  const answered = (step) => t(stacked.matches ? `s3k${step}` : `s3c${step}done`);
+  function answered(step) {
+    if (stacked.matches) return t(`s3k${step}`);
+    return t(step === FACE && !narrowestOf(anglesOf(free))[ME] ? 's3c1lilac' : `s3c${step}done`);
+  }
 
   /* The caption keeps, from the start of a step, the room of the longer of its two sentences. */
   let reserved = '';
@@ -286,7 +289,12 @@ export default function setup() {
       return;
     }
     faceMoved = true;
-    if (angles[ME] < Math.min(angles[LEFT], angles[RIGHT]) - SAME) faceSeen = true;
+  }
+
+  /* Step 1: is the short side the one between the stars? */
+  function isGold() {
+    const angles = anglesOf(free);
+    return angles[ME] < Math.min(angles[LEFT], angles[RIGHT]) - SAME;
   }
 
   /* Step 2: the star goes along its track only, so your corner stays as it is. */
@@ -335,7 +343,7 @@ export default function setup() {
     if (!press) return;
     const { step } = steps;
     if (step === TEAR) torn[press.corner] = true;
-    if (step === FACE && faceSeen) faceDone = true;
+    if (step === FACE && isGold()) faceDone = true;
     if (step === SHARE && (beaten.size === 2 || shareTrying > GIVE_UP_SECONDS)) shareDone = true;
     press = null;
     update();
@@ -457,7 +465,7 @@ export default function setup() {
       points = between(morph.from, shapeOf(step), smoothStep(morph.u));
       if (morph.u === 1) morph = null;
     } else points = copyOf(shapeOf(step));
-    if (step === FACE && faceMoved && !faceSeen) faceTrying += dt;
+    if (step === FACE && faceMoved && !faceDone) faceTrying += dt;
     if (step === SHARE && shareMoved && !shareDone) shareTrying += dt;
 
     clear(view);
@@ -579,7 +587,7 @@ export default function setup() {
         }
       }
       if (!faceMoved || attention > 0) ring(...at[RIGHT], faceMoved ? '' : t('dragMe'));
-      const spot = faceTrying > HINT_SECONDS && !faceSeen ? goldenPlace(place) : null;
+      const spot = faceTrying > HINT_SECONDS && !faceDone ? goldenPlace(place) : null;
       if (spot) {
         const [x, y] = toCanvas(place, spot);
         stroke(ctx, { color: THEM, width: 2, alpha: 0.6 + 0.4 * pulseAt(time), dash: [4, 4] }, () => ctx.arc(x, y, 15, 0, TAU));
