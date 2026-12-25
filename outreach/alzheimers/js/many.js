@@ -29,7 +29,11 @@ export class Many {
      every change. dish: the canvas of the dish, over the other. */
   constructor(canvas, dish, onChange) {
     this.canvas = canvas;
-    this.dish = new Dishes(dish, ["spread"], () => {});
+    this.dish = new Dishes(dish, ["spread"], () => {
+      if (!this.dish.dropped || this.touched) return;
+      this.touched = true;
+      this.onChange(this.state);
+    });
     this.onChange = onChange;
     this.glasses = [];
     this.held = null;          // { i, id }: the glass in the hand, and the finger
@@ -97,6 +101,7 @@ export class Many {
   clear() {
     this.poured = 0;           // how many times the reader has let go of a glass with something in it
     this.time = 0;             // seconds since the glasses began to turn into the dish
+    this.touched = false;      // the reader has let a drop fall in the dish
     this.dish.pause();
     this.show(false);
     this.levels = new Float64Array(COUNT);

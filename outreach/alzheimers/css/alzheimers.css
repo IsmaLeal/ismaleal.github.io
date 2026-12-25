@@ -124,6 +124,7 @@ body { font-size: 1rem; }
   opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease, transform 0.7s ease;
 }
 .stage .txt .key.on { opacity: 1; transform: none; }
+.stage .txt .key.waiting { opacity: 0; visibility: hidden; }        /* its place, before its time */
 .stage .txt .key:empty { display: none; }
 /* the brain beside the map: nothing over it */
 .stage#s5 .edges { display: none; }

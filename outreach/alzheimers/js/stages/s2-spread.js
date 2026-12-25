@@ -148,10 +148,12 @@ export default function setup(world) {
     byId("s2clear").parentElement.hidden = step !== CROWD || waits;         // nothing to empty yet
     tell(caption, waits ? tr("s2c0idle").split(" | ")[0] : tr(`s2c${step}${said}`) || (particles ? "" : tr("s2c1held")));
     // those of the particles are there only while they can be seen to be true, and then always, also on a phone;
-    // the 83 glasses have none
+    // the 83 glasses have none. That of their dish has its place from the moment the dish is there, so that the dish does
+    // not move under the finger, and it is seen from the first touch on
     const holds = shown === "even" || shown === "rest";
-    showKeyIdea(key, (particles ? holds : done.has(step)) ? tr(`s2k${step}`) : "");
-    if (particles) key.classList.remove("seen");
+    showKeyIdea(key, (particles ? holds : step === MANY ? many.state === "dish" : done.has(step)) ? tr(`s2k${step}`) : "");
+    key.classList.toggle("waiting", step === MANY && !many.touched);
+    if (particles || step === MANY) key.classList.remove("seen");
     const lesson = (step === CROWD && evened) || (step === CLOUD && shown === "rest");
     showKeyIdea(byId("s2lesson"), lesson ? tr(`s2lesson${step}`) : "");
     sayNote(byId("s2note"), tr(`s2note${step}`));

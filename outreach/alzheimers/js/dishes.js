@@ -116,6 +116,7 @@ export class Dishes {
   }
 
   clear() {
+    this.dropped = false;      // the reader has let a drop fall
     this.levels = this.dishes.map(() => new Float32Array(this.grid.cells ** 2));
     this.past = this.dishes.map(() => []);
     this.time = 0;
@@ -165,6 +166,7 @@ export class Dishes {
       for (const u of this.levels) u[k] = Math.max(u[k], level);
     }
     this.state = "run";
+    this.dropped = true;
     this.note();
     this.draw();
     this.onChange(this.state);
