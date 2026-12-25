@@ -4,7 +4,7 @@
    numbers (numbers.js); a point of the graph and its row in the two matrices light together.
    The page opens little by little, at each touch of the reader (../opening.js); the switch comes when a point has been tapped.
    The reader is led to the two other sides of the switch, one at a time, and at the reader's own pace: no clock
-   decides anything. A small circle beats on the corner of a side not pressed yet (.unseen in alzheimers.css).
+   decides anything. Until then no other side answers, and in the graph, while the reader is led, neither do the two of the brain (lock). A small circle beats on the corner of a side not pressed yet (.unseen in alzheimers.css).
    Its words come when the reader has touched the brain, and stay until that side is pressed.
    On a computer they are under that side; on a phone they take the place of
    what to do, over the switch, so that nothing covers the brain.
@@ -55,6 +55,7 @@ export default function setup(world) {
   let turning = false;                   // the finger on the brain is turning it
   let explored = false;                  // a point of the graph or a matrix has been touched
   let done = false;                      // nothing is left to be led to
+  let moving = false;                    // goTo is pressing the sides of the switch itself: none is locked
   let tour = 0;                          // the step of the first visit to the graph (1 to 5), or 0: not in it
   let toured = false;                    // that visit is over
   let guide = 0;                         // after it: 1, a finger over the matrix in colours; 2, over the numbers; or 0
@@ -141,6 +142,19 @@ export default function setup(world) {
       if (!b) continue;
       b.classList.toggle("unseen", mode === nextSide());
       b.classList.toggle("telling", telling && mode === nextSide());
+    }
+    lock();
+  }
+  /* The sides of the switch that do not answer now, and are dark: all but the next one that the reader is led to; and in
+     the graph, until all of it has been explained, the two of the brain, which a finger could press by mistake. */
+  function lock() {
+    const next = nextSide();
+    const led = graph && (tour > 0 || guide > 0);
+    const all = side("all");
+    if (all) all.parentElement.classList.toggle("small", led);      // and it leaves more room to the graph
+    for (const mode of ["all", ...TIPS]) {
+      const b = side(mode);
+      if (b) b.disabled = !moving && (graph ? led && mode !== "graph" : next !== null && mode !== next);
     }
   }
   /* The reader has touched the brain, anywhere, and the finger is up: the words of the next side come, and they stay
@@ -585,6 +599,13 @@ export default function setup(world) {
   /* To a part, as it was when the reader first got to it. What the reader has not chosen is chosen here: the point of
      most fibres. */
   function goTo(to) {
+    moving = true;
+    lock();
+    move(to);
+    moving = false;
+    lock();
+  }
+  function move(to) {
     const [, kind, number] = PARTS[to].match(/^(\D+)(\d*)$/);
     const n = Number(number);
     const from = part();

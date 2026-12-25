@@ -166,13 +166,21 @@ body { font-size: 1rem; }
   color: rgba(244, 239, 230, 0.75); background: transparent; border: 0; cursor: pointer;
 }
 .edges button[aria-pressed="true"] { color: var(--bg); background: var(--curve); }
-.edges button:hover:not([aria-pressed="true"]), .edges button:focus-visible { color: var(--curve); outline: none; }
+.edges button:hover:not([aria-pressed="true"], :disabled), .edges button:focus-visible { color: var(--curve); outline: none; }
 /* the side of the switch that nobody has pressed yet (.unseen, js/stages/s0-brain.js): a small circle beats on
    its corner. Its words show once the reader has touched the brain (.telling), until that side is pressed, and
    when the mouse is on it; on a phone they are in the caption, not here. The switch lets them out of
    its box, so its ends are round by themselves */
 .edges { overflow: visible; }
 .edges button { position: relative; }
+/* the first stage, while the reader is led: the side to press is gold and beats, and those that do not answer are dark */
+.edges button:disabled { opacity: 0.32; cursor: default; color: var(--ink); background: transparent; }
+.edges button.unseen:not(:disabled) { color: var(--bg); background: var(--curve); animation: hint 1.3s ease-in-out infinite; z-index: 1; }
+.edges { transform-origin: 0 0; }
+.stage#s0 .edges { transition: opacity 0.7s ease, visibility 0.7s, transform 0.5s ease; }
+.edges.small { transform: scale(0.72); }
+@media (min-width: 861px) and (min-height: 501px) { .edges.small { transform: scale(0.85); } }
+@media (prefers-reduced-motion: reduce) { .edges button.unseen { animation: none; } .stage#s0 .edges { transition: none; } }
 .edges button:first-child { border-radius: 1rem 0 0 1rem; }
 .edges button:last-child { border-radius: 0 1rem 1rem 0; }
 .edges .dot, .edges .tip { display: none; }
