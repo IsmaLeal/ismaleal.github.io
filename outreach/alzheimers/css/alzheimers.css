@@ -233,7 +233,7 @@ body { font-size: 1rem; }
   position: absolute; left: 50%; top: 18%; z-index: 2; margin: 0; pointer-events: none; opacity: 0;
   animation: drag-path 3.4s ease-in-out 1.9s infinite alternate, drag-in 0.5s ease 1.9s forwards;
 }
-.drag.along { left: 25%; top: 45%; animation-name: drag-along, drag-in; }
+.drag.along { left: 25%; top: 45%; animation-name: drag-along, drag-in; animation-delay: 0.3s; }        /* the numbers are there already: no wait */
 .drag .ring {
   display: block; width: 1.5rem; height: 1.5rem; margin: -0.75rem 0 0 -0.75rem; border-radius: 50%;
   border: 2px solid var(--a1); background: rgba(254, 172, 158, 0.28); box-shadow: 0 0 0 0.3rem rgba(254, 172, 158, 0.16);
@@ -247,7 +247,7 @@ body { font-size: 1rem; }
 @keyframes drag-path { from { top: 18%; } to { top: 72%; } }
 @keyframes drag-along { from { left: 25%; } to { left: 75%; } }
 @keyframes drag-in { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .drag, .drag.along { left: 50%; top: 50%; animation: drag-in 0.01s 1.9s forwards; } }
+@media (prefers-reduced-motion: reduce) { .drag, .drag.along { left: 50%; top: 50%; animation: drag-in 0.01s 1.9s forwards; } .drag.along { animation-delay: 0.3s; } }
 
 /* what the colours mean: the scale of concColour in js/colour.js */
 .stage .scale {
