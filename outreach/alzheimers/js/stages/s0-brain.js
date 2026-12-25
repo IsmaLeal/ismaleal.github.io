@@ -23,9 +23,9 @@
    5: with this point, what came with the first card of the first one, and no card (its words are in the caption): an
    arrow from the point to its row, the point takes its colour, which goes to its row, and the view goes along the row
    and back, each number in a frame and its fibre lit; it does not stop on the diagonal again. Then the matrix in colours comes, and the reader is led to
-   go over it (`guide` 1): its rows light all the fibres of a point; and then over the numbers (2): each one lights one
-   fibre. After that everything answers. The steps with no
-   point to tap go on with the button #s0go, and the step of the cards with #s0on, under the last of them.
+   go over it (`guide` 1): its rows light all the fibres of a point; and, as soon as the finger is up, over the numbers
+   (2): each one lights one fibre. After that everything answers. The steps 2 and 5 go on with the button #s0go, and
+   the step of the cards with #s0on, under the last of them.
    All of it is a row of parts (PARTS), and two small buttons go from any of them to the one before or after. */
 import { hideCard, showCard } from "../card.js";
 import { byId, createParts, fold, language, lessMotion, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
@@ -60,7 +60,6 @@ export default function setup(world) {
   let tour = 0;                          // the step of the first visit to the graph (1 to 5), or 0: not in it
   let toured = false;                    // that visit is over
   let guide = 0;                         // after it: 1, a finger over the matrix in colours; 2, over the numbers; or 0
-  let gone = false;                      // with 1, the finger has been there
   const HUB = degree.indexOf(Math.max(...degree));
   let picked = HUB;                      // the point the reader tapped in the first step
   let few = HUB;                         // the point of fewest fibres, other than that one: the second to tap
@@ -506,7 +505,7 @@ export default function setup(world) {
     numbers.lookAt(picked, numbers.column, 900, () => { if (cards === 2) paint(1); }, SWEPT, follow);
   }
   byId("s0more").addEventListener("click", nextCard);
-  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 5) step(tour + 1); else if (guide === 1) { lookAcross(2); stage.translate(); } });
+  byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 5) step(tour + 1); });
   byId("s0on").addEventListener("click", () => { if (tour === 3 && cards === 3) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
     hideCard();
@@ -529,10 +528,10 @@ export default function setup(world) {
   }
   /* The reader is led to go over the matrix in colours (1), whose rows light every fibre of a point, and then over
      the numbers (2), each of which lights only one; 0: no more. The ring, "drag your finger", goes over that matrix
-     until a finger is there; the way on comes when the finger is up. */
+     until a finger is there. As soon as that finger is up, with no button in between, what is next comes: after the
+     matrix in colours, what to do with the numbers and the ring over them; after the numbers, everything answers. */
   function lookAcross(to) {
     guide = to;
-    gone = false;
     numbers.still = to === 2;
     numbers.settle();
     pair.classList.toggle("rows", to === 1);
@@ -543,9 +542,11 @@ export default function setup(world) {
   }
   ["c0mat", "c0num"].forEach((id, k) => {
     const canvas = byId(id);
-    const over = () => {
+    const over = (event) => {
+      // of the keys, those that go over the rows (matrix.js): not the one that brings the keyboard to the canvas
+      if (event.type === "keyup" && !["ArrowUp", "ArrowDown"].includes(event.key)) return;
       if (guide !== k + 1) { explore(); return; }
-      if (guide === 1) gone = true; else { lookAcross(0); explore(); }
+      if (guide === 1) lookAcross(2); else { lookAcross(0); explore(); }
       stage.translate();
     };
     canvas.addEventListener("pointerdown", () => { if (guide === k + 1) byId("s0drag").hidden = true; });
@@ -717,7 +718,7 @@ export default function setup(world) {
       parts.show();
       numbers.draw();
       writeTips();
-      byId("s0go").hidden = !(graph && (tour === 2 || tour === 5 || (guide === 1 && gone)));
+      byId("s0go").hidden = !(graph && (tour === 2 || tour === 5));
       byId("s0on").hidden = cards < 3;
       byId("s0more").hidden = cards === 3 || swept !== 2;
       byId("s0row").hidden = cards > 1;
