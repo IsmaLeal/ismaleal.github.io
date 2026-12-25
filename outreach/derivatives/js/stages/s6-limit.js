@@ -89,6 +89,10 @@ export default function setup() {
     back() {
       moment--;
       letter = 'x';             // the time comes only in the last part
+      if (!from('shrink')) {    // these parts show a step that can be seen, and the reader has not shrunk it yet
+        step = FIRST_STEP;
+        dragged = false;
+      }
       update();
     },
     on() {

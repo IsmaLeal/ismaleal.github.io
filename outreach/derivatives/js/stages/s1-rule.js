@@ -60,6 +60,7 @@ export default function setup() {
       } else {
         phase = 'predicting';
         hours = WATCHED;
+        if (!dragged) guess = SPEED * WATCHED;      // the answer was given without the reader: the ghost goes back
       }
       update();
     },

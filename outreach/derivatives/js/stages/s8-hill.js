@@ -169,7 +169,7 @@ export default function setup() {
   function update() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
-    say(line, 's8' + (name() === 'hill' && dragged === 0 ? 'hill0' : name()), TOUCH);
+    say(line, 's8' + (name() === 'hill' && !canGoOn() ? 'hill0' : name()), TOUCH);
     parts();
   }
 
@@ -213,7 +213,6 @@ export default function setup() {
   /* The point goes this far on the ground. */
   function movePoint(moveX, moveY) {
     const before = canGoOn();
-    const first = dragged === 0;
     x = clamp(x + moveX, 0.03, 0.97);
     y = clamp(y + moveY, 0.03, 0.97);
     dragged += Math.hypot(moveX, moveY);
@@ -227,7 +226,7 @@ export default function setup() {
         moment += 1;
       }
     }
-    if (first || before !== canGoOn() || name() === 'top') update();
+    if (before !== canGoOn() || name() === 'top') update();
   }
 
   /* ---------- moving the point, and turning the camera ---------- */

@@ -103,6 +103,10 @@ export const TEXTS = {
     es: (km) => `Ahora fallo solo por ${withComma(distance(km))}.`,
     en: (km) => `Now I miss by only ${distance(km)}.`,
   },
+  s2missed: {
+    es: (time, km) => `En ${time}, mi predicción falla por ${withComma(distance(km))}.`,
+    en: (time, km) => `In ${time}, my prediction misses by ${distance(km)}.`,
+  },
 
   /* ---------- 3 · Small steps ---------- */
   s3h: { es: 'De regla de 3 en regla de 3...', en: 'From rule of 3 to rule of 3...' },
@@ -305,6 +309,12 @@ export const TEXTS = {
     es: 'Ahora las flechas las pones tú. Péinalas con el dedo, también en círculo, y toca para soltar bolas.',
     en: 'Now the arrows are yours. Comb them with your finger, in a circle too, and tap to drop balls.',
   },
+  s9comb0: {
+    es: 'Ahora las flechas las pones tú. Péinalas con el dedo, también en círculo, toca para soltar bolas y pulsa ▶.',
+    en: 'Now the arrows are yours. Comb them with your finger, in a circle too, tap to drop balls and press ▶.',
+  },
+  // in the tries of a thing of the world, after its sentence, until the reader knows what to do
+  s9try: { es: 'Suelta la bola en el aro y pulsa ▶.', en: 'Let the ball go in the ring and press ▶.' },
   // each thing of the world in three steps: what it is and its two numbers; the ball; the arrows
   s9pendulum1: {
     es: 'Un péndulo. En cada instante tiene un ángulo y una velocidad.',

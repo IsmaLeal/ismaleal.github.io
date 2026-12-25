@@ -101,6 +101,8 @@ export default function setup() {
       }
     }
     else if (driven[selected] < 1) say(line, 's2rule', SPEED_NOW, t(HORIZONS[selected].key), SPEED_NOW * HORIZONS[selected].ahead);
+    // once the reader has been at the shortest time, a longer one does not miss by "only" so much
+    else if (lastReached && selected < HORIZONS.length - 1) say(line, 's2missed', t(HORIZONS[selected].key), missOf(selected));
     else say(line, 's2miss', missOf(selected));
     parts();
   }

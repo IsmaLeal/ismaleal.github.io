@@ -54,6 +54,7 @@ const COMB_SPEED = 0.22;        // sides of the sheet per second: how fast a bal
 const COMB_ENOUGH = 0.5;        // sides of the sheet the reader must comb before going on
 const TAP = 8;                  // px: a finger that moves less than this has tapped
 const MOST_BALLS = 40;
+const ARRIVED = 0.97;           // a car this high on the hill, whose top is 1, is at the top: it goes nowhere
 const HEAD = 50;                // px at the top of the drawing kept for the button to go on
 const TRAIL = 700;              // places kept of the way of a ball
 const APART = 0.004;            // of the side: a ball that has moved this far adds a place to its way
@@ -282,6 +283,7 @@ export default function setup() {
   let closing = false;          // is the last sentence on?
   let placed = false;           // in a try: is the ball where the ring says?
   let tried = false;            // in a try: has the reader started the flow from there?
+  let taught = null;            // the thing of the world with whose tries the reader has learnt what to do in one
   let past = [];                // the ways of the tries before: { way, color }
   let finger = null;            // { at, from, moved }: a finger on the sheet
   let around = 0;               // the angle of the planet around its sun
@@ -309,6 +311,10 @@ export default function setup() {
   /* The thing of the world after this one that the reader has not seen yet, if any. */
   const nextUnseen = () => [...WORLD.slice(WORLD.indexOf(rule) + 1), ...WORLD].find((key) => !seen.has(key));
   const target = () => (from('world') && shown > ARROWS ? TRIES[rule][shown - ARROWS - 1] : null);
+  /* In a try: is the ball near enough to the ring to go to it? */
+  const atRing = () => target() !== null && Math.hypot(balls[0].x - target()[0], balls[0].y - target()[1]) <= NEAR_ENOUGH;
+  /* In the flow over the hill: is there no car, or none that still has where to go? */
+  const nobodyGoes = () => name() === 'flow' && balls.every(({ x, y }) => hillAt(x, y).height > ARRIVED);
   // the side of the sheet that the tries now change: 'x' or 'y'
   const changing = () => (target() ? (shown - ARROWS - 1 < ACROSS ? 'x' : 'y') : null);
 
@@ -324,15 +330,22 @@ export default function setup() {
     lead(canGoOn() ? nextButton
       : name() === 'hill' && balls.length > 0 ? stepButton
         : name() === 'many' && balls.length >= MANY ? stepButton
-        : name() === 'flow' ? playButton
+        : name() === 'flow' ? (nobodyGoes() ? undefined : playButton)
           : from('world') && shown === ARROWS && !flowed ? playButton
-            : target() && placed && !tried ? playButton
+            : !flowing && !tried && atRing() ? playButton
               : from('world') && shown === STEPS - 1 && tried ? ruleButtons[nextUnseen()] : undefined);
     if (closing) say(line, 's9end');
     else if (from('world') && shown === PARTS) say(line, 's9parts', t(RULES[rule].axes[0]), t(RULES[rule].axes[1]));
     // the sentences of a thing keep their numbers: the step of the two parts is between its second and its third
-    else if (from('world')) say(line, 's9' + rule + (shown < PARTS ? shown + 1 : shown));
-    else say(line, 's9' + (name() === 'stamp' && stamped.size === 0 ? 'stamp0' : name() === 'hill' && dropped === 0 ? 'hill0' : name()));
+    else if (from('world')) {
+      say(line, 's9' + rule + (shown < PARTS ? shown + 1 : shown));
+      // the planets say what to do in a try; a reader whose first tries are of another thing is told there
+      if (target() && rule !== 'planets' && (taught ?? rule) === rule) line.append(' ' + t('s9try'));
+    }
+    else {
+      const first = { stamp: stamped.size === 0, hill: dropped === 0, flow: !flowing && nobodyGoes(), comb: !flowed }[name()];
+      say(line, 's9' + (first ? { stamp: 'stamp0', hill: 'hill0', flow: 'hill0', comb: 'comb0' }[name()] : name()));
+    }
     parts();
   }
 
@@ -472,9 +485,18 @@ export default function setup() {
     update();
   });
   playButton.addEventListener('click', () => {
+    if (!flowing && nobodyGoes()) return;
+    // in a try, a ball that already was near the ring goes to the ring, as one let go there
+    if (!flowing && !placed && atRing()) {
+      putBall(target());
+      placed = true;
+    }
     flowing = !flowing;
     flowed = true;
-    if (placed) tried = true;
+    if (placed) {
+      tried = true;
+      taught ??= rule;
+    }
     update();
   });
   for (const key of WORLD) {
@@ -494,6 +516,13 @@ export default function setup() {
     placed = false;
     tried = false;
   }
+  /* The arrows to comb, with no ball yet: if the flow is stopped, the words ask to start it. */
+  function beginComb() {
+    rule = 'comb';
+    balls = [];
+    dropped = 0;
+    flowed = flowing;
+  }
   const parts = createParts('s9', {
     canBack: () => moment > 0 || shown > 0,
     canOn: () => name() !== 'end',
@@ -512,9 +541,7 @@ export default function setup() {
       } else {
         moment--;
         if (name() === 'comb') {
-          rule = 'comb';
-          balls = [];
-          dropped = 0;
+          beginComb();
         } else {
           // the hill again: with its arrows whole, and no car on it but in the part of the many
           rule = 'hill';
@@ -546,11 +573,7 @@ export default function setup() {
     }
     moment++;
     closing = name() === 'end';
-    if (name() === 'comb') {
-      rule = 'comb';
-      balls = [];
-      dropped = 0;
-    }
+    if (name() === 'comb') beginComb();
     if (name() === 'world') choose(WORLD[0]);
     update();
   }
@@ -1114,7 +1137,7 @@ export default function setup() {
       drawBalls(where);
     }
     if (where.frame) drawThing(where);
-    if (name() === 'hill' && dropped === 0) {
+    if ((name() === 'hill' && dropped === 0) || (!flowing && nobodyGoes())) {
       const beat = pulseAt(time);
       stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
         ctx.arc(...where.at(0.22, 0.26), 12 + 6 * beat, 0, TAU);

@@ -111,6 +111,10 @@ export default function setup() {
   /* On the drive the sun is not held still, but only the car is dragged: the hour goes with the car. */
   const free = (what) => (what === 'sun' ? !['place', 'drive', 'hillplace'].includes(name()) : !['hour', 'hillhour'].includes(name()));
   const onHill = () => name().startsWith('hill');
+  /* Does the ring say that this is the thing to move? Until the reader moves it; and where the words do not ask
+     for it, again each time the reader lets it go before having moved it enough. */
+  const toMove = (what) => free(what) && name() !== 'names'
+    && (!moved[what] || (['drive', 'hour', 'place'].includes(name()) && grabbed === null && !canGoOn()));
 
   /* Where everything goes: the line of the sun at the top, under it the mountain, and under the
      mountain the two graphs side by side. */
@@ -270,6 +274,13 @@ export default function setup() {
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
       grabbed = null;
+      // the task is done too, however short the way, if the thermometer is let go on its mark and the hour alone
+      // would have taken it well away: the place has undone that
+      if (name() === 'task' && !kept && Math.abs(temperature(hour, carAt) - mark) <= TASK.near
+        && Math.abs(temperature(hour, TASK.place) - mark) > 2 * TASK.near) {
+        kept = true;
+        update();
+      }
     });
   }
 
@@ -321,7 +332,7 @@ export default function setup() {
       size: 14, color: ALONG_T, align: atLeft ? 'right' : 'left', alpha: 1,
     });
     if (name() === 'place' || name() === 'hillplace') drawLock(ctx, x + (x - SUN - 32 < plot.left ? 1 : -1) * (SUN + 20), sunY, 15, ALONG_T);
-    if (!free('sun') || moved.sun || name() === 'names') return;
+    if (!toMove('sun')) return;
     const beat = pulseAt(time);
     stroke(ctx, { color: ALONG_T, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
       ctx.arc(x, sunY, SUN + 10 + 6 * beat, 0, TAU);
@@ -335,7 +346,7 @@ export default function setup() {
     const slope = speedAt(carAt) * (py(0) - py(1)) / (px(1) - px(0));
     drawSideCar(ctx, x, y, -Math.atan(slope), 1);
     if (name() === 'hour') drawLock(ctx, x, y - 34, 15, REAL);
-    if (!free('car') || moved.car || name() === 'names') return;
+    if (!toMove('car')) return;
     const beat = pulseAt(time);
     stroke(ctx, { color: REAL, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
       ctx.arc(x, y - 10, 26 + 6 * beat, 0, TAU);
@@ -656,7 +667,7 @@ export default function setup() {
   return {
     draw,
     translate: update,
-    done: last,
+    done: () => last() && moved.sun,      // the last part asks for a drag over the hill, which moves both
     guided: () => !last(),
   };
 }
