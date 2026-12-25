@@ -101,6 +101,11 @@ export default function setup(world) {
   const steps = createSteps("s3", SWITCHES, (step) => {
     hideCard();
     for (const toy of toys) toy.pause();
+    // every step begins as the first time
+    if (step === MEET) { meetings.clear(); meetState = "idle"; }
+    if (step === ONE) { growth.clear(); toyState = "idle"; toyDone = false; fills = 0; }
+    if (step === GROWS || step === DISH) { toys[step].clear(); dishesDone.delete(step); }
+    if (step === SWITCHES) seen.clear();
     if (step < SWITCHES) {
       timeline.pause();
       if (active) resumeToy();

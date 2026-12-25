@@ -2,6 +2,7 @@
    clearance, which comes in the last stage, so that the colours get to the end of their scale.
    First only words: what to try. The button under them brings the brain (class "asking" of the
    section, until then), with a dare and, until the first seed, a line under the brain, where the name of the region goes later.
+   A small button beside the time brings those words back.
    Beside the dare, a small button shows its answer: the brainstem, which is joined to both sides alike. With a seed,
    another one under the brain empties it. */
 import { hideCard, showCard } from "../card.js";
@@ -60,12 +61,21 @@ export default function setup(world) {
     timeline.refresh();
   }
 
-  byId("s1empty").addEventListener("click", () => {
+  function empty() {
     seed = null;
     brain.selected = null;
     hideCard();
+    timeline.pause();
     timeline.goTo(0);
     translate();
+  }
+  byId("s1empty").addEventListener("click", empty);
+  byId("s1back").addEventListener("click", () => {
+    shown = false;
+    brain.marked = [];
+    empty();
+    byId("s1").classList.add("asking");
+    setGuided(!done);
   });
   /* The answer to the dare: a ring on the brainstem, and its name, once the brain is back in its first view. */
   byId("s1reveal").addEventListener("click", () => {
@@ -90,7 +100,7 @@ export default function setup(world) {
 
   return {
     brain,
-    enter() { active = true; setGuided(byId("s1").classList.contains("asking")); timeline.refresh(); },
+    enter() { active = true; setGuided(byId("s1").classList.contains("asking") && !done); timeline.refresh(); },
     leave() { active = false; hideCard(); timeline.pause(); },
     translate,
   };

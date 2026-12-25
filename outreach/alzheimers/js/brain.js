@@ -319,6 +319,7 @@ export class Brain {
 
   /* Come into the first view with a slow turn, once. */
   arrive() {
+    Object.assign(this, { pitch: PITCH, zoom: 1, panX: 0, panY: 0 });
     if (lessMotion()) return;
     this.yaw = YAW - 1.5;
     this.flyTo({ yaw: YAW }, 2600);

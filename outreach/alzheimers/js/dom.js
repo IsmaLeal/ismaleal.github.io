@@ -202,6 +202,33 @@ export function showKeyIdea(element, text) {
   if (text) requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add("on")));
 }
 
+/* The parts of a stage that has no back / next buttons of its own: two small buttons (.parts in ../outreach.css) go to
+   the part before and to the part after, whatever the reader has done. current(): the part the stage is in, from 0;
+   goTo(part) puts the stage in it as it was when the reader first got there. Call show() when the part may have changed. */
+export function createParts(id, count, current, goTo) {
+  const holder = document.createElement("div");
+  holder.className = "parts";
+  const [back, on] = [["part-back", "‹", "partback", -1], ["part-on", "›", "parton", 1]].map(([kind, sign, label, way]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = kind;
+    button.textContent = sign;
+    button.dataset.i18nLabel = label;
+    button.addEventListener("click", () => { goTo(current() + way); parts.show(); });
+    holder.append(button);
+    return button;
+  });
+  byId(id).append(holder);
+  const parts = {
+    show() {
+      const part = current();
+      back.disabled = part <= 0;
+      on.disabled = part >= count - 1;
+    },
+  };
+  return parts;
+}
+
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
    From the second step on (or once a figure has been touched) its first words are folded away (fold, above).
@@ -248,7 +275,10 @@ export function createSteps(id, lastStep, onStep) {
   // the stage comes on screen (true) or goes (false)
   steps.onScreen = (on) => { shown = on; lead(); };
 
-  back.addEventListener("click", () => steps.goTo(steps.step - 1));
+  back.addEventListener("click", () => {
+    done.delete(steps.step - 1);   // the step before begins again
+    steps.goTo(steps.step - 1);
+  });
   next.addEventListener("click", () => steps.goTo(steps.step + 1));
   return steps;
 }

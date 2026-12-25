@@ -85,7 +85,7 @@ export default function setup(world) {
     evened = false;
     for (const toy of [crowd, vessels, many, cloud]) toy.pause();
     if (step < BRAIN) {
-      if (step === CROWD) crowd.clear();
+      if (step === CROWD) { crowd.clear(); led = false; crowd.reminds = false; }
       else if (step === MANY) many.clear();
       else if (step === CLOUD) cloud.clear();
       else vessels.use(CHAIN_OF_STEP[step]);
@@ -94,6 +94,7 @@ export default function setup(world) {
       if (active) toys[step].resume();
     } else {
       conc = new Float64Array(regions.length);
+      taps = 0;
       brain.selected = null;
       brain.show(conc);
     }

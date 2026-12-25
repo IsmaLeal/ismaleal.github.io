@@ -15,11 +15,11 @@ const LARGER = { h1: 1.75, p: 1.2 };       // the title and the question in the 
 const FINGER = { 1: 2800, 2: 1700, 3: 700 };
 
 export class Opening {
-  /* onEnd(): when it is over. */
-  constructor(stage, brain, onEnd) {
+  /* onChange(): at every step, and when it is over. */
+  constructor(stage, brain, onChange) {
     this.stage = stage;
     this.brain = brain;
-    this.onEnd = onEnd;
+    this.onChange = onChange;
     this.step = 0;                 // 0: nothing yet; 1 to LAST; null: over
     this.box = brain.canvas.parentElement;
     this.lines = [stage.querySelector("h1"), stage.querySelector("h1 + p")];
@@ -27,7 +27,7 @@ export class Opening {
     this.turned = false;           // the click that comes after a turn with the mouse is not another touch
     brain.reveal = 0;
     stage.addEventListener("click", (event) => {
-      if (this.turned || !this.step || this.step === LAST || event.target.closest("a, .zoom")) return;
+      if (this.turned || !this.step || this.step === LAST || event.target.closest("a, .zoom, .parts")) return;
       this.go(this.step + 1);
     });
   }
@@ -41,6 +41,19 @@ export class Opening {
     this.brain.show(null);
     this.brain.comeOut(REVEAL_MS);
     this.go(1);
+  }
+
+  /* Again at one of its steps, from another one or once it is over: the first one plays from the beginning. */
+  at(step) {
+    this.stage.classList.remove("told", "reread");
+    if (step > 1) { this.go(step); return; }
+    this.step = 0;
+    this.stage.dataset.open = 0;
+    this.stage.classList.remove("flying");
+    this.brain.reveal = 0;
+    this.brain.arrive();
+    void this.stage.offsetWidth;   // the words are gone before they begin to come
+    this.start();
   }
 
   /* The reader has turned the brain. */
@@ -62,6 +75,7 @@ export class Opening {
     this.finger.hidden = step === LAST;
     this.place();
     if (step < LAST) this.finger.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: FINGER[step], fill: "backwards" });
+    this.onChange();
   }
 
   end() {
@@ -72,7 +86,7 @@ export class Opening {
     for (const el of [this.box, ...this.words()]) el.style.transform = "";
     if (!this.brain.growth) this.brain.reveal = 1;
     this.finger.hidden = true;
-    this.onEnd();
+    this.onChange();
   }
 
   words() { return this.lines.flatMap((line) => [...line.children]); }

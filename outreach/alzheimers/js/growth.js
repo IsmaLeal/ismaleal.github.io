@@ -44,6 +44,13 @@ export class Growth {
     });
   }
 
+  /* As it was before any hand. */
+  clear() {
+    this.level = 0.5;
+    this.state = "idle";
+    this.past = [];
+  }
+
   release() {
     this.state = this.level < EMPTY ? "empty" : (this.level > FULL ? "full" : "grow");
     if (this.state === "empty") this.level = 0;

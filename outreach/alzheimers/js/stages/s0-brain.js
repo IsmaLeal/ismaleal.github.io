@@ -20,9 +20,10 @@
    5: its row, from its few numbers to a stretch of zeros. Then the matrix in colours comes, and the reader is led to
    go over it (`guide` 1): its rows light all the fibres of a point; and then over the numbers (2): each one lights one
    fibre. After that everything answers. The steps with no
-   point to tap go on with the button #s0go, and the step of the cards with #s0on, under the last of them. */
+   point to tap go on with the button #s0go, and the step of the cards with #s0on, under the last of them.
+   All of it is a row of parts (PARTS), and two small buttons go from any of them to the one before or after. */
 import { hideCard, showCard } from "../card.js";
-import { byId, fold, language, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
+import { byId, createParts, fold, language, numberText, sayNote, setGuided, setHighlighted, tell, tr } from "../dom.js";
 import { edges } from "../edges.js";
 import { MatrixView } from "../matrix.js";
 import { regionName } from "../names.js";
@@ -32,6 +33,11 @@ import { Ring } from "../ring.js";
 
 // the phone layouts of alzheimers.css
 const phone = window.matchMedia("(max-width: 860px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)");
+
+// the parts of the stage, in order: the four steps of the opening, the brain with its connections in two ways, the first
+// visit to the graph (its third step is three cards), the two matrices to go over, and everything at hand
+const PARTS = ["open1", "open2", "open3", "open4", "all", "simple",
+  "tour1", "tour2", "card1", "card2", "card3", "tour4", "tour5", "guide1", "guide2", "free"];
 
 export default function setup(world) {
   const { regions, links, fibres, A, L } = world;
@@ -149,7 +155,7 @@ export default function setup(world) {
       look();
     },
   });
-  const opening = new Opening(byId("s0"), brain, () => lead());
+  const opening = new Opening(byId("s0"), brain, () => { lead(); parts.show(); });
   for (const end of ["pointerup", "pointercancel"]) {
     brain.canvas.addEventListener(end, () => {
       if (!turning) return;
@@ -321,7 +327,6 @@ export default function setup(world) {
       tip = { close: 0, at: 0.5 };
       numbers.pointed = null;
       numbers.alone = false;
-      ring.go(true, true);
       numbers.stop();
       numbers.zoom = 1;
       numbers.panX = 0;
@@ -329,6 +334,7 @@ export default function setup(world) {
       numbers.row = picked;
       numbers.column = null;
       numbers.settle();
+      ring.go(true, true);         // last: when the points are there already, the view sets off at once
     } else if (tour === 4) {       // the matrix stays whole, with that row lit again; and another point to tap
       numbers.column = null;
       numbers.alone = false;
@@ -357,7 +363,7 @@ export default function setup(world) {
     beacon();
     stage.translate();
   }
-  byId("s0more").addEventListener("click", () => {
+  function nextCard() {
     cards = Math.min(3, cards + 1);
     if (cards === 2) {             // one number of the row, and its fibre, in the place of the whole row
       numbers.column = leftmost(picked);
@@ -379,7 +385,8 @@ export default function setup(world) {
     // some rows have only zeros at their left end: along the row to the first number that is not
     settleWords(() => numbers.along(picked, numbers.column));
     numbers.lookAt(picked, numbers.column, 900, null, SWEPT, follow);
-  });
+  }
+  byId("s0more").addEventListener("click", nextCard);
   byId("s0go").addEventListener("click", () => { if (tour === 2 || tour === 5) step(tour + 1); else if (guide === 1) { lookAcross(2); stage.translate(); } });
   byId("s0on").addEventListener("click", () => { if (tour === 3 && cards === 3) step(tour + 1); });
   const matrix = new MatrixView(byId("c0mat"), A, L, links, () => {
@@ -413,7 +420,7 @@ export default function setup(world) {
     const ringed = byId("s0drag");
     ringed.hidden = to === 0;
     ringed.classList.toggle("along", to === 2);
-    if (to === 2) byId("s0numbers").append(ringed);
+    byId(to === 2 ? "s0numbers" : "s0matrix").append(ringed);
   }
   ["c0mat", "c0num"].forEach((id, k) => {
     const canvas = byId(id);
@@ -460,6 +467,102 @@ export default function setup(world) {
     lead();
   }
 
+  /* The part of the stage that is on the screen (PARTS). */
+  function part() {
+    if (opening.step !== null) return Math.max(0, opening.step - 1);
+    if (!graph) return PARTS.indexOf(edges.mode);
+    if (tour) return PARTS.indexOf(tour === 3 ? `card${cards}` : `tour${tour}`);
+    return PARTS.indexOf(guide ? `guide${guide}` : "free");
+  }
+  /* To a part, as it was when the reader first got to it. What the reader has not chosen is chosen here: the point of
+     most fibres. */
+  function goTo(to) {
+    const [, kind, number] = PARTS[to].match(/^(\D+)(\d*)$/);
+    const n = Number(number);
+    const from = part();
+    hideCard();
+    if (kind === "open" || kind === "all" || kind === "simple") {
+      if (graph) { lookAcross(0); toured = false; }
+      opening.end();
+      side(kind === "simple" ? "simple" : "all").click();      // the switch, as if it were pressed
+      brain.focus = null;
+      brain.selected = null;
+      for (const mode of TIPS) if (kind !== "simple" || mode === "graph") pending.add(mode);
+      telling = false;
+      if (kind === "open") opening.at(n);
+      else if (kind === "all") {
+        if (from < to) { brain.focus = HUB; brain.selected = HUB; }
+        fold(byId("s0"), true);
+        look();
+      }
+      brain.requestDraw();
+    } else if (kind === "tour" && n === 1) {
+      toured = false;
+      picked = HUB;
+      if (!graph) { side("graph").click(); return; }
+      setTour(1);
+      tour = 1;
+      brain.focus = null;
+      brain.selected = null;
+      brain.draw();
+      ring.only = null;
+      mark = HUB;
+      ring.go(true);
+    } else if (kind === "tour" || PARTS[to] === "card1") {
+      const k = kind === "tour" ? n : 3;
+      setTour(k === 3 ? 2 : k);    // step(3) makes the change to the two drawings
+      ring.focus = k === 5 ? few : picked;
+      ring.partner = null;
+      numbers.row = picked;
+      step(k);
+      ring.draw();
+    } else if (kind === "card") {
+      if (tour !== 3) setTour(3);
+      tour = 3;
+      ring.only = -1;
+      ring.focus = picked;
+      ring.partner = null;
+      mark = picked;
+      cards = 1;
+      swept = 2;                   // the view has been along the row
+      tip = { close: 1, at: 0.5 };
+      numbers.stop();
+      numbers.pointed = null;
+      numbers.row = picked;
+      numbers.column = null;
+      numbers.alone = false;
+      numbers.draw();              // its side, on the canvas as it is now
+      const near = numbers.along(picked, 0);
+      numbers.put(near.zoom, near.x, near.y);
+      numbers.settle();
+      ring.draw();
+      for (let k = 1; k < n; k += 1) nextCard();
+      beacon();
+    } else if (kind === "guide") {
+      if (n === 1) step(6);
+      else { lookAcross(2); numbers.whole(); }
+    } else {
+      lookAcross(0);
+      explore();
+    }
+    stage.translate();
+    lead();
+  }
+  /* The drawings that step k of the first visit has: the graph alone, or with the matrix of numbers. */
+  function setTour(k) {
+    lookAcross(0);
+    toured = false;
+    numbers.stop();
+    numbers.pointed = null;
+    numbers.alone = false;
+    pair.classList.add("tour", "loose");
+    pair.classList.toggle("lone", k < 3);
+    pair.classList.toggle("duo", k >= 3);
+    byId("s0matrix").hidden = true;
+    byId("s0numbers").hidden = k < 3;
+  }
+  const parts = createParts("s0", PARTS.length, part, goTo);
+
   // the small print has been read too: the other one comes with the other set of connections
   byId("s0").addEventListener("told", () => stage.translate());
 
@@ -477,6 +580,7 @@ export default function setup(world) {
     leave() { opening.end(); },    // it was passed by: when the reader comes back everything is there
     redraw() { opening.place(); ring.draw(); matrix.draw(); numbers.draw(); beacon(); },
     translate() {
+      parts.show();
       numbers.draw();
       writeTips();
       byId("s0go").hidden = !(graph && (tour === 2 || tour === 5 || (guide === 1 && gone)));

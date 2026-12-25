@@ -50,6 +50,7 @@ export default function setup(world) {
     } else {
       small.use(BRAIN);
       small.beside = 0;
+      ends.clear();
       brain.show(new Float64Array(regions.length));
       if (active) small.resume();
     }
