@@ -24,8 +24,9 @@ export default function setup() {
     if (step === BLOCK && (state === "ill" || state === "clean")) {
       seen.add(state);
       less = !seen.has("clean");
+      if (seen.size > 1) steps.ready();          // the two endings have been seen, in any order
     }
-    if ((step === BLOCK || step === DROPS) && state === "ill") steps.ready();
+    if (step === DROPS && state === "ill") steps.ready();
     write();
   });
   const map = new Plane(byId("c4map"), (state) => {
