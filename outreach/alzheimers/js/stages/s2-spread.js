@@ -58,7 +58,7 @@ export default function setup(world) {
   });
   const many = new Many(byId("c2many"), byId("c2dish"), (state) => {
     if (steps.step !== MANY) return;
-    if (state === "dish") finish();
+    if (state === "dish" && many.touched) finish();
     shown = state;
     write();
   });

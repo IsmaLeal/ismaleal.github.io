@@ -17,6 +17,7 @@ const DROP = 0.1;                  // the protein of a drop
 const FALL = 0.55;                 // seconds that it takes to fall
 const CHANGEOVER = 0.8;            // seconds that the glass takes to be as the next scene begins
 const SPAN = 22;                   // of the model's time, in the drawing over time
+const STILL = 0.03;                // with the drain in the hand: when the level changes by less than this part of it, it is where it ends
 const LEAST = 0.002;               // with the drain in the hand the glass is never quite empty: it can fill again
 const [CENTRE, ASIDE] = [0.5, 0.26];       // where the middle of the glass is, in widths of the drawing: alone, and with little room for words
 const BESIDE = 200;                // px that the words beside the glass need: with fewer, the glass makes room for them
@@ -171,6 +172,7 @@ export class DrainGlasses {
     this.glass.l = share * (BASE + BEST) - BASE;
     this.glass.best = openingOf(this.glass.l);
     this.before = null;
+    this.still = false;            // the level has got to where it ends, with the drain as it is
     this.state = "open";
     this.tagged = true;
     this.tag.classList.add("on");
@@ -227,7 +229,8 @@ export class DrainGlasses {
     glass.travel += seconds * 130 * Math.min(1, 0.25 + 2.2 * glass.c);
     if (hand) {
       const state = glass.c < 0.02 ? "empty" : "open";
-      if (state !== this.state) { this.state = state; this.onChange(state); }
+      const still = state === "open" && Math.abs(c1 - glass.c) < STILL * glass.c;
+      if (state !== this.state || still !== this.still) { Object.assign(this, { state, still }); this.onChange(state); }
       return true;
     }
     this.time += units;
