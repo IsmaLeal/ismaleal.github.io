@@ -816,6 +816,10 @@ body { font-size: 1rem; }
   text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0.5s;
 }
 .stage .cv .tag.on { opacity: 1; visibility: visible; }
+/* that of the room of proteins goes under the green circle and down with it at every frame (placeTag in js/cloud.js): a layer of its own */
+.stage .cv #s2tag { left: 0; top: 0; max-width: 100%; will-change: transform; }
+/* on a phone held sideways the room is low: in one line, if it fits, the label has room under the circle to the end */
+@media (max-height: 500px) and (orientation: landscape) { .stage .cv #s2tag { width: max-content; font-size: 0.84rem; padding: 0.25rem 0.5rem; } }
 @media (max-width: 860px) and (max-height: 600px) and (orientation: portrait) { .stage .cv .tag { font-size: 0.84rem; padding: 0.3rem 0.45rem; } }
 
 /* the last stage: the two equations, alone and large, then small under the brain (data-show, js/stages/s6-end.js), and the

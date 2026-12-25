@@ -50,7 +50,7 @@ export default function setup(world) {
     shown = state;
     write();
   });
-  const cloud = new Cloud(byId("c2cloud"), (state) => {
+  const cloud = new Cloud(byId("c2cloud"), byId("s2tag"), (state) => {
     if (steps.step !== CLOUD) return;
     shown = state;
     if (state === "rest") finish();

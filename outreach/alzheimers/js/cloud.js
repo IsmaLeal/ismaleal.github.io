@@ -1,7 +1,8 @@
 /* Stage 2 · how long it takes to get far, from one collision to the next: a drop of misfolded proteins let go in the
    middle of a room, drawn as in the first step (crowd.js). Every one goes straight until it hits a wall or one of the
    well folded ones, which here do not move (collide.js); that alone makes the crowd of them follow the diffusion
-   equation. They do not hit each other: all at one point, they would burst. The green circle holds half of them. A clock runs over the room, and
+   equation. They do not hit each other: all at one point, they would burst. The green circle holds half of them, and
+   says so on a red label under it, which goes down with it as it grows. A clock runs over the room, and
    when the circle gets to each of the two rings, the second one twice as far, the time stays written on the ring.
    Then the room becomes a piece of the brain: three regions, one in the middle and one on each ring, and the two
    fibres that join them. Twice as far, four times as slow: the fibre to the far one is four times as thin, which is
@@ -32,11 +33,15 @@ const GROW = 1.2;                              // seconds that the fibres take t
 const THICK = 0.24;                            // the width of the near fibre, on the same scale as the lengths
 const REGION = 0.17;                           // the radius of a region
 const TRAIL = 70;                              // how many of its last places the followed one shows, as in crowd.js
+const UNDER = 10;                              // px from the green circle to the label under it
+const CALM = 0.15;                             // seconds in which the label catches up with the circle, which shakes from one frame to the next: words that shook with it could not be read
 
 export class Cloud {
-  /* onChange(state): "idle", "run" or "rest" (the circle has got to the last ring). */
-  constructor(canvas, onChange) {
+  /* tag: the words under the green circle, while it grows.
+     onChange(state): "idle", "run" or "rest" (the circle has got to the last ring). */
+  constructor(canvas, tag, onChange) {
     this.canvas = canvas;
+    this.tag = tag;
     this.onChange = onChange;
     this.room = [2 * HALF, 2 * HALF];
     this.loop = createLoop((seconds) => this.move(seconds));
@@ -58,6 +63,8 @@ export class Cloud {
     this.fill();
     this.trail = [];
     this.radius = 0;               // of the green circle
+    this.eased = 0;                // the same, as its label follows it: a little behind, and without its shaking
+    this.tag.classList.remove("on");
     this.reached = [];             // when it got to each ring
     this.time = 0;
     this.after = 0;                // seconds since the circle got to the last ring
@@ -202,6 +209,7 @@ export class Cloud {
   release() {
     this.clear();
     this.state = "run";
+    this.tag.classList.add("on");
     this.onChange(this.state);
     this.loop.start();
   }
@@ -225,8 +233,9 @@ export class Cloud {
     this.trail.push([this.dots[0].x, this.dots[0].y]);
     if (this.trail.length > TRAIL) this.trail.shift();
     this.radius = this.dots.map((dot) => Math.hypot(dot.x, dot.y)).sort((a, b) => a - b)[DOTS / 2];
+    this.eased += (this.radius - this.eased) * Math.min(1, seconds / CALM);
     if (this.radius >= this.reached.length + 1) this.reached.push(this.time);
-    if (this.reached.length === RINGS) this.state = "rest";
+    if (this.reached.length === RINGS) { this.state = "rest"; this.tag.classList.remove("on"); }
     this.draw();
     this.onChange(this.state);
     return true;
@@ -239,6 +248,17 @@ export class Cloud {
   resume() {
     this.draw();
     if (this.from || this.state === "run" || (this.state === "rest" && this.after < READ + GROW)) this.loop.start();
+  }
+
+  /* The label under the lowest point (x, y) of the green circle, in the middle: it goes down with the circle, as far as
+     the wall of the room at `floor`. It is moved as a layer (alzheimers.css), on whole pixels of the screen, so that
+     its words stay sharp. */
+  placeTag(x, y, floor) {
+    const { canvas, tag } = this;
+    const pixel = window.devicePixelRatio || 1;
+    const [left, top] = [canvas.offsetLeft + x - tag.offsetWidth / 2, canvas.offsetTop + Math.min(y + UNDER, floor - tag.offsetHeight - 4)]
+      .map((place) => Math.round(place * pixel) / pixel);
+    tag.style.transform = `translate(${left}px, ${top}px)`;
   }
 
   draw() {
@@ -273,6 +293,7 @@ export class Cloud {
     }
     const disc = (x, y, r) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); };
 
+    this.placeTag(cx, cy + this.eased * unit, top + high * whole);
     ctx.strokeStyle = css(INK, 0.6);
     ctx.lineWidth = 1.8;
     ctx.beginPath();
