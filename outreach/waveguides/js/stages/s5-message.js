@@ -16,6 +16,7 @@ export default function setup() {
   let typed = false;                      // the reader has written a word: the page does not change it
   let active = false;
   let broken = false;
+  let sent = false;                       // the reader has sent a word: what is left is to break it
   let word = "";
   let digits = [];                        // what is sent: true for a 1
   let sums = [];                          // the energy that has arrived for each digit
@@ -134,7 +135,7 @@ export default function setup() {
     say(byId("s5see"), words);
     if (result) byId("s5").classList.add("told");        // the first words are no longer the news (waveguides.css)
     say(byId("s5note"), tr("s5note"));
-    askFor("s5", tr(broken ? "doneStage" : "s5d"), broken);
+    askFor("s5", tr(broken ? "doneStage" : sent ? "s5dpull" : "s5d"), broken);
     showKeyIdea(key, broken ? tr("s5k") : "");
   }
 
@@ -155,6 +156,7 @@ export default function setup() {
   input.addEventListener("input", () => { typed = true; });
   byId("s5form").addEventListener("submit", (event) => {
     event.preventDefault();
+    sent = true;
     input.blur();                         // on a phone the keyboard goes away, and the figure is seen
     sim.restart();
     showAll();

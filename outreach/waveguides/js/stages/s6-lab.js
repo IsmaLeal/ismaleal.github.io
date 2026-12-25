@@ -33,6 +33,7 @@ export default function setup() {
   let drawing = null;                     // the stroke under the finger, in cells
   let short = false;
   let drawn = false;
+  let paired = false;                     // the reader has had two threads at a time on the board
   let light = null;
   let ended = false;
   let wait = null;
@@ -144,6 +145,7 @@ export default function setup() {
       const even = [line[0]];
       for (const p of line) if (Math.hypot(p[0] - even.at(-1)[0], p[1] - even.at(-1)[1]) >= 4) even.push(p);
       strokes.push(smooth(even, 30).map(([x, y]) => [(x - i0) / width, (y - j0) / height]));
+      if (strokes.length > 1) paired = true;
       if (!drawn) { drawn = true; setHighlighted(toggle, true); }
       lay(sim.scene);
     }
@@ -208,7 +210,7 @@ export default function setup() {
 
   function writeReal() {
     const result = board.result();
-    askFor("s6", tr(short ? "s6short" : own && arrived ? "s6rdmore" : "s6rd"));
+    askFor("s6", tr(short ? "s6short" : seen ? "s6rdmore" : "s6rd"));
     const values = { px: Math.round(PIXEL / 3 / 10) * 10, fat: FAT, zoom: ZOOM, far: lengthText(FAR) };
     if (result && arrived) {
       const lost = 1 - result.part;
@@ -228,7 +230,8 @@ export default function setup() {
     say(toggle, tr(real ? "s6bmicro" : "s6breal"));
     if (real || example !== "pair") byId("s6").classList.add("told");   // the first words are no longer the news (waveguides.css)
     if (real) { writeReal(); return; }
-    askFor("s6", tr(short ? "s6short" : strokes.length ? "s6dmore" : "s6d"));
+    const done = drawn && seen && !short;        // both sizes: nothing is left to ask for
+    askFor("s6", tr(short ? "s6short" : done ? "doneStage" : !strokes.length ? "s6d" : paired ? "s6dreal" : "s6dmore"), done);
     let see = tr(example ? `s6${example}` : strokes.length ? "s6c1" : "s6c0");
     if (strokes.length && sim.scene) {
       const w = Math.round(sim.scene.width / MICRON);

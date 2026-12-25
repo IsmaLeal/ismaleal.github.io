@@ -55,6 +55,7 @@ export default function setup() {
   const yours = new Map();                // radius → the part that arrived, measured in the reader's browser
   let active = false;
   let radius = 50;
+  let chosen = false;                     // the reader has chosen a bend: from then on, once one is measured, another is asked for
   let least = 1;                          // the smallest part that has arrived through the reader's own bend
   let lastPart = null;
 
@@ -101,6 +102,7 @@ export default function setup() {
   for (const b of choices) {
     b.addEventListener("click", () => {
       radius = Number(b.dataset.radius);
+      chosen = true;
       sim.use(sim.make);
       if (active) sim.play();
       write();
@@ -178,10 +180,10 @@ export default function setup() {
       showKeyIdea(key, "");
       return;
     }
-    steps.ask(step === 2 ? "" : tr(`s4d${step}`), step < 2 && steps.done.has(step));
+    steps.ask(step === 2 ? "" : tr(step === 0 && chosen && yours.size ? "s4d0more" : `s4d${step}`), step < 2 && steps.done.has(step));
     if (step === 0) {
       const p = percent(yours.get(radius) || 0).replace(" %", "");
-      say(see, tr(turn.over() ? "s4c0done" : "s4c0run", { r: radius, p }));
+      say(see, tr(turn.over() && yours.has(radius) ? "s4c0done" : "s4c0run", { r: radius, p }));
     } else if (step === 1) {
       const { scene } = bender.sim;
       const r = scene ? Math.round(scene.bent.r / MICRON) : "…";
@@ -195,11 +197,11 @@ export default function setup() {
   }
 
   createParts(steps,
-    () => ({ yours: [...yours], radius, least, lastPart, beads: bender.beads.map((bead) => [...bead]), bent: bender.touched }),
+    () => ({ yours: [...yours], radius, chosen, least, lastPart, beads: bender.beads.map((bead) => [...bead]), bent: bender.touched }),
     (was) => {
       yours.clear();
       for (const [r, part] of was.yours) yours.set(r, part);
-      ({ radius, least, lastPart } = was);
+      ({ radius, chosen, least, lastPart } = was);
       sim.use(sim.make);
       was.beads.forEach((bead, n) => { bender.beads[n] = [...bead]; });
       bender.touched = was.bent;

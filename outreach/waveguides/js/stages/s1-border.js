@@ -26,6 +26,8 @@ export default function setup() {
   let aiming = false;
   let touched = false;
   let finished = false;
+  let byHand = false;             // the wave on its way is one that the reader has sent
+  let sent = false;               // one of those has ended
   let again = null;
 
   const rays = new Rays(byId("c1rays"), {
@@ -44,7 +46,8 @@ export default function setup() {
       finished = true;
       yours.set(angle, Math.max(0, Math.min(1, scene.passes)));
       const tilts = [...yours.keys()];
-      if (tilts.some((a) => a < 58) && tilts.some((a) => a > 62)) steps.ready(1);
+      if (byHand) sent = true;
+      if (tilts.some((a) => a < 60) && tilts.some((a) => a > 60)) steps.ready(1);
       write();
       again = setTimeout(() => { if (active && !aiming) sim.restart(); }, 1600);     // the same wave, again
     },
@@ -99,8 +102,9 @@ export default function setup() {
   for (const b of choices) b.addEventListener("click", () => run(Number(b.dataset.angle)));
   byId("s1again").addEventListener("click", () => run(angle));
 
-  function run(a) {
+  function run(a, reader = true) {
     angle = a;
+    byHand = reader;
     finished = false;
     sim.restart();
     for (const b of choices) setPressed(b, Number(b.dataset.angle) === a);
@@ -110,8 +114,9 @@ export default function setup() {
 
   const steps = createSteps("s1", LAST, (step) => {
     rays.maths = step > LAST;
+    if (step > LAST && rays.angle >= CRITICAL) rays.angle = 35;       // the maths begin with light on both sides
     if (step === 1 && active) sim.play(); else sim.pause();
-    if (step === 1 && !yours.size) run(angle);
+    if (step === 1 && !yours.size) run(angle, false);
     if (step === 0 || step > LAST) rays.draw();
     if (step === 2) { steps.ready(); chart(); }
     write();
@@ -145,6 +150,13 @@ export default function setup() {
     setMaths(byId("s1f4n"), `\\theta_1 = ${a1}^\\circ ${rays.angle >= CRITICAL ? "\\ge" : "<"} \\theta_c`);
   }
 
+  /* What to do with the waves: once the reader has sent one, only the side of 60° that is missing. */
+  function waveTask() {
+    const tilts = [...yours.keys()];
+    if (!sent || tilts.every((a) => a === 60)) return "s1d1";
+    return tilts.some((a) => a < 60) ? "s1d1above" : "s1d1below";
+  }
+
   function write() {
     const { step } = steps;
     const see = byId("s1see");
@@ -158,7 +170,7 @@ export default function setup() {
       maths();
       return;
     }
-    steps.ask(step === 2 ? "" : tr(`s1d${step}`), step < 2 && steps.done.has(step));
+    steps.ask(step === 2 ? "" : tr(step === 1 ? waveTask() : "s1d0"), step < 2 && steps.done.has(step));
     if (step === 0) {
       const { passes } = crossing(rays.angle);
       say(see, tr(passes > 0 ? "s1c0pass" : "s1c0all", { a: Math.round(rays.angle), p: Math.round(100 * passes) }));
@@ -172,11 +184,11 @@ export default function setup() {
   }
 
   createParts(steps,
-    () => ({ ray: rays.angle, rayTouched: rays.touched, angle, touched, yours: [...yours] }),
+    () => ({ ray: rays.angle, rayTouched: rays.touched, angle, touched, sent, yours: [...yours] }),
     (was) => {
       rays.angle = was.ray;
       rays.touched = was.rayTouched;
-      ({ angle, touched } = was);
+      ({ angle, touched, sent } = was);
       yours.clear();
       for (const [tilt, part] of was.yours) yours.set(tilt, part);
       for (const b of choices) setPressed(b, Number(b.dataset.angle) === angle);
@@ -191,7 +203,10 @@ export default function setup() {
     enter() {
       active = true;
       steps.lead();
-      if (steps.step === 1) sim.play();
+      if (steps.step === 1) {
+        if (sim.finished) sim.restart();       // the wave had ended when the reader left
+        sim.play();
+      }
       const pulse = () => {
         if (!active || rays.touched) return;
         if (steps.step === 0) rays.draw();
