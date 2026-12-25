@@ -398,6 +398,12 @@ body { font-size: 1.1rem; }
   .next-stage { left: auto; right: 0.1rem; bottom: 0; transform: none; padding: 0; min-width: 2.75rem; min-height: 2.75rem; }
 }
 
+/* a touch screen held sideways: from the last step of a stage on, the arrow to the stage before (prev-stage.js) is at
+   the left of the arrow to the next one, and the row of back / next leaves its room free (in stage 6, the row of the examples) */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .stage .ctl.nav:has(.maths:not([hidden])), .stage.extra .ctl.nav, .stage#s6 .ctl { padding-right: 3.2rem; }
+}
+
 /* the smallest phones held sideways: a little more for the figure's column, so that its controls stay in one row */
 @media (max-height: 500px) and (max-width: 720px) {
   .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 0.9rem; }
