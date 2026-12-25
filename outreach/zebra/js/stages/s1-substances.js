@@ -10,7 +10,9 @@
            gets its advantage back, and the picture draws again.
    "next" goes on at any moment: from step 0 without a patch, one is painted in the middle of the figure.
    "back" to steps 1, 2 or 3 empties the picture and paints the patch again, as it was when the step was first
-   reached. */
+   reached.
+   The patch is only there while the stage is on the screen: whoever comes back to steps 0, 1 or 2, or turns the
+   phone in them, paints it again. */
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible } from '../dom.js';
 import { setText, t } from '../i18n.js';
 import { KILL, SPREAD_U, SPREAD_V } from '../recipe.js';
@@ -58,6 +60,8 @@ export default function setup(skin) {
   let race = 'ahead';        // the other spreads faster: 'ahead'; as fast as the gold: 'same'; ahead again: 'back'
   let sinceRace = 0;         // seconds since it last changed
   let dead = false;          // has everything golden gone out?
+  let died = false;          // has the reader seen it go out, at any time?
+  let paintedOn = 0;         // the width of the screen when the patch was painted
   let restoring = false;     // a step before the eraser is being put back as it was (see move)
 
   const steps = createSteps('s1', EQUAL, (step, previous) => {
@@ -70,7 +74,10 @@ export default function setup(skin) {
       queueMicrotask(() => steps.goTo(PAINT));
       return;
     }
-    if (step === PAINT) painted = false;
+    if (step === PAINT) {
+      painted = false;
+      slow = true;            // the slow motion that the words promise
+    }
     showGuidance();
   });
 
@@ -85,8 +92,9 @@ export default function setup(skin) {
       patch = [[{ x: x - half, y }, { x: x + half, y }]];
       skin.paint(x - half, y, x + half, y);
       painted = true;
+      paintedOn = skin.width;
     }
-    const repaint = back && part > PAINT && part < ERASE;
+    const repaint = back && part > PAINT && part < ERASE && skin.width === paintedOn;    // on another screen, the reader paints
     restoring = repaint;
     steps.goTo(part);
     restoring = false;
@@ -111,7 +119,8 @@ export default function setup(skin) {
   }
 
   same.addEventListener('click', () => {
-    changeRace(race === 'same' ? 'back' : 'same');
+    // the head start given back before the gold has gone out: as at the beginning of the step
+    changeRace(race !== 'same' ? 'same' : died ? 'back' : 'ahead');
     showGuidance();
   });
 
@@ -172,6 +181,7 @@ export default function setup(skin) {
       if (sincePaint > NEW_PATCH || !painted) patch = [];
       patch.push([from, to]);
       painted = true;
+      paintedOn = skin.width;
       sincePaint = 0;
     }
     if (used === 'wipe') {
@@ -179,6 +189,12 @@ export default function setup(skin) {
       sinceRub = 0;
     }
   });
+
+  /* The marks of these steps are on the patch: without it, the reader paints another. */
+  function paintAgain() {
+    if (steps.step < STRIPES && (painted || steps.step > PAINT)) steps.goTo(PAINT);
+  }
+  window.addEventListener('resize', () => { if (active && skin.width !== paintedOn) paintAgain(); });
 
   /* The middle of the figure, where the first stroke and the first rub are asked for. */
   function middle() {
@@ -233,6 +249,7 @@ export default function setup(skin) {
       active = true;
       skin.show({ kill: KILL, stripe: skin.wideStripe, look: LOOKS.gold, shape: null });
       skin.sow(3);    // for the reader who arrives before anything has grown
+      paintAgain();
       skin.setSpeed(pace());
       showGuidance();
     },
@@ -248,7 +265,7 @@ export default function setup(skin) {
       sincePaint += dt;
       sinceRub += dt;
       sinceRace += dt;
-      if (race === 'same' && !dead && sinceRace > 1 && skin.goldShare() < 0.0005) dead = true;
+      if (race === 'same' && !dead && sinceRace > 1 && skin.goldShare() < 0.0005) dead = died = true;
       const speed = pace();
       ran += speed * dt;
       skin.setSpeed(speed);

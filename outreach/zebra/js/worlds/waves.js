@@ -17,6 +17,9 @@ const CELL = 0.5;                        // the side of a cell, in units of the 
 const SPREAD = DT / (CELL * CELL * 6);   // of u, for the nine-cell stencil below
 const REST = 1e-4;                       // a cell this calm stays at rest
 const TIRED = 0.8;                       // what a cut leaves: cells that cannot fire for a while
+const FIRES = 0.5;                       // u, from which a cell counts as firing
+const TURNS = FIRES * A - B;             // v, from which a firing cell goes out instead of setting off its neighbours
+const BY_THE_WORDS = 3;                  // cells: this near a closed one, a wave ends without being cut
 const TOP = 0.9999;                      // u never quite reaches 1 (see oneStep)
 
 export function createWaves() {
@@ -26,6 +29,15 @@ export function createWaves() {
   let tired = null;
   let nextFired = null;
   let closed = null;      // 1 where nothing happens: under the words
+
+  function isOpenAround(x, y) {
+    for (let row = y - BY_THE_WORDS; row <= y + 1 + BY_THE_WORDS; row++) {
+      for (let column = x - BY_THE_WORDS; column <= x + 1 + BY_THE_WORDS; column++) {
+        if (closed[row * columns + column]) return false;
+      }
+    }
+    return true;
+  }
 
   const waves = {
     hex: false,
@@ -73,6 +85,33 @@ export function createWaves() {
           if (Math.hypot(x - ax - t * alongX, y - ay - t * alongY) <= radius) act(y * columns + x);
         }
       }
+    },
+
+    /* Does any cell fire between these two corners, in cells? */
+    fires(left, top, right, bottom) {
+      for (let y = Math.max(0, Math.floor(top)); y <= Math.min(rows - 1, bottom); y++) {
+        for (let x = Math.max(0, Math.floor(left)); x <= Math.min(columns - 1, right); x++) {
+          if (fired[y * columns + x] > FIRES) return true;
+        }
+      }
+      return false;
+    },
+
+    /* Does any wave have a loose end? In a whole ring, every cell of the front is rested and every cell of the
+       back is tired; only at a loose end do the front and the back meet. */
+    hasLooseEnd() {
+      const crosses = (values, i, level) => {
+        const four = [values[i], values[i + 1], values[i + columns], values[i + columns + 1]];
+        return Math.min(...four) < level && Math.max(...four) > level;
+      };
+      for (let y = BY_THE_WORDS; y < rows - 1 - BY_THE_WORDS; y++) {
+        for (let x = BY_THE_WORDS; x < columns - 1 - BY_THE_WORDS; x++) {
+          const i = y * columns + x;
+          if ((fired[i] > FIRES) === (fired[i + 1] > FIRES) && (fired[i] > FIRES) === (fired[i + columns] > FIRES)) continue;
+          if (crosses(fired, i, FIRES) && crosses(tired, i, TURNS) && isOpenAround(x, y)) return true;
+        }
+      }
+      return false;
     },
 
     step(count) {

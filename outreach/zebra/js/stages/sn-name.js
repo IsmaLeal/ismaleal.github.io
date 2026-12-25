@@ -29,11 +29,11 @@ export default function setup(skin) {
   const word = () => field.value.trim() || t('snfirst');
 
   function showGuidance() {
-    showGuide('sn', typed ? 'snsee1' : 'snsee0', typed ? 'sndo1' : 'sndo0', typed ? 'snk' : '');
+    showGuide('sn', typed ? 'snsee1' : 'snsee0', typed ? (saved ? 'doGoOn' : 'sndo1') : 'sndo0', typed ? 'snk' : '');
     field.placeholder = t('snname');
     field.setAttribute('aria-label', t('snname'));
     setHighlighted(field, !typed);
-    setHighlighted(save, typed);
+    setHighlighted(save, typed && !saved);
   }
 
   function place() {
@@ -53,6 +53,7 @@ export default function setup(skin) {
 
   field.addEventListener('input', () => {
     typed = typed || field.value.trim() !== '';
+    saved = false;                 // what was kept is another word
     sinceKey = 0;
     showGuidance();
   });
@@ -70,6 +71,7 @@ export default function setup(skin) {
   save.addEventListener('click', () => {
     if (!active) return;
     saved = true;
+    showGuidance();
     skin.photograph(skin.shapeBox(ROOM)).toBlob((blob) => {
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);

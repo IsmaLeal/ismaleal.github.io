@@ -69,6 +69,8 @@ export default function setup(skin, view) {
   // the ghost can be laid on step 4 while the oats are the same as those of step 1
   const comparable = () => steps.step === 4 && ghost() && oats.length === before.get(map.data).oats.length;
   let comparing = false;     // the reader has asked for it
+  const compared = new Set();      // the countries where the reader has seen the comparison
+  let flatSeen = false;      // the reader has seen the mould of step 4 in the Netherlands
 
   const world = createOpenWorld({
     skin, view, model, look: MOULD, stepsPerSecond: 50,
@@ -133,6 +135,7 @@ export default function setup(skin, view) {
   const steps = createSteps('s6', 4, (step, previous) => {
     if (previous === 1 && step === 2) {
       // the network of step 1, to compare, if it has settled
+      compared.delete(map.data);
       before.set(map.data, { oats: oats.slice(), ghost: settled() ? map.ghostOf(model.first, model.columns, model.rows, world.side) : null });
     }
     if (step < 1 || previous < 1) oats = [];
@@ -143,6 +146,7 @@ export default function setup(skin, view) {
   });
 
   steps.move = (part, back) => {
+    if (back && part === 0) map.use(SPAIN);     // where its words say that "next" leads
     if (back && part === 1) oats = [];
     if (back && part > 1) oats = (before.get(map.data)?.oats ?? []).slice();
     steps.goTo(part);
@@ -166,9 +170,11 @@ export default function setup(skin, view) {
     } else if (steps.step === 3) {
       line = ['s6c8', 'doNext', 's6k3'];
     } else if (comparing) {
-      line = map.data === NETHERLANDS ? ['s6c10nl', 'doGoOn', 's6k3nl'] : ['s6c10', 's6donl', 's6k3'];
+      line = map.data === NETHERLANDS ? ['s6c10nl', 'doGoOn', 's6k3nl'] : ['s6c10', flatSeen ? 'doGoOn' : 's6donl', 's6k3'];
     } else {
-      const todo = count === 0 ? 's6domap' : !settled() ? 's6dowait' : comparable() ? 's6docompare' : 'doGoOn';
+      const seen = map.data === NETHERLANDS || flatSeen ? 'doGoOn' : 's6donl';
+      const todo = count === 0 ? 's6domap' : count < ENOUGH ? 's6do1' : !settled() ? 's6dowait'
+        : !comparable() ? 'doGoOn' : compared.has(map.data) ? seen : 's6docompare';
       line = ['s6c9', todo, 's6k5'];
     }
     steps.guide(...line);
@@ -178,7 +184,7 @@ export default function setup(skin, view) {
     setHighlighted(steps.nextButton, resting() || (steps.step === 1 && settled()) || (tokyo && settled()));
     setVisible(compare, Boolean(comparable()));
     setPressed(compare, comparing);
-    setHighlighted(compare, comparable() && !comparing && settled());
+    setHighlighted(compare, comparable() && !comparing && !compared.has(map.data) && settled());
     for (const [button, country] of countryButtons) {
       setVisible(button, onMap());
       setPressed(button, map.data === country);
@@ -213,6 +219,7 @@ export default function setup(skin, view) {
 
   compare.addEventListener('click', () => {
     comparing = !comparing && Boolean(comparable());
+    if (comparing && settled()) compared.add(map.data);
     showRelief();
     showGuidance();
   });
@@ -340,6 +347,7 @@ export default function setup(skin, view) {
       drawOats();
       drawTokyo();
       showRelief();
+      if (steps.step === 4 && map.data === NETHERLANDS && settled()) flatSeen = true;
       showGuidance();
     },
     translate: showGuidance,

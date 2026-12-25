@@ -17,7 +17,7 @@ const SPARK = 4;             // the radius of a spark, in cells
 const CUT = 3.5;             // and of the finger that cuts
 const BEAT = 2.6;            // seconds between the sparks that go off by themselves until the first touch
 const CURLED = 3;            // seconds after the last cut at which the ends have curled
-const ENOUGH = 60;           // pixels of cutting
+const LOOK = 0.25;           // seconds between one look at the waves and the next (lookAtWaves)
 const HEART_BEAT = 2.4;      // seconds between the beats of the heart: a spiral of this model turns
                              // about twice as fast (180 steps of the model, 1.2 s)
 const SHOCK = 0.9;           // what the shock does to every cell: it fires (u at least this)
@@ -52,7 +52,11 @@ export default function setup(skin, view) {
   let tappedAt = 0;         // seconds
   let cut = 0;              // pixels, since the grid was laid or the last shock
   let sinceCut = 0;         // seconds
-  let shocked = false;      // the reader has pressed "defibrillate" since the last cut
+  let loose = false;        // a cut has left loose ends
+  let spiral = false;       // and they have curled
+  let calm = false;         // no wave is left in the figure
+  let nextLook = 0;         // seconds
+  let shocked = false;      // the reader has stopped a spiral with "defibrillate", and has not made another
   let beats = 0;            // of the heart, since it was laid
   let lastBeat = -10;       // seconds, when the heart last beat
   let place = null;         // where the heart is: { x, y, zoom }, the top middle in pixels and pixels per unit
@@ -108,7 +112,9 @@ export default function setup(skin, view) {
     },
     onStart() {
       taps = 0;
-      cut = 0;
+      forgetCut();
+      calm = false;
+      nextLook = 0;
       nextBeat = 0;
       seconds = 0;
       shocked = false;
@@ -118,14 +124,31 @@ export default function setup(skin, view) {
   });
 
   const spark = (x, y) => model.spark(x / world.side, y / world.side, SPARK);
-  const curled = () => cut > ENOUGH && sinceCut > CURLED;
+
+  function forgetCut() {
+    cut = 0;
+    loose = false;
+    spiral = false;
+  }
+
+  /* What the finger has done to the waves: a stroke that has crossed none leaves no loose ends. */
+  function lookAtWaves() {
+    if (seconds < nextLook) return;
+    nextLook = seconds + LOOK;
+    const [left, top, width, height] = figureBox('s4');
+    calm = !model.fires(left / world.side, top / world.side, (left + width) / world.side, (top + height) / world.side);
+    if (cut === 0 || spiral) return;
+    loose = model.hasLooseEnd();
+    spiral = loose && sinceCut > CURLED;
+    if (loose) shocked = false;
+  }
 
   /* The shock: every cell of the heart fires at once, whatever it was doing. */
   function defibrillate() {
     const fired = model.first;
     for (let i = 0; i < fired.length; i++) if (!outside?.[i]) fired[i] = Math.max(fired[i], SHOCK);
-    shocked = true;
-    cut = 0;
+    shocked = shocked || spiral;
+    forgetCut();
   }
 
   /* A new heart, not yet placed: placeHeart() lays it once the figure keeps still. */
@@ -145,9 +168,10 @@ export default function setup(skin, view) {
   });
 
   steps.move = (part, back) => {
+    const spoilt = part === 2 && loose;    // on to the beat, with a spiral that hides it: the heart begins again
     steps.goTo(part);
-    if (!back || part === 0) return;       // back to step 0, the grid has just been laid
-    cut = 0;
+    if ((!back && !spoilt) || part === 0) return;       // back to step 0, the grid has just been laid
+    forgetCut();
     shocked = false;
     if (active) world.lay();
     showGuidance();
@@ -156,25 +180,25 @@ export default function setup(skin, view) {
   /* What the reader sees, what to do now and the key idea; "next" lights up once the step has been seen. */
   function showGuidance() {
     const step = steps.step;
-    const wasCut = cut > ENOUGH;
     let line;                  // [what to see, what to do, key idea]
     if (step === 0) {
-      line = curled() ? ['s4c2', 'doNext', 's4k'] : wasCut ? ['s4c1b', 's4dowatch'] : taps > 0 ? ['s4c1', 's4do1'] : ['s4c0', 's4do0'];
+      line = spiral ? ['s4c2', 'doNext', 's4k'] : loose ? ['s4c1b', 's4dowatch']
+        : taps > 0 ? ['s4c1', calm ? 's4do0' : 's4do1'] : ['s4c0', 's4do0'];
     } else if (step === 1) {
       line = ['s4c3', beats >= 2 ? 'doNext' : 's4dobeat', 's4k1'];
     } else if (step === 2) {
       line = ['s4c4', beats >= 2 ? 'doNext' : 's4dobeat', ''];
     } else if (step === 3) {
-      line = curled() ? ['s4c6', 'doNext', 's4k2'] : wasCut ? ['s4c1b', 's4dowatch'] : ['s4c5', 's4do1'];
+      line = spiral ? ['s4c6', 'doNext', 's4k2'] : loose ? ['s4c1b', 's4dowatch'] : ['s4c5', 's4do1'];
     } else {
-      line = shocked ? ['s4c9', 'doGoOn', 's4k3'] : curled() ? ['s4c8', 's4doshock', 's4k2b'] : wasCut ? ['s4c1b', 's4dowatch'] : ['s4c7', 's4do1'];
+      line = shocked ? ['s4c9', 'doGoOn', 's4k3'] : spiral ? ['s4c8', 's4doshock', 's4k2b'] : loose ? ['s4c1b', 's4dowatch'] : ['s4c7', 's4do1'];
     }
     if (fullView.full && line[1] === 'doGoOn') line[1] = 's4doleave';
     steps.guide(...line);
     const lead = line[1] === 'doNext';
     setHighlighted(steps.nextButton, lead);
     setVisible(shock, step === LAST_STEP);
-    setHighlighted(shock, step === LAST_STEP && curled());
+    setHighlighted(shock, step === LAST_STEP && spiral);
     again.disabled = step === 0 && taps === 0 && cut === 0;
     setHighlighted(again, false);
   }
@@ -188,7 +212,7 @@ export default function setup(skin, view) {
     model.cut(from.x / world.side, from.y / world.side, to.x / world.side, to.y / world.side, CUT);
     cut += Math.hypot(to.x - from.x, to.y - from.y);
     sinceCut = 0;
-    shocked = false;
+    spiral = false;
   });
   again.addEventListener('click', () => world.lay());
   shock.addEventListener('click', defibrillate);
@@ -214,13 +238,20 @@ export default function setup(skin, view) {
     world.lay();
   }
 
-  /* Where to cut the ring: a dashed line from the last spark outwards, towards the middle of the figure. */
+  /* Where to cut the ring: a dashed line from the last spark outwards, towards the middle of the figure. It goes
+     with the ring, which has to be crossed: where the ring has passed there is nothing to cut. */
   function showCut([x, y]) {
     const [middleX] = middle();
+    const [left, , width] = figureBox('s4');
     const side = x > middleX ? -1 : 1;
-    const points = [[x + side * 14, y], [x + side * 150, y]];
-    skin.dashes(points);
-    skin.word(t('s4oncut'), x + side * 82, y - 24);
+    const room = side > 0 ? left + width - x : x - left;
+    let ring = 0;            // pixels from the spark
+    while (ring < room && !model.fires((x + side * ring) / world.side, y / world.side, (x + side * ring) / world.side, y / world.side)) ring += world.side;
+    if (ring >= room - 20) return;
+    const start = Math.max(14, ring - 68);
+    const end = Math.min(start + 136, room);
+    skin.dashes([[x + side * start, y], [x + side * end, y]]);
+    skin.word(t('s4oncut'), x + side * (start + end) / 2, y - 24);
   }
 
   /* The heart's outline, and the point that beats: it glows when it sparks. */
@@ -275,8 +306,9 @@ export default function setup(skin, view) {
         }
         world.draw(dt);
         if (taps === 0 && cut === 0) skin.callOut(x, y, t('s4tap'), seconds);
-        if (taps === 1 && cut < ENOUGH && lastTap && seconds - tappedAt > 0.8) showCut(lastTap);
+        if (taps > 0 && !loose && !spiral && lastTap && seconds - tappedAt > 0.8) showCut(lastTap);
       }
+      lookAtWaves();
       showGuidance();
     },
     translate: showGuidance,

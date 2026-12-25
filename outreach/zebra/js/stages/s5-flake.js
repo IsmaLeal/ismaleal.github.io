@@ -22,7 +22,7 @@ export default function setup(skin, view) {
   const model = createFlake();
   const owner = {};                // the name under which this stage takes the view
   let active = false;
-  let moved = 0;                   // times that the reader has moved the slider
+  let moved = 0;                   // times that the reader has moved the slider while a crystal grew
   let grown = 0;                   // cells the crystal should have reached by now
   let place = null;                // { x, y, side }: its middle, and pixels per cell
 
@@ -38,15 +38,15 @@ export default function setup(skin, view) {
   }
 
   function showGuidance() {
-    const state = place && model.isFull ? 2 : moved > 0 ? 1 : 0;
+    const state = place && model.isFull ? (moved > 0 ? 2 : 3) : moved > 0 ? 1 : 0;
     showGuide('s5', `s5see${state}`, `s5do${state}`, moved > 0 ? 's5k' : '');
-    setHighlighted(slider, moved === 0);
-    setHighlighted(again, moved > 0 && model.isFull);
+    setHighlighted(slider, state === 0);
+    setHighlighted(again, state >= 2);
     slider.setAttribute('aria-label', t('s5knob'));
   }
 
   slider.addEventListener('input', () => {
-    moved += 1;
+    if (!model.isFull) moved += 1;     // on a crystal that has stopped, the air changes nothing
     showGuidance();
   });
   again.addEventListener('click', start);

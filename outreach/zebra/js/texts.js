@@ -725,6 +725,14 @@ export const TEXTS = {
     en: 'This snowflake is the story of the air you gave it, from the middle to the tips.',
   },
   s5do2: { es: 'Haz otro distinto, o dale a «seguir ↓».', en: 'Make a different one, or press “go on ↓”.' },
+  s5see3: {
+    es: 'Ha crecido entero en el mismo aire.',
+    en: 'It has grown all the way in the same air.',
+  },
+  s5do3: {
+    es: 'Haz «otro copo», y mueve la barra mientras crece.',
+    en: 'Make “another one”, and move the slider while it grows.',
+  },
   s5dry: { es: 'aire seco', en: 'dry air' },
   s5damp: { es: 'húmedo', en: 'damp' },
   s5knob: { es: 'humedad del aire', en: 'dampness of the air' },

@@ -41,6 +41,7 @@ export default function setup(skin) {
   let active = false;
   let moved = false;
   const ends = { low: false, high: false };     // has the knob been at each end of the strip?
+  let beenFull = false;     // the reader has been on the whole screen
   let empty = false;        // the reader has emptied the picture and not touched it since
   let seconds = 0;          // since the picture was emptied
   let lookIndex = 0;
@@ -49,6 +50,7 @@ export default function setup(skin) {
   let dead = false;         // the gold has gone out everywhere by itself (not by "clear all")
 
   const fullView = createFullView('s2', fullButton, (full) => {
+    beenFull = true;
     if (!full) {
       maths.close();
       putBack();
@@ -84,27 +86,25 @@ export default function setup(skin) {
     apply();
   }
 
-  /* The strip shows the patterns of the starting numbers: with others, it fades. */
-  function markStrip() {
-    const same = Math.abs(Number(knobs.feed.value) - FEED) < 1e-6
-      && Math.abs(SPREAD_U / Number(knobs.ratio.value) - SPREAD_V) < 1e-4;
-    slider.classList.toggle('other', !same);
-  }
+  /* The strip, and the captions of its patterns, are of the starting numbers. */
+  const onStrip = () => Math.abs(Number(knobs.feed.value) - FEED) < 1e-6
+    && Math.abs(SPREAD_U / Number(knobs.ratio.value) - SPREAD_V) < 1e-4;
 
   /* What the picture shows, what to do and the key idea; the two lines stay on the whole screen. */
   function showGuidance() {
     let see = moved ? PATTERNS.find(([upTo]) => kill() < upTo)[1] : 's2c0';
-    let todo = !moved ? 's2do0' : !ends.low || !ends.high ? 's2do1' : 's2do2';
+    let todo = !moved ? 's2do0' : !ends.low || !ends.high ? 's2do1' : beenFull ? 'doGoOn' : 's2do2';
     if (isFull()) todo = 's2dofull';
+    if (!onStrip()) see = 's2k';
     if (empty) [see, todo] = ['s2cempty', 's2doempty'];
     if (dead) [see, todo] = ['s2dead', 's2dodead'];
     showGuide('s2', see, todo, moved ? 's2k' : '');
     setHighlighted(slider, !moved);
-    setHighlighted(fullButton, moved && ends.low && ends.high && !isFull());
+    setHighlighted(fullButton, moved && ends.low && ends.high && !beenFull);
     slider.setAttribute('aria-label', t('s2knob'));
     for (const [name, knob] of Object.entries(knobs)) knob.setAttribute('aria-label', t(`s2${name}`));
     lookButton.textContent = t('s2look')(t('s2looks')[lookIndex]);
-    markStrip();
+    slider.classList.toggle('other', !onStrip());      // with other numbers, the strip fades
   }
 
   slider.addEventListener('input', () => {
@@ -117,7 +117,7 @@ export default function setup(skin) {
   for (const knob of Object.values(knobs)) {
     knob.addEventListener('input', () => {
       apply();
-      markStrip();
+      showGuidance();
     });
   }
   lookButton.addEventListener('click', () => {
@@ -171,7 +171,10 @@ export default function setup(skin) {
         if (!skin.isClear(x, y, 12)) continue;
         skin.drop(x, y);
         rainOwed -= 1;
-        empty = false;
+        if (empty) {
+          empty = false;
+          showGuidance();
+        }
       }
       rainOwed = Math.min(rainOwed, 1);
       // the gold may go out everywhere with some numbers: v = 0 then stays, even if the numbers

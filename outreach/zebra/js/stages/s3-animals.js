@@ -100,6 +100,7 @@ const ANIMALS = {
   },
 };
 
+const SETTLED = 1;           // seconds after which the page has stopped moving, and what grows by itself can be sown
 const HINT_SECONDS = 2.6;    // one pass of the ring along the stroke, and a short rest
 
 /* The angelfish grows to twice its length, by GROW_STEPS stretches over GROW_SECONDS. */
@@ -166,6 +167,8 @@ export default function setup(skin) {
   let growing = 0;          // stretches of the angelfish still to come
   let grown = false;        // has the angelfish grown since it was last empty?
   let played = false;       // has the reader moved the slider of step 7?
+  let letGo = false;        // and let go of it?
+  let regrows = false;      // the small drops of placeAgain() are still to fall
   let waiting = false;      // "next" does not light up yet: the pattern of the step is still to grow
 
   const toldStepByStep = () => name === 'cheetah' || name === 'giraffe';
@@ -217,7 +220,7 @@ export default function setup(skin) {
       showGuide('s3', `s3c${name}`, 's3doother', `s3k${name}`);
     } else {
       const see = { [CHEST]: ['s3c2', Math.floor(spotsAcross(CHEST_DEPTH))], [NARROW]: ['s3c3', decimal(spotsAcross(tailWidthAt(TAIL_POINT)))] }[step];
-      const todo = step === PLAY ? 's3do7' : ready() || (step !== TOUCH && step !== GIRAFFE) ? 'doNext' : 's3dowait';
+      const todo = step === PLAY ? (letGo ? 's3doother' : 's3do7') : ready() || (step !== TOUCH && step !== GIRAFFE) ? 'doNext' : 's3dowait';
       showGuide('s3', see ?? `s3c${step}`, todo, `s3k${step}`, true);
     }
     for (const [animal, button] of Object.entries(buttons)) setPressed(button, animal === name);
@@ -243,11 +246,20 @@ export default function setup(skin) {
     sinceDrawn = 0;
     grown = false;
     growing = 0;
+    regrows = false;
     seconds = 0;
     showGuidance();     // the words and the controls first: the figure is what they leave
     size = ANIMALS[name].size ?? 1;
     show();
     skin.wipe();
+  }
+
+  /* The silhouette again, after another stage or on a screen of another size. In the steps that speak of what has
+     grown on it, it grows again by itself. */
+  function placeAgain() {
+    place();
+    regrows = toldStepByStep() && steps.step !== TOUCH && steps.step !== GIRAFFE;
+    if (regrows && steps.step === PLAY) applySlider();
   }
 
   /* The silhouette at its size, in the middle of the figure; the stripes as far apart as at its full size. */
@@ -346,10 +358,12 @@ export default function setup(skin) {
   // a pattern grown with some numbers does not always turn into the one that others give
   slider.addEventListener('change', () => {
     if (!active) return;
+    letGo = true;
     skin.wipe();
     sow();
+    showGuidance();
   });
-  window.addEventListener('resize', () => { if (active) place(); });
+  window.addEventListener('resize', () => { if (active) placeAgain(); });
   // on the cheetah and the giraffe the finger drops nothing itself: its first touch sows the small drops
   skin.listen(byId('s3').querySelector('.play'), () => (ANIMALS[name].seeds ? 'sow' : 'drop'), (tool, distance, from, to) => {
     if (tool === 'drop' && !drawn && !skin.canGrow(from.x, from.y) && !skin.canGrow(to.x, to.y)) return;    // beside the animal
@@ -403,7 +417,7 @@ export default function setup(skin) {
   return {
     enter() {
       active = true;
-      place();
+      placeAgain();
     },
     leave() {
       active = false;
@@ -427,7 +441,12 @@ export default function setup(skin) {
         }
         showGuidance();
       }
-      if (!drawn) drawHint();
+      if (regrows && (drawn || seconds > SETTLED)) {
+        regrows = false;
+        if (!drawn) sow();
+        showGuidance();
+      }
+      if (!drawn && !regrows) drawHint();
       const step = steps.step;
       // "next" waits until the pattern has grown, and lights up then
       if (toldStepByStep() && (step === TOUCH || step === GIRAFFE) && waiting && ready()) showGuidance();

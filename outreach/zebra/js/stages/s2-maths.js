@@ -253,6 +253,7 @@ export default function setupMaths(panel, onToggle) {
     STEPS[step].tap(row, MIDDLE + (Math.random() - 0.5) * CELLS * 0.6, Number(sliders.height.value));
     seen = false;
     sizes = shapeSizes();
+    write();
     row.draw();
   });
 
