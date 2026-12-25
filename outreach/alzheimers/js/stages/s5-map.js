@@ -32,6 +32,7 @@ export default function setup(world) {
     brain.show(new Float32Array(regions.length).fill(lightOf(c)), { smooth: begins, phase: small.time * 0.8 });
   });
   const brain = world.brain("c5", {
+    wider: 1.1,
     onHover: (i, x, y) => showCard(i === null ? null : regions[i], x, y),
     onTap: (i, x, y, touch) => showCard(i === null ? null : regions[i], x, y, { touch }),
     onTurn: hideCard,
@@ -58,14 +59,13 @@ export default function setup(world) {
   function write() {
     const scene = sceneNow();
     const { state } = scene === BRAIN ? small : plane;
-    if (state === "held") return;       // the words stay as they are: the map must not move under the finger
     let told = state;
-    if (scene === BRAIN && state === "rest") told = small.lastIll ? "all" : "none";
-    if (scene === BRAIN && state === "rest" && ends.size < 2) told += "only";      // where to try
-    tell(caption, tr(`s5c${scene}${told}`));
+    // the brain and the map say how it ends: the words only ask for the end that has not been seen yet
+    if (scene === BRAIN) told = ends.size ? (ends.has(true) ? "ill" : "clean") : "idle";
+    tell(caption, scene === BRAIN && ends.size > 1 ? "" : tr(`s5c${scene}${told}`));
     const idea = {
       [RAIN]: state === "rest", [TWINS]: state === "rest", [STAIRS]: state === "rest",
-      [BRAIN]: ends.size > 1 && state === "rest",
+      [BRAIN]: ends.size > 1,
     }[scene];
     showKeyIdea(key, idea ? tr(`s5k${scene}`) : "");
     key.classList.remove("seen");

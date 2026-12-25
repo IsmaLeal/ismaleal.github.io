@@ -451,7 +451,9 @@ body { font-size: 1rem; }
   .stage .pair:not(.graph) { display: contents; }
   .stage .pair .cv { flex: 1 1 13rem; height: auto; order: 2; }
   .stage .pair .cv.chart { flex-basis: 14rem; min-height: 8.5rem; max-height: none; }
-  .stage#s5 .pair .cv.chart { min-height: 13.5rem; }       /* the reader touches this map: the words under it can wait */
+  /* the brain has most of the room; the reader touches the map, which is never too low for a finger */
+  .stage#s5 .pair .cv.small { flex: 1.7 1 0; margin-inline: -0.7rem; }
+  .stage#s5 .pair .cv.chart { flex: 1 1 0; min-height: 10.5rem; }
   /* told step by step: the key idea comes when the step is over, over the figure, where it is seen */
   .stage.steps .txt .key { order: 1; margin: 0; }
   /* the way on is always at hand */
@@ -559,6 +561,7 @@ body { font-size: 1rem; }
   .stage .fig { order: 0; width: auto; min-height: 0; gap: 0.3rem; }
   .stage .fig .cv { flex: 1 1 0; height: auto; min-height: 0; }
   .stage .pair { flex: 1 1 0; height: auto; min-height: 0; grid-template-columns: 1fr 1.25fr; }
+  .stage#s5 .pair { grid-template-columns: 1.5fr 1fr; }
   .stage .pair .cv { height: 100%; }
   .stage .txt { align-self: stretch; margin-top: 0; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(205, 200, 122, 0.5) transparent; padding: 0 0.5rem 0.2rem 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
   .stage .txt .ttl { font-size: 1.3rem; }
