@@ -600,6 +600,33 @@ export default function setup() {
     }
   }
 
+  /* Beside the stick or the arrows, at a cut: the ground from above, small, with the line of the
+     cut through the point. It follows the point at once. */
+  function drawMap({ control: [centreX, centreY], cut }) {
+    if (cut === 0) return;
+    const side = 2 * STICK + 4;
+    const upright = centreX > view.width / 3;      // the control is in the middle: the map goes to its left
+    const left = upright ? 14 + big(13) : centreX + STICK + 30 + big(13), top = centreY - side / 2;
+    const px = (gx) => left + side * gx, py = (gy) => top + side * (1 - gy);
+    ctx.save();
+    ctx.globalAlpha = 0.85 * cut;
+    ctx.fillStyle = COLOR.bg;
+    ctx.fillRect(left, top, side, side);
+    ctx.restore();
+    stroke(ctx, { color: COLOR.ink, width: 1.4, alpha: 0.7 * cut }, () => ctx.rect(left, top, side, side));
+    const letter = { size: 13, italic: true, base: 'middle', align: 'center', alpha: cut };
+    label(ctx, 'x', left + side / 2, top + side + 0.75 * big(13), { ...letter, color: REAL });
+    label(ctx, 'y', left - 0.6 * big(13), top + side / 2, { ...letter, color: ALONG_Y });
+    stroke(ctx, { color: cutAlong === 'x' ? REAL : ALONG_Y, width: 3, alpha: cut, cap: 'round' }, () => {
+      path(cutAlong === 'x' ? [[px(0), py(y)], [px(1), py(y)]] : [[px(x), py(0)], [px(x), py(1)]]);
+    });
+    ctx.save();
+    ctx.globalAlpha = cut;
+    dot(ctx, px(x), py(y), 5.5, COLOR.bg);
+    dot(ctx, px(x), py(y), 4, COLOR.ink);
+    ctx.restore();
+  }
+
   /* Over the scene: the two slopes of the sheet as partial derivatives, as large as fits. */
   function drawFormula({ right }) {
     const { alongX, alongY } = ground(x, y);
@@ -654,6 +681,7 @@ export default function setup() {
     if (name() !== 'fog') drawWay(where);
     drawPoint(where);
     drawControl(where);
+    drawMap(where);
     if (from('lineX')) drawFormula(where);
   }
 
