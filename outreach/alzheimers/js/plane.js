@@ -51,7 +51,7 @@ export class Plane {
   /* onChange(state, info), after every change. The states: "idle", "held" (the
      point is in the hand), "run", "low" (the twins
      have next to nothing left), "rest". onBrain(c, begins): in the scene of the brain, the protein of the point that
-     travels now, on every frame; begins: it has just been let go. */
+     is in the hand or travels now, on every frame; begins: it has just been taken or let go. */
   constructor(canvas, onChange, onBrain = null) {
     this.canvas = canvas;
     this.onChange = onChange;
@@ -123,17 +123,17 @@ export class Plane {
       if (!this.box || held !== null) return;
       this.canvas.setPointerCapture(event.pointerId);
       held = event.pointerId;
-      if (this.scene === TRAILS) this.hold(place(event)); else this.touch(place(event));
+      if (this.carried) this.hold(place(event)); else this.touch(place(event));
     });
     this.canvas.addEventListener("pointermove", (event) => {
       if (event.pointerId !== held) return;
-      if (this.scene === TRAILS && this.state === "held") this.hold(place(event));
+      if (this.carried && this.state === "held") this.hold(place(event));
     });
     for (const name of ["pointerup", "pointercancel"]) {
       this.canvas.addEventListener(name, (event) => {
         if (event.pointerId !== held) return;
         held = null;
-        if (this.scene === TRAILS && this.state === "held") this.touch(this.point);
+        if (this.carried && this.state === "held") this.touch(this.point);
       });
     }
     this.canvas.addEventListener("keydown", (event) => {
@@ -149,6 +149,11 @@ export class Plane {
     });
   }
 
+  /* The scenes where the point goes with the hand, and its time begins when it is let go. */
+  get carried() {
+    return this.scene === TRAILS || this.scene === BRAIN;
+  }
+
   /* The place where the point is to be let go now, if there is one left. */
   get goal() {
     return this.scene === TRAILS ? PLACES[this.placed] : undefined;
@@ -158,10 +163,12 @@ export class Plane {
     return Math.hypot(((l - place.l) / BEST) * this.box.w, ((c - place.c) / TOP) * this.box.h) < NEAR;
   }
 
-  /* The point is in the hand: the time stands still for its glass. Taken on its way from a place, it goes back to it. */
+  /* The point is in the hand: the time stands still for its glass. Taken on its way from a place, it goes back to it.
+     There is one brain: a point still on its way gives it up to the one in the hand. */
   hold({ c, l }) {
-    if (this.goal && this.state === "run") this.runs.pop();
+    if ((this.goal || this.scene === BRAIN) && this.state === "run") this.runs.pop();
     this.point = { c, l };
+    if (this.scene === BRAIN) this.onBrain(c, this.state !== "held");
     if (this.state !== "held") this.change("held");
     this.loop.start();
   }
@@ -342,6 +349,7 @@ export class Plane {
     if (this.scene === STAIRS) this.drawStairs(ctx, at);
     if (this.scene === RAIN && this.state === "idle") dot(ctx, at([this.point.c, this.point.l]), 9, INK, true);
     if (this.scene === BRAIN && this.state === "idle") dot(ctx, at([0.2, 0.1]), 7, INK, true);
+    if (this.scene === BRAIN && this.state === "held") dot(ctx, at([this.point.c, this.point.l]), 7, INK, true);
     if (this.aimed && this.canvas.matches(":focus-visible")) dot(ctx, at([this.point.c, this.point.l]), 5, CHANGE);
   }
 

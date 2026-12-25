@@ -58,6 +58,7 @@ export default function setup(world) {
   function write() {
     const scene = sceneNow();
     const { state } = scene === BRAIN ? small : plane;
+    if (state === "held") return;       // the words stay as they are: the map must not move under the finger
     let told = state;
     if (scene === BRAIN && state === "rest") told = small.lastIll ? "all" : "none";
     if (scene === BRAIN && state === "rest" && ends.size < 2) told += "only";      // where to try
