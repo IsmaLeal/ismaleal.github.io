@@ -1,6 +1,6 @@
 /* Stage 6 · the end. The two equations of the model (equation (10) of the report), alone and with no words. At a touch they
-   go down, and the brain comes over them. Then every touch of the brain is a firework that comes out of a term of the
-   equations (fireworks.js); the first one stops half way, for a label that says what comes. In the second step, over the
+   go down, and the brain comes over them. Then every touch is a firework that comes out of a term of the equations and
+   bursts in a random region (fireworks.js); the first one stops half way, for a label that says what comes. In the second step, over the
    same brain, the thanks and where all this comes from. */
 import { byId, createSteps, lessMotion, showKeyIdea, tell, tr } from "../dom.js";
 import { Fireworks } from "../fireworks.js";
@@ -48,7 +48,7 @@ export default function setup(world) {
     holder.append(row);
   }
 
-  const brain = world.brain("c6", { onTap: (i, x, y) => { if (state === "brain") fire(i === null ? nearestTo(x, y) : i); }, zoomable: false, curved: true });
+  const brain = world.brain("c6", { onTap: () => { if (state === "brain") fire(); }, zoomable: false, curved: true, ringed: false });
   const works = new Fireworks(brain, world, lessMotion());
   const first = brain.yaw;
 
@@ -68,7 +68,16 @@ export default function setup(world) {
     const box = frame.getBoundingClientRect();
     return [x - box.left, y - box.top];
   };
-  const nearestTo = (x, y) => brain.nearest(...inFrame(x, y), Infinity);
+
+  /* Where the next firework bursts, wherever the reader touches: any region of the side that is seen, but for the last ones. */
+  const latest = [];
+  function anywhere() {
+    const seen = brain.screen.map(([, , z], i) => (z > 0 && !latest.includes(i) ? i : -1)).filter((i) => i >= 0);
+    const region = seen[Math.floor(Math.random() * seen.length)];
+    latest.push(region);
+    if (latest.length > 10) latest.shift();
+    return region;
+  }
 
   function paint() {
     if (state !== "equations") {
@@ -138,14 +147,14 @@ export default function setup(world) {
   }
   pause.querySelector("button").addEventListener("click", goOn);
 
-  function fire(region) {
+  function fire() {
     if (held) return;
     const { element, colour } = terms[fired % terms.length];
     const box = element.getBoundingClientRect();
     fired += 1;
     const stops = fired === 1 && steps.step === 0;
     held = stops;                  // until the label has been read, no other firework
-    works.fire(region, colour, inFrame(box.left + box.width / 2, box.top + box.height / 2), stops ? hold : null);
+    works.fire(anywhere(), colour, inFrame(box.left + box.width / 2, box.top + box.height / 2), stops ? hold : null);
     if (!lessMotion()) {
       for (const move of element.getAnimations()) move.cancel();
       element.animate([{ transform: "scale(1.3)", filter: "brightness(1.5) drop-shadow(0 0 0.5em currentColor)" }, { transform: "none", filter: "none" }], { duration: 900, easing: "ease-out" });
@@ -158,18 +167,13 @@ export default function setup(world) {
   frame.addEventListener("click", (event) => {
     if (pause.contains(event.target)) return;
     if (state === "equations") comeOut();
-    else if (state === "brain" && event.target !== brain.canvas) fire(Math.floor(Math.random() * brain.regions.length));
+    else if (state === "brain" && event.target !== brain.canvas) fire();
   });
-  // with the keyboard: Enter is a touch, and the arrows go from one region to another
+  // with the keyboard: Enter is a touch
   brain.canvas.addEventListener("keydown", (event) => {
-    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (way && state === "brain") brain.hover = brain.towards(brain.hover, way);
-    else if (event.key === "Enter" || event.key === " ") {
-      if (state === "equations") comeOut();
-      else if (state === "brain") fire(brain.hover === null ? Math.floor(Math.random() * brain.regions.length) : brain.hover);
-    } else return;
+    if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    paint();
+    if (state === "equations") comeOut(); else if (state === "brain") fire();
   });
 
   function write() {
@@ -190,7 +194,7 @@ export default function setup(world) {
     if (now === 0) {
       loop.stop();
       works.clear();
-      Object.assign(brain, { yaw: first, zoom: 1, hover: null });
+      Object.assign(brain, { yaw: first, zoom: 1 });
       held = false;
       pause.hidden = true;
       fired = 0;

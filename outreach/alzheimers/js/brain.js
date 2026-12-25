@@ -102,6 +102,7 @@ export class Brain {
        onTurn()                                 a drag or a pinch begins
        zoomable (default true)                  wheel and pinch zoom
        curved (default false)                   always the main fibres as curves, whatever edges.js says
+       ringed (default true)                   the region under the mouse has a ring
        wider (default 1)                        how much larger it is where the width of the canvas is what limits it
      } */
   constructor(canvas, regions, fibres, options = {}) {
@@ -116,6 +117,7 @@ export class Brain {
     this.glows = null;      // the light of each region, for a surface in many colours (cortex.js), or null
     this.cortex = null;     // the Cortex that draws the surface, once loaded
     this.zoomable = options.zoomable !== false;
+    this.ringed = options.ringed !== false;
     this.wider = options.wider || 1;
     this.yaw = YAW;
     this.pitch = PITCH;
@@ -181,6 +183,7 @@ export class Brain {
         p.x = event.clientX;
         p.y = event.clientY;
       } else if (event.pointerType === "mouse") {
+        if (!this.ringed) return;
         const [px, py] = this.local(event);
         this.setHover(this.nearest(px, py, 14), event);
         return;
@@ -253,20 +256,6 @@ export class Brain {
       const [px, py] = this.local(event);
       this.zoomAt(px, py, Math.exp(-event.deltaY * 0.0015));
     }, { passive: false });
-  }
-
-  /* The region that is next to this one that way on the screen ([-1, 0] is left), or this one if there is none; from null, the one in the middle. */
-  towards(from, [wx, wy]) {
-    if (from === null) return this.nearest(this.width / 2, this.height / 2, Infinity);
-    const [x0, y0] = this.screen[from];
-    let best = from;
-    let least = Infinity;
-    this.screen.forEach(([x, y], i) => {
-      const along = (x - x0) * wx + (y - y0) * wy;
-      const aside = Math.abs((x - x0) * wy) + Math.abs((y - y0) * wx);
-      if (along > 1 && along + 2 * aside < least) { least = along + 2 * aside; best = i; }
-    });
-    return best;
   }
 
   /* The distance between the first two pointers, in client pixels. */
