@@ -34,6 +34,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
+  clickIntoMiddle,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -1016,11 +1017,10 @@ export default function setup() {
     done.add('mix');
   });
   // a slider let go near the middle clicks into it: the average is seen
-  mixSlider.addEventListener('change', () => {
-    atMean = mix >= MIX_MIDDLE[0] && mix <= MIX_MIDDLE[1];
+  clickIntoMiddle(mixSlider, MIX_MIDDLE, (inMiddle) => {
+    atMean = inMiddle;
     if (!faces || !atMean) return;
     mix = 0.5;
-    mixSlider.value = Number(mixSlider.max) / 2;
     sawMean = true;
   });
   canvas.addEventListener('pointerdown', onPointerDown);

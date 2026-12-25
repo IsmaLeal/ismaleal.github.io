@@ -27,6 +27,25 @@ export function pointerPosition(canvasElement, event) {
   return [event.clientX - box.left, event.clientY - box.top];
 }
 
+/* A slider that, let go near its middle, clicks into it: near is from near[0] to near[1], with the
+   ends of the slider at 0 and 1. The arrow keys let go of it at every press: one that brings it
+   near clicks too, and one that starts near does not, or the keys could not leave the middle.
+   onLetGo(inMiddle) is called each time it is let go. */
+export function clickIntoMiddle(slider, near, onLetGo) {
+  const isNear = () => {
+    const share = Number(slider.value) / Number(slider.max);
+    return share >= near[0] && share <= near[1];
+  };
+  let keyFromNear = false;   // it is moved by a key, pressed when it was near already
+  slider.addEventListener('keydown', () => { keyFromNear = isNear(); });
+  slider.addEventListener('pointerdown', () => { keyFromNear = false; });
+  slider.addEventListener('change', () => {
+    const middle = Number(slider.max) / 2;
+    if (isNear() && !keyFromNear) slider.value = middle;
+    onLetGo(Number(slider.value) === middle);
+  });
+}
+
 /* Writes the formula `latex` in an element, with KaTeX (loaded by index.html). */
 export function renderMath(element, latex) {
   if (!element) return;

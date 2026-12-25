@@ -66,12 +66,12 @@ export default {
     en: 'The ones on the far right look the least alike. | Tap more dots, or press next.',
   },
   s8c3: {
-    es: '¿Y si le doy algo que no es una cara? Intenta rehacer la taza con caras propias, y sale… eso. | Prueba con tu mano o tu gato: 📷 cámara o sube una foto.',
-    en: 'What if I give it something that isn’t a face? It tries to rebuild the mug with eigenfaces and gets… that. | Try your hand or your cat: 📷 camera or upload a photo.',
+    es: '¿Y si le doy algo que no es una cara? Intenta rehacer la taza con caras propias, y sale… eso. | Prueba con tu mano o tu gato (📷 cámara o sube una foto), dale a otro ejemplo, o pasa a la siguiente etapa.',
+    en: 'What if I give it something that isn’t a face? It tries to rebuild the mug with eigenfaces and gets… that. | Try your hand or your cat (📷 camera or upload a photo), press another example, or go to the next stage.',
   },
   s8c3upside: {
-    es: '¿Y una cara del revés? Intenta rehacerla con caras propias, y sale… eso. | Prueba con tu mano o tu gato: 📷 cámara o sube una foto.',
-    en: 'And a face upside down? It tries to rebuild it with eigenfaces and gets… that. | Try your hand or your cat: 📷 camera or upload a photo.',
+    es: '¿Y una cara del revés? Intenta rehacerla con caras propias, y sale… eso. | Prueba con tu mano o tu gato (📷 cámara o sube una foto), o pasa a la siguiente etapa.',
+    en: 'And a face upside down? It tries to rebuild it with eigenfaces and gets… that. | Try your hand or your cat (📷 camera or upload a photo), or go to the next stage.',
   },
   s8c3live: {
     es: 'Lo que quieras, mientras no sea una cara. | Ponlo dentro del recuadro y dale a 📸 hacer foto.',

@@ -28,7 +28,7 @@ import {
   textSize, isPhone,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, showKeyIdea, createSteps, seeAndDo,
+  byId, setVisible, setHighlighted, showKeyIdea, createSteps, seeAndDo, clickIntoMiddle,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -999,11 +999,10 @@ export default function setup() {
     mixTouched = true;
   });
   // a slider let go near the middle clicks into it: the ghost is seen
-  mixSlider.addEventListener('change', () => {
-    atGhost = mix >= MIDDLE[0] && mix <= MIDDLE[1];
+  clickIntoMiddle(mixSlider, MIDDLE, (inMiddle) => {
+    atGhost = inMiddle;
     if (!atGhost) return;
     mix = 0.5;
-    mixSlider.value = Number(mixSlider.max) / 2;
     sawGhost = true;
   });
   addButton.addEventListener('click', () => {

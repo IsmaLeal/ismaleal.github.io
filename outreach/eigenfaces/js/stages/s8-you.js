@@ -385,7 +385,8 @@ export default function setup() {
     if (!face) return '';
     if (step === STEP_LOOKALIKES) return tapped ? 'next' : 'dot';
     if (step === STEP_EDIT) return touchedEdits.size > 1 ? 'next' : `edit${touchedEdits.size}`;
-    return triedOwn ? 'next' : 'camera';
+    // a photo of theirs is an invitation: the examples are enough to go on
+    return triedOwn || objectExample >= OBJECT_EXAMPLES.length ? 'next' : 'camera';
   }
 
   function showGuidance(step) {
