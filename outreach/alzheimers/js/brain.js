@@ -19,7 +19,8 @@ const HALF_HEIGHT = 29;
 const MEAN_VOLUME = 7600;  // of a region, in the units of regions.json: a point of the usual size
 const FADE_MS = 380;       // a change of data
 const FLIGHT_MS = 600;     // the way to another view
-const LEAVE_MS = 5200;     // the way back from a few regions seen from close
+const LEAVE_MS = 3700;     // the way back from a few regions seen from close
+const RING = 2.9;          // the ring of a marked region, in radii of a usual point
 const CLOSE = 3;           // and how much larger they are seen, at most
 // A finger covers what it touches: it may move further than a mouse within a tap, and reach further.
 const TAP_MOVE = { mouse: 5, touch: 12 };
@@ -346,10 +347,13 @@ export class Brain {
     return ease(Math.max(0, Math.min(1, (this.reveal - from) / 0.3)));
   }
 
-  /* From close to these regions, with all of them in sight, back to the first view: the eye stays with them for a
-     moment, and then goes away slowly. */
-  leaveFrom(indices) {
-    if (lessMotion() || this.canvas.clientWidth === 0) return;
+  /* The radius of the point of a usual region, at this zoom; a ring of its own (marked) is RING times that. */
+  pointSize() { return Math.max(3.4, Math.min(this.width, this.height) / 62) * Math.min(1.5, Math.max(1, this.zoom ** 0.4)); }
+
+  /* Close to these regions, with all of them in sight and `room` pixels free under their rings. It returns where that room
+     begins: [x of the middle, y]. goAway() goes slowly from there back to the first view. */
+  comeClose(indices, room) {
+    if (this.canvas.clientWidth === 0) return [0, 0];
     this.flight = null;
     Object.assign(this, { yaw: YAW, pitch: PITCH, zoom: 1, panX: 0, panY: 0 });
     this.resize();
@@ -360,8 +364,15 @@ export class Brain {
     const high = Math.max(...ys) - Math.min(...ys);
     this.zoom = Math.max(1, Math.min(CLOSE, (0.5 * this.width) / wide, (0.5 * this.height) / high));
     this.panX = (this.width / 2 - middle(xs)) * this.zoom;
-    this.panY = (this.height / 2 - middle(ys)) * this.zoom;
-    this.flyTo({ zoom: 1, panX: 0, panY: 0 }, LEAVE_MS, null, (s) => ease(Math.max(0, (s - 0.3) / 0.7)));
+    const reach = (high / 2) * this.zoom + 1.15 * RING * this.pointSize() + 6;       // from the middle of them to under their rings
+    const y = Math.min(this.height / 2, this.height - room - reach);
+    this.panY = (this.height / 2 - middle(ys)) * this.zoom + y - this.height / 2;
+    this.draw();
+    return [this.width / 2, y + reach];
+  }
+
+  goAway() {
+    this.flyTo({ yaw: YAW, pitch: PITCH, zoom: 1, panX: 0, panY: 0 }, LEAVE_MS, null, ease);
   }
 
   flyTo(to, ms, after = null, pace = (s) => 1 - (1 - s) ** 3) {
@@ -552,7 +563,7 @@ export class Brain {
     const { ctx, lens, values } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
-    const base = Math.max(3.4, Math.min(this.width, this.height) / 62) * Math.min(1.5, Math.max(1, this.zoom ** 0.4));
+    const base = this.pointSize();
     const conc = lens && !lens.flow ? null : this.conc;
     const simple = this.curved || edges.mode === "simple";
     if (this.cortex && this.cortex.ready) {
@@ -606,7 +617,7 @@ export class Brain {
       ctx.strokeStyle = css(GROWTH);
       ctx.lineWidth = Math.max(2.5, base * 0.5);
       ctx.beginPath();
-      ctx.arc(x, y, base * 2.9, 0, Math.PI * 2);
+      ctx.arc(x, y, base * RING, 0, Math.PI * 2);
       ctx.stroke();
     }
   }

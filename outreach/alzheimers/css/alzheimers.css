@@ -840,5 +840,6 @@ body { font-size: 1rem; }
 }
 @media (max-height: 500px) and (orientation: landscape) { .stage#s6 .cv:has(.eqs) { --eqs: 3.5rem; } }
 #s6cap:has(.see:only-child:empty) { display: none; }
-#s6pause .say { max-width: min(17rem, 100%); padding-bottom: 1.1rem; box-sizing: border-box; text-wrap: balance; }
+#s3pause { pointer-events: auto; cursor: pointer; }        /* a touch anywhere on the brain goes on */
+:is(#s3pause, #s6pause) .say { max-width: min(17rem, 100%); padding-bottom: 1.1rem; box-sizing: border-box; text-wrap: balance; }
 .stage#s6 .links a { text-decoration: underline; text-underline-offset: 0.15em; }

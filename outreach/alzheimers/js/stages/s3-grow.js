@@ -22,6 +22,7 @@ export default function setup(world) {
   const { regions } = world;
   const caption = byId("s3cap");
   const key = byId("s3key");
+  const label = byId("s3pause");
   const on = { grow: false, spread: false };
   const seen = new Set();          // the combinations of the switches already watched to their verdict
   let toyDone = false;             // the glass has filled up by itself
@@ -29,6 +30,7 @@ export default function setup(world) {
   let emptied = false;             // the glass has been let go with nothing in it
   let verdict = false;             // the run of the switches has shown what it had to show
   let active = false;
+  let close = false;               // the brain is seen from close to the two regions, with their label, until a touch
 
   // the glass has two things to show, in any order: it fills up from any level, and from nothing it does not
   const growth = new Growth(byId("c3toy"), (state) => {
@@ -113,8 +115,28 @@ export default function setup(world) {
       on.grow = false;
       on.spread = false;
       jump(() => timeline.goTo(0));
-      if (active) brain.leaveFrom(SEED_BRAAK_I);     // which two regions the words are about
+      if (active) close = true;
     }
+    if (step < SWITCHES) { close = false; label.hidden = true; }
+    write();
+    if (close) comeClose();
+  });
+
+  /* The brain from close to the two regions, and under them the label that says why those. */
+  function comeClose() {
+    label.hidden = false;
+    const say = label.firstElementChild;
+    const foot = 0.65 * say.lastElementChild.offsetHeight;       // the small button hangs from it
+    const [x, y] = brain.comeClose(SEED_BRAAK_I, say.offsetHeight + foot);
+    say.style.left = `${brain.canvas.offsetLeft + x}px`;
+    say.style.top = `${brain.canvas.offsetTop + y + say.offsetHeight / 2}px`;
+  }
+  // a touch, anywhere but on what goes elsewhere: the label goes, and the brain goes away from there
+  byId("s3").addEventListener("click", (event) => {
+    if (!close || event.target.closest("a, .nav, .handle")) return;
+    close = false;
+    label.hidden = true;
+    brain.goAway();
     write();
   });
 
@@ -183,6 +205,8 @@ export default function setup(world) {
       showKeyIdea(key, seen.has("both") ? tr("s3k3") : "");
       showKeyIdea(byId("s3lesson"), seen.has("both") ? tr("s3lesson5") : "");
     }
+    // while the label is there, nothing else asks for anything; what is hidden keeps its place
+    for (const el of [caption, byId("s3grow").parentElement]) el.style.visibility = close ? "hidden" : "";
     // the two regions are marked until the protein leaves them
     const marked = which() === "both" ? NONE : SEED_BRAAK_I;
     if (step === SWITCHES && marked !== brain.marked) { brain.marked = marked; brain.requestDraw(); }
@@ -218,7 +242,7 @@ export default function setup(world) {
       for (const toy of toys) toy.pause();
       timeline.pause();
     },
-    translate() { write(); for (const toy of toys) toy.draw(); timeline.refresh(); },
-    redraw() { for (const toy of toys) toy.draw(); },
+    translate() { write(); for (const toy of toys) toy.draw(); timeline.refresh(); if (close) comeClose(); },
+    redraw() { for (const toy of toys) toy.draw(); if (close) comeClose(); },
   };
 }
