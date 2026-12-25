@@ -17,6 +17,8 @@ const PICTURE = 2000;              // the side of the picture of all the numbers
 const WRITTEN = 3;                 // from this zoom on, the numbers in view are written one by one
 export const SWEPT = 16;                  // the side of a cell while the view goes along a row (sweep), in CSS pixels
 const READ = 30;                   // the side of a cell whose number can be read, in CSS pixels
+const MARK_MS = 1100;              // the mark of the diagonal comes
+const UNMARK_MS = 350;             // and goes
 const TAP_MOVE = 8;                // a pointer that moves less than this has tapped, in CSS pixels
 const LIT = [250, 230, 128];
 
@@ -58,6 +60,8 @@ export class NumberMatrix {
     this.own = false;          // the chosen row, and the column of the chosen number, have colours of their own (ROW, COLUMN)
     this.bands = [0, 0];       // with `own`: how much of the row and of the column those colours cover, 0 to 1
     this.pointed = null;       // while the view goes along a row (sweep): the column the arrow is on, in a frame
+    this.diagonal = null;      // while the whole diagonal is marked: { at: where it began, share: how far it has got, light }, 0 to 1
+    this.marking = 0;          // counts the times that mark has come or gone: one that is overtaken stops
     this.zoom = 1;
     this.panX = 0;                 // how far the middle of the matrix is from that of the canvas
     this.panY = 0;
@@ -346,6 +350,55 @@ export class NumberMatrix {
     }
   }
 
+  /* The mark of the diagonal: from the number of row i it runs both ways, to the two ends; or, with null, it fades. */
+  markDiagonal(i) {
+    this.marking += 1;
+    const marking = this.marking;
+    const comes = i !== null;
+    if (!comes && !this.diagonal) return;
+    if (comes) this.diagonal = { at: i, share: 0, light: 1 };
+    const mark = this.diagonal;
+    const start = performance.now();
+    const show = (f) => {
+      if (comes) mark.share = ease(f); else mark.light = 1 - f;
+      if (!comes && f === 1) this.diagonal = null;
+      this.draw();
+    };
+    if (lessMotion()) { show(1); return; }
+    const tick = (now) => {
+      if (marking !== this.marking) return;
+      const f = Math.max(0, Math.min(1, (now - start) / (comes ? MARK_MS : UNMARK_MS)));
+      show(f);
+      if (f < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* A band around the numbers of the diagonal, and its zeros as bright as any number. */
+  drawDiagonal(ctx, w, h) {
+    const { x, y, cell } = this.box();
+    const { at, share, light } = this.diagonal;
+    // it runs over what is on the canvas; then it is whole
+    const far = share === 1 ? this.n : share * (Math.max(w, h) / cell + 1);
+    const [from, to] = [Math.max(0, at - far), Math.min(this.n - 1, at + far)];
+    const spot = (k) => [x + (k + 0.5) * cell, y + (k + 0.5) * cell];
+    const half = Math.max(5, cell * 0.62);
+    ctx.beginPath();
+    ctx.arc(...spot(from), half, 0.75 * Math.PI, 1.75 * Math.PI);
+    ctx.arc(...spot(to), half, -0.25 * Math.PI, 0.75 * Math.PI);
+    ctx.closePath();
+    ctx.fillStyle = css(POINTED, 0.25 * light);
+    ctx.fill();
+    ctx.strokeStyle = css(POINTED, light);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.font = `${0.6 * cell}px ${FACE}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = css(INK, light);
+    for (let k = Math.ceil(from); k <= to; k += 1) ctx.fillText("0", ...spot(k));
+  }
+
   /* The chosen row and the column of the chosen number, each in its colour, which goes over what is on the canvas. */
   drawBands(ctx, w, h) {
     const { x, y, side, cell } = this.box();
@@ -415,6 +468,7 @@ export class NumberMatrix {
       const seen = (from, room) => [Math.max(0, Math.floor(-from / cell)), Math.min(n - 1, Math.floor((room - from) / cell))];
       this.write(ctx, x, y, cell, seen(y, h), seen(x, w));
     }
+    if (this.diagonal) this.drawDiagonal(ctx, w, h);
     if (this.row !== null && this.pointed !== null) {
       ctx.strokeStyle = css(POINTED);
       ctx.lineWidth = 3;

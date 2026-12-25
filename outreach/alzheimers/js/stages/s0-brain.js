@@ -14,7 +14,7 @@
    is a region, with its fibres. 3: the graph again and the whole matrix of numbers, with an arrow from that
    point to its row, and three cards (`cards`). With the first one the point takes a colour, which runs to its row and
    spreads over it (paint), and the view goes along the row, number by number,
-   each in a frame and its fibre lit in the colour of the frame (on the diagonal it stops, says why there is a 0, and
+   each in a frame and its fibre lit in the colour of the frame (on the diagonal it stops, marks all of it, says why there is a 0, and
    waits for a touch), and back, and stays close, at its left end;
    with the second one only one number of the row is lit, and its fibre, and the arrow comes from the middle of
    that fibre, and the point at the other end of the fibre takes another colour, which does the same with its column; with the third one the whole matrix is seen again. 4: that matrix stays whole;
@@ -202,7 +202,7 @@ export default function setup(world) {
         tip = { close: 0, at: 0.5 };
         link(false);
         paint(0, () => numbers.sweep(picked, NEAR_MS, ALONG_MS, (close, at) => { tip = { close, at }; link(false); },
-          (goOn) => { held = goOn; link(false); byId("s0zero").classList.add("on"); }, () => { swept = 2; stage.translate(); }));
+          (goOn) => { held = goOn; link(false); byId("s0zero").classList.add("on"); numbers.markDiagonal(picked); }, () => { swept = 2; stage.translate(); }));
       }
     },
   });
@@ -276,7 +276,10 @@ export default function setup(world) {
       run.setAttribute("x2", b[0]); run.setAttribute("y2", b[1]);
       run.style.stroke = css([ROW, COLUMN][flow.end]);
     }
-    if (held) placeZero([N.left - P.left + box.x + (picked + 0.5) * box.cell, rowY], [[left, rowY], [right, rowY]], node, [R.top - P.top, P.width, P.height]);
+    // the ends of what the canvas shows of the diagonal, as far along it as down it
+    const ends = [Math.max(0, -box.x, -box.y), Math.min(box.side, N.width - box.x, N.height - box.y)]
+      .map((d) => [N.left - P.left + box.x + d, N.top - P.top + box.y + d]);
+    if (held) placeZero([N.left - P.left + box.x + (picked + 0.5) * box.cell, rowY], [[left, rowY], [right, rowY]], ends, node, [R.top - P.top, P.width, P.height]);
     if (!all) return;
     const words = el.querySelector(".say");
     // beside the arrow, not over it: off its middle, across it, by as much as the box of the words needs,
@@ -350,6 +353,12 @@ export default function setup(world) {
     };
     requestAnimationFrame(tick);
   }
+  /* From the end of the first visit on: whatever is chosen, a point and its row have the first colour, and the point at the
+     other end and its column, the second one. */
+  function paintAll() {
+    numbers.own = true;
+    for (const end of [0, 1]) paintAt(end, Infinity);
+  }
   /* No colours, neither on the points nor on the matrix, and nothing waits on the diagonal. */
   function unpaint() {
     painting += 1;
@@ -362,19 +371,20 @@ export default function setup(world) {
     const goOn = held;
     held = null;
     byId("s0zero").classList.remove("on");
+    numbers.markDiagonal(null);
     return goOn;
   }
   byId("s0").addEventListener("click", (event) => {
     if (!held || event.target.closest("a, .parts, .edges, .handle")) return;
     release()();
   });
-  /* Those words: near the zero, off it, off the arrow and the row and, if there is room, off the first card. */
-  function placeZero(cell, row, node, [top, width, height]) {
+  /* Those words: near the zero, off it, off the arrow, the row and the diagonal and, if there is room, off the first card. */
+  function placeZero(cell, row, diagonal, node, [top, width, height]) {
     const el = byId("s0zero");
     const card = byId("s0link").querySelector(".say");
     const [cx, cy, hw, hh] = [card.offsetLeft, card.offsetTop, card.offsetWidth / 2, card.offsetHeight / 2];
     const rows = [-1, 0, 1].map((k) => [[cx - hw, cy + k * hh], [cx + hw, cy + k * hh]]);
-    const at = clearing(el, [cell[0], cell[1] - el.offsetHeight / 2 - 34], [cell], [[node, cell], row, ...rows], [top, width, height, 24]);
+    const at = clearing(el, [cell[0], cell[1] - el.offsetHeight / 2 - 34], [cell], [[node, cell], row, diagonal, ...rows], [top, width, height, 24]);
     el.style.left = `${at[0]}px`;
     el.style.top = `${at[1]}px`;
   }
@@ -425,6 +435,8 @@ export default function setup(world) {
       numbers.whole();
     } else if (tour === 5) {       // the row of the point of few fibres
       ring.only = -1;
+      numbers.own = true;          // in the colour of the first point and its row
+      paintAt(0, Infinity);
       ring.draw();
       numbers.row = few;
       numbers.column = null;
@@ -432,6 +444,8 @@ export default function setup(world) {
       numbers.lookAt(few, strongest(few), 900, () => numbers.lookAt(few, emptiest(few), 3200));
     } else {                       // over: the matrix in colours, and the numbers whole
       toured = true;
+      paintAll();
+      ring.draw();
       ring.only = null;
       pair.classList.remove("duo", "tour");
       byId("s0matrix").hidden = false;
@@ -541,6 +555,7 @@ export default function setup(world) {
     ring.only = null;              // in the first step every point answers
     mark = led ? HUB : null;
     ring.go(on);
+    if (on && !led) paintAll();
     if (on && !led) { matrix.row = null; matrix.column = null; matrix.arrive(); numbers.open(); } else numbers.stop();
     beacon();
     stage.translate();
@@ -623,9 +638,11 @@ export default function setup(world) {
       if (n === 3) paint(1, undefined, true);
       beacon();
     } else if (kind === "guide") {
+      paintAll();
       if (n === 1) step(6);
       else { lookAcross(2); numbers.whole(); }
     } else {
+      paintAll();
       lookAcross(0);
       explore();
     }

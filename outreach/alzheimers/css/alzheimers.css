@@ -83,7 +83,7 @@ body { font-size: 1rem; }
 @media (min-width: 861px) and (max-width: 1240px) { .stage#s1 .ctl.time label span { display: none; } .stage#s1 .ctl.time { gap: 0.6rem; } .stage#s1 #s1play { min-width: 6.4rem; } }        /* no room for its name */
 /* the first stage has no "back" and "next" of its own: its two small buttons (.parts in ../../outreach.css) are at the foot of the words
    on a computer, where the other stages have theirs, and on a phone in the thin row at the top, where nothing else is */
-.stage#s0 .parts { top: auto; right: auto; left: 3.2rem; bottom: 2.6rem; z-index: 5; gap: 0.8rem; }
+.stage#s0 .parts { top: auto; right: auto; left: 3.2rem; bottom: 1.2rem; z-index: 5; gap: 0.8rem; }
 .stage#s0 .parts button { position: relative; }
 .stage#s0 .parts button::after { content: ""; position: absolute; inset: -0.45rem -0.4rem; }        /* room for a finger */
 @media (min-width: 861px) and (min-height: 501px) { .stage#s0 .txt { max-height: calc(100% - 3.6rem); } }

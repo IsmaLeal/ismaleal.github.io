@@ -8,7 +8,7 @@
                 plus the column of the growth.
    A finger on the picture chooses a row, which is a region; the column, another one, is given from outside. The brighter a
    cell, the stronger the fibre; the scale is logarithmic, because the weights go from 1 to 0.0000002. */
-import { CHANGE, concColour, css, GROWTH, INK, mix, ROOM, SPREAD } from "./colour.js";
+import { CHANGE, COLUMN, concColour, css, GROWTH, INK, mix, ROOM, ROW, SPREAD } from "./colour.js";
 import { lessMotion } from "./dom.js";
 import { ringPlace } from "./ring.js";
 import { FONT, prepare, text } from "./vessel.js";
@@ -161,17 +161,19 @@ export class MatrixView {
     ctx.strokeRect(x - 0.5, y - 0.5, side + 1, side + 1);
     if (view === "product") { this.drawProduct(ctx); return; }
     if (this.row === null) return;
-    // the row; and with a column, that one too and the cell where they cross
+    // the row; and with a column, that one too and the cell where they cross. In the matrix of weights each has the
+    // colour of its region in the graph (ring.js)
+    const own = view === "weights";
     const cy = y + (this.row + 0.5) * cell;
-    ctx.fillStyle = css(INK, 0.16);
+    ctx.fillStyle = own ? css(ROW, 0.5) : css(INK, 0.16);
     ctx.fillRect(x, cy - Math.max(cell, 3) / 2, side, Math.max(cell, 3));
-    ctx.strokeStyle = css(INK, 0.9);
+    ctx.strokeStyle = own ? css(ROW) : css(INK, 0.9);
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 3, cy - Math.max(cell, 4) / 2 - 1.5, side + 6, Math.max(cell, 4) + 3);
     if (view === "weights") {
       if (this.column === null) return;
       const cx = x + (this.column + 0.5) * cell;
-      ctx.fillStyle = css(INK, 0.1);
+      ctx.fillStyle = css(COLUMN, 0.55);
       ctx.fillRect(cx - Math.max(cell, 3) / 2, y, Math.max(cell, 3), side);
       ctx.strokeStyle = css([250, 230, 128]);
       ctx.lineWidth = 2;
