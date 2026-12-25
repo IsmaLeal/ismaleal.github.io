@@ -188,12 +188,7 @@ function addEdgeSwitches() {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.edges = "graph";
-      for (const size of ["long", "short"]) {
-        const words = document.createElement("span");
-        words.className = size;
-        words.dataset.i18n = size === "long" ? "edgesGraph" : "edgesGraphShort";
-        b.appendChild(words);
-      }
+      b.dataset.i18n = "edgesGraph";
       b.addEventListener("click", () => { stage.setGraph(true); mark(); });
       group.appendChild(b);
     }

@@ -156,7 +156,6 @@ body { font-size: 1rem; }
 }
 .edges button[aria-pressed="true"] { color: var(--bg); background: var(--curve); }
 .edges button:hover:not([aria-pressed="true"]), .edges button:focus-visible { color: var(--curve); outline: none; }
-.edges .short { display: none; }
 /* the side of the switch that nobody has pressed yet (.unseen, js/stages/s0-brain.js): a small circle beats on
    its corner. Its words show once the reader has touched the brain (.telling), until that side is pressed, and
    when the mouse is on it; on a phone they are in the caption, not here. The switch lets them out of
@@ -415,8 +414,6 @@ body { font-size: 1rem; }
   .edges button { padding: 0.3rem 0.5rem; }
   /* the first switch has three sides and a line of its own, over the figure */
   .stage#s0 .edges { top: 0; bottom: auto; }
-  .stage#s0 .edges .long { display: none; }
-  .stage#s0 .edges .short { display: inline; }
   .stage#s0 .solo .cv { min-height: 13rem; }
   .stage#s0 .cv:has(.zoom) canvas { top: 2.6rem; height: calc(100% - 5.5rem); }
   .stage#s0 .graph .cv:has(.zoom) canvas { top: 0; height: 100%; }
@@ -562,8 +559,6 @@ body { font-size: 1rem; }
   .stage .intro h2 { font-size: 1.2rem; margin-bottom: 0.2rem; }
   .stage .intro p, .stage .intro .big { font-size: 1.05rem; line-height: 1.3; margin-bottom: 0.35rem; }
   .go { padding: 0.35rem 1.2rem; font-size: 1.1rem; margin-top: 0; }
-  .stage#s0 .edges .long { display: none; }
-  .stage#s0 .edges .short { display: inline; }
   .stage .pair.graph { padding-top: 2.6rem; }
   .pair.graph .edges { top: -2.4rem; }
   .nzoom { top: -5.5rem; right: var(--lang); }
