@@ -252,8 +252,8 @@ export const TEXTS = {
     en: 'I cut the hill where I am, along x. The cut is a climb, with its slope.',
   },
   s8lineX: {
-    es: 'Otra vez la otra está quieta: la derivada parcial en x.',
-    en: 'Again the other one is locked: the partial derivative in x.',
+    es: 'La y está quieta: esta es la derivada parcial en x.',
+    en: 'The y is locked: this is the partial derivative in x.',
   },
   s8cutY: {
     es: 'Ahora corto a lo largo de y. Sale otra cuesta, con otra pendiente.',
@@ -266,6 +266,10 @@ export const TEXTS = {
   s8arrow: {
     es: 'Juntas dan una flecha: señala hacia donde más se sube.',
     en: 'Together they give an arrow: it points to where the climb is steepest.',
+  },
+  s8flat: {
+    es: 'Aquí la hoja está plana, y no hay flecha. Muéveme un poco.',
+    en: 'Here the sheet is flat, and there is no arrow. Move me a little.',
   },
   s8fog: { es: 'Otra colina, con niebla. Sigue la flecha hasta la cima.', en: 'Another hill, in fog. Follow the arrow to the top.' },
   s8top: {

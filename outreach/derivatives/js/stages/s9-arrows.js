@@ -281,6 +281,7 @@ export default function setup() {
   let shown = 0;                // the step of the thing of the world: 0 the thing, 1 the ball, 2 the arrows
   const seen = new Set();       // the things of the world seen whole
   let closing = false;          // is the last sentence on?
+  let ended = false;            // has the reader got to it?
   let placed = false;           // in a try: is the ball where the ring says?
   let tried = false;            // in a try: has the reader started the flow from there?
   let taught = null;            // the thing of the world with whose tries the reader has learnt what to do in one
@@ -501,6 +502,8 @@ export default function setup() {
   });
   for (const key of WORLD) {
     ruleButtons[key].addEventListener('click', () => {
+      // from the last sentence, back among the things: the steps go on and back there, and the sentence comes again
+      if (name() === 'end') moment = MOMENTS.indexOf('world');
       choose(key);
       update();
     });
@@ -573,6 +576,7 @@ export default function setup() {
     }
     moment++;
     closing = name() === 'end';
+    if (closing) ended = true;
     if (name() === 'comb') beginComb();
     if (name() === 'world') choose(WORLD[0]);
     update();
@@ -675,13 +679,13 @@ export default function setup() {
       side = Math.min(height - 2 * edge - words, view.width - beside - words - edge);
       left = beside + words + (view.width - beside - words - edge - side) / 2;
       top = (height - words - side) / 2;
-      frame = { x: beside / 2, y: height / 2, radius: Math.min(beside / 2, height / 2) - edge };
+      frame = { x: beside / 2, y: height / 2, radius: Math.max(0, Math.min(beside / 2, height / 2) - edge) };
     } else {
       const above = 0.34 * height;
       side = Math.min(view.width - 2 * edge - words, height - above - edge - words);
       left = words + (view.width - words - side) / 2;
       top = above + (height - above - words - side) / 2;
-      frame = { x: view.width / 2, y: above / 2, radius: Math.min(view.width / 2, above / 2) - edge };
+      frame = { x: view.width / 2, y: above / 2, radius: Math.max(0, Math.min(view.width / 2, above / 2) - edge) };
     }
     top += HEAD;
     if (frame) frame.y += HEAD;
@@ -1146,5 +1150,5 @@ export default function setup() {
   }
 
   update();
-  return { draw, translate: update, done: () => name() === 'end', guided: () => name() !== 'end' };
+  return { draw, translate: update, done: () => ended, guided: () => !ended };
 }

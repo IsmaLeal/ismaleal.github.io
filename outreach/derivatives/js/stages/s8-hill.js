@@ -43,6 +43,7 @@ const START = [0.3, 0.22];      // where the point is at first
 const LOST = [0.2, 0.16];       // where the point is when the fog comes
 const ENOUGH = 0.3;             // how far the reader must move the point before going on
 const REACHED = 0.05;           // this near the top, the point is at the top
+const FLAT = 0.02;              // with a slope less than this the sheet is flat, and there is no arrow
 const WORDS = 17;
 const MOMENTS = ['hill', 'close', 'plane', 'cutX', 'lineX', 'cutY', 'slopes', 'arrow', 'fog', 'top'];
 const YAW = -0.5, PITCH = 0.5;  // the camera at first: turned a little, looking a little from above
@@ -108,6 +109,7 @@ export default function setup() {
   let cutAlong = 'x';           // the direction of the cut being made or undone
   let nearing = 0;              // how far the camera is on its way to very close to the point, from 0 to 1
   let cutting = 0;              // how far the camera is on its way to the side of the cut, from 0 to 1
+  let flat = false;             // at "arrow": is the point where there is none?
   let way = [];                 // the places gone through in the fog
   let land = 'hill';            // the hill under the point: 'crater' from the fog on
   const ground = (gx, gy) => hillAt(gx, gy, land);
@@ -169,7 +171,7 @@ export default function setup() {
   function update() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
-    say(line, 's8' + (name() === 'hill' && !canGoOn() ? 'hill0' : name()), TOUCH);
+    say(line, 's8' + (name() === 'hill' && !canGoOn() ? 'hill0' : name() === 'arrow' && flat ? 'flat' : name()), TOUCH);
     parts();
   }
 
@@ -520,7 +522,7 @@ export default function setup() {
       // on the sheet, from the point up the steepest way; longer the steeper the climb
       const steep = Math.hypot(alongX, alongY);
       // never so short that its way cannot be read, unless the ground is flat
-      const length = steep < 0.02 ? 0 : clamp(0.1 * steep, 0.055, 0.22);
+      const length = steep < FLAT ? 0 : clamp(0.1 * steep, 0.055, 0.22);
       const [tipX, tipY] = onSheet(length * alongX / (steep || 1), length * alongY / (steep || 1));
       if (Math.hypot(tipX - px, tipY - py) > 6 || length > 0.03) {
         /* A flat arrow that lies on the sheet, so that it is seen as the sheet is: narrow from the
@@ -661,6 +663,17 @@ export default function setup() {
     write(size, true);
   }
 
+  /* The words follow whether there is an arrow: they say that there is none once the point rests
+     there, not while the point goes past. */
+  function lookForArrow() {
+    const { alongX, alongY } = ground(x, y);
+    const resting = grabbed === null && Math.hypot(...pushed()) < 0.05;
+    const now = name() === 'arrow' && Math.hypot(alongX, alongY) < FLAT && (flat || resting);
+    if (now === flat) return;
+    flat = now;
+    update();
+  }
+
   function draw(dt) {
     time += dt;
     // the camera goes to the side of the cut of this moment; a cut along the other direction is undone first
@@ -672,6 +685,7 @@ export default function setup() {
     }
     nearing = clamp(nearing + (name() === 'close' ? 1 : -1) * dt / CLOSE_SECONDS, 0, 1);
     follow(dt, layout());
+    lookForArrow();
     clear(view);
     const where = layout();
     drawGround(where);
