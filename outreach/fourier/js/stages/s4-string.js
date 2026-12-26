@@ -447,6 +447,34 @@ export default function setup() {
     }
   });
 
+  steps.remembers({
+    get: () => ({
+      knob, touched, found: [...found],
+      heard: steps.step === STEP_HEAR ? [...heard] : [], lastHeard: steps.step === STEP_HEAR ? lastHeard : 0,
+      plucked: pluckedAt >= 0, pluckedOnce, pluckedSelection, changedSincePluck, toured, choseFreely, freePlucked,
+      enabled: enabled.slice(), strengths: strengths.slice(), restEnabled,
+      quiet: { heard: [...heard], lastHeard, pluckedAt, tappedAt, tappedHarmonic },
+    }),
+    set({ quiet, ...kept }) {
+      stopAllSounds();
+      ({
+        knob, touched, pluckedOnce, pluckedSelection, changedSincePluck, toured, choseFreely, freePlucked, restEnabled,
+      } = kept);
+      ({ lastHeard, pluckedAt, tappedAt, tappedHarmonic } = quiet);
+      found.clear();
+      kept.found.forEach((n) => found.add(n));
+      heard.clear();
+      quiet.heard.forEach((n) => heard.add(n));
+      kept.enabled.forEach((isOn, i) => { enabled[i] = isOn; });
+      kept.strengths.forEach((strength, i) => { strengths[i] = strength; });
+      draggingKnob = false;
+      showSelection();
+      showKeyIdea(keyIdea, keyIdeaOf(steps.step));
+      showGuidance();
+      showCaption();
+    },
+  });
+
   /* ---------- pointer ---------- */
 
   function panelAt(x, y) {

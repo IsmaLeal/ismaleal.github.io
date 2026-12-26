@@ -55,6 +55,7 @@ export default function setup() {
   let shiftsAtStepStart = shifts.slice();
   let waveTime = 0;             // seconds, the clock of the wave
   let playing = true;           // step 7: the wave moves
+  let slowed = 0;               // step 7: how much slower, from 0; the slider itself moves before the page is told
   let touched = false;          // has the reader grabbed a column in this step?
   let seenRight = false;        // step 4: the reader has dragged the column to the right
   let seenLeft = false;
@@ -180,10 +181,33 @@ export default function setup() {
     updateText();
   }, (step) => {
     // as the last step is when first reached: the wave at its own speed
-    if (step === LAST_STEP) slowMotionSlider.value = 0;
+    if (step === LAST_STEP) setSlowed(0);
   });
 
-  againButton.addEventListener('click', () => steps.goTo(0));
+  function setSlowed(value) {
+    slowed = value;
+    slowMotionSlider.value = value;
+  }
+
+  steps.remembers({
+    get: () => ({
+      shifts: steps.step === STEP.MOVING ? null : shifts.slice(),   // there the wave moves them
+      touched, seenRight, seenLeft, placedAll, solvedAt, playing, slowed,
+      quiet: { leftAtStart, waveTime },
+    }),
+    set({ quiet, ...kept }) {
+      if (kept.shifts) kept.shifts.forEach((shift, column) => { shifts[column] = shift; });
+      ({ touched, seenRight, seenLeft, placedAll, solvedAt, playing } = kept);
+      ({ leftAtStart, waveTime } = quiet);
+      grabbed = -1;
+      setSlowed(kept.slowed);
+      showPlayButton();
+      updateText();
+    },
+  });
+
+  againButton.addEventListener('click', () => steps.jump(0));
+  slowMotionSlider.addEventListener('input', () => { slowed = parseFloat(slowMotionSlider.value); });
   playButton.addEventListener('click', () => {
     playing = !playing;
     showPlayButton();
@@ -264,7 +288,7 @@ export default function setup() {
     steps.seconds += dt;
     if (steps.step === STEP.VIBRATING) waveTime += dt;
     if (steps.step === STEP.MOVING && playing) {
-      waveTime += dt * (1 - parseFloat(slowMotionSlider.value));
+      waveTime += dt * (1 - slowed);
     }
   }
 
@@ -562,6 +586,7 @@ export default function setup() {
 
   /* ---------- start ---------- */
 
+  setSlowed(0);   // a reload can restore the slider where the reader left it
   steps.goTo(0);
 
   return {

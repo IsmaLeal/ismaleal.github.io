@@ -21,14 +21,15 @@ import {
   label, labelWidth, pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps, boxOf, fromBox,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import {
   audioContext, playSamples, stopAllSounds, isAnySoundPlaying,
 } from '../audio.js';
 import {
-  RECORDING_SECONDS, recordVoice, isRecording, stopRecording, getRecording, hasVoice,
+  RECORDING_SECONDS, recordVoice, isRecording, stopRecording, dropRecording, getRecording, hasVoice, getVoice,
+  putVoiceBack,
 } from '../recording.js';
 import {
   SLICE_SAMPLES, loudestSliceStart, sinesOfSlice, sumOfSines, analyseRecording, rebuildRecording,
@@ -126,6 +127,7 @@ export default function setup() {
   let rebuilt = null;         // the recording rebuilt with waveCount waves per piece
   let playing = null;         // the sound now playing: { what, start, duration }
   let live = null;            // while the microphone records: { analyser, samples, start }
+  let tries = 0;              // recordings asked for, or taken back: only the last one counts
   let statusKey = '';         // what the status line says, as a key of texts.js; '' = the source
   let wavesTouched = false;   // has the reader changed the number of waves?
   // what the reader has heard, for the guidance of step 2:
@@ -200,10 +202,16 @@ export default function setup() {
     likeness = clamp(1 - Math.sqrt(difference / size), 0, 1);
   }
 
-  /* Takes the recording there is now, if it is not the one on show already. */
-  function useLatestRecording() {
+  /* Takes the recording there is now, if it is not the one on show already.
+     madeHere: recorded in this stage, which can be taken back; one that comes from another stage cannot. */
+  function useLatestRecording(madeHere = false) {
     if (recording === getRecording()) return;
-    recording = getRecording();
+    showRecording(getRecording());
+    if (!madeHere) steps.forget();
+  }
+
+  function showRecording(newRecording) {
+    recording = newRecording;
     recordingPeak = Math.max(1e-9, peakOf(recording.samples));
     wholeAnalysis = null;
     rebuilt = null;
@@ -350,23 +358,26 @@ export default function setup() {
 
   async function record() {
     if (isRecording()) return;
+    const thisTry = ++tries;
     stopPlaying();
     recordButton.disabled = true;
     statusKey = 'micask';
     showStatus();
     try {
       const voice = await recordVoice({
-        stillWanted: () => isActive('s6'),
+        stillWanted: () => thisTry === tries && isActive('s6'),
         onStarted: recordingStarted,
       });
+      if (thisTry !== tries) return;   // taken back
       statusKey = '';
       if (voice) {
-        useLatestRecording();
+        useLatestRecording(true);
         // say whether the microphone heard anything, and let the reader hear what it recorded
         statusKey = recordingPeak < QUIET_RECORDING ? 'recquiet' : 'recdone';
         if (isActive('s6')) play('original');
       }
     } catch (error) {
+      if (thisTry !== tries) return;
       statusKey = error.textKey || 'recno';
     }
     live = null;
@@ -483,6 +494,44 @@ export default function setup() {
       barGains.fill(1);
       mix = null;
     }
+  });
+
+  steps.remembers({
+    get: () => ({
+      recording: boxOf(recording), voice: boxOf(getVoice()), start: piece.start, waveCount, wavesTouched,
+      rebuiltCount: heard.rebuiltCount, original: heard.original,
+      barGains: [...barGains], chosenBars: [...chosenBars], levelsTouched, loweredHigh,
+      statusKey, isLive: isRecording(), sounding: playing !== null && playing.what,
+      quiet: { wholeAnalysis: boxOf(wholeAnalysis), rebuilt: boxOf(rebuilt), mix: boxOf(mix) },
+    }),
+    set({ quiet, ...kept }) {
+      tries++;
+      dropRecording();
+      live = null;
+      recordButton.disabled = false;
+      stopPlaying();
+      putVoiceBack(fromBox(kept.voice));
+      if (recording !== fromBox(kept.recording)) showRecording(fromBox(kept.recording));
+      ({ waveCount, wavesTouched, levelsTouched, loweredHigh, statusKey } = kept);
+      heard.rebuiltCount = kept.rebuiltCount;
+      heard.original = kept.original;
+      barGains.set(kept.barGains);
+      chosenBars.clear();
+      kept.chosenBars.forEach((bar) => chosenBars.add(bar));
+      wholeAnalysis = fromBox(quiet.wholeAnalysis) || wholeAnalysis;   // it takes long to make again
+      rebuilt = fromBox(quiet.rebuilt);
+      mix = fromBox(quiet.mix);
+      dragging = '';
+      deskDrag = null;
+      countSlider.value = WAVE_COUNTS.indexOf(waveCount);
+      if (piece.start !== kept.start) choosePiece(kept.start);
+      updateSum();
+      showCount();
+      showRecordButton();
+      showStatus();
+      showCaption();
+      showGuidance(steps.step);
+    },
   });
 
   /* The caption of step 1 says, in words, how alike the sum and the original are. */
@@ -995,7 +1044,7 @@ export default function setup() {
   canvas.addEventListener('pointerup', onPointerRelease);
   canvas.addEventListener('pointercancel', onPointerRelease);
 
-  useLatestRecording();
+  showRecording(getRecording());
   showCount();
   showRecordButton();
   showStatus();

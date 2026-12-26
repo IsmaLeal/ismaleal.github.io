@@ -18,7 +18,9 @@ import { TAU, clamp } from '../math.js';
 import {
   COLOR, openCanvas, onComputer, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, labelWidth, pulseAt,
 } from '../draw.js';
-import { byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps } from '../dom.js';
+import {
+  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps, boxOf, fromBox,
+} from '../dom.js';
 import { t, setText, noteName } from '../i18n.js';
 import { startTone } from '../audio.js';
 import { getRecording } from '../recording.js';
@@ -324,6 +326,24 @@ export default function setup() {
       tried.fill(0);
     }
     if (step === STEP_VOICE) tappedOff = false;
+  });
+
+  steps.remembers({
+    get: () => ({
+      speed, touched, matched, listened, found: [...found], tried: [...tried], lastFound: boxOf(lastFound),
+      tapped, tappedOff, sounding: tone !== null,
+    }),
+    set(kept) {
+      if (!kept.sounding || steps.step === STEP_VOICE) stopTone();   // the note of a paper is a moment's
+      ({ touched, matched, listened, tapped, tappedOff } = kept);
+      lastFound = fromBox(kept.lastFound);
+      found.clear();
+      kept.found.forEach((hertz) => found.add(hertz));
+      tried.set(kept.tried);
+      setSpeed(kept.speed);
+      showCaption();
+      showGuidance();
+    },
   });
 
   speedSlider.addEventListener('input', () => {

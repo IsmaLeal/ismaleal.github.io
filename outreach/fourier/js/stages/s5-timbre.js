@@ -74,6 +74,20 @@ export default function setup() {
     setAmplitudes(part >= 2 ? DRAWN_AMPLITUDES : [1]);
     showListenButton();
     showGuidance();
+  }, {
+    get: () => ({ amplitudes: amplitudes.slice(), listened, touched, heard, sounding: tone !== null, quiet: { selected } }),
+    set({ quiet, ...kept }) {
+      if (tone && !kept.sounding) {
+        tone.stop();
+        tone = null;
+      }
+      ({ listened, touched, heard } = kept);
+      ({ selected } = quiet);
+      dragging = false;
+      setAmplitudes(kept.amplitudes);
+      showListenButton();
+      showGuidance();
+    },
   });
 
   /* The reader has changed a bar, with the pointer or with the keyboard. With the first one alone
@@ -110,15 +124,19 @@ export default function setup() {
     } else if (event.key === 'ArrowRight') {
       selected = (selected + 1) % HARMONICS;
     } else if (event.key === '+' || event.key === '=') {
-      amplitudes[selected] = clamp(amplitudes[selected] + KEY_STEP, 0, 1);
+      parts.does(() => changeSelected(KEY_STEP));
     } else if (event.key === '-') {
-      amplitudes[selected] = clamp(amplitudes[selected] - KEY_STEP, 0, 1);
+      parts.does(() => changeSelected(-KEY_STEP));
     } else {
       return;
     }
     event.preventDefault();
-    if (event.key === '+' || event.key === '=' || event.key === '-') barTouched();
     amplitudesChanged();
+  }
+
+  function changeSelected(amount) {
+    amplitudes[selected] = clamp(amplitudes[selected] + amount, 0, 1);
+    barTouched();
   }
 
   function showListenButton() {
@@ -245,6 +263,7 @@ export default function setup() {
     `\\begin{gathered} p(t) = \\sum_{n=1}^{8} a_n \\sin(2\\pi\\, n f_1 t) \\\\ `
     + `f_1 = ${FUNDAMENTAL}\\ \\mathrm{Hz} \\end{gathered}`);
   showGuidance();
+  parts.begin();
 
   return {
     view,

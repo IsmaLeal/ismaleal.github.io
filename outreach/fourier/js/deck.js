@@ -9,7 +9,8 @@
      leave()      it no longer is
      done()       true once the reader has done all that the stage asks: the arrow to the next
                   stage then leads (it pulses; see "one lead" in ../fourier.css), and goes on
-                  leading on that stage whatever the reader does there afterwards
+                  leading on that stage whatever the reader does there afterwards, unless what the
+                  reader has done is taken back (data-done of the section; see createTakingBack in dom.js)
      translate()  the language has changed */
 import { byId } from './dom.js';
 import { clamp } from './math.js';
@@ -26,7 +27,6 @@ const nextButton = document.querySelector('.next-stage');
 let stages = {};                      // stage objects by section id: s0, s1, s2, …
 let activeIndex = 0;                  // the section that fills the screen
 const indicesOnScreen = new Set();    // the sections of which any part is on screen
-const indicesDone = new Set();        // the sections whose stage has been done at least once
 
 /* A section counts as the active one when this fraction of it is on screen. */
 const ACTIVE_FRACTION = 0.55;
@@ -139,8 +139,8 @@ function startAnimation() {
     lastTime = now;
     for (const index of indicesOnScreen) stageAt(index)?.draw?.(dt);
     foldRead(sections[activeIndex]);
-    if (stageAt(activeIndex)?.done?.()) indicesDone.add(activeIndex);
-    const isDone = indicesDone.has(activeIndex);
+    if (stageAt(activeIndex)?.done?.()) sections[activeIndex].dataset.done = 'yes';
+    const isDone = sections[activeIndex].dataset.done === 'yes';
     nextButton.classList.toggle('hint', isDone);
     // led step by step (see createSteps in dom.js): on touch screens the arrow is not there yet
     nextButton.classList.toggle('guided', !isDone && sections[activeIndex].classList.contains('guided'));

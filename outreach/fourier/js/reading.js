@@ -85,6 +85,37 @@ export function toggleReread(section) {
   section.classList.toggle('reread');
 }
 
+/* Which texts of a section have been read, as it is during a touch and before what the touch does, to put it back with
+   putReadingBack: how much the reader had done since each text appeared, without counting that touch. */
+export function keepReading(section) {
+  return {
+    told: section.classList.contains('told'),
+    items: stageTexts(section).items.map(({ element, text, captionThen, actionsThen, timeThen, alreadyRead }) => ({
+      text,
+      captionThen,
+      actions: Math.max(0, actionCount - actionsThen - 1),
+      age: performance.now() - timeThen,
+      alreadyRead: new Set(alreadyRead),
+      read: element.classList.contains('read'),
+    })),
+  };
+}
+
+export function putReadingBack(section, { told, items }) {
+  section.classList.toggle('told', told);
+  stageTexts(section).items.forEach((item, index) => {
+    const { text, captionThen, actions, age, alreadyRead, read } = items[index];
+    Object.assign(item, {
+      text,
+      captionThen,
+      actionsThen: actionCount - actions,
+      timeThen: performance.now() - age,
+      alreadyRead: new Set(alreadyRead),
+    });
+    item.element.classList.toggle('read', read);
+  });
+}
+
 /* In another language the same texts are not new: what was read stays read. */
 export function keepRead() {
   for (const { caption, items } of stages.values()) {

@@ -42,6 +42,7 @@ export default function setup() {
   const lead = createLead('s2');
 
   let frequency = CONCERT_A;
+  let asked = 0;             // where the slider is; the slider itself moves before the page is told
   let slowPhase = 0;         // phase of the wave as drawn in slow motion
   let atRealSpeed = false;
   let tone = null;           // the sound, while it plays
@@ -52,13 +53,18 @@ export default function setup() {
 
   /* The slider is exponential, and it catches at 440 Hz. */
   function frequencyFromSlider() {
-    const value = LOWEST_FREQUENCY * Math.pow(2, SLIDER_OCTAVES * slider.value / SLIDER_MAX);
+    const value = LOWEST_FREQUENCY * Math.pow(2, SLIDER_OCTAVES * asked / SLIDER_MAX);
     return Math.abs(value - CONCERT_A) < 3 ? CONCERT_A : value;
   }
 
   /* Where the slider sits for this frequency. */
   function sliderAt(hertz) {
     return Math.round(SLIDER_MAX * Math.log2(hertz / LOWEST_FREQUENCY) / SLIDER_OCTAVES);
+  }
+
+  function moveSlider(value) {
+    asked = value;
+    slider.value = value;
   }
 
   function showFrequency() {
@@ -111,15 +117,31 @@ export default function setup() {
     listened = part >= 1;
     moved = part >= 2;
     frequency = CONCERT_A;
-    slider.value = sliderAt(CONCERT_A);
+    moveSlider(sliderAt(CONCERT_A));
     atRealSpeed = false;
     showFrequency();
     showListenButton();
     showRealSpeedButton();
     showGuidance();
+  }, {
+    get: () => ({ listened, moved, frequency, atRealSpeed, asked, sounding: tone !== null }),
+    set(kept) {
+      ({ listened, moved, frequency, atRealSpeed } = kept);
+      moveSlider(kept.asked);
+      if (tone && !kept.sounding) {
+        tone.stop();
+        tone = null;
+      }
+      if (tone) tone.setFrequency(frequency);
+      showFrequency();
+      showListenButton();
+      showRealSpeedButton();
+      showGuidance();
+    },
   });
 
   slider.addEventListener('input', () => {
+    asked = Number(slider.value);
     moved = true;
     showGuidance();
     frequency = frequencyFromSlider();
@@ -251,9 +273,10 @@ export default function setup() {
 
   /* ---------- start ---------- */
 
-  slider.value = sliderAt(CONCERT_A);  // a reload can restore the slider where the reader left it
+  moveSlider(sliderAt(CONCERT_A));  // a reload can restore the slider where the reader left it
   showFrequency();
   showGuidance();
+  parts.begin();
 
   return {
     view,

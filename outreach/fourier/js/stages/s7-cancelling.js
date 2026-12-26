@@ -34,7 +34,7 @@ import {
   COLOR, openCanvas, onComputer, clear, stroke, fillRect, penCurve, pencilLine, arrow, dot, label, labelWidth,
   pulseAt,
 } from '../draw.js';
-import { byId, setVisible, setPressed, showKeyIdea, createSteps } from '../dom.js';
+import { byId, setVisible, setPressed, showKeyIdea, createSteps, boxOf, fromBox } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { EAR_SWING, drawEar } from '../ear.js';
 import {
@@ -44,7 +44,8 @@ import {
   SLICE_SAMPLES, analyseRecording, rebuildRecording, barsOfSlice, averagePowers,
 } from '../slices.js';
 import {
-  RECORDING_SECONDS, recordVoice, isRecording, stopRecording, getRecording, hasVoice,
+  RECORDING_SECONDS, recordVoice, isRecording, stopRecording, dropRecording, getRecording, hasVoice, getVoice,
+  putVoiceBack,
 } from '../recording.js';
 import { isActive } from '../deck.js';
 
@@ -161,6 +162,10 @@ export default function setup() {
   let touched = false;        // steps 4 and 5: the reader has moved something in this step
   let highTried = false;      // step 5: the high noise has been heard with the headphone late
   let live = null;            // while the microphone records: { analyser, samples, start }
+  let tries = 0;              // recordings asked for, or taken back: only the last one counts
+  let voiceSeen = null;       // the reader's recording when this stage was last on screen
+  let askedStrength = 0;      // where the two sliders are; a slider itself moves before the page is told
+  let askedDelay = 0;
   let statusKey = '';         // what the status line says, as a key of texts.js; '' = nothing
 
   /* ---------- the headphone's wave ---------- */
@@ -411,13 +416,14 @@ export default function setup() {
   /* Records the reader's voice; the sound stops for the recording and comes back after it. */
   async function record() {
     if (isRecording()) return;
+    const thisTry = ++tries;
     stopListening();
     recordButton.disabled = true;
     statusKey = 'micask';
     showStatus();
     try {
       const voice = await recordVoice({
-        stillWanted: () => isActive('s7'),
+        stillWanted: () => thisTry === tries && isActive('s7'),
         onStarted: (analyser) => {
           statusKey = '';
           showStatus();
@@ -428,9 +434,11 @@ export default function setup() {
           };
         },
       });
+      if (thisTry !== tries) return;   // taken back
       statusKey = '';
       if (voice && isActive('s7')) startListening();
     } catch (error) {
+      if (thisTry !== tries) return;
       statusKey = error.textKey || 'recno';
     }
     live = null;
@@ -449,8 +457,7 @@ export default function setup() {
     if (!isRecording()) statusKey = '';   // what was said of the last try to record has been read
     strength = 1;
     delay = 0;
-    strengthSlider.value = SLIDER_STEPS / MOST_STRENGTH;
-    delaySlider.value = 0;
+    moveSliders(SLIDER_STEPS / MOST_STRENGTH, 0);
     setVisible(flipButton, step === STEP_FLIP);
     setVisible(headphoneButton, step === STEP_JOIN || step === STEP_VOICE || step === STEP_REAL);
     setVisible(strengthControl, step === STEP_STRENGTH);
@@ -459,6 +466,44 @@ export default function setup() {
       noise = LOW_NOISE;
       if (noiseSound) noiseSound.setNoise(noise.hertz, noise.harmonics);
     }
+  });
+
+  function moveSliders(strengthValue, delayValue) {
+    askedStrength = strengthValue;
+    askedDelay = delayValue;
+    strengthSlider.value = strengthValue;
+    delaySlider.value = delayValue;
+  }
+
+  steps.remembers({
+    get: () => ({
+      headphoneOn, flipped, strength, delay, touched, highTried, isHigh: noise === HIGH_NOISE,
+      statusKey, voice: boxOf(getVoice()), isLive: isRecording(), sounding: isListening(),
+      askedStrength, askedDelay,
+    }),
+    set(kept) {
+      tries++;
+      dropRecording();
+      live = null;
+      recordButton.disabled = false;
+      if (!kept.sounding) stopListening();
+      if (getVoice() !== fromBox(kept.voice)) {
+        putVoiceBack(fromBox(kept.voice));
+        // what sounds is the other recording: it goes on with this one (keepSoundCurrent)
+        if (isListening()) {
+          stopListening();
+          startListening();
+        }
+      }
+      ({ headphoneOn, flipped, strength, delay, touched, highTried, statusKey } = kept);
+      moveSliders(kept.askedStrength, kept.askedDelay);
+      noise = kept.isHigh ? HIGH_NOISE : LOW_NOISE;
+      if (noiseSound) noiseSound.setNoise(noise.hertz, noise.harmonics);
+      showRecordButton();
+      showCaption();
+      showGuidance();
+      showStatus();
+    },
   });
 
   /* ---------- drawing: the waves ---------- */
@@ -793,12 +838,14 @@ export default function setup() {
     headphoneOn = !headphoneOn;
   });
   strengthSlider.addEventListener('input', () => {
-    strength = MOST_STRENGTH * Number(strengthSlider.value) / SLIDER_STEPS;
+    askedStrength = Number(strengthSlider.value);
+    strength = MOST_STRENGTH * askedStrength / SLIDER_STEPS;
     if (Math.abs(strength - 1) < STRENGTH_SNAP) strength = 1;
     if (strength !== 1) touched = true;   // still a tie: nothing has changed yet
   });
   delaySlider.addEventListener('input', () => {
-    delay = MOST_DELAY * Number(delaySlider.value) / SLIDER_STEPS;
+    askedDelay = Number(delaySlider.value);
+    delay = MOST_DELAY * askedDelay / SLIDER_STEPS;
     touched = true;
   });
   pitchButton.addEventListener('click', () => {
@@ -808,7 +855,7 @@ export default function setup() {
   });
   resetButton.addEventListener('click', () => {
     delay = 0;
-    delaySlider.value = 0;
+    moveSliders(askedStrength, 0);
   });
   recordButton.addEventListener('click', record);
 
@@ -820,11 +867,13 @@ export default function setup() {
     draw,
     done: isDone,
     enter() {   // the reader may have recorded a voice in another stage since the last visit
+      if (getVoice() !== voiceSeen) steps.forget();
       showRecordButton();
     },
     leave() {   // the deck has already stopped every sound
       stopRecording();
       forgetSounds();
+      voiceSeen = getVoice();
     },
     translate() {
       showCaption();

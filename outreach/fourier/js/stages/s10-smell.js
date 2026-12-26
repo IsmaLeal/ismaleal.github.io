@@ -135,6 +135,16 @@ export default function setup() {
     smellTried = part >= 2;
     sending = part >= 2 ? 'smell' : '';
     sentAt = time - PERFUME_SECONDS;   // the perfume of part 2 has just got to the phone
+  }, {
+    get: () => ({ sending, arrived, smellTried, quiet: { since: time - sentAt } }),
+    set({ quiet, ...kept }) {
+      stopAllSounds();
+      soundOut = false;
+      ({ arrived, smellTried } = kept);
+      sending = kept.sending === 'smell' ? 'smell' : '';   // the sound is not sent again by itself
+      sentAt = time - quiet.since;
+      showGuidance();
+    },
   });
 
   function send(what) {
@@ -318,6 +328,8 @@ export default function setup() {
     }
     if (now > ARRIVES) drawWave(outOfPhone, right, layout, 0, (now - ARRIVES) / 0.5);
   }
+
+  parts.begin();
 
   return {
     view,

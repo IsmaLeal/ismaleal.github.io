@@ -16,6 +16,15 @@ export function setVoice(samples, sampleRate) {
   voice = { samples, sampleRate };
 }
 
+/* The reader's recording, or null; and back to that one, when a later one is taken back. */
+export function getVoice() {
+  return voice;
+}
+
+export function putVoiceBack(earlierVoice) {
+  voice = earlierVoice;
+}
+
 export function hasVoice() {
   return voice !== null;
 }
@@ -54,6 +63,14 @@ export function stopRecording() {
   if (recordingNow) recordingNow.stop();
 }
 
+/* Gives up the recording under way, if there is one: nothing of it is kept, and from this moment there is none. */
+export function dropRecording() {
+  if (!recordingNow) return;
+  const { drop } = recordingNow;
+  recordingNow = null;
+  drop();
+}
+
 /* Tells iOS what the page does with sound: 'play-and-record' or 'playback'. */
 function setAudioSession(type) {
   try {
@@ -65,7 +82,7 @@ function setAudioSession(type) {
 
 function microphoneOff(stream) {
   stream.getTracks().forEach((track) => track.stop());
-  setAudioSession('playback');
+  if (!recordingNow) setAudioSession('playback');   // unless another recording has begun since
 }
 
 /* Asks the reader for the microphone. The browser's voice-call processing is switched off:
@@ -98,7 +115,14 @@ export async function recordVoice(hooks = {}) {
   if (!context) throw new RecordingError('micno');
 
   let givenUp = false;
-  recordingNow = { stop() { givenUp = true; } };   // until there is something to stop
+  const thisOne = {
+    stop() { givenUp = true; },   // until there is something to stop
+    drop() {
+      givenUp = true;
+      thisOne.stop();
+    },
+  };
+  recordingNow = thisOne;
   let stream = null;
   try {
     stream = await openMicrophone();
@@ -119,27 +143,29 @@ export async function recordVoice(hooks = {}) {
       if (event.data && event.data.size) chunks.push(event.data);
     };
     const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
-    recordingNow.stop = () => {
+    thisOne.stop = () => {
       if (recorder.state === 'recording') recorder.stop();
     };
     recorder.start();
     if (hooks.onStarted) hooks.onStarted(analyser);
-    const timer = setTimeout(recordingNow.stop, RECORDING_SECONDS * 1000);
+    const timer = setTimeout(thisOne.stop, RECORDING_SECONDS * 1000);
     await stopped;
     clearTimeout(timer);
+    if (givenUp) return null;
 
     try {
       // what the recorder gives is a compressed file: turn it into samples
       const encoded = await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer();
       const decoded = await context.decodeAudioData(encoded);
+      if (givenUp) return null;
       setVoice(new Float32Array(decoded.getChannelData(0)), decoded.sampleRate);
       return voice;
     } catch (error) {
       throw new RecordingError('recno');
     }
   } finally {
+    if (recordingNow === thisOne) recordingNow = null;
     if (stream) microphoneOff(stream);
-    recordingNow = null;
   }
 }
 

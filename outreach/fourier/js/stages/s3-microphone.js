@@ -17,7 +17,7 @@ import {
   directionLabels, pulseAt, textSize,
 } from '../draw.js';
 import {
-  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps, boxOf, fromBox,
 } from '../dom.js';
 import { t, setText, noteName } from '../i18n.js';
 import {
@@ -25,7 +25,7 @@ import {
 } from '../audio.js';
 import { makeAirParticles, NARROW_SCREEN } from '../physics.js';
 import {
-  RECORDING_SECONDS, recordVoice, isRecording, stopRecording, getRecording, hasVoice, getExample,
+  RECORDING_SECONDS, recordVoice, isRecording, stopRecording, dropRecording, getRecording, hasVoice, getExample,
 } from '../recording.js';
 import { isActive } from '../deck.js';
 
@@ -157,6 +157,7 @@ export default function setup() {
   // step 4, the slow motion
   let slowTime = 0;           // the moment of the clip under the microphone, in seconds
   let slowdown = MAX_SLOWDOWN;
+  let asked = SLIDER_MAX;     // where the slider is; the slider itself moves before the page is told
   let running = true;         // is the slow motion advancing? (the pause button)
   let soundWanted = true;     // the sound button
   let slowSound = null;       // the slowed sound, while it plays
@@ -171,12 +172,14 @@ export default function setup() {
   let liveGraph = null;       // the recording so far, one low-high pair per pixel column
 
   // what the reader has done so far, for the guidance (see nextAction)
+  let tries = 0;              // recordings and examples asked for, or given up: only the last one counts
   let recordFailed = false;   // the last try to record failed: the example leads
   let played = false;         // the clip on show has been played, by itself or with "listen"
   let sliderMoved = false;    // step 4: the reader has moved the slow-motion slider…
   let voiceReached = false;   // …as far as where the voice can be heard…
   let sliderReleased = false; // …and has let go of it
   let boxDragged = false;     // step 4: the reader has dragged the box on the whole recording
+  let boxAt = -1;             // …and the moment where the reader left it; -1 = not dragged
   let dragging = false;
   let lastLayout = null;      // the layout of the last frame, for the pointer
 
@@ -232,12 +235,17 @@ export default function setup() {
 
   function setClip(samples, sampleRate, note = '') {
     const peak = Math.max(1e-9, peakBetween(samples, 0, samples.length));
-    clip = { samples, sampleRate, peak, note };
-    overview = null;
-    envelope = computeEnvelope();
-    loudestMoment = findLoudestMoment();
+    showClip({ samples, sampleRate, peak, note });
     played = false;
     jumpTo(loudestMoment);
+  }
+
+  function showClip(newClip) {
+    clip = newClip;
+    overview = null;
+    if (!clip) return;
+    envelope = computeEnvelope();
+    loudestMoment = findLoudestMoment();
   }
 
   function play() {
@@ -292,7 +300,12 @@ export default function setup() {
 
   /* The slider is exponential: from 1, the real speed, at the left end to MAX_SLOWDOWN at the right. */
   function slowdownFromSlider() {
-    return Math.pow(MAX_SLOWDOWN, slowdownSlider.value / SLIDER_MAX);
+    return Math.pow(MAX_SLOWDOWN, asked / SLIDER_MAX);
+  }
+
+  function moveSlider(value) {
+    asked = value;
+    slowdownSlider.value = value;
   }
 
   /* 1 while the slowed voice can be heard well, falling to 0 where it cannot be heard at all. */
@@ -366,8 +379,14 @@ export default function setup() {
   function setRecordingControlsDisabled(disabled) {
     recordButton.disabled = disabled;
     exampleButton.disabled = disabled;
-    steps.backButton.disabled = disabled;
     steps.nextButton.disabled = disabled;
+  }
+
+  /* What was asked for, a recording or the example, does not come any more. */
+  function giveUp() {
+    tries++;
+    if (isRecording()) dropRecording();
+    recordingEnded();
   }
 
   /* The microphone is on and recording: from now on the figure shows the live sound. */
@@ -399,24 +418,27 @@ export default function setup() {
 
   async function record() {
     if (isRecording()) return;
-    recordFailed = false;
     stopSlowSound();
     stopAllSounds();
+    if (steps.step !== 2) steps.jump(2);
     playStart = -1;
-    steps.goTo(2);
+    recordFailed = false;
     showStatus('micask');
+    const thisTry = ++tries;
 
     let recording = null;
     try {
       recording = await recordVoice({
-        stillWanted: () => isActive('s3') && steps.step === 2,
+        stillWanted: () => thisTry === tries && isActive('s3') && steps.step === 2,
         onStarted: recordingStarted,
       });
     } catch (error) {
+      if (thisTry !== tries) return;
       recordingEnded();
       if (steps.step === 2) recordingFailed(error.textKey || 'recno');
       return;
     }
+    if (thisTry !== tries) return;   // taken back
     recordingEnded();
     if (!recording) {   // given up: the reader moved on while the browser asked for permission
       if (steps.step === 2) showStatus('');
@@ -447,7 +469,9 @@ export default function setup() {
     const context = ensureAudio();
     if (!context) return;
 
+    const thisTry = ++tries;
     const fromFile = await fetchExampleFile(context);
+    if (thisTry !== tries) return;   // the reader has gone back, or recorded
     const example = fromFile || getExample();
     setClip(example.samples, example.sampleRate, fromFile ? '' : 'exsynth');
     if (isActive('s3')) {
@@ -482,6 +506,7 @@ export default function setup() {
   }
 
   const steps = createSteps('s3', LAST_STEP, (step) => {
+    giveUp();
     recordFailed = false;
     showStatus(step >= 3 ? clip.note : '');   // what was said of the microphone belongs to step 2
     if (step === 1) pureGraphStart = time;
@@ -514,12 +539,40 @@ export default function setup() {
       voiceReached = false;
       sliderReleased = false;
       boxDragged = false;
+      boxAt = -1;
       soundWanted = true;
       slowdown = MAX_SLOWDOWN;
-      slowdownSlider.value = SLIDER_MAX;
+      moveSlider(SLIDER_MAX);
       showSlowdown();
       jumpTo(loudestMoment);
     }
+  });
+
+  steps.remembers({
+    get: () => ({
+      clip: boxOf(clip), recording: isRecording(), recordFailed, played, sounding: steps.step === 3 && isPlaying(),
+      status: statusElement.dataset.i18n || '',
+      sliderMoved, voiceReached, sliderReleased, boxDragged, boxAt, slowdown, running, soundWanted,
+      quiet: { slowTime, asked },
+    }),
+    set({ quiet, ...kept }) {
+      giveUp();
+      stopAllSounds();
+      playStart = -1;
+      if (clip !== fromBox(kept.clip)) showClip(fromBox(kept.clip));
+      ({
+        recordFailed, played, sliderMoved, voiceReached, sliderReleased, boxDragged, boxAt, slowdown, running,
+        soundWanted,
+      } = kept);
+      dragging = false;
+      moveSlider(quiet.asked);
+      showSlowdown();
+      if (clip) jumpTo(quiet.slowTime);
+      showStatus(kept.status);
+      showPauseButton();
+      showPlayButton();
+      showGuidance();
+    },
   });
 
   /* The caption, the lead and the controls of this moment. Called every frame.
@@ -591,13 +644,15 @@ export default function setup() {
     const [x, y] = pointerPosition(canvas, event);
     if (!isOverGraph(y)) return;
     if (steps.step === 3) {
+      const before = steps.now();
       jumpTo(timeAtX(x));
-      steps.goTo(4);
+      steps.jump(4, before);
       return;
     }
     boxDragged = true;
     dragging = true;
-    jumpTo(timeAtX(x));
+    boxAt = timeAtX(x);
+    jumpTo(boxAt);
     canvas.setPointerCapture(event.pointerId);   // the drag goes on outside the canvas
     event.preventDefault();
   }
@@ -606,7 +661,8 @@ export default function setup() {
     if (!lastLayout || !clip) return;
     const [x, y] = pointerPosition(canvas, event);
     if (dragging) {
-      jumpTo(timeAtX(x));
+      boxAt = timeAtX(x);
+      jumpTo(boxAt);
       return;
     }
     canvas.style.cursor = isOverGraph(y) ? 'pointer' : '';
@@ -1061,6 +1117,7 @@ export default function setup() {
     showPauseButton();
   });
   slowdownSlider.addEventListener('input', () => {
+    asked = Number(slowdownSlider.value);
     slowdown = slowdownFromSlider();
     sliderMoved = true;
     if (slowdown < SILENT_FROM_SLOWDOWN) voiceReached = true;

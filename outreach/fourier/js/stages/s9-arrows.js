@@ -15,7 +15,7 @@ import {
   pulseAt,
 } from '../draw.js';
 import {
-  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setPressed, setQuiet, pointerPosition, showKeyIdea, createSteps, boxOf, fromBox,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { startTwoEars } from '../audio.js';
@@ -81,8 +81,8 @@ export default function setup() {
     if (sound) sound.setWaves(...soundWaves());
   }
 
-  /* Takes this closed line as the drawing. y grows upwards. */
-  function takeDrawing(xs, ys) {
+  /* Takes this closed line as the drawing. y grows upwards. before: the step as it was before the stroke. */
+  function takeDrawing(xs, ys, before) {
     const newLap = evenLap(xs, ys);
     if (!newLap) return;
     lap = newLap;
@@ -92,7 +92,7 @@ export default function setup() {
     along = 0;
     lapDone = false;
     setArrowCount(ARROW_COUNTS[0]);
-    steps.goTo(STEP_ADD);
+    steps.jump(STEP_ADD, before);
   }
 
   function likenessLevel() {
@@ -203,6 +203,24 @@ export default function setup() {
     if (step === STEP_HEAR) listened = false;
   });
 
+  steps.remembers({
+    get: () => ({
+      tooShort, lap: boxOf(lap), arrowCount, countTouched, listened, sounding: sound !== null,
+      quiet: { found: boxOf(found), along, lapDone },
+    }),
+    set({ quiet, ...kept }) {
+      if (!kept.sounding) stopSound();
+      strokePoints = null;
+      ({ tooShort, countTouched, listened } = kept);
+      ({ along, lapDone } = quiet);
+      lap = fromBox(kept.lap);
+      found = fromBox(quiet.found);
+      setArrowCount(kept.arrowCount);
+      showCaption();
+      showGuidance();
+    },
+  });
+
   /* ---------- pointer: the reader draws ---------- */
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -221,12 +239,13 @@ export default function setup() {
     if (!strokePoints || !event.isPrimary) return;
     const points = strokePoints;
     strokePoints = null;
+    const before = steps.now();
     let length = 0;
     for (let i = 1; i < points.length; i++) {
       length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
     }
     tooShort = length < SHORTEST_STROKE;
-    if (!tooShort) takeDrawing(points.map(([x]) => x), points.map(([, y]) => -y));
+    if (!tooShort) takeDrawing(points.map(([x]) => x), points.map(([, y]) => -y), before);
   });
   canvas.addEventListener('pointercancel', () => { strokePoints = null; });
 
@@ -397,7 +416,7 @@ export default function setup() {
     listened = true;
     showListenButton();
   });
-  redrawButton.addEventListener('click', () => steps.goTo(STEP_DRAW));
+  redrawButton.addEventListener('click', () => steps.jump(STEP_DRAW));
 
   setArrowCount(ARROW_COUNTS[0]);
   steps.goTo(STEP_DRAW);
