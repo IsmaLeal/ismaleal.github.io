@@ -2,9 +2,10 @@
    and the speedometer is covered. The car asks at what moment of the trip it goes fastest; the
    reader moves the time with the knob, reads in the lens and in the corner of the graph the
    metres gone in 1 second, and answers with the button, which lifts the cover. After a hit the
-   stage ends step by step: the metres over the second as a fraction, then dx over dt, then the
-   letter t of the axis lit: a derivative in time. (All that is in ../steepest.js; here is only
-   what is of this stage: the road, the car, the speedometer and the words.) */
+   reader looks through the lens: the metres over the second as a fraction, the same for a
+   hundredth of a second, then dx over dt; and moves the knob again: the letter t of the axis
+   lights up, a derivative in time. (All that is in ../steepest.js; here is only what is of this
+   stage: the road, the car, the speedometer and the words.) */
 import { TAU, clamp } from '../math.js';
 import { COLOR, REAL, big } from '../draw.js';
 import { drawSpeedometer, positionAt, speedAt } from '../car.js';
@@ -48,7 +49,12 @@ export default function setup() {
       if (open) rows.push({ from: '3600 s', to: `${kmhAt(hours)} km` });
       return rows;
     },
-    fraction: (hours) => ({ top: t('metres')(metresAt(hours)), bottom: '1 s', value: `${kmhAt(hours)} km/h` }),
+    zooms: [1, 0.01],
+    fraction: (hours, zoom) => ({
+      top: t('measure')(metresAt(hours) * zoom, zoom < 1 ? 3 : 1, 'm'),
+      bottom: zoom < 1 ? t('measure')(zoom, 2, 's') : '1 s',
+      value: `${kmhAt(hours)} km/h`,
+    }),
     letters: { top: 'dx', bottom: 'dt' },
     missWords: kmhAt,
   });

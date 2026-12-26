@@ -3,10 +3,11 @@
    (1 h → 1 km and 1 km → 1 m, so that the car that went at 100 km/h climbs a slope of 10 %). The
    car asks where it is hardest to climb; the reader moves the car with the knob, reads in the
    lens and in the corner of the graph the metres climbed in 100 m, and answers with the button,
-   which fills the slope sign in. After a hit the stage ends as stage 4 does: the metres climbed
-   over the 100 m as a fraction, then dh over dx, then the letter x of the axis lit: a derivative
-   in space; and at last that derivative beside dx over dt. (All that is in ../steepest.js; here
-   is only what is of this stage: the mountain, the car seen from the side, the sign, the words.) */
+   which fills the slope sign in. After a hit the stage ends as stage 4 does, with one look
+   through the lens: the metres climbed over the 100 m as a fraction, then dh over dx; and once
+   the knob is moved again, the letter x of the axis lit, a derivative in space, beside dx over dt.
+   (All that is in ../steepest.js; here is only what is of this stage: the mountain, the car seen
+   from the side, the sign, the words.) */
 import { clamp, mix } from '../math.js';
 import { COLOR, GUESS, REAL, big, label, stroke } from '../draw.js';
 import { positionAt, speedAt } from '../car.js';
@@ -120,6 +121,7 @@ export default function setup() {
       });
     },
     rows: (hours) => [{ from: '100 m', to: t('metres')(climbAt(hours)) }],
+    zooms: [1],
     fraction: (hours) => ({ top: t('metres')(climbAt(hours)), bottom: '100 m', value: t('percent')(climbAt(hours)) }),
     letters: { top: 'dh', bottom: 'dx' },
     others: [{ top: 'dx', bottom: 'dt' }],

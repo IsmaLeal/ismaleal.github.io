@@ -59,6 +59,10 @@ export const TEXTS = {
     en: (hour) => `${Math.floor(hour + 1 / 120)}:${String(Math.floor(60 * hour + 0.5) % 60).padStart(2, '0')}`,
   },
   metres: { es: (m) => withComma(`${m.toFixed(1)} m`), en: (m) => `${m.toFixed(1)} m` },
+  measure: {
+    es: (value, decimals, unit) => withComma(`${value.toFixed(decimals)} ${unit}`),
+    en: (value, decimals, unit) => `${value.toFixed(decimals)} ${unit}`,
+  },
 
   /* ---------- 0 · The title ---------- */
   s0line: {
@@ -195,7 +199,7 @@ export const TEXTS = {
   },
 
   /* ---------- 4 · No speedometer ---------- */
-  s4h: { es: 'La velocidad sale de la curva', en: 'The speed comes out of the curve' },
+  s4h: { es: 'Sin velocímetro', en: 'No speedometer' },
   s4start: {
     es: 'Se me ha roto el velocímetro. Solo tengo la curva de mi viaje. | Arrastra el punto rojo y busca el momento en que voy más rápido.',
     en: 'My speedometer has broken. All I have is the curve of my trip. | Drag the red point and look for the moment at which I go fastest.',
@@ -209,26 +213,30 @@ export const TEXTS = {
     es: (speed) => `Aquí voy a ${speed} km/h. En otro momento voy más rápido. | Sigue buscando con el punto rojo.`,
     en: (speed) => `Here I go at ${speed} km/h. At another moment I go faster. | Keep looking with the red point.`,
   },
-  // the ending, step by step
+  // the ending: the reader looks through the lens, and then moves the red point again
   s4hit: {
-    es: 'Aquí es. | Cuanto más inclinada está la curva, más rápido voy. | ',
-    en: 'Here it is. | The steeper the curve, the faster I go. | ',
+    es: 'Aquí es. | Cuanto más inclinada está la curva, más rápido voy. | Toca la lupa: mira la curva de cerca.',
+    en: 'Here it is. | The steeper the curve, the faster I go. | Tap the lens: look at the curve from close.',
   },
-  s4ratio: {
-    es: 'De muy cerca, la curva es una recta. | Mi velocidad es lo que avanzo dividido entre el tiempo que tardo. | ',
-    en: 'From very close, the curve is a straight line. | My speed is how far I go divided by the time it takes me. | ',
+  s4close0: {
+    es: 'De cerca, la curva es una recta. | Mi velocidad es lo que avanzo dividido entre el tiempo que tardo. | Toca la lupa otra vez: más cerca.',
+    en: 'From close, the curve is a straight line. | My speed is how far I go divided by the time it takes me. | Tap the lens again: closer.',
+  },
+  s4close1: {
+    es: 'Un trozo cien veces más pequeño, y la división da lo mismo. | Toca la lupa una vez más.',
+    en: 'A piece a hundred times smaller, and the division comes to the same. | Tap the lens once more.',
   },
   s4tiny: {
-    es: 'Con trocitos muy pequeños se escribe así: dx es un trocito de camino y dt, un trocito de tiempo. | Esto es una derivada. | ',
-    en: 'With very small pieces it is written like this: dx is a small piece of road and dt a small piece of time. | This is a derivative. | ',
+    es: 'dx es un trocito de camino y dt, un trocito de tiempo. | Esto es una derivada. | Ahora mueve el punto rojo.',
+    en: 'dx is a small piece of road and dt a small piece of time. | This is a derivative. | Now move the red point.',
   },
   s4axis: {
-    es: 'Abajo está el tiempo, t: por eso esta se llama derivada temporal. | La derivada es mi velocímetro. | Mueve el punto rojo y compruébalo.',
-    en: 'Time, t, is along the bottom: that is why this one is called a derivative in time. | The derivative is my speedometer. | Move the red point and check it.',
+    es: 'Abajo está el tiempo, t: es la derivada temporal. | La derivada es mi velocímetro. | ',
+    en: 'Time, t, is along the bottom: it is the derivative in time. | The derivative is my speedometer. | ',
   },
 
   /* ---------- 5 · The curve as a road ---------- */
-  s5h: { es: '¿Y si la curva fuera una carretera?', en: 'What if the curve were a road?' },
+  s5h: { es: 'Cuesta arriba', en: 'Uphill' },
   s5intro: {
     es: 'Esta es la curva de mi viaje. Ahora la voy a mirar de otra forma. | Pulsa ▶.',
     en: 'This is the curve of my trip. Now I am going to look at it in another way. | Press ▶.',
@@ -239,7 +247,7 @@ export const TEXTS = {
   },
   s5start: {
     es: 'La misma curva es ahora una carretera de montaña, vista de lado. | Arrastra el punto rojo y busca dónde me cuesta más subir.',
-    en: 'The same curve is now a mountain road, seen from the side. | Drag the red point and look for where it is hardest for me to climb.',
+    en: 'The same curve is now a mountain road, seen from the side. | Drag the red point and look for where the climb is hardest.',
   },
   s5found: {
     es: 'La misma curva es ahora una carretera de montaña, vista de lado. | Cuando lo tengas, pulsa “Aquí me cuesta más”.',
@@ -251,24 +259,20 @@ export const TEXTS = {
     en: (slope) => `Here the slope is ${slope}. Somewhere else it is harder. | Keep looking with the red point.`,
   },
   s5hit: {
-    es: 'Aquí es: el mismo punto donde antes iba más rápido. | Cuanto más inclinada está la carretera, más me cuesta subir. | ',
-    en: 'Here it is: the same point where I went fastest before. | The steeper the road, the harder it is for me to climb. | ',
+    es: 'Aquí es: el mismo punto donde antes iba más rápido. | Toca la lupa: mira la carretera de cerca.',
+    en: 'Here it is: the same point where I went fastest before. | Tap the lens: look at the road from close.',
   },
-  s5ratio: {
-    es: 'De muy cerca, la carretera es una recta. | La pendiente es lo que subo dividido entre lo que avanzo. | ',
-    en: 'From very close, the road is a straight line. | The slope is how much I climb divided by how far I go. | ',
+  s5close0: {
+    es: 'De cerca, la carretera es una recta. | La pendiente es lo que subo dividido entre lo que avanzo. | Toca la lupa otra vez.',
+    en: 'From close, the road is a straight line. | The slope is how much I climb divided by how far I go. | Tap the lens again.',
   },
   s5tiny: {
-    es: 'Con trocitos muy pequeños: dh es un trocito de altura y dx, un trocito de camino. | Es otra derivada. | ',
-    en: 'With very small pieces: dh is a small piece of height and dx a small piece of road. | It is another derivative. | ',
+    es: 'dh es un trocito de altura y dx, un trocito de camino. | Es otra derivada. | Ahora mueve el punto rojo.',
+    en: 'dh is a small piece of height and dx a small piece of road. | It is another derivative. | Now move the red point.',
   },
   s5axis: {
-    es: 'Abajo está el espacio, x: por eso esta se llama derivada espacial.',
-    en: 'Space, x, is along the bottom: that is why this one is called a derivative in space.',
-  },
-  s5both: {
-    es: ' | Una derivada dice cuánto cambia lo de arriba por cada trocito de lo de abajo. | ',
-    en: ' | A derivative says how much the top changes for each small piece of the bottom. | ',
+    es: 'Abajo está el espacio, x: derivada espacial. | Una derivada dice cuánto cambia lo de arriba por cada trocito de lo de abajo. | ',
+    en: 'Space, x, is along the bottom: a derivative in space. | A derivative says how much the top changes for each small piece of the bottom. | ',
   },
 
   /* ---------- 6 · What a derivative is, exactly ---------- */
