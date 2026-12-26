@@ -664,6 +664,7 @@ html {
    leads */
 @media (max-width: 860px) and (orientation: portrait) {
   #s9 .ctl {
+    position: relative;            /* where a button is in the row is counted from the row */
     flex-wrap: nowrap;
     justify-content: flex-start;
     overflow-x: auto;

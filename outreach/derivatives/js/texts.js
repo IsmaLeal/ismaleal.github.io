@@ -484,7 +484,7 @@ export const TEXTS = {
   s9gocomb: { es: 'ahora, el mundo', en: 'now, the world' },
   s9goworld: { es: '¿qué tienen en común?', en: 'what do they share?' },
   // in a step of a thing of the world, in red: what the reader has not done yet
-  s9tap: { es: 'Toca el cuadro: pon ahí la bola.', en: 'Tap the square: put the ball there.' },
+  s9tap: { es: 'Toca el mapa: pon ahí la bola.', en: 'Tap the map: put the ball there.' },
   s9move: { es: 'Mueve la bola.', en: 'Move the ball.' },
   s9moveArrow: { es: 'Mueve la bola y mira su flecha.', en: 'Move the ball and watch its arrow.' },
   s9press: { es: 'Pulsa ▶.', en: 'Press ▶.' },
@@ -724,16 +724,16 @@ export const TEXTS = {
     en: 'The middle rises very fast.',
   },
   s9butterfly1: {
-    es: 'El clima, en pequeño: aire que gira porque abajo hace calor. Tiene tres números; la hoja enseña dos.',
-    en: 'The weather, made small: air that turns because it is warm below. It has three numbers; the sheet shows two.',
+    es: 'El clima, en pequeño: aire que gira porque abajo hace calor. Tiene tres números; el mapa enseña dos.',
+    en: 'The weather, made small: air that turns because it is warm below. It has three numbers; the map shows two.',
   },
   s9butterfly2: {
     es: 'La bola es el aire: más a la derecha, gira más deprisa hacia un lado; más arriba, más calor ha subido.',
     en: 'The ball is the air: further right, it turns faster one way; further up, more heat has risen.',
   },
   s9butterfly3: {
-    es: 'Las flechas cambian con el tercer número, que la hoja no enseña.',
-    en: 'The arrows change with the third number, which the sheet does not show.',
+    es: 'Las flechas cambian con el tercer número, que el mapa no enseña.',
+    en: 'The arrows change with the third number, which the map does not show.',
   },
   s9butterfly4: {
     es: 'Mira el camino.',
