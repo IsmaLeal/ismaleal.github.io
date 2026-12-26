@@ -21,13 +21,14 @@ const TRACK_REACH = 16;     // px above and below a track where a press grabs th
 const KNOB = 7;             // px, the radius of a knob
 const NAME_SIZE = 13;       // px, the type of a name, made smaller (down to the next) to fit
 const SMALLEST_NAME_SIZE = 10;
+const LEAST_PICTURE = 30;   // px: when the picture of a tile with a name would be lower, it goes at the left of the name
 const LEAST_COLUMN = 72;    // px, on a phone, the narrowest tile whose name can be read
 
 /* Where `count` tiles go in a region { x, y, width, height }: in the number of columns (one
    that divides count) that gives the tallest pictures. aspect: the width over the height of a
    picture. names: the tiles have names, not only numbers, and need the width to read them. Returns one tile per item:
-   { x, y, width, height, pictureX, pictureY, pictureHeight, nameY, trackY, trackLeft, trackRight },
-   where (pictureX, pictureY) is the middle of the picture. */
+   { x, y, width, height, pictureX, pictureY, pictureHeight, nameX, nameY, nameRoom, trackY, trackLeft, trackRight },
+   where (pictureX, pictureY) is the middle of the picture, and nameX that of the name, which has nameRoom px. */
 export function layoutDesk(region, count, aspect, names = false) {
   let best = null;
   for (let columns = 1; columns <= count; columns++) {
@@ -42,7 +43,9 @@ export function layoutDesk(region, count, aspect, names = false) {
       best = { columns, rows, width, height, pictureHeight };
     }
   }
-  const { columns, rows, width, pictureHeight } = best;
+  if (names && best.pictureHeight < LEAST_PICTURE) return layoutAside(region, count, aspect, best);
+  const { columns, rows, width } = best;
+  const pictureHeight = Math.max(1, best.pictureHeight);
   const tileHeight = pictureHeight + NAME_ROOM + SLIDER_ROOM;
   const top = region.y + (region.height - rows * tileHeight - (rows - 1) * GAP) / 2;
   const trackHalf = Math.min(width - 2 * KNOB - 4, Math.max(pictureHeight * aspect * 1.5, 80)) / 2;
@@ -56,13 +59,42 @@ export function layoutDesk(region, count, aspect, names = false) {
       pictureX: middle,
       pictureY: y + pictureHeight / 2,
       pictureHeight,
+      nameX: middle,
       nameY: y + pictureHeight + NAME_ROOM - 5,
+      nameRoom: width - 4,
       trackY: y + pictureHeight + NAME_ROOM + SLIDER_ROOM / 2,
       trackLeft: middle - trackHalf,
       trackRight: middle + trackHalf,
     });
   }
   return tiles;
+}
+
+/* The same tiles where the figure is too low for a picture over its name (a small phone): the picture at the left, and
+   beside it the name, with the slider under it. */
+function layoutAside(region, count, aspect, { columns, rows, width }) {
+  const height = Math.min(MOST_PICTURE, (region.height - GAP * (rows - 1)) / rows);
+  const pictureHeight = Math.max(1, Math.min(height, (width / 3) / aspect));
+  const across = pictureHeight * aspect;
+  const top = region.y + (region.height - rows * height - (rows - 1) * GAP) / 2;
+  return Array.from({ length: count }, (_, index) => {
+    const x = region.x + (index % columns) * (width + GAP);
+    const y = top + Math.floor(index / columns) * (height + GAP);
+    const left = x + across + 6;
+    const middle = y + height / 2;
+    return {
+      x, y, width, height,
+      pictureX: x + across / 2,
+      pictureY: middle,
+      pictureHeight,
+      nameX: (left + x + width) / 2,
+      nameY: middle - 2,
+      nameRoom: x + width - left,
+      trackY: middle + 13,
+      trackLeft: left + KNOB + 2,
+      trackRight: x + width - KNOB - 2,
+    };
+  });
 }
 
 /* The tile under (x, y), or -1. */
@@ -123,7 +155,7 @@ export function drawDesk(ctx, painter, tiles, items, options = {}) {
     } else {
       painter.drawEmpty(ctx, tile.pictureX, tile.pictureY, tile.pictureHeight, 0.35);
     }
-    drawName(ctx, item.number ?? '', item.name ?? '', tile.pictureX, tile.nameY, tile.width - 4,
+    drawName(ctx, item.number ?? '', item.name ?? '', tile.nameX, tile.nameY, tile.nameRoom,
       item.picture ? 1 : 0.5);
 
     const { trackLeft, trackRight, trackY } = tile;

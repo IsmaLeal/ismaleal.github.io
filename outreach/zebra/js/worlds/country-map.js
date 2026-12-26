@@ -9,6 +9,7 @@
 
 const ROOM = 0.94;               // of the width of the figure, at most
 const KEY_ROOM = 26;             // px, kept free under the map for the key of the relief
+const DOTS_ROOM = 20;            // px, at the right edge of the window: the dots of the stages
 const INK = '244, 239, 230';     // the ink of the page (../../../outreach.css)
 const RAIL = '225, 175, 237';    // its violet
 const FONT = '"Berenis ADF Pro", Georgia, serif';
@@ -106,6 +107,8 @@ export function createCountryMap(canvas) {
       const zoom = Math.min(ROOM * width / data.width, room / data.height);
       return { left: left + (width - zoom * data.width) / 2, top: top + (room - zoom * data.height) / 2, zoom };
     },
+    /* Where the map that is there ends, with the key of its heights under it. */
+    get bottom() { return place.top + place.zoom * data.height + KEY_ROOM; },
     get place() { return place; },
     set place(where) {
       place = where;
@@ -251,25 +254,31 @@ export function createCountryMap(canvas) {
     /* What each band of the relief means: a row of small squares under
        the map, in pixels, from 0 m up. */
     drawKey(pen) {
-      const size = 13;
-      const step = size + 39;
-      const long = (BANDS + 1) * step + 12;
-      const x = Math.max(6, Math.min(window.innerWidth - long - 6, place.left + (place.zoom * data.width - long) / 2));
-      const y = place.top + place.zoom * data.height + 6;
       pen.save();
       pen.font = `16px ${FONT}`;
       pen.textBaseline = 'middle';
-      pen.fillStyle = `rgba(${INK}, 0.75)`;
-      pen.fillText('m', x + (BANDS + 1) * step - 2, y + size / 2);
+      const names = Array.from({ length: BANDS + 1 }, (_, band) => `${band * BAND}${band === BANDS ? ' m' : ''}`);
+      const wide = names.map((name) => pen.measureText(name).width);
+      const room = window.innerWidth - 6 - DOTS_ROOM;
+      // equal steps where they fit; on a narrow screen smaller squares, each as near the next as the room asks
+      const fits = BANDS * 52 + 16 + wide[BANDS] <= room;
+      const size = fits ? 13 : 10;
+      const needs = names.reduce((sum, name, band) => sum + size + 3 + wide[band], 0);
+      const gap = Math.min(18, (room - needs) / BANDS);
+      const lefts = [0];
+      for (let band = 0; band < BANDS; band++) lefts.push(lefts[band] + (fits ? 52 : size + 3 + wide[band] + gap));
+      const long = lefts[BANDS] + size + 3 + wide[BANDS];
+      const x = Math.max(6, Math.min(6 + room - long, place.left + (place.zoom * data.width - long) / 2));
+      const y = place.top + place.zoom * data.height + 6;
       for (let band = 0; band <= BANDS; band++) {
-        const left = x + band * step;
+        const left = x + lefts[band];
         pen.fillStyle = `rgba(244, 222, 190, ${tint(band)})`;
         pen.fillRect(left, y, size, size);
         pen.strokeStyle = `rgba(${INK}, 0.3)`;
         pen.lineWidth = 1;
         pen.strokeRect(left + 0.5, y + 0.5, size - 1, size - 1);
         pen.fillStyle = `rgba(${INK}, 0.75)`;
-        pen.fillText(String(band * BAND), left + size + 3, y + size / 2);
+        pen.fillText(names[band], left + size + 3, y + size / 2);
       }
       pen.restore();
     },

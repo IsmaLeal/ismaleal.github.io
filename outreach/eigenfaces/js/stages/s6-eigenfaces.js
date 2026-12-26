@@ -97,6 +97,8 @@ const LINE_ROOM = 66;         // px under the face of step 3 for the line
 const NARROW_LINE_ROOM = 82;  // the same where its names take three rows, on a narrow figure
 const NEEDLE_ROOM = 50;       // px under the faces of step 4 for the needle
 const PHONE_MIX_SHARE = 0.3;   // the same on a phone, where the tiles need the room
+const LOW = 340;               // px: in a figure lower than this (a small phone), step 2 gives its large face less, and the mix more
+const LOW_FACE_SHARE = 0.32;
 const MIX_SHARE = 0.42;       // step 2: the part under the sliders taken by the mix
 const MOST_PHOTO = 170;       // px, the tallest picture of a person in step 3
 
@@ -726,14 +728,15 @@ export default function setup() {
       return { legend, desk: layoutDesk(region, SLIDERS, painter.aspect) };
     }
     const sideBySide = width >= height * SIDE_BY_SIDE;
-    const share = FACE_SHARE[step][sideBySide ? 'across' : 'down'];
+    const low = step === STEP_NAMED && !sideBySide && height < LOW;
+    const share = low ? LOW_FACE_SHARE : FACE_SHARE[step][sideBySide ? 'across' : 'down'];
     const [facePanel, rest] = split(whole, sideBySide, share);
     const layout = { facePanel, sideBySide };
     if (step === STEP_TRAVEL || step === STEP_PLAY) {
       layout.desk = layoutDesk(rest, SLIDERS, painter.aspect);
     }
     if (step === STEP_NAMED) {
-      const [tiles, mix] = split(rest, false, 1 - (isPhone() ? PHONE_MIX_SHARE : MIX_SHARE));
+      const [tiles, mix] = split(rest, false, 1 - (isPhone() && !low ? PHONE_MIX_SHARE : MIX_SHARE));
       layout.desk = layoutDesk(tiles, namedNames.length, painter.aspect, true);
       layout.mix = mix;
     }

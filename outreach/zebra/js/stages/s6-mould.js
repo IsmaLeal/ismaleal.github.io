@@ -41,6 +41,7 @@ const WARM_UP = 60;          // steps before the reader first sees the web
 const STILL = 0.6;           // seconds the figure keeps still before the map is laid on it
 const MOVED = 16;            // px: the map is laid again only if the figure asks it to move this much,
 const RESIZED = 0.05;        // or to grow or shrink by this part of its size
+const UPRIGHT = window.matchMedia('(max-width: 860px) and (orientation: portrait)');   // where the words take their room from the figure
 const TALLER = 60;           // times: the mountains for the mould (the relief of the data is smoothed,
                              // its slopes gentle; texts.js says this number: s6c9, s6c9b, s6c10nl)
 const RELIEFS = new Map([[SPAIN, SPAIN_RELIEF], [NETHERLANDS, NETHERLANDS_RELIEF]]);
@@ -61,6 +62,7 @@ export default function setup(skin, view) {
   let cities = [];           // of Tokyo: { x, y, name }, in pixels
   let sea = null;            // on the map: the cells of the grid that are not land (see country-map.js)
   let asked = null;          // the place of the map that the figure asks for
+  let laidAcross = 0;        // the width of the window when the map was laid
   let askedFor = 0;          // seconds for which the figure has asked for that same place
   const before = new Map();  // country → { oats, ghost }: its oats and its network when step 1 was left
 
@@ -179,6 +181,33 @@ export default function setup(skin, view) {
 
   const settled = () => model.foods.length >= ENOUGH && sinceOat > (onMap() ? MAP_JOINED : JOINED);
 
+  /* While the mould grows and once it has settled, the words under the map have the same room, that of the longest:
+     if the figure changed its size then, the map would be laid again and the mould would begin again. */
+  let roomFor = '';
+  function keepRoom() {
+    const guide = byId('s6cap').parentElement;
+    const lines = !UPRIGHT.matches ? null
+      : steps.step === 1 ? [['s6c5', 's6dowait'], ['s6c6', 's6do1next']]
+        : steps.step === 4 ? ['s6dowait', 's6docompare', 's6donl', 'doGoOn'].map((todo) => ['s6c9', todo]) : null;
+    const now = lines ? `${steps.step} ${guide.clientWidth} ${t('s6c9')}` : '';
+    if (now === roomFor) return;
+    roomFor = now;
+    guide.style.minHeight = '';
+    if (!lines) return;
+    const copy = guide.cloneNode(true);
+    copy.removeAttribute('aria-live');
+    Object.assign(copy.style, { position: 'absolute', visibility: 'hidden', width: `${guide.clientWidth}px` });
+    const [see, todo] = copy.children;
+    for (const element of [see, todo]) element.removeAttribute('id');
+    guide.after(copy);
+    const heights = lines.map((keys) => {
+      [see.textContent, todo.textContent] = keys.map((key) => t(key));
+      return copy.offsetHeight;
+    });
+    copy.remove();
+    guide.style.minHeight = `${Math.max(...heights)}px`;
+  }
+
   /* What the reader sees, what to do now and the key idea. */
   function showGuidance() {
     const count = oats.length;
@@ -203,6 +232,7 @@ export default function setup(skin, view) {
       // in the Netherlands with no network of step 1 to compare, what the comparison would say
       line = ['s6c9', todo, map.data === NETHERLANDS && !ghost() ? 's6k3nl' : 's6k5'];
     }
+    keepRoom();
     steps.guide(...line);
     setVisible(tokyoButton, steps.step === 0);
     setPressed(tokyoButton, tokyo);
@@ -276,7 +306,8 @@ export default function setup(skin, view) {
 
   /* On the map, the mould is laid once the figure has kept still: while the first paragraph folds
      away, the figure grows. Laying it again starts the mould again, so a small change of the figure
-     (a caption one line longer) leaves the map where it is. The oats stay where they were on the map. */
+     (a caption one line longer) leaves the map where it is; and so does any change of the words once the mould has
+     settled, while the map is still inside the figure. The oats stay where they were on the map. */
   function placeMap(dt) {
     const wanted = map.placeFor(figureBox('s6'));
     const same = (a, b) => a && b && Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1
@@ -288,8 +319,12 @@ export default function setup(skin, view) {
     };
     if (same(wanted, asked)) askedFor += dt;
     else [asked, askedFor] = [wanted, 0];
-    if (askedFor >= STILL && !near(wanted, map.place)) {
+    const [, top, , height] = figureBox('s6');
+    const stays = map.place && settled() && laidAcross === window.innerWidth
+      && map.place.top >= top - MOVED && map.bottom <= top + height + 2;
+    if (askedFor >= STILL && !stays && !near(wanted, map.place)) {
       map.place = wanted;
+      laidAcross = window.innerWidth;
       world.lay();
     }
   }
