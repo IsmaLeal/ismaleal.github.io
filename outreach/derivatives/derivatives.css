@@ -429,8 +429,13 @@ html {
     font-size: 1.3rem;
   }
 
-  /* room for five lines and the box of what to do now: no moment has more words than that */
+  /* room for five lines and the box of what to do now: no moment has more words than that. The
+     words stand on the floor of their room: what to do now is always in the same place, just over
+     the figure, and the room that is left is under the title */
   .stage .caption {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     min-height: 7.4em;
     font-size: 1.06rem;
     line-height: 1.3;
