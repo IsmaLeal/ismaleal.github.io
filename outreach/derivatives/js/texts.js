@@ -42,7 +42,6 @@ export const TEXTS = {
   now: { es: 'ahora', en: 'now' },
   distance: { es: (km) => withComma(distance(km)), en: distance },
   percent: { es: (value) => withComma(`${value.toFixed(1)} %`), en: (value) => `${value.toFixed(1)} %` },
-  next: { es: 'sigue →', en: 'go on →' },
   // numbers as written on the figures; the minus sign is the long one
   whole: { es: (value) => `${value}`.replace('-', '−'), en: (value) => `${value}`.replace('-', '−') },
   degrees: {
@@ -336,6 +335,9 @@ export const TEXTS = {
     es: 'El termómetro sigue en la marca. | Un cambio ha deshecho el otro. | ',
     en: 'The thermometer is still on the mark. | One change has undone the other. | ',
   },
+  // the button of a part that does not go on by itself: what a press brings
+  s7gonames: { es: 'un reto', en: 'a dare' },
+  s7gotask: { es: 'junta las dos curvas', en: 'join the two curves' },
   s7hillhour: {
     es: 'Mi temperatura es una colina. | Mueve solo la hora: recorro la colina hacia un lado.',
     en: 'My temperature is a hill. | Move only the hour: I cross the hill one way.',

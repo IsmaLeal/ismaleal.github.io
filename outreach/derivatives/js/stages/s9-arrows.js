@@ -29,8 +29,9 @@
               and the ways of the tries before stay, faint. The first two tries are on one line
               from left to right, the last two on one line up or down: that line is drawn, and the
               name of its side of the sheet is lit
-     end      once three of them are seen whole, a button brings the last sentence. The things are
-              still there
+     end      once three of them are seen whole, a button brings the last sentence, and with it all
+              the things at once, as on the title: each in its own small map, its ball following
+              its arrows. A touch of one of them, or its button, goes back to that thing
    Nothing moves unless the reader has pressed the button that starts the flow. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, setVisible, tell, tellWords } from '../dom.js';
@@ -260,6 +261,12 @@ Object.assign(TRIES, MORE_TRIES);
 const STEPS = 8;                // the steps of each thing: the thing, the ball, the arrows, four tries
 const NEAR_ENOUGH = 0.12;       // of the side: a ball let go this near the ring goes to the ring
 const MOVED_BALL = 30;          // px: a ball dragged this far, and let go, has been moved
+/* All the things at once, with the last sentence: where the ball of each begins, if not where its
+   first step puts it (there some would stand still), and how each small map is drawn. */
+const TOGETHER = { planets: [0.7, 0.6], gravity: [MORE_TRIES.gravity[0][0], 0.6] };
+const SMALL_ARROWS = 6;         // arrows each way in a small map
+const SMALL_TRAIL = 220;        // places kept of the way of its ball
+const RESTED = 1.4;             // seconds: a ball that has not moved for this long begins again
 const FIELD = 36;               // the most hares, and the most foxes, drawn in the field
 // where each hare and each fox of the field is, in radii of the frame: always the same, and scattered
 const scatter = (seed) => (Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1) * 1.7 - 0.85;
@@ -300,6 +307,7 @@ export default function setup() {
   let time = 0;
   let fade = 0;                 // how far the hill has gone from under the arrows: 0 to 1
   let stepsMany = 0;            // presses of "one step" with several starts
+  let together = [];            // with the last sentence: the ball of each thing, { key, x, y, way, color, still }
   let point = [...START];       // the point on the hill, while the reader stamps its arrow
   const stamped = new Set();    // the places of the ground that have their arrow: 'i,j'
   let turned = 0;               // how far the camera has gone over the hill: 0 to 1
@@ -514,6 +522,119 @@ export default function setup() {
     orbit = createTrail(260);
   }
 
+  /* ---------- all the things at once ---------- */
+
+  /* The ball of one of them is put where it begins. */
+  function restart(item) {
+    [item.x, item.y] = TOGETHER[item.key] ?? RULES[item.key].start;
+    item.way = [];
+    item.still = 0;
+    RULES[item.key].place?.(item.x, item.y);
+  }
+  /* The last sentence has come: every thing has its ball, and they all flow. */
+  function beginTogether() {
+    together = WORLD.map((key, index) => ({ key, color: BALL_COLORS[index % BALL_COLORS.length] }));
+    together.forEach(restart);
+    flowing = true;
+    flowed = true;
+  }
+  /* They all flow for this long. A ball that leaves its map, or that has come to rest, begins again. */
+  function flowTogether(seconds) {
+    const count = Math.ceil(seconds / SMALL), each = seconds / count;
+    for (const item of together) {
+      const law = RULES[item.key];
+      const before = [item.x, item.y];
+      for (let i = 0; i < count; i++) {
+        if (law.step) [item.x, item.y] = law.step(each);
+        else {
+          const [fastX, fastY] = law.flow(item.x, item.y);
+          const [midX, midY] = law.flow(item.x + fastX * each / 2, item.y + fastY * each / 2);
+          item.x += midX * each;
+          item.y += midY * each;
+        }
+        if (law.round && (item.x < 0 || item.x > 1)) {
+          item.x -= Math.floor(item.x);
+          item.way.push(null);
+        }
+      }
+      const last = item.way[item.way.length - 1];
+      if (!last || Math.hypot(item.x - last[0], item.y - last[1]) > APART) {
+        item.way.push([item.x, item.y]);
+        if (item.way.length > SMALL_TRAIL) item.way.shift();
+      }
+      item.still = Math.hypot(item.x - before[0], item.y - before[1]) < 0.02 * seconds ? item.still + seconds : 0;
+      const gone = item.y < -0.05 || item.y > 1.05 || item.x < -0.05 || (!law.far && item.x > 1.05) || law.lost?.(item)
+        || (item.key === 'spring' && item.x >= SNAP) || (item.key === 'skydiver' && item.y <= 0);
+      if (gone || item.still > RESTED) restart(item);
+    }
+  }
+  /* Where the small map of each thing is: in rows, as large as fits under the room of the button
+     to go on, with the name of the thing under each. */
+  function placeTogether() {
+    const columns = view.width > view.height ? 4 : 3, rows = Math.ceil(WORLD.length / columns);
+    const gap = 12, words = big(13) + 8, top = 14;
+    const side = Math.min((view.width - (columns + 1) * gap) / columns, (view.height - top - rows * (words + gap)) / rows);
+    return WORLD.map((key, index) => {
+      const row = Math.floor(index / columns), inRow = Math.min(columns, WORLD.length - row * columns);
+      const left = (view.width - inRow * side - (inRow - 1) * gap) / 2 + (index - row * columns) * (side + gap);
+      return { key, side, left, top: top + row * (side + words + gap) };
+    });
+  }
+  function drawTogether() {
+    const cells = placeTogether();
+    cells.forEach(({ key, side, left, top }, index) => {
+      const law = RULES[key], item = together[index];
+      const at = (x, y) => [left + side * x, top + side * (1 - y)];
+      stroke(ctx, { color: COLOR.ink, width: 1.1, alpha: 0.45, join: 'round' }, () => {
+        if (law.triangle) {
+          ctx.moveTo(...at(0, 0));
+          ctx.lineTo(...at(1, 0));
+          ctx.lineTo(...at(0, 1));
+          ctx.closePath();
+        } else ctx.rect(left, top, side, side);
+      });
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, side, side);
+      ctx.clip();
+      // its arrows, faint: the fastest as long as the room between two
+      const arrows = [];
+      let fastest = 1e-9;
+      for (let j = 0; j < SMALL_ARROWS; j++) {
+        for (let i = 0; i < SMALL_ARROWS; i++) {
+          const x = (i + 0.5) / SMALL_ARROWS, y = (j + 0.5) / SMALL_ARROWS;
+          if (law.triangle && x + y > 1) continue;
+          const [fastX, fastY] = law.flow(x, y), fast = Math.hypot(fastX, fastY);
+          fastest = Math.max(fastest, fast);
+          arrows.push([x, y, fastX, fastY, fast]);
+        }
+      }
+      if (law.tame) fastest = Math.min(fastest, 3 * arrows.map((arrow) => arrow[4]).sort((a, b) => a - b)[arrows.length >> 1]);
+      for (const [x, y, fastX, fastY, fast] of arrows) {
+        const long = 0.8 * (side / SMALL_ARROWS) * Math.sqrt(Math.min(1, fast / fastest));
+        if (long < 2) continue;
+        const [px, py] = at(x, y), ux = fastX / fast, uy = -fastY / fast;
+        flatArrow([px - ux * long / 2, py - uy * long / 2], [px + ux * long / 2, py + uy * long / 2], COLOR.ink, 1, 0.3);
+      }
+      // the way of its ball, and the ball
+      stroke(ctx, { color: item.color, width: 2, alpha: 0.9, join: 'round', cap: 'round' }, () => {
+        let pen = false;
+        for (const place of item.way) {
+          if (place === null) pen = false;
+          else if (pen) ctx.lineTo(...at(...place));
+          else {
+            ctx.moveTo(...at(...place));
+            pen = true;
+          }
+        }
+      });
+      dot(ctx, ...at(item.x, item.y), 5.5, COLOR.bg);
+      dot(ctx, ...at(item.x, item.y), 4.2, item.color);
+      ctx.restore();
+      label(ctx, t(key), left + side / 2, top + side + 5, { size: 13, align: 'center', base: 'top', alpha: 0.9 });
+    });
+  }
+
   /* ---------- the buttons ---------- */
 
   stepButton.addEventListener('click', () => {
@@ -579,6 +700,8 @@ export default function setup() {
       } else if (name() === 'end') {
         moment--;
         closing = false;
+        // the thing that was on: its numbers are again those of its ball
+        RULES[rule].place?.(balls[0].x, balls[0].y);
       } else {
         moment--;
         if (name() === 'above') moment--;      // the camera does not stay on its way: the hill from its side again
@@ -615,7 +738,10 @@ export default function setup() {
     }
     moment++;
     closing = name() === 'end';
-    if (closing) ended = true;
+    if (closing) {
+      ended = true;
+      beginTogether();
+    }
     if (name() === 'hill') turned = 1;        // the camera is over the hill
     if (name() === 'comb') beginComb();
     if (name() === 'world') choose(WORLD[0]);
@@ -627,6 +753,15 @@ export default function setup() {
   element.addEventListener('pointerdown', (event) => {
     const at = pointerPosition(element, event);
     if (name() === 'above') return;
+    if (closing) {
+      // a touch of one of the small maps: that thing again, from its beginning
+      const cell = placeTogether().find(({ left, top, side }) => at[0] >= left && at[0] <= left + side && at[1] >= top && at[1] <= top + side);
+      if (!cell) return;
+      moment = MOMENTS.indexOf('world');
+      choose(cell.key);
+      update();
+      return;
+    }
     if (name() === 'stamp') {
       // anywhere on the drawing: the point goes the way the finger goes
       finger = { at, from: at, moved: 0, ball: null, point: true };
@@ -1180,7 +1315,7 @@ export default function setup() {
   function draw(dt) {
     time += dt;
     if (from('bare')) fade = Math.min(1, fade + dt / FADE_SECONDS);
-    if (flowing && (!from('world') || shown >= ARROWS)) flowFor(dt);
+    if (flowing && !closing && (!from('world') || shown >= ARROWS)) flowFor(dt);
     clear(view);
     if (name() === 'above') {
       turned = Math.min(1, turned + dt / TURN_SECONDS);
@@ -1192,6 +1327,11 @@ export default function setup() {
     }
     if (name() === 'stamp' || name() === 'above') {
       drawHill();
+      return;
+    }
+    if (closing) {
+      if (flowing) flowTogether(dt);
+      drawTogether();
       return;
     }
     const where = layout();

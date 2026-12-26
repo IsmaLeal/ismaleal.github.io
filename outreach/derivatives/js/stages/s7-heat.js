@@ -6,7 +6,8 @@
 
    The parts, one after another. A part whose drag is done goes on to the next when the reader
    lets go, and nothing is put back: the next part begins where the reader left everything. Only
-   before the task and before the hill, where the picture changes, the button "go on" is the way:
+   before the task and before the hill, where the picture changes, a button is the way, and its
+   words say what it brings ("a dare", "join the two curves"):
      drive   nothing is held still: the reader drags the car, and the hour goes on with the car, as
              on a real trip; the thermometer changes, and nothing says which of the two did it
      hour    the car is held still (a padlock) and the reader drags the sun: the drag draws the
@@ -37,7 +38,7 @@ import { COLOR, REAL, big, clear, dot, drawLock, label, openCanvas, pulseAt, str
 import { positionAt, speedAt } from '../car.js';
 import { placePlot } from '../plot.js';
 import { drawSideCar } from './s5-slope.js';
-import { t } from '../i18n.js';
+import { setText, t } from '../i18n.js';
 
 const ALONG_T = '#E1AFED';      // --a3 of ../../outreach.css
 const RANGE = { t: [0, 2.1], x: [0, 105] };     // along the ground, km; the height, m
@@ -158,6 +159,7 @@ export default function setup() {
 
   function update() {
     setVisible(nextButton, pressing());
+    if (pressing()) setText(nextButton, 's7go' + name());      // its words say what a press brings
     lead(pressing() ? nextButton : undefined);
     // where nothing comes by itself, a part whose drag has been done no longer says what to do
     const done = (name() === 'names' && canGoOn()) || (last() && roamed);
