@@ -305,43 +305,32 @@ export const TEXTS = {
   decimals: { es: (value) => withComma(value.toFixed(2)), en: (value) => value.toFixed(2) },
 
   /* ---------- 7 · Two things at once ---------- */
-  // each part: what it asks for, and (…Done) what it says once the reader has done it
-  s7h: { es: '¿Y si cambian dos cosas a la vez?', en: 'What if two things change at once?' },
+  // each part: what it says and asks for. The next part comes when the reader has done it and let
+  // go, so its words begin with what the one before has shown
+  s7h: { es: 'Dos cosas a la vez', en: 'Two things at once' },
   s7drive: {
     es: 'Subo un puerto, y mientras conduzco pasan las horas. | Arrastra el coche cuesta arriba y mira mi termómetro.',
     en: 'I drive up a mountain pass, and as I drive the hours go by. | Drag the car uphill and watch my thermometer.',
   },
-  s7driveDone: {
-    es: 'Mi temperatura ha cambiado. ¿Por la hora, o por el lugar?',
-    en: 'My temperature has changed. Because of the hour, or of the place?',
-  },
   s7hour: {
-    es: 'Me quedo quieto. Solo se mueve la hora. | Arrastra el sol.',
-    en: 'I stay where I am. Only the hour moves. | Drag the sun.',
-  },
-  s7hourDone: {
-    es: 'Me quedo quieto. Solo se mueve la hora: esta curva es mi temperatura a cada hora.',
-    en: 'I stay where I am. Only the hour moves: this curve is my temperature at each hour.',
+    es: 'Mi termómetro se ha movido. ¿Por la hora, o por el lugar? | Yo me quedo quieto: arrastra solo el sol.',
+    en: 'My thermometer has moved. Because of the hour, or of the place? | I stay where I am: drag only the sun.',
   },
   s7place: {
-    es: 'Ahora la hora se queda quieta. Solo me muevo yo. | Arrastra el coche.',
-    en: 'Now the hour stays. Only I move. | Drag the car.',
-  },
-  s7placeDone: {
-    es: 'La hora se queda quieta. Solo me muevo yo: esta curva es mi temperatura en cada lugar.',
-    en: 'The hour stays. Only I move: this curve is my temperature at each place.',
+    es: 'Esa curva es mi temperatura a cada hora, sin moverme de aquí. | Ahora la hora se queda quieta: arrastra el coche.',
+    en: 'That curve is my temperature at each hour, without moving from here. | Now the hour stays: drag the car.',
   },
   s7names: {
     es: 'Cada curva tiene su propia pendiente: su propia derivada. | La ∂ dice: la otra cosa está quieta. | Mueve el punto de cada curva.',
-    en: 'Each curve has its own slope: its own derivative. | The ∂ says: the other thing is held still. | Move the point of each curve.',
+    en: 'Each curve has its own slope: its own derivative. | The ∂ says: the other thing is still. | Move the point of each curve.',
   },
   s7namesDone: {
     es: 'Cada curva tiene su propia pendiente: su propia derivada. | La ∂ dice: la otra cosa está quieta. | ',
-    en: 'Each curve has its own slope: its own derivative. | The ∂ says: the other thing is held still. | ',
+    en: 'Each curve has its own slope: its own derivative. | The ∂ says: the other thing is still. | ',
   },
   s7task: {
-    es: ' | Mueve la hora y el lugar de modo que mi termómetro no se mueva de la marca.',
-    en: ' | Move the hour and the place so that my thermometer stays on the mark.',
+    es: 'Ahora la hora y el lugar son libres. | Muévelos sin que mi termómetro se salga de la marca.',
+    en: 'Now the hour and the place are free. | Move them and keep my thermometer on the mark.',
   },
   s7kept: {
     es: 'El termómetro sigue en la marca. | Un cambio ha deshecho el otro. | ',
@@ -351,21 +340,17 @@ export const TEXTS = {
     es: 'Mi temperatura es una colina. | Mueve solo la hora: recorro la colina hacia un lado.',
     en: 'My temperature is a hill. | Move only the hour: I cross the hill one way.',
   },
-  s7hillhourDone: {
-    es: 'Mi temperatura es una colina. Con el lugar quieto, la recorro hacia un lado.',
-    en: 'My temperature is a hill. With the place held still, I cross it one way.',
-  },
   s7hillplace: {
-    es: ' | Ahora mueve solo el lugar: recorro la colina hacia el otro lado.',
-    en: ' | Now move only the place: I cross the hill the other way.',
-  },
-  s7hillplaceDone: {
-    es: 'Con la hora quieta, recorro la colina hacia el otro lado.',
-    en: 'With the hour held still, I cross the hill the other way.',
+    es: 'Con el lugar quieto, la he recorrido hacia un lado. | Ahora mueve solo el lugar: la recorro hacia el otro.',
+    en: 'With the place held still, I have crossed it one way. | Now move only the place: I cross it the other way.',
   },
   s7hillboth: {
     es: ' | Mis dos curvas son dos cortes de la colina. | Ahora las dos a la vez: arrástrame por la colina.',
     en: ' | My two curves are two cuts of the hill. | Now both at once: drag me over the hill.',
+  },
+  s7hillbothDone: {
+    es: ' | Mis dos curvas son dos cortes de la colina. | ',
+    en: ' | My two curves are two cuts of the hill. | ',
   },
 
   /* ---------- 8 · A hill ---------- */

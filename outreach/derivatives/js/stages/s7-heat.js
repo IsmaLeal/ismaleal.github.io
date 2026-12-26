@@ -4,7 +4,9 @@
    the scene, two graphs: the temperature against the hour, and against the place. Each drag draws
    its curve.
 
-   The parts, one after another with the button "go on"; nothing changes without a press:
+   The parts, one after another. A part whose drag is done goes on to the next when the reader
+   lets go, and nothing is put back: the next part begins where the reader left everything. Only
+   before the task and before the hill, where the picture changes, the button "go on" is the way:
      drive   nothing is held still: the reader drags the car, and the hour goes on with the car, as
              on a real trip; the thermometer changes, and nothing says which of the two did it
      hour    the car is held still (a padlock) and the reader drags the sun: the drag draws the
@@ -60,6 +62,7 @@ const CAR_AT = 0.5;             // km: where the car stands while it is held sti
 const TASK = { hour: DAWN + 0.6, place: 0.25, near: 0.5, hours: 1.5, km: 0.4 };   // the task: where it starts, how near the mark counts (°C), and how far both must have gone
 const PIECE = 0.3;              // of the width of a graph: half the length of the straight line that touches a curve
 const MOMENTS = ['drive', 'hour', 'place', 'names', 'task', 'hillhour', 'hillplace', 'hillboth'];
+const CHAINED = ['drive', 'hour', 'place', 'hillhour', 'hillplace'];      // these go on by themselves, their drag done and let go
 const CAMERA = { yaw: -0.5, pitch: 0.5 };      // how the hill of the temperature is seen: as the hill of stage 8
 // from where each part of the hill is seen: the side of what moves runs across, in front
 const YAW = { hillhour: CAMERA.yaw, hillplace: CAMERA.yaw - (Math.PI / 2 + 2 * CAMERA.yaw), hillboth: -Math.PI / 4 };
@@ -92,6 +95,7 @@ export default function setup() {
   let mark = null;              // °C: the mark on the thermometer, in the task
   let kept = false;             // has the reader done the task?
   let crossed = null;           // [from, to]: how far the point has gone in this part of the hill
+  let roamed = false;           // has the reader dragged the point over the hill, both free, and let go?
   let yaw = CAMERA.yaw;         // from where the hill is seen now
   let risen = 1;                // 0..1: how far the passage from the two curves to the hill has gone
   let grabbed = null;           // { what: 'sun' | 'car', offset } while dragging
@@ -101,6 +105,7 @@ export default function setup() {
   const last = () => moment === MOMENTS.length - 1;
   const from = (other) => moment >= MOMENTS.indexOf(other);
   const span = (drawn) => (drawn ? drawn[1] - drawn[0] : 0);
+  /* Has the reader done what the part asks for? */
   const canGoOn = () => (name() === 'drive' ? span(driven) >= ENOUGH_KM
     : name() === 'hour' ? span(drawnHours) >= ENOUGH_HOURS
     : name() === 'place' ? span(drawnPlaces) >= ENOUGH_KM
@@ -108,6 +113,8 @@ export default function setup() {
         : name() === 'task' ? kept
           : name() === 'hillhour' ? span(crossed) >= ENOUGH_HOURS
             : name() === 'hillplace' ? span(crossed) >= ENOUGH_KM : false);
+  /* Is the button "go on" the way on? Where the next part does not come by itself. */
+  const pressing = () => canGoOn() && !CHAINED.includes(name());
   /* On the drive the sun is not held still, but only the car is dragged: the hour goes with the car. */
   const free = (what) => (what === 'sun' ? !['place', 'drive', 'hillplace'].includes(name()) : !['hour', 'hillhour'].includes(name()));
   const onHill = () => name().startsWith('hill');
@@ -116,16 +123,24 @@ export default function setup() {
   const toMove = (what) => free(what) && name() !== 'names'
     && (!moved[what] || (['drive', 'hour', 'place'].includes(name()) && grabbed === null && !canGoOn()));
 
-  /* Where everything goes: the line of the sun at the top, under it the mountain, and under the
-     mountain the two graphs side by side. */
+  /* Where everything goes: the line of the sun at the top; under it the thermometer, in a box
+     at the left, and the mountain; and under them the two graphs side by side, from one side of
+     the canvas to the other. */
   function layout() {
-    const plot = placePlot(view, RANGE);
+    const whole = placePlot(view, RANGE);
+    const boxWide = clamp(0.19 * view.width, 58, 120);      // the box of the thermometer
+    const left = 3 + boxWide + 12;
+    const plot = {
+      ...whole, left, boxWide,
+      px: (km) => left + (whole.right - left) * (km - RANGE.t[0]) / (RANGE.t[1] - RANGE.t[0]),
+    };
     const all = plot.bottom - plot.top;
     const graphHigh = clamp(0.32 * all, 70, 190);
     const floor = plot.bottom - graphHigh - 34;        // the ground of the mountain
     const sunY = plot.top + SUN + 6;
     const peak = sunY + SUN + 2.2 * big(14) + 6;       // the height on the canvas of 100 m
-    const gap = 30, wide = (plot.right - plot.left - gap) / 2;
+    const first = big(14) + 10;                        // at the left of each graph, room for its letter T
+    const gap = big(14) + 26, wide = (plot.right - first - gap) / 2;
     const graph = (left, range) => ({
       left, right: left + wide, top: plot.bottom - graphHigh, bottom: plot.bottom - 4,
       px: (value) => left + wide * (value - range[0]) / (range[1] - range[0]),
@@ -136,16 +151,16 @@ export default function setup() {
       px: plot.px,
       py: (metres) => floor - (floor - peak) * metres / 100,
       sunX: (h) => mix(plot.left + SUN, plot.right - SUN, (h - DAWN) / (NOON - DAWN)),
-      hours: graph(plot.left, [DAWN, NOON]),
-      places: graph(plot.left + wide + gap, [0, ROAD_END]),
+      hours: graph(first, [DAWN, NOON]),
+      places: graph(first + wide + gap, [0, ROAD_END]),
     };
   }
 
   function update() {
-    setVisible(nextButton, canGoOn());
-    lead(canGoOn() ? nextButton : undefined);
-    // a part whose drag has been done says what it has shown, and no longer what to do
-    const done = canGoOn() && ['drive', 'hour', 'place', 'names', 'hillhour', 'hillplace'].includes(name());
+    setVisible(nextButton, pressing());
+    lead(pressing() ? nextButton : undefined);
+    // where nothing comes by itself, a part whose drag has been done no longer says what to do
+    const done = (name() === 'names' && canGoOn()) || (last() && roamed);
     tell(line, name() === 'task' && kept ? 's7kept' : 's7' + name() + (done ? 'Done' : ''));
     parts();
   }
@@ -167,6 +182,7 @@ export default function setup() {
     grabbed = null;
     kept = false;
     crossed = null;
+    roamed = false;
     mark = null;
     if (name() === 'drive') {
       hour = DAWN;
@@ -191,6 +207,16 @@ export default function setup() {
       carAt = TASK.place;
       mark = temperature(hour, carAt);
     }
+    update();
+  }
+  /* The part that follows begins where the reader has left everything: nothing is put back. */
+  function chain() {
+    moment++;
+    moved = { sun: false, car: false };
+    lastMoved = null;
+    crossed = null;
+    if (name() === 'hour') drawnHours = null;
+    if (name() === 'place') drawnPlaces = null;
     update();
   }
 
@@ -275,14 +301,16 @@ export default function setup() {
   });
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
+      if (grabbed === null) return;
       grabbed = null;
       // the task is done too, however short the way, if the thermometer is let go on its mark and the hour alone
       // would have taken it well away: the place has undone that
       if (name() === 'task' && !kept && Math.abs(temperature(hour, carAt) - mark) <= TASK.near
-        && Math.abs(temperature(hour, TASK.place) - mark) > 2 * TASK.near) {
-        kept = true;
-        update();
-      }
+        && Math.abs(temperature(hour, TASK.place) - mark) > 2 * TASK.near) kept = true;
+      if (last() && moved.sun) roamed = true;
+      // the drag of this part is done, and let go: the next part comes
+      if (CHAINED.includes(name()) && canGoOn()) chain();
+      else update();
     });
   }
 
@@ -356,37 +384,47 @@ export default function setup() {
   }
 
   /* The thermometer of the car, in a tall box at the left of the mountain. In the task it has
-     the mark of the level it had; on the mark, the mark is lit. */
-  function drawThermometer({ plot, sunY, floor }) {
+     the mark of the level it had; on the mark, the mark is lit.
+     With the hill the thermometer is its height: `gone` is how far the tube has gone from its
+     box, which goes pale, to stand on the corner of the ground, from 0 to 1. */
+  function drawThermometer({ plot, sunY, floor }, gone = 0) {
     const degrees = temperature(hour, carAt);
-    const wide = clamp(plot.left - 12, 70, 120);
-    const left = Math.max(3, plot.left - 8 - wide);
+    const wide = plot.boxWide;
+    const left = 3;
     const high = Math.min(floor - sunY - SUN - 6, 300);
     const top = floor - high;
-    ctx.save();
-    ctx.fillStyle = COLOR.bg;
-    ctx.beginPath();
-    ctx.roundRect(left, top, wide, high, 8);
-    ctx.fill();
-    ctx.restore();
-    stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.85 }, () => {
+    if (gone < 1) {
+      ctx.save();
+      ctx.globalAlpha = 1 - gone;
+      ctx.fillStyle = COLOR.bg;
+      ctx.beginPath();
       ctx.roundRect(left, top, wide, high, 8);
-    });
+      ctx.fill();
+      ctx.restore();
+      stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.85 * (1 - gone) }, () => {
+        ctx.roundRect(left, top, wide, high, 8);
+      });
+    }
     const tubeX = left + 0.5 * wide;
     const tubeTop = top + 0.1 * high, tubeBottom = top + 0.78 * high;
-    const bulb = 8;
-    const levelOf = (value) => mix(tubeBottom, tubeTop, clamp((value - COLDEST) / (WARMEST - COLDEST), 0, 1));
+    // the two ends of the tube, the coldest and the warmest: in the box, or on the corner of the ground
+    const hill = gone > 0 ? surface() : null;
+    const between = (from, to) => (hill ? [mix(from[0], to[0], gone), mix(from[1], to[1], gone)] : from);
+    const cold = between([tubeX, tubeBottom], hill?.at(0, 0, 0)), warm = between([tubeX, tubeTop], hill?.at(0, 0, 1));
+    const along = (u) => [mix(cold[0], warm[0], u), mix(cold[1], warm[1], u)];
+    const bulb = mix(8, 6, gone);
+    const levelOf = (value) => along(clamp((value - COLDEST) / (WARMEST - COLDEST), 0, 1));
     stroke(ctx, { color: COLOR.ink, width: 2.2 * bulb * 0.6, alpha: 0.3, cap: 'round' }, () => {
-      ctx.moveTo(tubeX, tubeTop);
-      ctx.lineTo(tubeX, tubeBottom);
+      ctx.moveTo(...along(mix(1, 1.12, gone)));
+      ctx.lineTo(...cold);
     });
     stroke(ctx, { color: shade(degrees), width: 2.2 * bulb * 0.4, cap: 'round' }, () => {
-      ctx.moveTo(tubeX, levelOf(degrees));
-      ctx.lineTo(tubeX, tubeBottom + bulb);
+      ctx.moveTo(...levelOf(degrees));
+      ctx.lineTo(...along(-bulb * (1 - gone) / (tubeBottom - tubeTop)));
     });
-    dot(ctx, tubeX, tubeBottom + bulb, bulb, shade(degrees));
-    if (mark === null) return;
-    const on = Math.abs(degrees - mark) <= TASK.near, y = levelOf(mark);
+    dot(ctx, ...along(-bulb * (1 - gone) / (tubeBottom - tubeTop)), bulb, shade(degrees));
+    if (mark === null || gone > 0) return;
+    const on = Math.abs(degrees - mark) <= TASK.near, y = levelOf(mark)[1];
     stroke(ctx, { color: COLOR.ink, width: on ? 3.5 : 2, alpha: on ? 1 : 0.7, cap: 'round' }, () => {
       ctx.moveTo(left + 0.14 * wide, y);
       ctx.lineTo(left + 0.86 * wide, y);
@@ -464,11 +502,14 @@ export default function setup() {
   function surface() {
     const { plot, sunY } = layout();
     const top = sunY + SUN + 2.4 * big(14), bottom = plot.bottom - 18;
+    // the hill has the whole width of the canvas, but for the letter of a side at each end
+    const left = big(17) + 6, right = view.width - big(17) - 6;
     const cos = Math.cos(yaw), sin = Math.sin(yaw), tilt = Math.sin(CAMERA.pitch);
-    // the ground is at most 1.42 sizes wide on the canvas and 0.68 high; the hill stands up to `tall` over it
-    const size = Math.min((plot.right - plot.left) / 1.45, (bottom - top) / 1.12);
-    const tall = 0.5 * size * Math.cos(CAMERA.pitch);
-    const centreX = (plot.left + plot.right) / 2, centreY = bottom - 0.68 * size * tilt;
+    // the ground is at most 1.42 sizes wide on the canvas and 0.68 high; the hill stands up to `tall` over it,
+    // and higher where the canvas has room over it, as on a phone held upright
+    const size = Math.min((right - left) / 1.45, (bottom - top) / 1.12);
+    const tall = clamp(bottom - top - 0.68 * size - 14, 0.5 * size * Math.cos(CAMERA.pitch), 0.7 * size);
+    const centreX = (left + right) / 2, centreY = bottom - 0.68 * size * tilt;
     return {
       size,
       /* How far on the ground a move of the finger on the canvas is. */
@@ -495,7 +536,7 @@ export default function setup() {
     for (const [i, j] of squares) {
       // each cut sweeps to its two sides: the squares near a cut come first
       const away = Math.min(Math.abs((i + 0.5) / MESH - nowX), Math.abs((j + 0.5) / MESH - nowY));
-      const there = clamp((0.65 * grown - away) / 0.1, 0, 1);
+      const there = clamp((1.1 * grown - away) / 0.1, 0, 1);      // at the end even the farthest from both cuts
       if (there === 0) continue;
       const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => at(a / MESH, b / MESH, high(a / MESH, b / MESH)));
       ctx.fillStyle = shade(temperature(hourAt((i + 0.5) / MESH), placeAt((j + 0.5) / MESH)), 0.8 * there);
@@ -526,8 +567,9 @@ export default function setup() {
     // what is held still has its padlock
     if (!free('sun')) drawLock(ctx, tX + 18, tY, 13, ALONG_T);
     if (!free('car')) drawLock(ctx, xX + 18, xY, 13, REAL);
-    stroke(ctx, { color: COLOR.ink, width: 1.6, alpha: 0.8 }, () => path([at(0, 0), at(0, 0, 1.12)]));
-    label(ctx, 'T', topX - 10, topY + 4, letter);
+    // the height: the tube of my thermometer, which stands on the corner of the ground
+    drawThermometer(layout(), 1);
+    label(ctx, 'T', topX - 12, topY + 4, letter);
     // the two cuts through the point of now: the curves of before
     const gx = (hour - DAWN) / (NOON - DAWN), gy = carAt / ROAD_END;
     const cut = (color, along, alpha = 1) => {
@@ -595,12 +637,13 @@ export default function setup() {
     // the sides of the graphs go to the sides of the ground
     line({ color: ALONG_T, width: 2.5 }, [between([hours.left, hours.bottom], at(0, 0)), between([hours.right, hours.bottom], at(1, 0))]);
     line({ color: REAL, width: 2.5 }, [between([places.left, places.bottom], at(1, 0)), between([places.right, places.bottom], at(1, 1))]);
-    line({ color: COLOR.ink, width: 1.6, alpha: 0.8 }, [between([hours.left, hours.bottom], at(0, 0)), between([hours.left, hours.top], at(0, 0, 1.12))]);
     const letter = { size: 17, italic: true, alpha: 1, base: 'middle', align: 'center' };
     const [topX, topY] = at(0, 0, 1.12);
     label(ctx, 't', ...between([hours.right + 8, hours.bottom], at(0.5, -0.1)), { ...letter, color: ALONG_T });
     label(ctx, 'x', ...between([places.right + 8, places.bottom], at(1.1, 0.5)), { ...letter, color: REAL });
-    label(ctx, 'T', ...between([hours.left - 10, hours.top + 8], [topX - 10, topY + 4]), letter);
+    label(ctx, 'T', ...between([hours.left - 10, hours.top + 8], [topX - 12, topY + 4]), letter);
+    // the thermometer leaves its box and goes to stand on the corner of the ground: it is the height of the hill
+    drawThermometer(where, gone);
     // the two curves go to the two cuts
     const steps = Array.from({ length: 41 }, (_, n) => n / 40);
     line({ color: ALONG_T, width: 3.5 }, steps.map((u) => between([hours.px(hourAt(u)), hours.py(temperature(hourAt(u), carAt))], at(u, gy, high(u, gy)))));
@@ -644,17 +687,15 @@ export default function setup() {
     clear(view);
     const where = layout();
     if (onHill() && risen < FLOWN) {
-      // the two curves go to their places on the hill
+      // the two curves go to their places on the hill, and the thermometer with them
       drawMountain(where);
       drawGraphs(where);
       drawFlight(where, smoothStep(risen / FLOWN));
-      drawThermometer(where);
       drawSun(where);
       return;
     }
     if (onHill()) {
       drawSurface(smoothStep((risen - FLOWN) / (1 - FLOWN)));
-      drawThermometer(where);
       drawSun(where);
       return;
     }
