@@ -3,10 +3,12 @@
    (the same sum: every cell is the mean of its neighbours, so the tips are fed first) and what
    changes (the spark grows one cell at a time, by lot); in step 4 the slider changes eta.
    Every tap starts a new spark; the steps change only when the reader asks.
-   "back" puts the slider where it was at first, and back at step 0 the circle is empty again. */
+   "back" takes back first what the reader has done in the step (../undo.js); then it goes to the step before, with the
+   slider where it was at first, and back at step 0 the circle is empty again. */
 import { byId, createSteps, figureBox, setHighlighted, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
+import { createUndo } from '../undo.js';
 import { LIGHTNING } from '../worlds/looks.js';
 import { createLightning } from '../worlds/lightning.js';
 
@@ -37,12 +39,25 @@ export default function setup(skin, view) {
   let tried = false;               // and started a spark with it
   let place = null;                // { x, y, side, radius }: the middle of the circle, pixels per cell, cells
 
+  let knob = slider.value;         // where the slider is: it moves by itself, before the page is told
+
   const steps = createSteps('s5b', LAST_STEP, showGuidance);
+  const undo = createUndo('s5b', {
+    steps,
+    take: () => ({ owed, sparks, moved, tried, knob, place: { ...place }, spark: model.keep() }),
+    put(kept) {
+      ({ owed, sparks, moved, tried, knob, place } = kept);
+      slider.value = knob;
+      model.putBack(kept.spark);
+      skin.hold();
+      showGuidance();
+    },
+  });
   steps.move = (part, back) => {
     if (back) {
       moved = false;
       tried = false;
-      slider.value = slider.defaultValue;
+      slider.value = knob = slider.defaultValue;
       if (part === 0) {
         sparks = 0;
         if (place) lay();
@@ -82,6 +97,7 @@ export default function setup(skin, view) {
     const q = (event.clientX - place.x) / place.side;
     const r = (event.clientY - place.y) / place.side;
     if (Math.hypot(q, r) > place.radius - 3) return;
+    undo.mark();
     model.eta = eta();
     if (!model.spark(q, r)) return;
     sparks += 1;
@@ -91,6 +107,8 @@ export default function setup(skin, view) {
   });
 
   slider.addEventListener('input', () => {
+    undo.mark();
+    knob = slider.value;
     moved = true;
     showGuidance();
   });
@@ -126,9 +144,10 @@ export default function setup(skin, view) {
     draw(dt) {
       if (!active) return;
       seconds += dt;
+      if (skin.held) dt = 0;               // what has just been put back waits for the words
       const [left, top, width, height] = figureBox('s5b');
       const half = ROOM * Math.min(width, height) / 2;
-      if (Math.abs(half / place.radius - place.side) > 0.02 * place.side && model.cells === 0) lay();
+      if (!skin.held && Math.abs(half / place.radius - place.side) > 0.02 * place.side && model.cells === 0) lay();
       place.x = left + width / 2;          // a caption took or gave a line
       place.y = top + height / 2;
       place.side = half / place.radius;

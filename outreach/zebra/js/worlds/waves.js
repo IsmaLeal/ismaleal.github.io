@@ -57,6 +57,13 @@ export function createWaves() {
       closed = bytes;
     },
 
+    /* The waves as they are, and those waves again (../undo.js). */
+    keep: () => ({ columns, rows, closed, fired: fired.slice(), tired: tired.slice() }),
+    putBack(kept) {
+      ({ columns, rows, closed, fired, tired } = kept);
+      nextFired = new Float32Array(columns * rows);
+    },
+
     /* A spark: a disc of fired cells. All places and lengths are in cells. */
     spark(x, y, radius) {
       waves.forDisc(x, y, x, y, radius, (i) => {

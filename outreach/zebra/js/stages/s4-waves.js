@@ -5,10 +5,12 @@
    reader cuts a ring, and the spiral that curls up takes over; "defibrillate" fires every cell at
    once, the spiral goes out, and the beat comes back.
    Every step moves on only when the reader presses "next".
-   "back" empties the picture: the step comes as it was first seen, with no cut and no shock. */
+   "back" takes back first what the reader has done in the step (../undo.js); then it empties the picture: the step
+   before comes as it was first seen, with no cut and no shock. */
 import { byId, createFullView, createSteps, figureBox, setHighlighted, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
+import { createUndo } from '../undo.js';
 import { createOpenWorld } from '../worlds/open-world.js';
 import { WAVES } from '../worlds/looks.js';
 import { createWaves } from '../worlds/waves.js';
@@ -113,7 +115,8 @@ export default function setup(skin, view) {
       outside = cellsOutside(columns, rows, side);
       return outside;
     },
-    onStart() {
+    onStart(resized) {
+      if (resized) undo.clear();       // the step is as at first
       taps = 0;
       forgetCut();
       calm = false;
@@ -172,6 +175,23 @@ export default function setup(skin, view) {
     showGuidance();
   });
 
+  const undo = createUndo('s4', {
+    steps,
+    take: () => ({
+      seconds, nextBeat, taps, lastTap, tappedAt, cut, sinceCut, stroke, loose, spiral, calm, nextLook, shocked, beats, lastBeat,
+      place, asked, askedFor, outside, placedOn, world: world.keep(),
+    }),
+    put(kept) {
+      if (!world.putBack(kept.world)) return;      // on a screen of another size nothing is kept (onStart)
+      ({ seconds, nextBeat, taps, lastTap, tappedAt, cut, sinceCut, stroke, loose, spiral, calm, nextLook, shocked, beats, lastBeat } = kept);
+      ({ place, asked, askedFor, outside, placedOn } = kept);
+      showGuidance();
+    },
+  });
+
+  /* Does a touch at this point, in pixels, do anything? Outside the heart there is nothing. */
+  const touches = ({ x, y }) => !inHeart() || outside?.[Math.floor(y / world.side) * model.columns + Math.floor(x / world.side)] === 0;
+
   steps.move = (part, back) => {
     const spoilt = part === 2 && loose;    // on to the beat, with a spiral that hides it: the heart begins again
     steps.goTo(part);
@@ -209,11 +229,13 @@ export default function setup(skin, view) {
   }
 
   world.listen(byId('s4').querySelector('.play'), (x, y) => {
+    if (touches({ x, y })) undo.mark();
     spark(x, y);
     taps += 1;
     lastTap = [x, y];
     tappedAt = seconds;
   }, (from, to) => {
+    if (touches(from) || touches(to)) undo.mark();
     const [ax, ay, bx, by] = [from.x, from.y, to.x, to.y].map((pixels) => pixels / world.side);
     model.cut(ax, ay, bx, by, CUT);
     const piece = [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
@@ -222,8 +244,14 @@ export default function setup(skin, view) {
     sinceCut = 0;
     spiral = false;
   });
-  again.addEventListener('click', () => world.lay());
-  shock.addEventListener('click', defibrillate);
+  again.addEventListener('click', () => {
+    undo.mark();
+    world.lay();
+  });
+  shock.addEventListener('click', () => {
+    undo.mark();
+    defibrillate();
+  });
 
   /* The heart is laid once the figure has kept still: while the first paragraph folds away, the
      figure grows. Laying it again empties it, and the spiral would go with it: so once laid, the heart
@@ -242,6 +270,7 @@ export default function setup(skin, view) {
     if (askedFor < STILL) return;
     placedOn = screenNow();
     if (near(wanted, place)) return;
+    if (place) undo.clear();           // the heart begins again somewhere else
     place = wanted;
     world.lay();
   }
@@ -294,6 +323,7 @@ export default function setup(skin, view) {
     },
     draw(dt) {
       if (!world.active) return;
+      if (skin.held) dt = 0;           // what has just been put back waits for the words
       seconds += dt;
       sinceCut += dt;
       if (inHeart()) {

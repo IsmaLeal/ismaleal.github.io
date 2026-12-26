@@ -1,8 +1,9 @@
 /* Stage 5 · a snow crystal. It grows from one frozen cell; the slider changes the air around it, and
    the six arms change at once, because the same thing happens to the six. The ice keeps the colour of the
-   air in which it froze. */
+   air in which it froze. A small button takes back what the reader has done (../undo.js). */
 import { byId, figureBox, setHighlighted, showGuide } from '../dom.js';
 import { t } from '../i18n.js';
+import { createUndo } from '../undo.js';
 import { FLAKE } from '../worlds/looks.js';
 import { createFlake } from '../worlds/flake.js';
 
@@ -26,12 +27,18 @@ export default function setup(skin, view) {
   let grown = 0;                   // cells the crystal should have reached by now
   let place = null;                // { x, y, side }: its middle, and pixels per cell
 
+  /* Pixels per cell of a crystal that fills the figure: its tips stop before the rim of the grid (see FULL in
+     ../worlds/flake.js). */
+  function sideFor(radius) {
+    const [, , width, height] = figureBox('s5');
+    return Math.min(width, height) / 2 / (0.88 * radius);
+  }
+
   function start() {
     const [left, top, width, height] = figureBox('s5');
     const half = Math.min(width, height) / 2;
     const radius = Math.round(Math.min(MOST, Math.max(FEWEST, half / CELL)));
-    // the tips stop before the rim of the grid (see FULL in ../worlds/flake.js)
-    place = { x: left + width / 2, y: top + height / 2, side: half / (0.88 * radius) };
+    place = { x: left + width / 2, y: top + height / 2, side: sideFor(radius) };
     model.air = Number(slider.value);
     model.start(radius);
     grown = 2;
@@ -45,11 +52,29 @@ export default function setup(skin, view) {
     slider.setAttribute('aria-label', t('s5knob'));
   }
 
+  let air = slider.value;          // where the slider is: it moves by itself, before the page is told
+  const undo = createUndo('s5', {
+    take: () => ({ screen: `${skin.width} ${skin.height}`, moved, grown, air, place: { ...place }, crystal: model.keep() }),
+    put(kept) {
+      ({ moved, grown, air, place } = kept);
+      slider.value = air;
+      model.putBack(kept.crystal);
+      if (kept.screen !== `${skin.width} ${skin.height}`) place.side = sideFor(model.middle);
+      skin.hold();
+      showGuidance();
+    },
+  });
+
   slider.addEventListener('input', () => {
+    undo.mark();
+    air = slider.value;
     if (!model.isFull) moved += 1;     // on a crystal that has stopped, the air changes nothing
     showGuidance();
   });
-  again.addEventListener('click', start);
+  again.addEventListener('click', () => {
+    undo.mark();
+    start();
+  });
 
   return {
     enter() {
@@ -66,6 +91,7 @@ export default function setup(skin, view) {
     },
     draw(dt) {
       if (!active) return;
+      if (skin.held) dt = 0;             // what has just been put back waits for the words
       const [left, top, width, height] = figureBox('s5');
       if (Math.abs(left + width / 2 - place.x) > 1 || Math.abs(top + height / 2 - place.y) > 1) {
         place.x = left + width / 2;        // a caption took or gave a line

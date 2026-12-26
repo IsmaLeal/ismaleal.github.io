@@ -65,6 +65,19 @@ function writeLine(element, key) {
    show them a second time (class "read", zebra.css), unless the reader goes back a step. */
 const readIdeas = {};
 
+/* What the reader has seen of the key ideas of a stage, to come back to it (undo.js). */
+export function ideasOf(stageId) {
+  const looks = byId(stageId + 'key')?.classList;
+  return { left: new Set(readIdeas[stageId]), read: Boolean(looks?.contains('read')), old: Boolean(looks?.contains('old')) };
+}
+
+export function putIdeasBack(stageId, { left, read, old }) {
+  readIdeas[stageId] = left;
+  const looks = byId(stageId + 'key')?.classList;
+  looks?.toggle('read', read);
+  queueMicrotask(() => looks?.toggle('old', old));     // after read.js has looked at the words that are back
+}
+
 /* The two lines under the picture of a stage: what the reader is looking at (id + 'cap'), and what to do
    now (id + 'do'). An empty key empties its line. ideaKey: the key idea beside the picture.
    told: the first paragraph has been read, and steps back (class "told", zebra.css). */
@@ -88,13 +101,14 @@ export function showGuide(stageId, seeKey, doKey, ideaKey = '', told = Boolean(i
 
 /* On a phone, what has been read goes away, so that the picture has the screen (class "begun", zebra.css):
    the first paragraph of a stage folds at the reader's first tap, stroke or press in it. A tap on the title
-   brings it back, or folds it again. A swipe that scrolls the page is none of these: the browser cancels it. */
+   brings it back, or folds it again. A swipe that scrolls the page is none of these: the browser cancels it. Nor is
+   the back button, which may bring it back too (undo.js). */
 export function letReread() {
   for (const stage of document.querySelectorAll('.stage')) {
     const title = stage.querySelector('h2');
     title?.addEventListener('click', () => stage.classList.toggle('reread'));
     const begin = (event) => {
-      if (title?.contains(event.target) || stage.classList.contains('begun')) return;
+      if (title?.contains(event.target) || event.target.closest('.parts, [id$="prev"]') || stage.classList.contains('begun')) return;
       stage.classList.add('begun');
       stage.classList.remove('reread');
     };
@@ -120,8 +134,11 @@ export function isLed(stageId) {
      seconds          time since the step began; the stage adds to it in its draw()
      reachedLast      has the reader been at the last step? (see isLed)
      backButton, nextButton
+     undo             what the reader has done in the step, to take it back (createUndo in undo.js); null without it
+     showBack()       the back button is there from the second step on, and wherever there is something to undo
      goTo(step)       changes step and calls onStep(step, previousStep)
-     move(step, back) what the two buttons do: goTo(step), unless the stage puts its own function here. back: the
+     putBack(step)    the step alone, without onStep
+     move(step, back) what the two buttons do (back, once nothing is left to undo): goTo(step), unless the stage puts its own function here. back: the
                       reader goes back, and the stage puts the step as it was when it was first reached; otherwise
                       the reader goes on, and the stage sets whatever the step needs from the ones before it
      guide(see, do, idea)   showGuide() for this stage; past the first step the first paragraph has been read */
@@ -132,17 +149,27 @@ export function createSteps(id, lastStep, onStep) {
     reachedLast: false,
     backButton: byId(id + 'prev'),
     nextButton: byId(id + 'next'),
+    undo: null,
   };
+
+  steps.showBack = () => setVisible(steps.backButton, steps.step > 0 || Boolean(steps.undo?.any));
 
   steps.goTo = (step) => {
     const previousStep = steps.step;
     steps.step = clamp(step, 0, lastStep);
     steps.seconds = 0;
     if (steps.step === lastStep) steps.reachedLast = true;
-    setVisible(steps.backButton, steps.step > 0);
+    steps.showBack();
     setVisible(steps.nextButton, steps.step < lastStep);
     steps.nextButton.disabled = false;
     onStep(steps.step, previousStep);
+  };
+
+  /* The step as it was, with nothing done again (undo.js). */
+  steps.putBack = (step) => {
+    steps.step = step;
+    steps.showBack();
+    setVisible(steps.nextButton, step < lastStep);
   };
 
   steps.guide = (seeKey, doKey, ideaKey = '') => showGuide(id, seeKey, doKey, ideaKey, steps.step > 0 || Boolean(ideaKey));
@@ -150,10 +177,15 @@ export function createSteps(id, lastStep, onStep) {
   steps.move = (step) => steps.goTo(step);
 
   steps.backButton.addEventListener('click', () => {
+    if (steps.undo?.back()) return;
     readIdeas[id]?.clear();
+    steps.undo?.clear();
     steps.move(steps.step - 1, true);
   });
-  steps.nextButton.addEventListener('click', () => steps.move(steps.step + 1, false));
+  steps.nextButton.addEventListener('click', () => {
+    steps.undo?.clear();
+    steps.move(steps.step + 1, false);
+  });
   stepsOf[id] = steps;
   return steps;
 }

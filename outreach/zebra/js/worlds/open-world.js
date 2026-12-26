@@ -11,7 +11,7 @@ const TAP = 9;
    stepsPerSecond: of the model, if the machine can.
    extra(columns, rows): passed on to model.resize (the mould: how many walkers).
    closed(columns, rows, side), if given: 255 in the cells to close besides those under the words.
-   onStart(): the grid has just been laid, empty. */
+   onStart(resized): the grid has just been laid, empty; resized: because the screen has another size. */
 export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond, extra, closed, onStart }) {
   let side = 0;            // pixels per cell
   let version = -1;        // of the words, when the holes were last made
@@ -25,7 +25,7 @@ export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond,
     get side() { return side; },
 
     /* A new, empty grid. */
-    lay() {
+    lay(resized = false) {
       side = cell(skin.width, skin.height);
       const columns = Math.ceil(skin.width / side);
       const rows = Math.ceil(skin.height / side);
@@ -33,7 +33,19 @@ export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond,
       model.resize(columns, rows, extra?.(columns, rows));
       version = -1;
       world.keepWordsFree();
-      onStart();
+      onStart(resized);
+    },
+
+    /* The grid as it is, to put it back later (../undo.js); and that grid again: false if the screen has another
+       size now, and it cannot be. */
+    keep: () => ({ side, laid, owed, model: model.keep() }),
+    putBack(kept) {
+      if (kept.laid !== `${skin.width} ${skin.height}`) return false;
+      ({ side, laid, owed } = kept);
+      model.putBack(kept.model);
+      version = -1;
+      skin.hold();
+      return true;
     },
 
     keepWordsFree() {
@@ -49,7 +61,7 @@ export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond,
       world.active = true;
       skin.rest(true);
       view.take(world);
-      if (laid !== `${skin.width} ${skin.height}`) world.lay();
+      if (laid !== `${skin.width} ${skin.height}`) world.lay(true);
     },
 
     leave() {
@@ -60,12 +72,12 @@ export function createOpenWorld({ skin, view, model, look, cell, stepsPerSecond,
 
     draw(dt) {
       if (!world.active) return;
-      if (laid !== `${skin.width} ${skin.height}`) world.lay();
-      world.keepWordsFree();
+      if (laid !== `${skin.width} ${skin.height}`) world.lay(true);
+      if (!skin.held) world.keepWordsFree();
       pace = mix(pace, dt, 0.1);
       if (pace > 0.036) effort = Math.max(0.2, effort * 0.97);
       else if (pace < 0.022) effort = Math.min(1, effort * 1.01);
-      owed += stepsPerSecond * dt * effort;
+      if (!skin.held) owed += stepsPerSecond * dt * effort;
       model.step(Math.floor(owed));
       owed -= Math.floor(owed);
       view.draw(model, look, { origin: [0, 0], cellSize: side, lamp: skin.lamp });

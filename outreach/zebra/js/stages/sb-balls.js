@@ -3,6 +3,7 @@
 import { byId, createSteps, figureBox, setHighlighted, setVisible, showGuide } from '../dom.js';
 import { t } from '../i18n.js';
 import { clamp } from '../math.js';
+import { createUndo } from '../undo.js';
 import { createBalls } from '../worlds/balls.js';
 
 const HANDFUL = [130, 110, 50];      // golden balls in a tap, at each step
@@ -21,6 +22,17 @@ export default function setup(skin) {
   let laid = '';                     // the size of the box when it was last filled
 
   const steps = createSteps('sb', SWITCHES.length - 1, () => empty());
+
+  const undo = createUndo('sb', {
+    steps,
+    take: () => ({ sincePour, laid, balls: balls.keep() }),
+    put(kept) {
+      ({ sincePour, laid } = kept);
+      balls.putBack(kept.balls);
+      skin.hold();
+      showGuidance();
+    },
+  });
 
   function empty() {
     const [, , width, height] = figureBox('sb');
@@ -46,17 +58,22 @@ export default function setup(skin) {
     const x = event.clientX - left;
     const y = event.clientY - top;
     if (event.button > 0 || x < 0 || y < 0 || x > width || y > height) return;
+    undo.mark();
     balls.pour(x, y, HANDFUL[steps.step], REACH[steps.step] * clamp(Math.min(width, height), 260, 560));
     if (sincePour < 0) sincePour = 0;
     showGuidance();
   });
-  again.addEventListener('click', empty);
+  again.addEventListener('click', () => {
+    undo.mark();
+    empty();
+  });
 
   steps.goTo(0);
   return {
     enter() {
       active = true;
       skin.rest(true);
+      undo.clear();
       empty();
     },
     leave() {
@@ -66,7 +83,7 @@ export default function setup(skin) {
     draw(dt) {
       if (!active) return;
       const [left, top, width, height] = figureBox('sb');
-      if (sincePour < 0 && laid !== `${Math.round(width)} ${Math.round(height)}`) empty();
+      if (!skin.held && sincePour < 0 && laid !== `${Math.round(width)} ${Math.round(height)}`) empty();
       seconds += dt;
       if (sincePour >= 0) sincePour += dt;
       balls.step(dt);

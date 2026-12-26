@@ -119,6 +119,13 @@ export function createRow(canvas) {
     row.steps = 0;
   };
 
+  /* The row as it is, and that row again (undo.js). */
+  row.keep = () => ({ u: u.slice(), v: v.slice(), steps: row.steps });
+  row.putBack = (kept) => {
+    ({ u, v } = kept);
+    row.steps = kept.steps;
+  };
+
   /* A drop of the picture (DROP_EATEN, DROP_V of recipe.js), at cell `at`, `width` cells wide. */
   row.drop = (at, width = 8) => {
     const first = Math.round(at - width / 2);

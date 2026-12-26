@@ -322,6 +322,14 @@ export function createGpuEngine(canvas) {
     [now, next] = [next, now];
   }
 
+  /* `from` copied into `to`: see COPY. */
+  function copy(from, to, ratio, origin) {
+    const places = use(programs.copy, [['grid', from.texture]]);
+    gl.uniform1f(places.ratio, ratio);
+    gl.uniform2f(places.origin, origin[0], origin[1]);
+    drawInto(to);
+  }
+
   return {
     kind: 'gpu32',
     coarse: 1,
@@ -337,11 +345,29 @@ export function createGpuEngine(canvas) {
       now = newGrid(format, columns, rows);
       next = newGrid(format, columns, rows);
       if (!before) return;
-      const places = use(programs.copy, [['grid', before.texture]]);
-      gl.uniform1f(places.ratio, ratio);
-      gl.uniform2f(places.origin, origin[0], origin[1]);
-      drawInto(now);
+      copy(before, now, ratio, origin);
       dropGrid(before);
+    },
+
+    /* A copy of the picture as it is, to put it back later: in 16-bit floats, half the room, which is enough where
+       no step is taken on it. forget() frees it. */
+    keep() {
+      const kept = newGrid(gl.RGBA16F, now.columns, now.rows) ?? newGrid(format, now.columns, now.rows);
+      copy(now, kept, 1, [0, 0]);
+      return kept;
+    },
+    /* That picture again, on a grid of this many columns and rows, whose cells are `ratio` of its own wide. */
+    putBack(kept, columns, rows, ratio) {
+      if (now.columns !== columns || now.rows !== rows) {
+        dropGrid(now);
+        dropGrid(next);
+        now = newGrid(format, columns, rows);
+        next = newGrid(format, columns, rows);
+      }
+      copy(kept, now, ratio, [0, 0]);
+    },
+    forget(kept) {
+      dropGrid(kept);
     },
 
     /* bytes: one per cell, row by row from the top: 255 where nothing may grow. */

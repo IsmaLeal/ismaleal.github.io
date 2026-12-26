@@ -34,6 +34,17 @@ export function createBalls() {
       balls.followed = null;
     },
 
+    /* The balls as they are, and those balls again (../undo.js). */
+    keep: () => ({
+      width, height, list: balls.list.map((ball) => ({ ...ball })), trail: balls.trail.slice(), followed: balls.list.indexOf(balls.followed),
+    }),
+    putBack(kept) {
+      ({ width, height } = kept);
+      balls.list = kept.list;
+      balls.trail = kept.trail;
+      balls.followed = kept.list[kept.followed] ?? null;
+    },
+
     /* A handful of golden balls around (x, y); one of them leaves a trail if none does yet. */
     pour(x, y, count, reach) {
       for (let n = 0; n < count && balls.list.length < MOST; n++) {

@@ -1,9 +1,10 @@
 /* Stage 0 · the title. A drop is already growing when the page opens; a ring says where to put
-   the next one, until the reader's first touch. */
+   the next one, until the reader's first touch. A small button takes the drops back (../undo.js). */
 import { byId } from '../dom.js';
 import { setText, t } from '../i18n.js';
 import { FEED, KILL, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
+import { createUndo } from '../undo.js';
 
 /* Where the first drop and the ring go, as fractions of the screen: the first of each list
    that the words of the page leave free. */
@@ -20,10 +21,20 @@ export default function setup(skin) {
 
   const showGuidance = () => setText(byId('s0do'), touched ? 's0do2' : 's0do');
 
+  const undo = createUndo('s0', {
+    take: () => ({ dropped, touched, picture: skin.keep() }),
+    put({ picture, ...kept }) {
+      ({ dropped, touched } = kept);
+      ring = null;
+      skin.putBack(picture);
+      showGuidance();
+    },
+    drop: ({ picture }) => skin.forget(picture),
+  });
   skin.listen(byId('s0').querySelector('.play'), () => 'drop', () => {
     touched = true;
     showGuidance();
-  });
+  }, () => undo.mark());
   window.addEventListener('resize', () => { ring = null; });
   showGuidance();
 

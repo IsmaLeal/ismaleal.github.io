@@ -13,11 +13,13 @@
    lays the ghost of step 1 on it, to compare (a button and not a step: a new step could change the
    size of the figure, and that would start the mould again). Each country keeps its oats and its
    ghost of step 1.
+   "back" takes back first what the reader has done in the step (../undo.js).
    Going back, a step comes with the oats it had when it was first reached: none in step 1, those of step 1 in
    steps 2 and 3. */
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible } from '../dom.js';
 import { t } from '../i18n.js';
 import { TAU } from '../math.js';
+import { createUndo } from '../undo.js';
 import { TOKYO, placeCities } from '../worlds/cities.js';
 import { MOULD } from '../worlds/looks.js';
 import { createMould } from '../worlds/mould.js';
@@ -82,7 +84,8 @@ export default function setup(skin, view) {
       return Math.round(WALKERS * sea.reduce((sum, value) => sum + (value === 0), 0));
     },
     closed: () => (onMap() ? sea : null),
-    onStart() {
+    onStart(resized) {
+      if (resized && !onMap()) undo.clear();       // the step is as at first; on the map, the oats are laid again
       tokyo = false;
       cities = [];
       model.stay = onMap() ? 1 : STAY;
@@ -145,6 +148,28 @@ export default function setup(skin, view) {
     showGuidance();
   });
 
+  const undo = createUndo('s6', {
+    steps,
+    take: () => ({
+      sinceOat, oats: oats.slice(), tokyo, cities, sea, asked, askedFor, comparing, compared: [...compared], flatSeen,
+      before: [...before], country: map.data, place: map.place, world: world.keep(),
+    }),
+    put(kept) {
+      map.use(kept.country);
+      ({ oats, comparing, flatSeen } = kept);
+      compared.clear();
+      for (const country of kept.compared) compared.add(country);
+      before.clear();
+      for (const [country, left] of kept.before) before.set(country, left);
+      if (world.putBack(kept.world)) {
+        ({ sinceOat, tokyo, cities, sea, asked, askedFor } = kept);
+        map.place = kept.place;
+      } else startMap();             // on a screen of another size the oats are laid again
+      showRelief();
+      showGuidance();
+    },
+  });
+
   steps.move = (part, back) => {
     if (back && part === 0) map.use(SPAIN);     // where its words say that "next" leads
     if (back && part === 1) oats = [];
@@ -199,10 +224,12 @@ export default function setup(skin, view) {
       if (!map.placed || !sea) return;
       const cell = Math.floor(y / world.side) * model.columns + Math.floor(x / world.side);
       if (sea[cell]) return;                  // not on the land
+      undo.mark();
       const { left, top, zoom } = map.place;
       oats.push({ x: (x - left) / zoom, y: (y - top) / zoom });
       feed(oats[oats.length - 1]);
     } else {
+      undo.mark();
       model.feed(x / world.side, y / world.side);
     }
     sinceOat = 0;
@@ -210,6 +237,7 @@ export default function setup(skin, view) {
 
   tokyoButton.addEventListener('click', () => {
     if (!world.active) return;
+    undo.mark();
     world.lay();
     const [left, top, width, height] = figureBox('s6');
     cities = placeCities(TOKYO, [left + CITY_ROOM, top + CITY_ROOM, width - 2 * CITY_ROOM, height - 2 * CITY_ROOM]);
@@ -219,6 +247,7 @@ export default function setup(skin, view) {
   });
 
   compare.addEventListener('click', () => {
+    undo.mark();
     comparing = !comparing && Boolean(comparable());
     if (comparing && settled()) compared.add(map.data);
     showRelief();
@@ -226,6 +255,7 @@ export default function setup(skin, view) {
   });
 
   again.addEventListener('click', () => {
+    undo.mark();
     oats = [];
     showRelief();
     world.lay();
@@ -234,6 +264,7 @@ export default function setup(skin, view) {
   for (const [button, country] of countryButtons) {
     button.addEventListener('click', () => {
       if (map.data === country) return;
+      undo.mark();
       map.use(country);
       // from step 2 on, a country comes back with its oats of step 1
       oats = onRelief() ? (before.get(country)?.oats ?? []).slice() : [];
@@ -331,6 +362,7 @@ export default function setup(skin, view) {
     draw(dt) {
       if (!active) return;
       seconds += dt;
+      if (skin.held) dt = 0;               // what has just been put back waits for the words
       sinceOat += dt;
       if (onMap()) placeMap(dt);
       world.draw(dt);

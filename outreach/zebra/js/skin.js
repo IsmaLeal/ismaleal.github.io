@@ -134,6 +134,7 @@ export function createSkin() {
   let shape = null;         // { path, left, top, zoom }: the silhouette, placed on the screen
   let speed = 1;            // how fast the model runs: 1 is its usual pace
   let toolMark = null;      // { x, y, tool }: where the brush or the eraser is
+  let held = false;         // a picture has just been put back: it waits, still, until the words are in their places again
 
   let stepsOwed = 0;
   let pace = 1 / 60;        // seconds per frame, smoothed
@@ -421,6 +422,57 @@ export function createSkin() {
       }
     },
 
+    /* Everything about the picture as it is, to put it back later (undo.js). empty: there is nothing on it worth
+       keeping, only the ground. forget() frees the room it takes. */
+    keep({ empty = false } = {}) {
+      return {
+        screen: `${width} ${height}`, cell, columns, rows, empty,
+        picture: empty ? null : engine.keep(),
+        scene: { kill, feed, spreadV, keepAlive, sealed, extend, edge, speed, toSow, wantedLook },
+        stripe, shape, look: { ...look },
+      };
+    },
+    forget(kept) {
+      if (kept.picture) engine.forget(kept.picture);
+      kept.picture = null;
+    },
+    /* Puts it back. false if that cannot be done to the letter: the screen has another size now, or the picture has
+       been forgotten; the stage then has to place its silhouette, or its numbers, again. */
+    putBack(kept) {
+      const { picture } = kept;
+      const sameScreen = kept.screen === `${width} ${height}`;
+      ({ kill, feed, spreadV, keepAlive, sealed, extend, edge, speed, toSow, wantedLook } = kept.scene);
+      toolMark = null;
+      shareReadAt = -1;
+      skin.hold();
+      if (!sameScreen) {
+        if (picture && !kept.shape && !shape) engine.putBack(picture, columns, rows, cell / kept.cell);
+        return false;
+      }
+      stripe = kept.stripe;
+      look = { ...kept.look };
+      if (shape !== kept.shape) {
+        shape = kept.shape;
+        if (shape) engine.setShape(drawShape(canvas.width, canvas.height, pixelRatio, 0), findVolume());
+      }
+      ({ cell, columns, rows } = kept);
+      if (picture) engine.putBack(picture, columns, rows, 1);
+      else engine.resize(columns, rows);
+      holes = new Uint8Array(columns * rows);
+      measured = '';
+      if (kept.empty) skin.wipe();
+      return Boolean(picture) || kept.empty;
+    },
+
+    /* What has just been put back, here or in the pictures of worlds/, stays still until the words of the page are:
+       they would eat what they pass over on the way to their places. */
+    hold() {
+      held = true;
+      stillFor = 0;
+      measureFor = MEASURE_SECONDS;
+    },
+    get held() { return held; },
+
     /* Can the picture grow at (x, y)? On a silhouette: is that inside it? */
     canGrow: (x, y) => isFree(x, y, 0),
 
@@ -549,10 +601,12 @@ export function createSkin() {
     /* Lets the reader touch the picture through `element` (the .play of a stage).
        tool(): what the finger is now: 'drop', 'paint', 'wipe' or null.
        onUse(tool, distance, from, to): called at every touch and drag, with the pixels dragged and
-       the segment, { x, y } to { x, y }, in pixels. */
-    listen(element, tool, onUse) {
+       the segment, { x, y } to { x, y }, in pixels.
+       before(tool, from, to): called just before the touch or the drag does anything. */
+    listen(element, tool, onUse, before) {
       const fingers = new Map();    // the last place of each finger that is down
       const act = (now, from, to) => {
+        before?.(now, from, to);
         if (now === 'drop') skin.drop(from.x, from.y, to.x, to.y);
         if (now === 'paint') skin.paint(from.x, from.y, to.x, to.y);
         if (now === 'wipe') skin.wipe(from.x, from.y, to.x, to.y);
@@ -708,6 +762,7 @@ export function createSkin() {
         measureFor -= dt;
         stillFor = findHoles() ? 0 : stillFor + dt;
       }
+      if (stillFor > SETTLED_SECONDS) held = false;
       skin.moveLamp(dt);
       if (resting) {
         restedFor += dt;
@@ -731,7 +786,7 @@ export function createSkin() {
       pace = mix(pace, dt, 0.1);
       if (pace > 0.036) effort = Math.max(0.15, effort * 0.97);
       else if (pace < 0.022) effort = Math.min(1, effort * 1.01);
-      stepsOwed += STEPS_PER_SECOND * speed * dt * effort / engine.coarse;
+      stepsOwed += held ? 0 : STEPS_PER_SECOND * speed * dt * effort / engine.coarse;
       const steps = Math.min(MOST_STEPS_IN_A_FRAME, Math.floor(stepsOwed));
       stepsOwed -= Math.floor(stepsOwed);
       engine.step(steps, { kill, feed, spreadV, sealed, extend, scale: scale() });

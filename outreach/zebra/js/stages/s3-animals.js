@@ -19,13 +19,16 @@
         giraffe's; letting go of it sows again
    "next" lights up once the picture shows what the step says, and goes on at any moment: on an empty cheetah
    or giraffe it sows the small drops first. "back" is there on every step but the first: from the slider it
-   leads to the empty giraffe, and from there to the last step of the cheetah. */
+   leads to the empty giraffe, and from there to the last step of the cheetah.
+   On every animal, "back" takes back first what the reader has done (../undo.js), the choice of an animal too: from
+   the first step of a story that was chosen, it leads to the animal that was there before. */
 import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible, showGuide } from '../dom.js';
 import { t } from '../i18n.js';
 import { clamp, mix } from '../math.js';
 import { FEED, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
 import { CHEETAH_TAIL, SHAPES, tailWidthAt } from '../shapes.js';
+import { createUndo } from '../undo.js';
 
 /* kill: how fast the dark (or light) substance fades on this animal, chosen by eye
    stripes: how many fit across the silhouette, at its full size
@@ -169,6 +172,8 @@ export default function setup(skin) {
   let played = false;       // has the reader moved the slider of step 7?
   let letGo = false;        // and let go of it?
   let regrows = false;      // the small drops of placeAgain() are still to fall
+  let begunAt = TOUCH;      // the step at which the reader came into the story: that of the cheetah, or of the giraffe
+  let along = slider.value; // where the slider is: it moves by itself, before the page is told
   let waiting = false;      // "next" does not light up yet: the pattern of the step is still to grow
 
   const toldStepByStep = () => name === 'cheetah' || name === 'giraffe';
@@ -192,13 +197,32 @@ export default function setup(skin) {
     showGuidance();
   });
 
+  const showBack = () => setVisible(steps.backButton, undo.any || (toldStepByStep() && steps.step > TOUCH));
+  const undo = createUndo('s3', {
+    steps,
+    onChange: showBack,
+    take: () => ({
+      step: steps.step, name, drawn, sinceDrawn, size, growing, grown, played, letGo, regrows, seconds, begunAt, along,
+      picture: skin.keep({ empty: !drawn }),
+    }),
+    put({ picture, step, ...kept }) {
+      ({ name, drawn, sinceDrawn, size, growing, grown, played, letGo, regrows, seconds, begunAt, along } = kept);
+      slider.value = along;
+      steps.putBack(step);
+      if (skin.putBack(picture)) showGuidance();
+      else placeAgain();
+    },
+    drop: ({ picture }) => skin.forget(picture),
+  });
+
   /* What "back" and "next" do (steps.move, createSteps in ../dom.js). On from an empty cheetah or giraffe: the
      small drops that the first touch would have sown. Back to the giraffe: empty, as it was first seen, and the
      slider where it was at first. */
   steps.move = (step, back) => {
     if (!back && !drawn && active) sow();
-    if (back && step === GIRAFFE) slider.value = slider.defaultValue;
+    if (back && step === GIRAFFE) slider.value = along = slider.defaultValue;
     steps.goTo(step);
+    if (back && step === begunAt) undo.reopen();
     if (back && step === GIRAFFE && active) place();
   };
 
@@ -229,7 +253,7 @@ export default function setup(skin) {
     growButton.disabled = growing > 0 || !ready();
     setHighlighted(growButton, name === 'fish' && !grown && !growButton.disabled);
     // the back / next of the steps, only on the cheetah and the giraffe
-    setVisible(steps.backButton, toldStepByStep() && step > TOUCH);
+    showBack();
     setVisible(steps.nextButton, toldStepByStep() && step < PLAY);
     waiting = (step === TOUCH || step === GIRAFFE) && !ready();
     setHighlighted(steps.nextButton, toldStepByStep() && step < PLAY && !waiting);
@@ -258,6 +282,7 @@ export default function setup(skin) {
      grown on it, it grows again by itself. */
   function placeAgain() {
     place();
+    undo.trim((kept) => !kept.drawn && kept.name === name && kept.step === steps.step);
     regrows = toldStepByStep() && steps.step !== TOUCH && steps.step !== GIRAFFE;
     if (regrows && steps.step === PLAY) applySlider();
   }
@@ -317,39 +342,46 @@ export default function setup(skin) {
 
   /* The number of the slider of step 7, and the colours: the cheetah's at one end, the giraffe's at the other. */
   function applySlider() {
-    const along = Number(slider.value);
+    const place = Number(slider.value);
     const look = Object.fromEntries(Object.entries(LOOKS.giraffe).map(([key, value]) => [key,
-      typeof value === 'number' ? mix(LOOKS.cheetah[key], value, along)
-        : value.map((channel, i) => mix(LOOKS.cheetah[key][i], channel, along))]));
+      typeof value === 'number' ? mix(LOOKS.cheetah[key], value, place)
+        : value.map((channel, i) => mix(LOOKS.cheetah[key][i], channel, place))]));
     skin.show({
-      kill: mix(SLIDER_KILL[0], SLIDER_KILL[1], along),
-      feed: mix(SLIDER_FEED[0], SLIDER_FEED[1], along),
-      spreadV: mix(SLIDER_SPREAD[0], SLIDER_SPREAD[1], along),
+      kill: mix(SLIDER_KILL[0], SLIDER_KILL[1], place),
+      feed: mix(SLIDER_FEED[0], SLIDER_FEED[1], place),
+      spreadV: mix(SLIDER_SPREAD[0], SLIDER_SPREAD[1], place),
       look,
     });
   }
 
   for (const [animal, button] of Object.entries(buttons)) {
     button.addEventListener('click', () => {
+      const first = { cheetah: TOUCH, giraffe: GIRAFFE }[animal] ?? steps.step;
+      if (animal === name && !drawn && steps.step === first) return;     // it is there already, as at first
+      undo.mark({ choice: animal !== name });
+      if (animal !== name) begunAt = first;
       name = animal;
-      if (animal === 'cheetah') steps.goTo(TOUCH);
-      else if (animal === 'giraffe') steps.goTo(GIRAFFE);
+      if (toldStepByStep()) steps.goTo(first);
       if (active) place();
     });
   }
   byId('s3again').addEventListener('click', () => {
     if (!active) return;
+    undo.mark();
     if (name === 'giraffe') steps.goTo(GIRAFFE);
     else if (name === 'cheetah') steps.goTo(TOUCH);
     place();
   });
   growButton.addEventListener('click', () => {
     if (!active || name !== 'fish' || grown || growing > 0) return;
+    undo.mark();
     growing = GROW_STEPS;
     seconds = 0;
     showGuidance();
   });
   slider.addEventListener('input', () => {
+    undo.mark();
+    along = slider.value;
     played = true;
     applySlider();
     showGuidance();
@@ -358,6 +390,7 @@ export default function setup(skin) {
   // a pattern grown with some numbers does not always turn into the one that others give
   slider.addEventListener('change', () => {
     if (!active) return;
+    undo.mark();
     letGo = true;
     skin.wipe();
     sow();
@@ -370,6 +403,8 @@ export default function setup(skin) {
     if (ANIMALS[name].seeds && !drawn) sow();
     drawn = true;
     showGuidance();
+  }, (tool, from, to) => {
+    if (tool === 'sow' ? !drawn : skin.canGrow(from.x, from.y) || skin.canGrow(to.x, to.y)) undo.mark();
   });
 
   /* What to try: a dashed line with a ring that runs along it, or a ring to tap; and a word above. */
@@ -425,6 +460,7 @@ export default function setup(skin) {
     },
     draw(dt) {
       if (!active) return;
+      if (skin.held) dt = 0;       // what has just been put back waits for the words
       seconds += dt;
       if (drawn) sinceDrawn += dt;
       // the angelfish grows, a stretch at a time

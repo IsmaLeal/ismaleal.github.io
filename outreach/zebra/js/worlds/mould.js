@@ -114,6 +114,20 @@ export function createMould() {
       ground = null;
     },
 
+    /* The mould as it is, and that mould again (../undo.js). What the ground is made of never changes once laid: it is
+       kept without a copy. */
+    keep: () => ({
+      columns, rows, closed, count, ground, slopeX, slopeY, area, spreadTo,
+      trail: trail.slice(), smell: smell.slice(), taken: taken.slice(), x: x.slice(), y: y.slice(), heading: heading.slice(),
+      nearest: ground && nearest.slice(), foods: mould.foods.slice(), stay: mould.stay,
+    }),
+    putBack(kept) {
+      ({ columns, rows, closed, count, ground, slopeX, slopeY, area, spreadTo } = kept);
+      ({ trail, smell, taken, x, y, heading, nearest } = kept);
+      ({ foods: mould.foods, stay: mould.stay } = kept);
+      nextTrail = new Float32Array(columns * rows);
+    },
+
     /* The ground under the grid: `heights` of the middle of each cell, in cells, row by row (as
        many as cells); null for flat ground. Before scatter() and feed(). */
     setGround(heights) {

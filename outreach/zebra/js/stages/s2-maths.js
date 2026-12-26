@@ -10,11 +10,13 @@
      ∑ 6  all at once: a drop splits                                   the panel's own F, k and D_u / D_v
    In ∑ 2 to ∑ 5 the row runs only the piece shown, slowly, and its slider moves only the row. In ∑ 6 the
    row runs everything with the numbers of the picture behind, and its sliders are those of the panel:
-   moving them moves the picture too, and they stay as left when the card closes. */
+   moving them moves the picture too, and they stay as left when the card closes.
+   "back" takes back first what the reader has done in the step (../undo.js). */
 import { byId, setHighlighted } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { SPREAD_U } from '../recipe.js';
 import { CELLS, createRow } from '../row.js';
+import { createUndo } from '../undo.js';
 
 const MIDDLE = CELLS / 2;
 const ALL = ['spread', 'react', 'feed', 'fade'];
@@ -65,8 +67,9 @@ const STEPS = [
 const LAST = STEPS.length - 1;
 
 /* panel: the inputs of the panel that the last step shares { feed, kill, ratio }.
-   onToggle(open): the card has opened or closed. */
-export default function setupMaths(panel, onToggle) {
+   onToggle(open): the card has opened or closed.
+   picture: { keep(), putBack(kept), drop(kept) }: the picture behind, with its numbers. */
+export default function setupMaths(panel, onToggle, picture) {
   const card = byId('s2math');
   const canvas = byId('s2row');
   const row = createRow(canvas);
@@ -93,6 +96,29 @@ export default function setupMaths(panel, onToggle) {
   let state = 'start';     // of the last step: start, split, wide, full, dead, still;
                            // of the spreading step: start, u (the hollow of u flattens faster), same
   let sizes = null;        // spreading step: the depth of the hollow of u and the height of v when they were put there
+
+  // where the sliders are: they move by themselves, before the card is told
+  const places = () => Object.values(sliders).map((slider) => slider.value);
+  let placed = places();
+  const showBack = () => { back.disabled = step === 0 && !undo.any; };
+  const undo = createUndo('s2', {
+    words: () => caption.textContent,
+    onChange: () => showBack(),
+    take: () => ({ row: row.keep(), owed, seen, state, sizes, placed, picture: step === LAST ? picture.keep() : null }),
+    put(kept) {
+      if (kept.picture) picture.putBack(kept.picture);
+      ({ owed, seen, state, sizes, placed } = kept);
+      Object.values(sliders).forEach((slider, i) => { slider.value = placed[i]; });
+      if (step === LAST) for (const [mine, theirs] of shared) mine.value = theirs.value;
+      setNumbers();
+      row.putBack(kept.row);
+      write();
+      row.draw();
+    },
+    drop(kept) {
+      if (kept.picture) picture.drop(kept.picture);
+    },
+  });
 
   /* The numbers the row runs with, from the sliders of the step. */
   function setNumbers() {
@@ -137,6 +163,7 @@ export default function setupMaths(panel, onToggle) {
   }
 
   function show(index) {
+    undo.clear();
     step = Math.max(0, Math.min(LAST, index));
     const s = STEPS[step];
     for (const name of ALL) row.pieces[name] = s.runs.includes(name);
@@ -154,7 +181,7 @@ export default function setupMaths(panel, onToggle) {
     }
     card.classList.toggle('whole', s.lit.length === ALL.length);
     card.dataset.step = String(step);
-    back.disabled = step === 0;
+    showBack();
     next.hidden = step === LAST;
     byId('s2mcount').textContent = `∑ ${step + 1}/${STEPS.length}`;
     restart();
@@ -206,12 +233,14 @@ export default function setupMaths(panel, onToggle) {
     if (now === open) return;
     open = now;
     card.hidden = !open;
+    if (!open) undo.clear();
     onToggle(open);
     if (open) {
       // the sliders of the row start at the numbers of the picture
       sliders.spreadV.value = String(SPREAD_U / Number(panel.ratio.value));
       sliders.feed.value = panel.feed.value;
       sliders.kill.value = panel.kill.value;
+      placed = places();
       show(0);
       next.focus();
     }
@@ -219,6 +248,8 @@ export default function setupMaths(panel, onToggle) {
 
   for (const [name, slider] of Object.entries(sliders)) {
     slider.addEventListener('input', () => {
+      undo.mark();
+      placed = places();
       setNumbers();
       // the height is where the row starts; after the idea is seen, the others show it again
       if (name === 'height' || seen) restart();
@@ -227,19 +258,24 @@ export default function setupMaths(panel, onToggle) {
   }
   for (const [mine, theirs] of shared) {
     mine.addEventListener('input', () => {
+      undo.mark();
       theirs.value = mine.value;
       theirs.dispatchEvent(new Event('input'));
       setNumbers();
     });
   }
-  byId('s2magain').addEventListener('click', restart);
-  back.addEventListener('click', () => show(step - 1));
+  byId('s2magain').addEventListener('click', () => {
+    undo.mark();
+    restart();
+  });
+  back.addEventListener('click', () => { if (!undo.back()) show(step - 1); });
   next.addEventListener('click', () => show(step + 1));
   byId('s2mclose').addEventListener('click', () => {
     setOpen(false);
     byId('s2maths').focus();
   });
   canvas.addEventListener('pointerdown', (event) => {
+    undo.mark();
     const rect = canvas.getBoundingClientRect();
     STEPS[step].tap(row, row.cellAt(event.clientX - rect.left), Number(sliders.height.value));
     seen = false;
@@ -250,6 +286,7 @@ export default function setupMaths(panel, onToggle) {
   canvas.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
+    undo.mark();
     STEPS[step].tap(row, MIDDLE + (Math.random() - 0.5) * CELLS * 0.6, Number(sliders.height.value));
     seen = false;
     sizes = shapeSizes();

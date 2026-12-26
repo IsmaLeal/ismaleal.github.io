@@ -6,11 +6,14 @@
    On the whole screen (createFullView in ../dom.js) a panel gives the rest to play with: the other
    numbers of the model (FEED and SPREAD_V), the size of the pattern, the speed, a rain of drops
    and the look. Leaving the whole screen puts them all back as they were. A dashed button of the
-   panel opens the optional maths (s2-maths.js), which take its place until they are closed. */
+   panel opens the optional maths (s2-maths.js), which take its place until they are closed.
+   A small button takes back what the reader has done (../undo.js); on the whole screen, only what was done there:
+   leaving it is a way back too. */
 import { byId, createFullView, figureBox, setHighlighted, showGuide } from '../dom.js';
 import { t } from '../i18n.js';
 import { FEED, SPREAD_U, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
+import { createUndo } from '../undo.js';
 import setupMaths from './s2-maths.js';
 
 /* The pattern that each value of the slider gives, seen in the model: [up to this value, caption]. */
@@ -49,17 +52,44 @@ export default function setup(skin) {
   let sinceSow = 0;         // seconds since drops fell by themselves
   let dead = false;         // the gold has gone out everywhere by itself (not by "clear all")
 
+  // where the sliders are: they move by themselves, before the page is told
+  const places = () => Object.fromEntries(Object.entries({ kill: slider, ...knobs }).map(([name, knob]) => [name, knob.value]));
+  let placed = places();
+  const take = () => ({ moved, ends: { ...ends }, beenFull, empty, seconds, lookIndex, rainOwed, sinceSow, dead, placed, picture: skin.keep() });
+  function put({ picture, ...kept }) {
+    Object.assign(ends, kept.ends);
+    ({ moved, beenFull, empty, seconds, lookIndex, rainOwed, sinceSow, dead, placed } = kept);
+    for (const [name, knob] of Object.entries({ kill: slider, ...knobs })) knob.value = placed[name];
+    if (!skin.putBack(picture)) apply();
+    showGuidance();
+  }
+  const drop = ({ picture }) => skin.forget(picture);
+  const undo = createUndo('s2', {
+    take, put, drop,
+    words: () => ['s2cap', 's2do', 's2key', 's2look'].map((id) => byId(id).textContent).join('|'),
+  });
+
   const fullView = createFullView('s2', fullButton, (full) => {
     beenFull = true;
-    if (!full) {
+    if (full) undo.enter();
+    else {
       maths.close();
       putBack();
+      undo.leave();
     }
     showGuidance();
   });
   // the maths take the place of the strip and the panel (class "reading" on the stage, see ../zebra.css)
   const maths = setupMaths({ feed: knobs.feed, kill: slider, ratio: knobs.ratio }, (open) => {
     byId('s2').classList.toggle('reading', open);
+  }, {
+    // the last step of the maths moves this picture too: what is taken back there is taken back here
+    keep: () => ({ count: undo.count, state: take() }),
+    putBack({ count, state }) {
+      put(state);
+      undo.cutTo(count);
+    },
+    drop: ({ state }) => drop(state),
   });
   byId('s2maths').addEventListener('click', () => maths.open());
 
@@ -82,6 +112,7 @@ export default function setup(skin) {
   /* The panel as at the start. */
   function putBack() {
     for (const [name, knob] of Object.entries(knobs)) knob.value = starting[name];
+    placed = places();
     lookIndex = 0;
     apply();
   }
@@ -108,6 +139,8 @@ export default function setup(skin) {
   }
 
   slider.addEventListener('input', () => {
+    undo.mark();
+    placed = places();
     moved = true;
     if (kill() < PATTERNS[0][0]) ends.low = true;
     if (kill() > PATTERNS[2][0]) ends.high = true;
@@ -116,21 +149,26 @@ export default function setup(skin) {
   });
   for (const knob of Object.values(knobs)) {
     knob.addEventListener('input', () => {
+      undo.mark();
+      placed = places();
       apply();
       showGuidance();
     });
   }
   lookButton.addEventListener('click', () => {
+    undo.mark();
     lookIndex = (lookIndex + 1) % PAGE_LOOKS.length;
     apply();
     showGuidance();
   });
   resetButton.addEventListener('click', () => {
+    undo.mark();
     putBack();
     showGuidance();
   });
   clearButton.addEventListener('click', () => {
     if (!active) return;
+    undo.mark();
     skin.sow(0);      // no drops still to come from the arrival at the stage
     skin.wipe();
     empty = true;
@@ -141,7 +179,7 @@ export default function setup(skin) {
     if (!empty) return;
     empty = false;
     showGuidance();
-  });
+  }, () => undo.mark());
 
   showGuidance();
   return {

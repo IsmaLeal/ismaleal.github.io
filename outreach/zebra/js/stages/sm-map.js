@@ -1,12 +1,14 @@
 /* Stage m · two numbers. A map with every drawing of the model (../../data/map.webp): to the right the golden
    substance fades faster, upwards more food arrives. The picture behind the page is that of the marked point.
-   What to say of each point was measured when the map was made (../../data/map.js). */
+   What to say of each point was measured when the map was made (../../data/map.js).
+   A small button takes back what the reader has done (../undo.js). */
 import { FEEDS, KILLS, PLACES } from '../../data/map.js';
 import { byId, setHighlighted, setPressed, showGuide } from '../dom.js';
 import { t } from '../i18n.js';
 import { clamp, mix } from '../math.js';
 import { FEED, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
+import { createUndo } from '../undo.js';
 
 /* The buttons: [kill, feed], chosen by eye in the model, and what to say there if it is not what the map says. */
 const FAMOUS = {
@@ -46,7 +48,20 @@ export default function setup(skin) {
     pad.setAttribute('aria-label', t('smpad'));
   }
 
+  const undo = createUndo('sm', {
+    take: () => ({ moved, famous, x, y, seen: [...seen], picture: skin.keep() }),
+    put({ picture, ...kept }) {
+      ({ moved, famous, x, y } = kept);
+      seen.clear();
+      for (const one of kept.seen) seen.add(one);
+      if (!skin.putBack(picture)) skin.show({ stripe: skin.wideStripe });
+      showGuidance();
+    },
+    drop: ({ picture }) => skin.forget(picture),
+  });
+
   function goTo(newX, newY, button = '') {
+    undo.mark();
     x = clamp(newX, 0, 1);
     y = clamp(newY, 0, 1);
     famous = button;
@@ -84,7 +99,7 @@ export default function setup(skin) {
       skin.sow(6);
     });
   }
-  skin.listen(byId('sm').querySelector('.play'), () => 'drop');
+  skin.listen(byId('sm').querySelector('.play'), () => 'drop', null, () => undo.mark());
 
   showGuidance();
   return {

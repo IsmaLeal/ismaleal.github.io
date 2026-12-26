@@ -140,37 +140,48 @@ export function createCpuEngine(canvas) {
     smallCtx.putImageData(image, 0, 0);
   }
 
+  /* A grid of this size, with what was in the one before at the same place (see resize in engine-gpu.js). */
+  function layFrom(before, newColumns, newRows, ratio, origin) {
+    columns = newColumns;
+    rows = newRows;
+    wide = columns + 2;
+    NEIGHBOURS = [[-1, BESIDE], [1, BESIDE], [-wide, BESIDE], [wide, BESIDE],
+      [-wide - 1, CORNER], [-wide + 1, CORNER], [wide - 1, CORNER], [wide + 1, CORNER]];
+    const cells = wide * (rows + 2);
+    [eaten, v, eatenNext, vNext] = [0, 1, 2, 3].map(() => new Float64Array(cells));
+    newness = new Float64Array(cells).fill(1);
+    holes = new Uint8Array(cells);
+    small.width = columns;
+    small.height = rows;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < columns; x++) {
+        const oldX = Math.floor(origin[0] + (x + 0.5) * ratio);
+        const oldY = Math.floor(origin[1] + (y + 0.5) * ratio);
+        if (oldX < 0 || oldY < 0 || oldX >= before.columns || oldY >= before.rows) continue;
+        const from = (oldY + 1) * before.wide + oldX + 1;
+        const to = indexOf(x, y);
+        eaten[to] = before.eaten[from];
+        v[to] = before.v[from];
+        newness[to] = before.newness[from];
+      }
+    }
+  }
+
   return {
     kind: 'cpu',
     coarse: 2,        // each cell this many times wider than on the graphics card: fewer cells, fewer steps
 
     resize(newColumns, newRows, ratio = 1, origin = [0, 0]) {
       if (newColumns === columns && newRows === rows && ratio === 1 && !origin[0] && !origin[1]) return;
-      const before = { columns, rows, wide, eaten, v, newness };
-      columns = newColumns;
-      rows = newRows;
-      wide = columns + 2;
-      NEIGHBOURS = [[-1, BESIDE], [1, BESIDE], [-wide, BESIDE], [wide, BESIDE],
-        [-wide - 1, CORNER], [-wide + 1, CORNER], [wide - 1, CORNER], [wide + 1, CORNER]];
-      const cells = wide * (rows + 2);
-      [eaten, v, eatenNext, vNext] = [0, 1, 2, 3].map(() => new Float64Array(cells));
-      newness = new Float64Array(cells).fill(1);
-      holes = new Uint8Array(cells);
-      small.width = columns;
-      small.height = rows;
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < columns; x++) {
-          const oldX = Math.floor(origin[0] + (x + 0.5) * ratio);
-          const oldY = Math.floor(origin[1] + (y + 0.5) * ratio);
-          if (oldX < 0 || oldY < 0 || oldX >= before.columns || oldY >= before.rows) continue;
-          const from = (oldY + 1) * before.wide + oldX + 1;
-          const to = indexOf(x, y);
-          eaten[to] = before.eaten[from];
-          v[to] = before.v[from];
-          newness[to] = before.newness[from];
-        }
-      }
+      layFrom({ columns, rows, wide, eaten, v, newness }, newColumns, newRows, ratio, origin);
     },
+
+    /* A copy of the picture as it is, and that picture again (see engine-gpu.js). */
+    keep: () => ({ columns, rows, wide, eaten: eaten.slice(), v: v.slice(), newness: newness.slice() }),
+    putBack(kept, newColumns, newRows, ratio) {
+      layFrom(kept, newColumns, newRows, ratio, [0, 0]);
+    },
+    forget() {},
 
     setHoles(bytes) {
       for (let y = 0; y < rows; y++) {

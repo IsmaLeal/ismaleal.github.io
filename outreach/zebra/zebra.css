@@ -315,6 +315,58 @@
   line-height: 1.3;
 }
 
+/* ---------- the way back in a stage without steps ----------
+   One small button (.parts in ../outreach.css, made by js/undo.js), there only while the reader has done something
+   that can be taken back. It moves nothing: it is level with the arrows that change stage, in the corner on a phone
+   and beside the way on on a computer; on the whole screen, at the top. */
+.stage.stage > .parts.solid {
+  position: absolute;
+  top: auto;
+  right: 1.3rem;
+  bottom: 0.7rem;
+  pointer-events: auto;
+}
+
+.parts[hidden],
+#s2.reading > .parts {      /* the card of the maths has its own way back */
+  display: none;
+}
+
+@media (orientation: landscape) and (min-width: 861px) and (min-height: 521px) {
+  .stage.stage > .parts.solid {
+    right: auto;
+    left: 22rem;
+    bottom: 0.4rem;
+  }
+
+  .stage.title.stage > .parts.solid {
+    left: calc(50% + 6rem);
+  }
+}
+
+/* upright and wide: the counter of stages is in that corner */
+@media (orientation: portrait) and (min-width: 861px) {
+  .stage.stage > .parts.solid {
+    right: 7rem;
+  }
+}
+
+.stage.stage.full > .parts.solid {
+  inset: 0.8rem auto auto 0.8rem;
+}
+
+.parts .part-back {
+  position: relative;
+  background: var(--bg);
+}
+
+/* a finger has a larger area than what is seen */
+.parts .part-back::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem;
+}
+
 /* ---------- the way on ----------
    The arrow to the next stage has its word beside it. Once the stage has nothing more to ask it is
    bright and pulses (done() in js/deck.js). */
@@ -1749,8 +1801,13 @@ body.full .deck {
   }
 }
 
-/* the narrowest phones: the way back ends before the languages */
+/* the narrowest phones: the way back ends before the languages; the three buttons of stage b stay in one row, or its
+   box would shrink around the balls that are in it */
 @media (max-width: 350px) {
+  #sb .ctl button {
+    padding: 0.3rem 0.25rem;
+  }
+
   .home {
     font-size: 0.76rem;
   }

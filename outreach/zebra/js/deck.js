@@ -8,7 +8,8 @@
      leave()      it no longer is
      done()       true once the reader has done all that the stage asks: the arrow to the next
                   stage then leads (it pulses; see "one lead" in ../zebra.css), and goes on leading
-                  on that stage whatever the reader does there afterwards
+                  on that stage whatever the reader does there afterwards, unless it is what did it
+                  that is taken back (undo.js)
      translate()  the language has changed */
 import { byId, isLed, letReread } from './dom.js';
 import { clamp } from './math.js';
@@ -33,6 +34,17 @@ const LONGEST_FRAME = 0.05;   // seconds
 
 function stageAt(index) {
   return stages[sections[index].id];
+}
+
+/* Has the reader done all that the stage with this id asks? And, when that is taken back (undo.js), not any more. */
+export function isDone(id) {
+  return indicesDone.has(sections.findIndex((section) => section.id === id));
+}
+
+export function setDone(id, done) {
+  const index = sections.findIndex((section) => section.id === id);
+  if (done) indicesDone.add(index);
+  else indicesDone.delete(index);
 }
 
 /* Is the section with this id the one that fills the screen? */

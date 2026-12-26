@@ -74,6 +74,17 @@ export function createLightning() {
       return true;
     },
 
+    /* The spark as it is, and that spark again (../undo.js). */
+    keep: () => ({
+      size, middle, inside, potential: potential.slice(), spark: spark.slice(), seen: seen.slice(), tickets: tickets.slice(),
+      eta: lightning.eta, cells: lightning.cells, isFull: lightning.isFull,
+    }),
+    putBack(kept) {
+      ({ size, middle, inside, potential, spark, seen, tickets } = kept);
+      ({ eta: lightning.eta, cells: lightning.cells, isFull: lightning.isFull } = kept);
+      candidates = new Int32Array(size * size);
+    },
+
     /* `times` more cells, one by one. */
     grow(times) {
       for (let n = 0; n < times && lightning.cells > 0 && !lightning.isFull; n++) {

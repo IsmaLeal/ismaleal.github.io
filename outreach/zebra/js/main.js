@@ -24,6 +24,7 @@
        open-world.js       a picture over the whole screen, and the finger on it
      deck.js             moving between stages, and the animation loop
      dom.js              the page's elements, and the back / next steps of a stage
+     undo.js             what the reader does in a step can be taken back
      i18n.js             the language shown
      read.js             which words have been read already: on a computer they are grey
      math.js             small numeric helpers

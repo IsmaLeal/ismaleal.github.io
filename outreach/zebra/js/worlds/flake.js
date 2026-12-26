@@ -45,6 +45,15 @@ export function createFlake() {
       flake.reach = 0;
     },
 
+    /* The crystal as it is, and that crystal again (../undo.js). */
+    keep: () => ({ size, middle, water: water.slice(), colour: colour.slice(), air: flake.air, reach: flake.reach }),
+    putBack(kept) {
+      ({ size, middle, water, colour } = kept);
+      ({ air: flake.air, reach: flake.reach } = kept);
+      [nextWater, loose] = [0, 1].map(() => new Float32Array(size * size).fill(VAPOUR));
+      keeps = new Uint8Array(size * size);
+    },
+
     step(times) {
       for (let n = 0; n < times && !flake.isFull; n++) flake.oneStep();
     },

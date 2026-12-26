@@ -17,6 +17,7 @@ import { byId, createSteps, figureBox, setHighlighted, setPressed, setVisible } 
 import { setText, t } from '../i18n.js';
 import { KILL, SPREAD_U, SPREAD_V } from '../recipe.js';
 import { LOOKS } from '../skin.js';
+import { createUndo } from '../undo.js';
 
 const PAINT = 0;
 const MIDDLE = 1;
@@ -81,6 +82,17 @@ export default function setup(skin) {
     showGuidance();
   });
 
+  const undo = createUndo('s1', {
+    steps,
+    take: () => ({ slow, painted, sincePaint, ran, patch: patch.slice(), rubbed, sinceRub, race, sinceRace, dead, died, paintedOn, picture: skin.keep() }),
+    put({ picture, ...kept }) {
+      ({ slow, painted, sincePaint, ran, patch, rubbed, sinceRub, race, sinceRace, dead, died, paintedOn } = kept);
+      if (!skin.putBack(picture)) skin.show({ stripe: skin.wideStripe });
+      showGuidance();
+    },
+    drop: ({ picture }) => skin.forget(picture),
+  });
+
   /* What "back" and "next" do (steps.move, createSteps in ../dom.js).
      On from the first step with nothing painted: a patch in the middle of the figure.
      Back to the middle, the rim or the stripes: the picture cannot run backwards, so it is emptied and the
@@ -119,6 +131,7 @@ export default function setup(skin) {
   }
 
   same.addEventListener('click', () => {
+    undo.mark();
     // the head start given back before the gold has gone out: as at the beginning of the step
     changeRace(race !== 'same' ? 'same' : died ? 'back' : 'ahead');
     showGuidance();
@@ -167,6 +180,7 @@ export default function setup(skin) {
   }
 
   slowButton.addEventListener('click', () => {
+    undo.mark();
     slow = !slow;
     showGuidance();
   });
@@ -188,11 +202,13 @@ export default function setup(skin) {
       rubbed += distance;
       sinceRub = 0;
     }
-  });
+  }, () => undo.mark());
 
   /* The marks of these steps are on the patch: without it, the reader paints another. */
   function paintAgain() {
-    if (steps.step < STRIPES && (painted || steps.step > PAINT)) steps.goTo(PAINT);
+    if (steps.step >= STRIPES || (!painted && steps.step === PAINT)) return;
+    undo.clear();
+    steps.goTo(PAINT);
   }
   window.addEventListener('resize', () => { if (active && skin.width !== paintedOn) paintAgain(); });
 
@@ -262,6 +278,7 @@ export default function setup(skin) {
     draw(dt) {
       if (!active) return;
       seconds += dt;
+      if (skin.held) dt = 0;       // what has just been put back waits for the words
       sincePaint += dt;
       sinceRub += dt;
       sinceRace += dt;
