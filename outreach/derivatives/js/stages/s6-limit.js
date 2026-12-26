@@ -1,17 +1,18 @@
-/* Stage 6 · what a derivative is, exactly. Any curve f(x), a point x₀ and a step Δx; one thing
-   more at each press of "go on":
-     curve     the curve and the point x₀
-     step      the step Δx to the right, and the second point
-     triangle  the triangle of the two points, and the straight line through them
-     division  the slope written as a fraction: what the curve goes up, over the step
-     shrink    the reader drags the end of the step towards x₀; a lens shows the piece of curve
-               over the step and the straight line: with a tiny step they are the same
-     limit     the fraction gets "lim" before it and "df/dx =" before that: the derivative
-     time      two buttons, f(x) and f(t), change the letter of the bottom axis everywhere
+/* Stage 6 · to the limit: what a derivative is, exactly. Any curve f(x) and a point x₀. The
+   reader makes everything with one knob, on the bottom axis:
+     curve   the curve and the point x₀, with the knob under it; the reader drags the knob to the
+             right: a step Δx, the second point, and what the curve goes up over the step
+     slope   the step is made: the straight line through the two points comes, and its slope
+             written as a fraction, what the curve goes up over the step; a lens shows the piece
+             of curve over the step and the straight line; the reader drags the knob back
+     limit   the step is tiny: in the lens the line and the curve are the same; the fraction gets
+             "lim" before it and "df/dx =" before that: the derivative. Two buttons, f(x) and
+             f(t), change the letter of the bottom axis everywhere
+   The step can be made longer again, and then the fraction is that of the straight line again.
 
    The colours are those of stages 4 and 5: the curve REAL, what goes up GUESS, the step in ink;
    the straight line through the two points has its own colour, LINE. */
-import { TAU, clamp } from '../math.js';
+import { TAU, clamp, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, setVisible, tell } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
@@ -21,35 +22,34 @@ const RANGE = { x: [0, 4.2], y: [0, 5] };
 const f = (x) => 0.25 * x * x + 0.5;
 const POINT = 1.5;              // x₀
 const SLOPE = 0.5 * POINT;      // of the curve at x₀
-const FIRST_STEP = 2;           // Δx at first
+const FIRST_STEP = 2;           // Δx when the page makes the step
+const MADE = 1;                 // a step at least this long, let go, is made
 const LONGEST = 2.5, TINY = 0.01;
-const SNAP = 0.07;              // a step shorter than this becomes TINY
+const SNAP = 0.07;              // a step shorter than this becomes TINY; before the step is made, no step
+const LINE_SECONDS = 0.6;       // the straight line and its fraction coming, once the step is made
 const SAMPLES = 120;
 const KNOB = 11;                // px
 const GRAB_REACH = 50;          // px
 const WORDS = 17;
-const MOMENTS = ['curve', 'step', 'triangle', 'division', 'shrink', 'limit', 'time'];
 
 export default function setup() {
   const view = openCanvas('c6');
   const { ctx, element } = view;
   const line = byId('s6line');
-  const nextButton = byId('s6next');
   const letterButtons = { x: byId('s6x'), t: byId('s6t') };
   const lead = createLead('s6');
 
-  let moment = 0;               // index in MOMENTS
-  let step = FIRST_STEP;        // Δx
+  let step = 0;                 // Δx; 0: no step yet
+  let made = false;             // has a step been made? Then the straight line and its fraction are there
+  let coming = 1;               // the straight line and its fraction coming, from 0 to 1
   let dragged = false;
   let grabbed = null;           // px from the finger to the knob, while dragging
   let letter = 'x';             // of the bottom axis: x or t
+  let seenLimit = false;        // has the reader made the step tiny?
   let seenTime = false;         // has the reader put the time along the bottom?
   let time = 0;
 
-  const name = () => MOMENTS[moment];
-  const from = (other) => moment >= MOMENTS.indexOf(other);
-  const tiny = () => step === TINY;
-  const canGoOn = () => (name() === 'shrink' ? tiny() : name() !== 'time');
+  const tiny = () => made && step === TINY;
   const secant = () => (f(POINT + step) - f(POINT)) / step;
   /* The size of the words of the graph: large where there is room. */
   const words = () => (view.width > 700 ? 23 : 15);
@@ -71,35 +71,49 @@ export default function setup() {
   }
 
   function update() {
-    setVisible(nextButton, canGoOn());
-    for (const button of Object.values(letterButtons)) setVisible(button, name() === 'time');
-    lead(canGoOn() ? nextButton : name() === 'time' && !seenTime ? letterButtons.t : undefined);
-    // the last part: before the time has been put along the bottom, with it there, and with the space again
-    const key = name() === 'shrink' && !tiny() ? 'shrink0'
-      : name() !== 'time' ? name() : letter === 't' ? 'time' : seenTime ? 'space' : 'time0';
+    if (tiny()) seenLimit = true;
+    for (const button of Object.values(letterButtons)) {
+      setVisible(button, made && seenLimit);
+      button.setAttribute('aria-pressed', button === letterButtons[letter] ? 'true' : 'false');
+    }
+    lead(tiny() && !seenTime ? letterButtons.t : undefined);
+    // no step yet (or one too short, let go); the step made; the step tiny: before the time has
+    // been put along the bottom, with it there, and with the space again
+    const key = !made ? (step > 0 && grabbed === null ? 'small' : 'curve')
+      : !tiny() ? 'slope' : letter === 't' ? 'time' : seenTime ? 'space' : 'limit';
     tell(line, 's6' + key, letter);
     parts();
   }
+  /* The step is made: the straight line and its fraction come. */
+  function make() {
+    made = true;
+    coming = 0;
+  }
 
-  nextButton.addEventListener('click', () => {
-    moment = Math.min(MOMENTS.length - 1, moment + 1);
-    update();
-  });
+  /* The parts: no step yet; the step made; the step tiny; the time along the bottom. */
   const parts = createParts('s6', {
-    canBack: () => moment > 0,
-    canOn: () => moment < MOMENTS.length - 1,
+    canBack: () => made || step > 0,
+    canOn: () => !(tiny() && letter === 't'),
     back() {
-      moment--;
-      letter = 'x';             // the time comes only in the last part
-      if (!from('shrink')) {    // these parts show a step that can be seen, and the reader has not shrunk it yet
-        step = FIRST_STEP;
+      if (tiny() && letter === 't') letter = 'x';
+      else if (tiny()) step = FIRST_STEP;
+      else {
+        made = false;
+        step = 0;
         dragged = false;
+        letter = 'x';
       }
       update();
     },
     on() {
-      if (name() === 'shrink') step = TINY;      // the part after it needs the step shrunk
-      moment++;
+      if (!made) {
+        step = FIRST_STEP;
+        make();
+      } else if (!tiny()) step = TINY;
+      else {
+        letter = 't';
+        seenTime = true;
+      }
       update();
     },
   });
@@ -117,13 +131,12 @@ export default function setup() {
     const { left, right } = layout();
     const before = tiny();
     const raw = RANGE.x[0] + (RANGE.x[1] - RANGE.x[0]) * (x - left) / (right - left) - POINT;
-    step = raw < SNAP ? TINY : clamp(raw, SNAP, LONGEST);
+    step = raw < SNAP ? (made ? TINY : 0) : clamp(raw, SNAP, LONGEST);
     const first = !dragged;
     dragged = true;
     if (first || before !== tiny()) update();
   }
   element.addEventListener('pointerdown', (event) => {
-    if (!from('shrink')) return;
     const x = pointerPosition(element, event)[0];
     const knobX = layout().px(POINT + step);
     // near the knob the drag is relative; anywhere else the knob comes under the finger
@@ -137,14 +150,17 @@ export default function setup() {
   });
   for (const end of ['pointerup', 'pointercancel']) {
     element.addEventListener(end, () => {
+      if (grabbed === null) return;
       grabbed = null;
+      if (!made && step >= MADE) make();      // a step long enough, let go: it is made
+      update();
     });
   }
 
   /* ---------- drawing ---------- */
 
   function drawAxes(box) {
-    const lit = name() === 'time' && letter === 't';      // the axis of time, lit
+    const lit = tiny() && letter === 't';      // the axis of time, lit
     stroke(ctx, { color: COLOR.ink, width: 1.2, alpha: 0.6 }, () => {
       ctx.moveTo(box.left, box.top);
       ctx.lineTo(box.left, box.bottom);
@@ -172,25 +188,31 @@ export default function setup() {
     });
   }
 
-  /* The point x₀ with its mark on the axis and its height on the other axis; from the step on, the second point, the step along
-     the axis and its knob; from the triangle on, the triangle and the straight line. */
+  /* The point x₀ with its mark on the axis and its height on the other axis, and the knob. With
+     a step: the second point, the step and what the curve goes up over it, as a triangle; and
+     once the step is made, the straight line through the two points. */
   function drawPoints(box) {
     const ax = box.px(POINT), ay = box.py(f(POINT));
     const bx = box.px(POINT + step), by = box.py(f(POINT + step));
     const size = words();
     const mark = { size, align: 'center', base: 'top', italic: true, alpha: 1 };
-    if (from('triangle')) {
-      // the straight line through the two points, across the graph
+    const stepped = step > 0;
+    if (made) {
+      // the straight line through the two points: it grows from them across the graph
       ctx.save();
       ctx.beginPath();
       ctx.rect(box.left, box.top, box.right - box.left, box.bottom - box.top);
       ctx.clip();
       const tilt = (by - ay) / (bx - ax);
+      const reach = smoothStep(coming);
+      const from = ax + (box.left - ax) * reach, to = bx + (box.right - bx) * reach;
       stroke(ctx, { color: LINE, width: 2.2 }, () => {
-        ctx.moveTo(box.left, ay + tilt * (box.left - ax));
-        ctx.lineTo(box.right, ay + tilt * (box.right - ax));
+        ctx.moveTo(from, ay + tilt * (from - ax));
+        ctx.lineTo(to, ay + tilt * (to - ax));
       });
       ctx.restore();
+    }
+    if (stepped) {
       stroke(ctx, { color: COLOR.ink, width: 2, alpha: 0.85 }, () => {
         ctx.moveTo(ax, ay);
         ctx.lineTo(bx, ay);
@@ -206,7 +228,7 @@ export default function setup() {
       ctx.moveTo(box.left, ay);
       ctx.lineTo(ax, ay);
       ctx.lineTo(ax, box.bottom);
-      if (from('step')) {
+      if (stepped) {
         ctx.moveTo(box.left, by);
         ctx.lineTo(bx, by);
         ctx.lineTo(bx, box.bottom);
@@ -215,18 +237,15 @@ export default function setup() {
     const height = { size, align: 'right', base: 'middle', italic: true, alpha: 1 };
     const apart = ay - by > 1.15 * big(size);      // room for the words of the second height
     label(ctx, heights()[0], box.left - 7, ay, height);
-    if (from('step') && apart) label(ctx, heights()[1], box.left - 7, by, height);
+    if (stepped && apart) label(ctx, heights()[1], box.left - 7, by, height);
     dot(ctx, ax, ay, 5.5, COLOR.ink);
     const far = bx - ax > 3.6 * big(size);       // room for the words of the second mark
-    label(ctx, `${letter}₀`, from('step') && !far ? ax - 4 : ax, box.bottom + KNOB + 4, { ...mark, align: from('step') && !far ? 'right' : 'center' });
-    if (!from('step')) return;
-    dot(ctx, bx, by, 5.5, COLOR.ink);
+    // the words of x₀ go under its mark; with a short step the knob is there, and they go at its left
+    const under = far || !stepped;
+    label(ctx, `${letter}₀`, under ? ax : ax - KNOB - 5, box.bottom + (under ? KNOB + 4 : 0), { ...mark, align: under ? 'center' : 'right', base: under ? 'top' : 'middle' });
+    if (stepped) dot(ctx, bx, by, 5.5, COLOR.ink);
     if (far) label(ctx, `${letter}₀ + Δ${letter}`, bx, box.bottom + KNOB + 4, mark);
-    if (!from('shrink')) {
-      dot(ctx, bx, box.bottom, 4, COLOR.ink);
-      return;
-    }
-    // the knob, with an arrow at each side; a ring pulses around it until the reader has moved it
+    // the knob, with an arrow at each side; until the reader has moved it, a ring pulses around it
     dot(ctx, bx, box.bottom, KNOB, GUESS);
     stroke(ctx, { color: COLOR.bg, width: 2, cap: 'round', join: 'round' }, () => {
       for (const side of [-1, 1]) {
@@ -235,10 +254,17 @@ export default function setup() {
         ctx.lineTo(bx + side * 2, box.bottom + 4);
       }
     });
-    if (dragged) return;
+    if (dragged || made) return;
     const beat = pulseAt(time);
     stroke(ctx, { color: GUESS, width: 2, alpha: 0.95 - 0.5 * beat }, () => {
       ctx.arc(bx, box.bottom, KNOB + 5 + 6 * beat, 0, TAU);
+    });
+    // and an arrow shows the way: to the right
+    const tip = bx + KNOB + 30 + 6 * beat;
+    stroke(ctx, { color: GUESS, width: 2.4, cap: 'round', join: 'round' }, () => {
+      ctx.moveTo(tip - 8, box.bottom - 7);
+      ctx.lineTo(tip, box.bottom);
+      ctx.lineTo(tip - 8, box.bottom + 7);
     });
   }
 
@@ -290,8 +316,9 @@ export default function setup() {
      derivative with its letters before that. As large as fits in the width of the canvas. */
   function drawFormula(box) {
     const y = 1.7 * room() + 4;
-    const withLimit = from('limit');
+    const withLimit = tiny();
     const value = `= ${t('decimals')(withLimit ? SLOPE : secant())}`;
+    const alpha = smoothStep(coming);
     /* Draws it, or only measures it: returns the x where it ends. */
     const write = (size, paint) => {
       let x = 10;
@@ -299,10 +326,10 @@ export default function setup() {
       const fraction = (top, bottom) => {
         const width = Math.max(textWidth(ctx, top, size), textWidth(ctx, bottom, size)) + 8;
         if (paint) {
-          const options = { size, align: 'center', italic: true, alpha: 1 };
+          const options = { size, align: 'center', italic: true, alpha };
           label(ctx, top, x + width / 2, y - 0.3 * big(size), { ...options, color: GUESS, base: 'alphabetic' });
           label(ctx, bottom, x + width / 2, y + 0.3 * big(size), { ...options, base: 'top' });
-          stroke(ctx, { color: COLOR.ink, width: 1.6 }, () => {
+          stroke(ctx, { color: COLOR.ink, width: 1.6, alpha }, () => {
             ctx.moveTo(x, y);
             ctx.lineTo(x + width, y);
           });
@@ -310,7 +337,7 @@ export default function setup() {
         x += width + gap;
       };
       const word = (text, italic = false) => {
-        if (paint) label(ctx, text, x, y, { size, base: 'middle', italic, alpha: 1 });
+        if (paint) label(ctx, text, x, y, { size, base: 'middle', italic, alpha });
         x += textWidth(ctx, text, size) + gap;
       };
       if (withLimit) {
@@ -335,13 +362,16 @@ export default function setup() {
 
   function draw(dt) {
     time += dt;
+    coming = Math.min(1, coming + dt / LINE_SECONDS);
     clear(view);
     const box = layout();
     drawAxes(box);
     drawCurve(box);
     drawPoints(box);
-    if (from('shrink')) drawLens(box);
-    if (from('division')) drawFormula(box);
+    if (made) {
+      drawLens(box);
+      drawFormula(box);
+    }
   }
 
   update();

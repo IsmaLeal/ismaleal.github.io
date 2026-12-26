@@ -276,40 +276,31 @@ export const TEXTS = {
   },
 
   /* ---------- 6 · What a derivative is, exactly ---------- */
-  s6h: { es: '¿Qué es exactamente una derivada?', en: 'What exactly is a derivative?' },
-  s6curve: { es: (v) => `Una curva cualquiera, f(${v}). Elijo un punto: ${v}₀.`, en: (v) => `Any curve, f(${v}). I pick a point: ${v}₀.` },
-  s6step: { es: (v) => `Doy un paso a la derecha: Δ${v}.`, en: (v) => `I take a step to the right: Δ${v}.` },
-  s6triangle: {
-    es: 'En ese paso la curva sube. Ya tengo un triángulo, y una recta que pasa por sus dos puntos.',
-    en: 'Over that step the curve goes up. Now I have a triangle, and a straight line through its two points.',
+  s6h: { es: 'Al límite', en: 'To the limit' },
+  s6curve: {
+    es: (v) => `Una curva cualquiera, f(${v}), y un punto: ${v}₀. | Da un paso: arrastra el punto rojo hacia la derecha.`,
+    en: (v) => `Any curve, f(${v}), and a point: ${v}₀. | Take a step: drag the red point to the right.`,
   },
-  s6division: {
-    es: 'La pendiente de esa recta es lo que sube dividido entre el paso.',
-    en: 'The slope of that line is how much it goes up divided by the step.',
+  // a step too short has been let go
+  s6small: {
+    es: (v) => `Una curva cualquiera, f(${v}), y un punto: ${v}₀. | Un paso más largo: arrastra más hacia la derecha.`,
+    en: (v) => `Any curve, f(${v}), and a point: ${v}₀. | A longer step: drag further to the right.`,
   },
-  s6shrink0: {
-    es: 'Pero esa recta no sigue a la curva. | Arrastra el punto rojo hacia la izquierda: haz el paso muy pequeño.',
-    en: 'But that line does not follow the curve. | Drag the red point to the left: make the step very small.',
-  },
-  s6shrink: {
-    es: ' | Con un paso minúsculo, la recta y la curva son la misma. | ',
-    en: ' | With a tiny step, the straight line and the curve are the same. | ',
+  s6slope: {
+    es: (v) => `La pendiente de la recta verde: lo que sube la curva, entre el paso Δ${v}. | Ahora haz el paso muy pequeño: arrastra hacia la izquierda.`,
+    en: (v) => `The slope of the green line: how much the curve goes up, over the step Δ${v}. | Now make the step very small: drag to the left.`,
   },
   s6limit: {
-    es: 'Hacer el paso minúsculo se escribe “lim”. | Esto es la derivada. | ',
-    en: 'Making the step tiny is written "lim". | This is the derivative. | ',
-  },
-  s6time0: {
-    es: 'Esta curva puede ser de cualquier cosa. | Toca “f(t)”: pon el tiempo abajo.',
-    en: 'This curve can be of anything. | Tap "f(t)": put time along the bottom.',
+    es: 'Con un paso minúsculo, la recta y la curva son la misma. Eso se escribe “lim”. | Esto es la derivada. | Toca “f(t)”: pon el tiempo abajo.',
+    en: 'With a tiny step, the line and the curve are the same. That is written "lim". | This is the derivative. | Tap "f(t)": put time along the bottom.',
   },
   s6time: {
-    es: 'Con el tiempo abajo, la cuenta es la misma: es la derivada temporal.',
-    en: 'With time along the bottom, the calculation is the same: it is the derivative in time.',
+    es: ' | Con el tiempo abajo, la cuenta es la misma: es la derivada temporal. | ',
+    en: ' | With time along the bottom, the calculation is the same: it is the derivative in time. | ',
   },
   s6space: {
-    es: 'Con el espacio abajo, la cuenta es la misma: es la derivada espacial.',
-    en: 'With space along the bottom, the calculation is the same: it is the derivative in space.',
+    es: ' | Con el espacio abajo, la cuenta es la misma: es la derivada espacial. | ',
+    en: ' | With space along the bottom, the calculation is the same: it is the derivative in space. | ',
   },
   decimals: { es: (value) => withComma(value.toFixed(2)), en: (value) => value.toFixed(2) },
 
