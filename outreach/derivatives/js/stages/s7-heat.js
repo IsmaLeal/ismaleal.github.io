@@ -172,8 +172,20 @@ export default function setup() {
     canOn: () => !last(),
     back: () => goTo(moment - 1),
     on: () => goTo(moment + 1),
+    undo: {
+      sign: () => JSON.stringify([moment, hour, carAt, moved, kept, roamed]),
+      keep: () => ({ moment, hour, carAt, driven, drawnHours, drawnPlaces, moved, lastMoved, mark, done: kept, crossed, roamed }),
+      restore(before) {
+        ({ moment, hour, carAt, driven, drawnHours, drawnPlaces, moved, lastMoved, mark, done: kept, crossed, roamed } = before);
+        grabbed = null;
+        update();
+      },
+    },
   });
-  nextButton.addEventListener('click', () => goTo(moment + 1));
+  nextButton.addEventListener('click', () => {
+    parts.clear();
+    goTo(moment + 1);
+  });
   /* A part begins, as it is the first time it is reached. */
   function goTo(index) {
     const before = moment;

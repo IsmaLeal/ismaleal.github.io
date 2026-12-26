@@ -18,6 +18,14 @@ export function createTrail(length) {
       count = Math.min(length, count + 1);
     },
 
+    /* All that it is now, and being again what it was. */
+    keep: () => ({ xs, ys, next, count }),
+    recall(kept) {
+      xs.set(kept.xs);
+      ys.set(kept.ys);
+      ({ next, count } = kept);
+    },
+
     draw(ctx, frame, color, width) {
       if (count < 2) return;
       const oldest = (next - count + length) % length;

@@ -134,6 +134,16 @@ export function setupSteepest(id, scene, { intro = false } = {}) {
         setStep(0);
       } else setStep(step + 1);
     },
+    undo: {
+      sign: () => JSON.stringify([showing || shown > 0, hours, dragged, answer, step, wide]),
+      keep: () => ({ shown, showing, hours, dragged, answer, step, wide, travelled }),
+      restore(kept) {
+        ({ shown, showing, hours, dragged, answer, step, wide, travelled } = kept);
+        grabbed = null;
+        zooming = 1;
+        update();
+      },
+    },
   });
 
   goButton?.addEventListener('click', () => {

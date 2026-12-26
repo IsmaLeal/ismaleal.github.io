@@ -159,6 +159,21 @@ export default function setup() {
       driving = false;
       update();
     },
+    undo: {
+      sign: () => JSON.stringify([arriving || arrival > 0, selected, driven.map((drive, index) => drive > 0 || (driving && index === selected)), selected < 0 && [guess, dragged, astray]]),
+      keep: () => ({ arrival, arriving, selected, lastReached, driven, driving, aim, rangeFrom, carFrom, lineReach, curveReach, guess, dragged, astray }),
+      restore(kept) {
+        // another prediction that was on screen: the graph goes back to it as it came
+        const zoomed = kept.selected >= 0 && kept.selected !== selected;
+        const [range, car] = [rangeNow(), carHoursNow()];
+        ({ arrival, arriving, selected, lastReached, driving, aim, rangeFrom, carFrom, lineReach, curveReach, guess, dragged, astray } = kept);
+        kept.driven.forEach((drive, index) => { driven[index] = drive; });
+        if (zoomed) [rangeFrom, carFrom, aim] = [range, car, 0];
+        grabbed = null;
+        locked = LOCK_SECONDS;
+        update();
+      },
+    },
   });
   goButton.addEventListener('click', () => {
     if (arrival === 0) arriving = true;

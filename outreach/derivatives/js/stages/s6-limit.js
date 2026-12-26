@@ -121,6 +121,17 @@ export default function setup() {
       }
       update();
     },
+    undo: {
+      sign: () => JSON.stringify([step, made, dragged, letter, seenTime]),
+      keep: () => ({ step, made, dragged, letter, seenLimit, wasTiny, seenTime }),
+      restore(kept) {
+        ({ step, made, dragged, letter, seenLimit, wasTiny, seenTime } = kept);
+        grabbed = null;
+        coming = 1;
+        limiting = 1;
+        update();
+      },
+    },
   });
   for (const [which, button] of Object.entries(letterButtons)) {
     button.addEventListener('click', () => {

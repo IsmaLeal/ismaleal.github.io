@@ -7,6 +7,8 @@
    change while the ball flows. Such a rule keeps its numbers here and has, besides `flow`:
      place(x, y)   the ball has been put at this place of the sheet: the numbers start from it
      step(dt)      all the numbers go on for dt seconds; gives the place of the ball
+     keep()        the numbers as they are now
+     recall(kept)  the numbers are again those
    The star has only its two numbers, like a planet.
 
    Every rule here also has draw(ctx, frame, ball, more): the thing itself, in the frame beside
@@ -53,6 +55,11 @@ function createString() {
       for (let i = 1; i < BITS - 1; i++) fast[i] = (fast[i] + PULL * (high[i - 1] - 2 * high[i] + high[i + 1]) * time) * (1 - 0.1 * time);
       for (let i = 1; i < BITS - 1; i++) high[i] += fast[i] * time;
       return [0.5 + high[MIDDLE] / 2, 0.5 + fast[MIDDLE] / (2 * RISE)];
+    },
+    keep: () => ({ high, fast }),
+    recall(kept) {
+      high.set(kept.high);
+      fast.set(kept.fast);
     },
     flow(x, y) {
       const height = (x - 0.5) * 2, speed = (y - 0.5) * 2 * RISE;
@@ -102,6 +109,10 @@ function createWeather() {
       turned += 0.25 * X * time;
       return [0.5 + X / X_SPAN, Z / Z_SPAN];
     },
+    keep: () => ({ X, Y, Z, turned }),
+    recall(kept) {
+      ({ X, Y, Z, turned } = kept);
+    },
     flow(x, y) {
       const [fastX, , fastZ] = rates((x - 0.5) * X_SPAN, Y, y * Z_SPAN);
       return [WEATHER_SLOW * fastX / X_SPAN, WEATHER_SLOW * fastZ / Z_SPAN];
@@ -148,6 +159,11 @@ function createQuantum() {
       for (let i = 1; i < PLACES - 1; i++) a[i] -= SPREAD * bend(b, i) * time;
       for (let i = 1; i < PLACES - 1; i++) b[i] += SPREAD * bend(a, i) * time;
       return [0.5 + a[CENTRE] / 2, 0.5 + b[CENTRE] / 2];
+    },
+    keep: () => ({ a, b }),
+    recall(kept) {
+      a.set(kept.a);
+      b.set(kept.b);
     },
     /* The arrow at a place of the sheet: how the two numbers at the middle would change if the
        whole wave were as it is now, made larger or smaller and turned so that its middle is there. */

@@ -302,6 +302,8 @@ export default function setup() {
   let tried = false;            // in a try: has the reader started the flow from there?
   let past = [];                // the ways of the tries before: { way, color }
   let finger = null;            // { at, from, moved }: a finger on the sheet
+  let starts = 0;               // times the reader has started the flow
+  let puts = 0;                 // times the ball of a thing of the world has been put somewhere
   let around = 0;               // the angle of the planet around its sun
   let orbit = createTrail(260);
   let time = 0;
@@ -655,6 +657,7 @@ export default function setup() {
       placed = true;
     }
     flowing = !flowing;
+    if (flowing) starts++;
     flowed = true;
     if (placed) tried = true;
     update();
@@ -668,7 +671,9 @@ export default function setup() {
     });
   }
   nextButton.addEventListener('click', () => {
-    if (canGoOn()) goOn();
+    if (!canGoOn()) return;
+    parts.clear();
+    goOn();
   });
   /* A try begins, or begins again: the ball waits where it is, in the colour of the try. */
   function beginTry() {
@@ -721,6 +726,27 @@ export default function setup() {
         }
       }
       update();
+    },
+    undo: {
+      // to stop the flow is not one more thing: ‹ goes to before its start
+      sign: () => JSON.stringify([name() === 'above' ? 'hill' : name(), rule, shown, dropped, steps, starts, flowed, combed, placed, tried, puts, point, stamped.size]),
+      keep: () => ({
+        moment, rule, balls, dropped, steps, flowing, flowed, combed, comb, shown, seen, closing, placed, tried, past, around, stepsMany, together, point, stamped,
+        orbit: orbit.keep(),
+        numbers: WORLD.filter((key) => RULES[key].keep).map((key) => [key, RULES[key].keep()]),
+      }),
+      restore(kept) {
+        ({ moment, rule, balls, dropped, steps, flowing, flowed, combed, shown, closing, placed, tried, past, around, stepsMany, together, point } = kept);
+        comb.set(kept.comb);
+        for (const [set, was] of [[seen, kept.seen], [stamped, kept.stamped]]) {
+          set.clear();
+          for (const one of was) set.add(one);
+        }
+        orbit.recall(kept.orbit);
+        for (const [key, numbers] of kept.numbers) RULES[key].recall(numbers);
+        finger = null;
+        update();
+      },
     },
   });
   function goOn() {
@@ -791,6 +817,7 @@ export default function setup() {
   });
   function putBall([x, y]) {
     const ball = balls[0];
+    puts++;
     ball.x = x;
     ball.y = y;
     keepOn(ball);

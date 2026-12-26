@@ -81,6 +81,16 @@ export default function setup() {
       }
       update();
     },
+    undo: {
+      sign: () => JSON.stringify([phase === 'watching' ? 'predicting' : phase === 'driving' || phase === 'miss' ? 'hit' : phase, dragged, phase === 'predicting' && dragged && guess]),
+      keep: () => ({ phase, hours, guess, dragged }),
+      restore(kept) {
+        ({ phase, hours, guess, dragged } = kept);
+        grabbed = null;
+        shining = SHINE_SECONDS;
+        update();
+      },
+    },
   });
   /* The car is where it was asked for: a ghost near enough is a hit, and goes to the car. */
   function arrive() {

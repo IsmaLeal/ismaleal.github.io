@@ -135,6 +135,15 @@ export default function setup() {
       } else setLinks(Number(slider.value) + 1);
       update();
     },
+    undo: {
+      sign: () => `${phase === 'driving' ? 'driven' : phase} ${chain.count}`,
+      keep: () => ({ phase, count: chain.count, carHours, clock, smoothSeen }),
+      restore(kept) {
+        setLinks(LINK_COUNTS.indexOf(kept.count));      // not the slider's own place: it has moved before the page is told
+        ({ phase, carHours, clock, smoothSeen } = kept);
+        update();
+      },
+    },
   });
 
   goButton.addEventListener('click', () => {

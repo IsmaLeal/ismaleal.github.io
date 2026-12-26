@@ -12,6 +12,7 @@
      deck.js            moving between stages, and the animation loop
      draw.js            drawing on a canvas: palette, strokes, labels
      dom.js             the page's elements, and which control leads
+     undo.js            taking back what the reader has done in a stage
      i18n.js            the language shown
      math.js            small numeric helpers
 

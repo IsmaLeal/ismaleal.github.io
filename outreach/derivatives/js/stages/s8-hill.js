@@ -199,6 +199,7 @@ export default function setup() {
     update();
   }
   nextButton.addEventListener('click', () => {
+    parts.clear();
     moment = Math.min(MOMENTS.length - 1, moment + 1);
     begin();
   });
@@ -223,6 +224,16 @@ export default function setup() {
       }
       moment++;
       begin();
+    },
+    undo: {
+      sign: () => JSON.stringify([moment, x, y, yaw, pitch]),
+      keep: () => ({ moment, x, y, dragged, since, yaw, pitch, flat, way, land }),
+      restore(kept) {
+        ({ moment, x, y, dragged, since, yaw, pitch, flat, way, land } = kept);
+        grabbed = null;
+        stick = [0, 0];
+        update();
+      },
     },
   });
 

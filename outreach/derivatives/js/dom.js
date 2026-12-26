@@ -1,5 +1,6 @@
 /* The page's elements: finding them, showing and hiding them, and which control leads. */
 import { t } from './i18n.js';
+import { createUndo } from './undo.js';
 
 export function byId(id) {
   return document.getElementById(id);
@@ -79,7 +80,10 @@ export function tellWords(element, words, flash = true) {
 /* The two small buttons of a stage that go back one part and on one part (.parts in
    ../../outreach.css), at the right of the stage's title. `moves` says what they do and when
    they can: { back(), on(), canBack(), canOn() }. Returns a function to call whenever the part
-   may have changed: it turns off the button that has nowhere to go. */
+   may have changed: it turns off the button that has nowhere to go.
+   ‹ first takes back what the reader has done, one thing at a time: moves.undo says what that is
+   ({ sign(), keep(), restore(kept) }, in undo.js). After › nothing done before it is taken back, nor
+   after a call of clear(), a property of the function returned. */
 export function createParts(stageId, moves) {
   const holder = document.createElement('div');
   holder.className = 'parts';
@@ -91,17 +95,22 @@ export function createParts(stageId, moves) {
   onButton.textContent = '›';
   holder.append(backButton, onButton);
   byId(stageId).querySelector('h2').append(holder);
+  const caption = byId(stageId).querySelector('.caption');
   const refresh = () => {
-    backButton.disabled = !moves.canBack();
+    backButton.disabled = !undo.any() && !moves.canBack();
     onButton.disabled = !moves.canOn();
     backButton.setAttribute('aria-label', t('partBack'));
     onButton.setAttribute('aria-label', t('partOn'));
   };
+  const undo = createUndo(byId(stageId), moves.undo, { words: () => caption.textContent, onChange: refresh });
+  refresh.clear = undo.clear;
   backButton.addEventListener('click', () => {
-    if (moves.canBack()) moves.back();
+    if (undo.any()) undo.back();
+    else if (moves.canBack()) moves.back();
     refresh();
   });
   onButton.addEventListener('click', () => {
+    undo.clear();
     if (moves.canOn()) moves.on();
     refresh();
   });
