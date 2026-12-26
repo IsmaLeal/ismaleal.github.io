@@ -354,7 +354,8 @@ export const TEXTS = {
   },
 
   /* ---------- 8 · A hill ---------- */
-  s8h: { es: 'Una colina tiene dos pendientes', en: 'A hill has two slopes' },
+  s8h: { es: 'Dos pendientes', en: 'Two slopes' },
+  // a part with something to try: its words while it asks for it (…0), and once it has been tried
   s8hill0: {
     es: (touch) => `Estoy en una colina. | Muéveme con ${touch ? 'la palanca' : 'las flechas del teclado'}. Arrastra para girar la colina.`,
     en: (touch) => `I am on a hill. | Move me with the ${touch ? 'stick' : 'arrow keys'}. Drag to turn the hill.`,
@@ -364,25 +365,33 @@ export const TEXTS = {
     en: 'My height changes if I go along x, and also if I go along y.',
   },
   s8close: { es: 'De muy cerca, la colina es como una hoja plana.', en: 'From very close, the hill is like a flat sheet.' },
+  s8plane0: {
+    es: ' | De cerca, una curva es una recta. De cerca, una colina es una hoja plana. | Muéveme: la hoja me sigue.',
+    en: ' | From close, a curve is a straight line. From close, a hill is a flat sheet. | Move me: the sheet follows me.',
+  },
   s8plane: {
     es: ' | De cerca, una curva es una recta. De cerca, una colina es una hoja plana. | ',
     en: ' | From close, a curve is a straight line. From close, a hill is a flat sheet. | ',
   },
   s8cutX: {
-    es: 'Corto la colina por donde estoy, a lo largo de x. El corte es una cuesta, con su pendiente.',
-    en: 'I cut the hill where I am, along x. The cut is a climb, with its slope.',
+    es: 'La colina, cortada por donde estoy a lo largo de x: una cuesta, con su pendiente.',
+    en: 'The hill, cut where I am along x: a climb, with its slope.',
   },
   s8lineX: {
     es: ' | La y está quieta: esta es la derivada parcial en x. | ',
     en: ' | The y is held still: this is the partial derivative in x. | ',
   },
   s8cutY: {
-    es: 'Ahora corto a lo largo de y. Sale otra cuesta, con otra pendiente.',
-    en: 'Now I cut along y. Another climb comes out, with another slope.',
+    es: 'Ahora cortada a lo largo de y: otra cuesta, con otra pendiente.',
+    en: 'Now cut along y: another climb, with another slope.',
   },
   s8slopes: {
     es: ' | La hoja tiene dos pendientes: dos derivadas parciales. | ',
     en: ' | The sheet has two slopes: two partial derivatives. | ',
+  },
+  s8arrow0: {
+    es: ' | Juntas dan una flecha: señala hacia donde más se sube. | Muéveme y mira la flecha.',
+    en: ' | Together they give an arrow: it points to where the climb is steepest. | Move me and watch the arrow.',
   },
   s8arrow: {
     es: ' | Juntas dan una flecha: señala hacia donde más se sube. | ',
@@ -400,6 +409,15 @@ export const TEXTS = {
     es: ' | En la cima la hoja está plana: las dos derivadas valen cero. | ',
     en: ' | At the top the sheet is flat: both derivatives are zero. | ',
   },
+  // the button of each part: what a press does
+  s8gohill: { es: 'acércate mucho', en: 'go very close' },
+  s8goclose: { es: 'aléjate', en: 'go back' },
+  s8goplane: { es: 'corta por x', en: 'cut along x' },
+  s8gocutX: { es: 'vuelve', en: 'come back' },
+  s8golineX: { es: 'corta por y', en: 'cut along y' },
+  s8gocutY: { es: 'vuelve', en: 'come back' },
+  s8goslopes: { es: 'junta las dos', en: 'join the two' },
+  s8goarrow: { es: 'pon niebla', en: 'bring the fog' },
 
   /* ---------- 9 · An arrow at every place ---------- */
   s9h: { es: 'Las derivadas dicen hacia dónde va el mundo', en: 'Derivatives say where the world goes' },

@@ -2,18 +2,22 @@
    seen from a camera that the reader turns with a drag. The reader moves the point over the hill
    with the arrows of the keyboard or, on a screen that is touched, with a stick drawn in a
    corner: up is away from the reader, right is to the right, as the camera sees the hill. One
-   thing more at each press of "go on":
-     hill     the hill and the point
+   thing more at each press of a button, whose words say what the press does ("go very close",
+   "cut along x", "come back"…); where a part has something to try, the button comes once the
+   reader has tried it:
+     hill     the hill and the point; the reader moves the point
      close    the camera goes very close to the point, and there the flat sheet that touches the
               hill comes: so close, the hill is as flat as the sheet
-     plane    the camera goes back, and the sheet stays
+     plane    the camera goes back, and the sheet stays; the reader moves the point, and the
+              sheet follows
      cutX     the camera goes to the side and closer, and the hill is cut through the point along
               x: the cut is a climb of one direction, with its straight line at the point
      lineX    the camera goes back: that straight line is one line of the sheet, and its slope is
               written as the partial derivative along x
      cutY     the same cut along y
      slopes   back again: the two lines of the sheet and their two slopes
-     arrow    on the sheet, the arrow that the two slopes give: it points where the climb is steepest
+     arrow    on the sheet, the arrow that the two slopes give: it points where the climb is
+              steepest; the reader moves the point, and the arrow turns
      fog      another hill, a crater, hidden; the reader follows the arrow to its top, and the way
               is drawn
      top      the crater is seen, with the way on it: at the top the sheet is flat
@@ -25,7 +29,7 @@
 import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, setVisible, tell } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, drawLock, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
-import { t } from '../i18n.js';
+import { setText, t } from '../i18n.js';
 
 const ALONG_Y = '#E1AFED';      // --a3 of ../../outreach.css
 const TOP = [0.6, 0.56];        // where the top of the hill is; the ground goes from 0 to 1 each way
@@ -42,6 +46,8 @@ const SHEET = 0.15;             // half the side of the flat sheet, on the groun
 const START = [0.3, 0.22];      // where the point is at first
 const LOST = [0.2, 0.16];       // where the point is when the fog comes
 const ENOUGH = 0.3;             // how far the reader must move the point before going on
+const TRIED = 0.12;             // and how far, in a later part that has something to try
+const TRYING = ['plane', 'arrow'];      // those parts: the sheet follows the point, the arrow turns
 const REACHED = 0.05;           // this near the top, the point is at the top
 const FLAT = 0.02;              // with a slope less than this the sheet is flat, and there is no arrow
 const WORDS = 17;
@@ -101,6 +107,7 @@ export default function setup() {
   let moment = 0;               // index in MOMENTS
   let [x, y] = START;           // where the point is, on the ground
   let dragged = 0;              // how far the reader has moved the point, on the ground
+  let since = 0;                // what `dragged` was when this part began
   let grabbed = null;           // { what: 'point' | 'camera' | 'stick', at: where the finger was last }, while dragging
   let stick = [0, 0];           // where the stick is held, each way from -1 to 1 (down and right are positive)
   const pressed = new Set();    // the arrows of the keyboard held down
@@ -118,7 +125,8 @@ export default function setup() {
   const name = () => MOMENTS[moment];
   const from = (other) => moment >= MOMENTS.indexOf(other);
   const wanted = () => (name() === 'cutX' ? 'x' : name() === 'cutY' ? 'y' : null);      // the cut of this moment
-  const canGoOn = () => (name() === 'hill' ? dragged >= ENOUGH : name() !== 'fog' && name() !== 'top');
+  const canGoOn = () => (name() === 'hill' ? dragged >= ENOUGH
+    : TRYING.includes(name()) ? dragged - since >= TRIED : name() !== 'fog' && name() !== 'top');
 
   /* Where the scene goes, under the room for the formula, and the place on the canvas of a
      place of the ground at a height, for the camera as it is now. */
@@ -170,8 +178,11 @@ export default function setup() {
 
   function update() {
     setVisible(nextButton, canGoOn());
+    if (canGoOn()) setText(nextButton, 's8go' + name());      // its words say what a press does
     lead(canGoOn() ? nextButton : undefined);
-    tell(line, 's8' + (name() === 'hill' && !canGoOn() ? 'hill0' : name() === 'arrow' && flat ? 'flat' : name()), TOUCH);
+    // a part with something to try asks for it until it has been tried
+    const asking = (name() === 'hill' || TRYING.includes(name())) && !canGoOn();
+    tell(line, 's8' + (name() === 'arrow' && flat ? 'flat' : name() + (asking ? '0' : '')), TOUCH);
     parts();
   }
 
@@ -181,10 +192,15 @@ export default function setup() {
     [x, y] = LOST;
     way = [[x, y]];
   }
-  nextButton.addEventListener('click', () => {
-    moment = Math.min(MOMENTS.length - 1, moment + 1);
+  /* A part begins. */
+  function begin() {
+    since = dragged;
     if (name() === 'fog') enterFog();
     update();
+  }
+  nextButton.addEventListener('click', () => {
+    moment = Math.min(MOMENTS.length - 1, moment + 1);
+    begin();
   });
   const parts = createParts('s8', {
     canBack: () => moment > 0,
@@ -192,13 +208,12 @@ export default function setup() {
     back() {
       grabbed = null;
       moment--;
-      if (name() === 'fog') enterFog();
-      else if (name() === 'arrow') {      // out of the fog: the first hill again
+      if (name() === 'arrow') {           // out of the fog: the first hill again
         land = 'hill';
         [x, y] = START;
         way = [];
       }
-      update();
+      begin();
     },
     on() {
       grabbed = null;
@@ -207,8 +222,7 @@ export default function setup() {
         way.push([x, y]);
       }
       moment++;
-      if (name() === 'fog') enterFog();
-      update();
+      begin();
     },
   });
 
