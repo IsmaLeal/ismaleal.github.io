@@ -22,7 +22,7 @@ import {
   COLOR, openCanvas, clear, stroke, fillRect, outlineRect, dot, label, pulseAt, textSize, labelWidth,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, onPointerMoves, refill,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { drawFace } from './s1-face.js';
@@ -476,10 +476,31 @@ export default function setup() {
   randomFaceButton.addEventListener('click', () => showRandom(faces, 'face'));
   randomColorButton.addEventListener('click', () => showRandom(colors, 'color'));
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  onPointerMoves(canvas, onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
 
+  steps.undoes({
+    draw,
+    scene: () => (showsColors() ? 'color' : 'face'),
+    get: () => ({
+      points: [faces, colors].map(({ set, turn }) => ({ set, turn })), freeView, asked, done,
+      quiet: { turnedPx },
+    }),
+    set(kept) {
+      [faces, colors].forEach((space, index) => {
+        kept.points[index].set.forEach((value, axis) => setNumber(space, axis, value));
+        Object.assign(space.turn, kept.points[index].turn);
+      });
+      freeView = kept.freeView;
+      Object.assign(asked, kept.asked);
+      refill(done, kept.done);
+      turnedPx = kept.quiet.turnedPx;
+      lit = { space: null, axis: -1, since: -Infinity };
+      onPointerUp();
+      showControls();
+    },
+  });
   steps.goTo(STEP_EYES);
 
   return {

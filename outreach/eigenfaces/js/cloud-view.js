@@ -21,10 +21,12 @@
        fingers()     how many fingers are on the cloud
        touched()     the reader has just done something: the cloud waits before turning again
        move(dt, lift = 0)   one frame of the camera; lift as in cloud.js
+       kept(), putBack(kept)   how the reader has turned the cloud and gone into it, to undo it
+                     (undoes in dom.js)
        distanceAt(zoom), zoomFor(distance)   between the slider and the distance of the camera */
 import { clamp } from './math.js';
 import { COLOR, fillRect, label, labelWidth, textSize } from './draw.js';
-import { pointerPosition } from './dom.js';
+import { pointerPosition, onPointerMoves, asTouch } from './dom.js';
 import { createCloud, turnAbout, combine, between } from './cloud.js';
 
 const FAR = 15;                    // the distance of the camera with the slider at its start …
@@ -33,6 +35,7 @@ const TURN_PER_PIXEL = 0.006;      // radians
 const DRIFT = 0.07;                // radians per second that the cloud turns by itself
 const REST_SECONDS = 5;            // after the reader touches it, the cloud waits this long
 const INSIDE_ZOOM = 55;            // the slider from here on counts as "inside"
+const WHEEL_PAUSE_MS = 400;        // turns of the wheel nearer in time than this are one touch
 const TAP_REACH = 6;               // px: a press that moves less than this is a tap
 const PAD = 10;
 
@@ -66,6 +69,14 @@ export function createCloudView({ cloudCanvas, canvas, zoomSlider, onTap, cursor
     wentInside: false,
     fingers: () => pointers.size,
     touched() { resting = REST_SECONDS; },
+    kept: () => ({
+      turn: wanted.turn, zoom: wanted.zoom, still: cloudView.still, wentInside: cloudView.wentInside,
+      turned: cloudView.turned,
+    }),
+    putBack({ turn, zoom, still, wentInside, turned }) {
+      Object.assign(wanted, { turn, zoom });
+      Object.assign(cloudView, { still, wentInside, turned });
+    },
     distanceAt: (zoom) => cloudView.far * (NEAR / cloudView.far) ** (zoom / 100),
     zoomFor: (distance) => 100 * Math.log(distance / cloudView.far) / Math.log(NEAR / cloudView.far),
   };
@@ -145,12 +156,15 @@ export function createCloudView({ cloudCanvas, canvas, zoomSlider, onTap, cursor
     if (press && event.type !== 'pointercancel') onTap?.(...press);
   }
 
+  let lastWheel = -Infinity;    // when the wheel last turned, in ms
   /* On a trackpad, pinching arrives as a wheel with Ctrl; the plain wheel scrolls the page. */
   function onWheel(event) {
     if (!event.ctrlKey) return;
     event.preventDefault();
     resting = REST_SECONDS;
-    setZoom(wanted.zoom - event.deltaY * 0.4);
+    const starts = event.timeStamp - lastWheel > WHEEL_PAUSE_MS;
+    lastWheel = event.timeStamp;
+    asTouch(canvas, () => setZoom(wanted.zoom - event.deltaY * 0.4), starts);
   }
 
   zoomSlider.addEventListener('input', () => {
@@ -158,7 +172,7 @@ export function createCloudView({ cloudCanvas, canvas, zoomSlider, onTap, cursor
     setZoom(Number(zoomSlider.value));
   });
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  onPointerMoves(canvas, onPointerMove);
   canvas.addEventListener('pointerup', onPointerRelease);
   canvas.addEventListener('pointercancel', onPointerRelease);
   canvas.addEventListener('wheel', onWheel, { passive: false });

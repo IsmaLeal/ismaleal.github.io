@@ -29,6 +29,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, showKeyIdea, createSteps, seeAndDo, clickIntoMiddle,
+  held, heldIn,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -361,6 +362,7 @@ export default function setup() {
 
   function useFaces(loaded) {
     faces = loaded;
+    steps.begins();
     pair = makePair();
     averages = makeAverages();
     mixSlider.disabled = false;
@@ -1012,6 +1014,19 @@ export default function setup() {
   });
 
   mixSlider.disabled = true;   // the slider waits for the faces
+  steps.undoes({
+    draw,
+    get: () => ({
+      presses, noise: held(noise), penFace, randomDots, mix, mixTouched, sawGhost, atGhost, stop,
+    }),
+    set(kept) {
+      ({ presses, penFace, mix, mixTouched, sawGhost, atGhost, stop } = kept);
+      noise = heldIn(kept.noise);
+      randomDots.splice(0, randomDots.length, ...kept.randomDots);
+      mixSlider.value = Math.round(mix * Number(mixSlider.max));
+      showAdding();
+    },
+  });
   steps.goTo(STEP_STATIC);
   load();
 

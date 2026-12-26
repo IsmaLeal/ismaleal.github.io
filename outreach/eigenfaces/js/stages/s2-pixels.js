@@ -34,7 +34,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
-  clickIntoMiddle,
+  clickIntoMiddle, onPointerMoves, refill,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -162,6 +162,7 @@ export default function setup() {
   let time = 0;              // seconds, the clock of the figure
   const done = new Set();    // done by the reader in this step: axis ids, 'drag', 'mix', 'numbers'
                              // (step 0: they have shown), 'count' (step 2: it has shown)
+  const dotsSet = new Map();   // the numbers (0..1) that the reader has given to dots, by index
   const changedDots = new Set();   // step 1: the dots the reader has changed, as indices
   let draggedPx = 0;         // how far the reader has dragged the photo, in this step
   let dragging = '';         // '', 'turn', 'overview' or 'large'
@@ -203,17 +204,26 @@ export default function setup() {
 
   function restorePhoto() {
     photo = sample().pixels.slice();
+    dotsSet.clear();
     paintPicture(photo, picture);
   }
 
   function setDot(at, value) {
     photo[indexOf(at)] = value;
+    dotsSet.set(indexOf(at), value);
     paintPicture(photo, picture);
   }
 
   /* The slider of the marked dot shows the number of that dot. */
   function showMarkedNumber() {
     if (faces && marked) markedSlider.value = numberOf(marked);
+  }
+
+  /* The sliders of step 3 show the numbers of their dots. */
+  function showDotNumbers() {
+    markedDots.forEach((at, index) => {
+      dotAxes[index].slider.value = numberOf(at);
+    });
   }
 
   /* The numbers of the three dots that have the sliders of step 3, each 0 to 1, in a photo. */
@@ -425,9 +435,7 @@ export default function setup() {
       marked = centreFor(aim, scale, large).map(Math.floor);
     }
     if (step === STEP_POINT) {
-      markedDots.forEach((at, index) => {
-        dotAxes[index].slider.value = numberOf(at);
-      });
+      showDotNumbers();
       pointDrawn = markedNumbers();
     }
     if (step === STEP_MEAN) {
@@ -986,6 +994,7 @@ export default function setup() {
       paintPicture(other.pixels, otherPicture);
       byId('s2mixfrom').textContent = other.name;
       byId('s2mixto').textContent = sample().name;
+      steps.begins();
       prepareStep(steps.step, true);   // the step on show may be one that needs the faces
     }).catch(() => {
       loadFailed = true;
@@ -1024,10 +1033,37 @@ export default function setup() {
     sawMean = true;
   });
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  onPointerMoves(canvas, onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
 
+  steps.undoes({
+    draw,
+    get: () => ({
+      zoomSet, aim, marked, turn, mix, sawMean, atMean, done, changedDots, dotsSet, quiet: { draggedPx },
+    }),
+    set(kept) {
+      setZoom(kept.zoomSet);
+      ({ aim, marked, mix, sawMean, atMean } = kept);
+      ({ draggedPx } = kept.quiet);
+      Object.assign(turn, kept.turn);
+      refill(done, kept.done);
+      refill(changedDots, kept.changedDots);
+      mixSlider.value = Math.round(mix * Number(mixSlider.max));
+      lit = { axis: -1, since: -Infinity };
+      dragging = '';
+      press = null;
+      if (!faces) return;
+      restorePhoto();
+      for (const [index, value] of kept.dotsSet) {
+        photo[index] = value;
+        dotsSet.set(index, value);
+      }
+      paintPicture(photo, picture);
+      showDotNumbers();
+      showMarkedNumber();
+    },
+  });
   steps.goTo(STEP_ZOOM);
   startLoading();
 

@@ -21,7 +21,7 @@ import {
   COLOR, openCanvas, clear, stroke, outlineRect, arrow, label, pulseAt, textSize,
 } from '../draw.js';
 import {
-  byId, setVisible, setPressed, setHighlighted, showKeyIdea, createSteps,
+  byId, setVisible, setPressed, setHighlighted, showKeyIdea, createSteps, refill,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -420,6 +420,7 @@ export default function setup() {
     cloudView.far = BOX_FAR;
     cloudView.wanted.turn = START_TURN;
     cloud.camera.turn = START_TURN;
+    steps.begins();
     arrange(steps.step, -1);
   }
 
@@ -441,6 +442,19 @@ export default function setup() {
     sidesSeen.add(side);
   });
 
+  steps.undoes({
+    draw,
+    scene: () => `side ${side}`,
+    get: () => ({ view: cloudView && cloudView.kept(), placedBy, side, sidesSeen, walked, walkingAlone }),
+    set(kept) {
+      if (!faces) return;
+      placeBy(kept.placedBy);
+      cloudView.putBack(kept.view);
+      ({ side, walked, walkingAlone } = kept);   // a face that was walking by itself goes on
+      refill(sidesSeen, kept.sidesSeen);
+      walkSlider.value = String(Math.round(100 * walked / WALK_STOPS));
+    },
+  });
   steps.goTo(STEP_BOX);
 
   return { view, draw, enter: startLoading };

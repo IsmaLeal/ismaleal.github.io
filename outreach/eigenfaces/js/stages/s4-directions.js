@@ -32,6 +32,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
+  onPointerMoves,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -665,10 +666,24 @@ export default function setup() {
     flipStart = time;
   });
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  onPointerMoves(canvas, onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
 
+  steps.undoes({
+    draw,
+    get: () => ({
+      flipStart, angle, turned, found, walked, walkedRange,
+      quiet: { flipped: flipStart === null ? 0 : time - flipStart },
+    }),
+    set(kept) {
+      ({ angle, turned, found, walked, walkedRange } = kept);
+      // faces that were flipping by go on from where they were
+      flipStart = kept.flipStart === null ? null : time - kept.quiet.flipped;
+      dragging = '';
+      canvas.style.cursor = '';
+    },
+  });
   steps.goTo(STEP_NEIGHBOURS);
   load();
 

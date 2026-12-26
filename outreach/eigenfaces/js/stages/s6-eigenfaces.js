@@ -29,6 +29,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
+  onPointerMoves, held, heldIn, refill,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -255,6 +256,7 @@ export default function setup() {
     choosePerson(knownPeople()[0] || faces.people.find((entry) => entry.usable));
     newTarget();
     loadState = 'ready';
+    steps.begins();
     showControls();
   }
 
@@ -1105,10 +1107,37 @@ export default function setup() {
     if (steps.step === STEP_PLAY) reached = distanceToTarget() < REACHED;
   });
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  onPointerMoves(canvas, onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
 
+  steps.undoes({
+    draw,
+    scene: () => `${person ? person.index : ''} ${target.join()}`,
+    get: () => ({
+      revealed, travel, tags, selected, moved, lightShown, named, chosenNamed, namedMoved,
+      person: held(person), lineAt, visited, told, staring, stared, target, startDistance, reached,
+    }),
+    set(kept) {
+      ({ revealed, lightShown, chosenNamed, told, stared, startDistance, reached } = kept);
+      travel.set(kept.travel);
+      target.set(kept.target);
+      named.set(kept.named);
+      kept.tags.forEach((word, index) => { tags[index] = word; });
+      refill(moved, kept.moved);
+      refill(namedMoved, kept.namedMoved);
+      refill(visited, kept.visited);
+      ({ selected } = kept);
+      tagMenu.value = tags[selected];
+      if (person !== heldIn(kept.person)) choosePerson(heldIn(kept.person));
+      ({ lineAt } = kept);
+      if (staring) drawnLineAt = lineAt;   // from the trick, with no easing
+      ({ staring } = kept);
+      dragging = null;
+      canvas.style.cursor = '';
+      showControls();
+    },
+  });
   fillTagMenu();
   steps.goTo(STEP_DIRECTIONS);
   load();

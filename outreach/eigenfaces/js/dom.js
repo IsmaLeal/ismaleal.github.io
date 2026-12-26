@@ -2,6 +2,7 @@
    and the back / next controls of a stage that is told step by step. */
 import { clamp } from './math.js';
 import { setText } from './i18n.js';
+import { createUndo } from '../../undo.js';
 
 export function byId(id) {
   return document.getElementById(id);
@@ -25,6 +26,46 @@ export function setHighlighted(element, highlighted) {
 export function pointerPosition(canvasElement, event) {
   const box = canvasElement.getBoundingClientRect();
   return [event.clientX - box.left, event.clientY - box.top];
+}
+
+/* ---------- what the reader does can be undone (../../undo.js, and undoes of createSteps) ---------- */
+
+/* ../../undo.js looks at the events of a touch, and moves of the pointer and turns of the wheel are none of them: what
+   change() does is done inside an event that it does look at. starts: it is a new touch by itself, not a part of the
+   one that is going on. */
+export function asTouch(element, change, starts = false) {
+  const event = starts ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+    : new Event('input', { bubbles: true });
+  const act = (arrived) => { if (arrived === event) change(); };
+  element.addEventListener(event.type, act);
+  element.dispatchEvent(event);
+  element.removeEventListener(event.type, act);
+}
+
+/* Calls onMove(event) at every move of a pointer over a canvas; what a drag does can be undone. */
+export function onPointerMoves(canvas, onMove) {
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.buttons === 0) onMove(event);
+    else asTouch(canvas, () => onMove(event));
+  });
+}
+
+/* Something large (a photo, a face with its pictures) as ../../undo.js keeps it: itself, not a copy. heldIn gives it
+   back. */
+const holders = new WeakMap();
+export function held(thing) {
+  if (!thing) return null;
+  if (!holders.has(thing)) holders.set(thing, () => thing);
+  return holders.get(thing);
+}
+export function heldIn(holder) {
+  return holder ? holder() : null;
+}
+
+/* Leaves in a Set only these values. */
+export function refill(set, values) {
+  set.clear();
+  for (const value of values) set.add(value);
 }
 
 /* A slider that, let go near its middle, clicks into it: near is from near[0] to near[1], with the
@@ -71,7 +112,9 @@ export function showKeyIdea(element, key) {
 }
 
 /* The texts that a stage says once (see createSteps): marks the stage as "begun" at the reader's
-   first touch, and each key idea or note as "seen" at the first touch after it appeared. */
+   first touch, and each key idea or note as "seen" at the first touch after it appeared.
+   Returns { get, set }: which of them the reader had read before the touch or the key that is going on, which may be
+   what folds them, and going back to that (undoes of createSteps). */
 const READING_MS = 700;   // a touch this soon after a text appears is not a touch after reading it
 function saidOnce(stage, title) {
   const cards = [...stage.querySelectorAll('.said .key, .said .note')].map((element) => (
@@ -95,6 +138,17 @@ function saidOnce(stage, title) {
     childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'],
   });
 
+  const marks = ['begun', 'reread'];
+  const readNow = () => ({
+    marks: marks.map((mark) => stage.classList.contains(mark)),
+    cards: cards.map(({ element, text, since }) => (
+      { text, since, seen: element.classList.contains('seen') })),
+  });
+  let readBefore = readNow();
+  for (const type of ['pointerdown', 'keydown']) {
+    stage.addEventListener(type, () => { readBefore = readNow(); }, true);
+  }
+
   stage.addEventListener('pointerdown', (event) => {
     if (title.contains(event.target)) return;   // the title brings the texts back
     stage.classList.add('begun');
@@ -103,6 +157,18 @@ function saidOnce(stage, title) {
       if (card.text && performance.now() - card.since > READING_MS) card.element.classList.add('seen');
     }
   }, true);
+
+  return {
+    get: () => readBefore,
+    set(kept) {
+      marks.forEach((mark, index) => stage.classList.toggle(mark, kept.marks[index]));
+      cards.forEach((card, index) => {
+        const { text, since, seen } = kept.cards[index];
+        Object.assign(card, { text, since });
+        card.element.classList.toggle('seen', seen);
+      });
+    },
+  };
 }
 
 /* A caption put together from two (see createSteps): what the reader is looking at, from the first;
@@ -136,9 +202,12 @@ export function seeAndDo(seeing, doing) {
      lead(now)        makes the next → button the thing to press: from the first time `now` is true
                       in a step, whenever the reader is on that step. Returns whether it is
      forget()         no step counts as done any more: the stage has something new to work on
+     undoes(...)      what the reader does in a step can be undone; see below
+     begins()         what has been done until now is not undone: the faces have just loaded
      say(text)        writes the caption */
 export function createSteps(id, lastStep, onStep) {
   const stage = byId(id);
+  const title = stage.querySelector('h2');
   const caption = byId(id + 'cap');
   const seeing = document.createElement('span');
   seeing.className = 'see';
@@ -156,13 +225,42 @@ export function createSteps(id, lastStep, onStep) {
     nextButton: byId(id + 'next'),
   };
 
+  /* ← back takes back first what the reader has done in the step on show, one thing at a time (../../undo.js), and only
+     then goes to the step before; on the first step it is there while there is something to take back.
+       get(), set(kept)   those of ../../undo.js: what the stage remembers, and putting it back
+       draw(0)            shows it, words and figure
+       scene()            optional, a text: what is on show. Touches in a row that change neither the words nor the
+                          scene are taken back together */
+  let undoable = null;             // what the stage has given to undoes
+  const read = saidOnce(stage, title);   // before createUndo: what was read before a touch is noted first
+  const showBack = () => setVisible(steps.backButton, steps.step > 0 || undo.any);
+  const undo = createUndo(stage, {
+    ignore: ({ target }) => !undoable || title.contains(target)
+      || steps.backButton.contains(target) || steps.nextButton.contains(target),
+    words: () => [said, stage.querySelector('.said').textContent, undoable.scene?.()].join('|'),
+    get() {
+      const { quiet = null, ...own } = undoable.get();
+      return { ...own, quiet: { own: quiet, done, read: read.get() } };
+    },
+    set({ quiet, ...own }) {
+      refill(done, quiet.done);
+      undoable.set({ ...own, quiet: quiet.own });
+      undoable.draw(0);
+      read.set(quiet.read);
+    },
+    onChange: () => showBack(),
+  });
+  steps.undoes = (given) => { undoable = given; };
+  steps.begins = () => undo.clear();
+
   steps.nextButton.classList.add('next');
   steps.nextButton.after(progress);
 
   steps.goTo = (step, previousStep = steps.step) => {
     steps.step = clamp(step, 0, lastStep);
     steps.seconds = 0;
-    setVisible(steps.backButton, steps.step > 0);
+    undo.clear();
+    showBack();
     setText(steps.nextButton, steps.step < lastStep ? 'next' : 'nextStageButton');
     setVisible(steps.nextButton, true);
     progress.textContent = `${steps.step + 1} / ${lastStep + 1}`;
@@ -193,13 +291,13 @@ export function createSteps(id, lastStep, onStep) {
   };
 
   // ← back opens the step as it is when the reader comes to it from the step before it
-  steps.backButton.addEventListener('click', () => steps.goTo(steps.step - 1, steps.step - 2));
+  steps.backButton.addEventListener('click', () => {
+    if (!undo.back()) steps.goTo(steps.step - 1, steps.step - 2);
+  });
   steps.nextButton.addEventListener('click', () => {
     if (steps.step < lastStep) steps.goTo(steps.step + 1);
     else stage.dispatchEvent(new CustomEvent('nextstage', { bubbles: true }));   // see deck.js
   });
-  const title = stage.querySelector('h2');
   title.addEventListener('click', () => stage.classList.toggle('reread'));
-  saidOnce(stage, title);
   return steps;
 }

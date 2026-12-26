@@ -27,7 +27,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setPressed, setHighlighted, pointerPosition, showKeyIdea, createSteps,
-  seeAndDo,
+  seeAndDo, onPointerMoves, asTouch, held, heldIn,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -146,6 +146,8 @@ export default function setup() {
   let cameraFor = '';        // what the camera is open for: '', 'face' or 'object'
   let statusKey = '';        // what the status line says, as a key of texts/s8.js
   let tapped = null;         // step 1: the person of the dot tapped last
+  // step 2: where the sliders are, -100 to 100, by name
+  const edits = Object.fromEntries(editSliders.map(({ name }) => [name, 0]));
   let touchedEdits = new Set();   // step 2: the sliders the reader has moved
   let sawSuper = false;      // step 2: the reader has taken their face to "super-you"
   let edited = null;         // step 2: the changed face { pixels, person }; null: to be made
@@ -260,8 +262,7 @@ export default function setup() {
      so it stays sharp) plus the changes. `self` stretches what tells it from the mean face. */
   function editedFace() {
     if (edited) return edited;
-    const amounts = Object.fromEntries(editSliders.map(({ name, slider }) => (
-      [name, Number(slider.value) / 100])));
+    const amounts = Object.fromEntries(editSliders.map(({ name }) => [name, edits[name] / 100]));
     const self = 1 + amounts.self;
     const pixels = face.normalized.map((value, i) => (
       faces.mean[i] + self * (value - faces.mean[i])));
@@ -280,7 +281,12 @@ export default function setup() {
   }
 
   function resetEdits() {
-    for (const { slider } of editSliders) slider.value = 0;
+    setEdits(Object.fromEntries(editSliders.map(({ name }) => [name, 0])));
+  }
+
+  function setEdits(values) {
+    Object.assign(edits, values);
+    for (const { name, slider } of editSliders) slider.value = edits[name];
     edited = null;
   }
 
@@ -356,17 +362,20 @@ export default function setup() {
     fileInput.value = '';   // the same file chosen again is a change too
     if (!file || !faces) return;
     const purpose = photoPurpose();
-    closeCamera();
     let photo = null;
     try {
       photo = await photoFromFile(file);
     } catch (error) {
-      statusKey = 's8fileno';
-      return;
+      // the camera stays off, and the status line says why there is no photo
     }
-    statusKey = '';
-    if (purpose === 'object') setObject(photo, 'mine');
-    else useFacePhoto(photo);
+    // the photo arrives after the touch that chose it: it is what there is to undo
+    asTouch(fileInput, () => {
+      closeCamera();
+      statusKey = photo ? '' : 's8fileno';
+      if (!photo) return;
+      if (purpose === 'object') setObject(photo, 'mine');
+      else useFacePhoto(photo);
+    }, true);
   }
 
   /* ---------- steps ---------- */
@@ -969,6 +978,7 @@ export default function setup() {
   function useFaces(loaded) {
     faces = loaded;
     failed = false;
+    steps.begins();
     examples = faces.samples.filter(({ name }) => !SHOWN_EARLIER.includes(name));
     exampleCount = Math.floor(Math.random() * examples.length);
   }
@@ -996,6 +1006,7 @@ export default function setup() {
   });
   for (const { name, slider } of editSliders) {
     slider.addEventListener('input', () => {
+      edits[name] = Number(slider.value);
       edited = null;
       touchedEdits.add(name);
       if (name === 'self' && Number(slider.value) > 90) sawSuper = true;
@@ -1006,10 +1017,44 @@ export default function setup() {
     if (faces && face) keepCard(resultCard(faces, face));
   });
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  onPointerMoves(canvas, onPointerMove);
   canvas.addEventListener('pointerup', onPointerRelease);
   canvas.addEventListener('pointercancel', onPointerRelease);
 
+  const shown = [];          // every face and object that has been on show, to tell one from another
+  const numberOf = (thing) => {
+    if (thing && !shown.includes(thing)) shown.push(thing);
+    return shown.indexOf(thing);
+  };
+  steps.undoes({
+    draw,
+    scene: () => `${numberOf(face)} ${numberOf(object)} ${tapped ? tapped.name : ''}`,
+    get: () => ({
+      face: held(face), eyes: face && face.eyes, draggedEyes, pending: held(pendingPhoto), exampleCount,
+      object: held(object), triedOwn, objectExample, cameraFor, statusKey, tapped: held(tapped),
+      edits, touchedEdits, sawSuper,
+    }),
+    set(kept) {
+      ({ draggedEyes, exampleCount, triedOwn, objectExample, touchedEdits, sawSuper } = kept);
+      photoCount++;   // a photo still looking for its eyes is dropped
+      pendingPhoto = null;
+      face = heldIn(kept.face);
+      you.face = face;
+      eyesMoved = false;
+      if (face && ['left', 'right'].some((eye) => face.eyes[eye].join() !== kept.eyes[eye].join())) {
+        face.eyes = kept.eyes;
+        cutOut();
+      }
+      object = heldIn(kept.object);
+      tapped = heldIn(kept.tapped);
+      setEdits(kept.edits);
+      dragging = '';
+      if (cameraFor !== kept.cameraFor) closeCamera();
+      ({ statusKey } = kept);
+      if (kept.cameraFor && !cameraFor) openCamera();   // back from its photo, the camera is on again
+      if (kept.pending) useFacePhoto(heldIn(kept.pending));
+    },
+  });
   startLoading();
   steps.goTo(STEP_PHOTO);
 

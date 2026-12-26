@@ -15,7 +15,7 @@ import {
   COLOR, openCanvas, clear, stroke, fillRect, outlineRect, label, textSize, isPhone,
 } from '../draw.js';
 import {
-  byId, setVisible, setHighlighted, showKeyIdea, createSteps,
+  byId, setVisible, setHighlighted, showKeyIdea, createSteps, asTouch,
 } from '../dom.js';
 import { t, setText } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -253,7 +253,8 @@ export default function setup() {
     const typed = simplified(whoInput.value);
     const person = faces.people.find((candidate) => (
       candidate.usable && candidate.wiki && simplified(candidate.name) === typed));
-    if (person && person.index !== chosen) choose(person.index);
+    // one name after another, with no touch between them: each is one more thing to undo
+    if (person && person.index !== chosen) asTouch(whoInput, () => choose(person.index), true);
   }
 
   function chooseAnyone() {
@@ -375,6 +376,7 @@ export default function setup() {
     const names = faces.people.filter((person) => person.usable && person.wiki)
       .map((person) => person.name).sort((x, y) => x.localeCompare(y));
     byId('s9people').replaceChildren(...names.map((name) => new Option(name)));
+    steps.begins();
     arrange(steps.step, -1);
   }
 
@@ -392,6 +394,18 @@ export default function setup() {
   whoInput.addEventListener('focus', () => whoInput.select());
   randomButton.addEventListener('click', () => { if (faces) chooseAnyone(); });
   meButton.addEventListener('click', () => { if (faces) choose(YOU); });
+  steps.undoes({
+    draw,
+    scene: () => `${chosen === YOU ? 'you' : chosen} ${trio}`,
+    get: () => ({ view: cloudView && cloudView.kept(), trio, otherTrios, chosen, hopped }),
+    set(kept) {
+      if (!faces) return;
+      ({ otherTrios, hopped } = kept);
+      if (trio.join() !== kept.trio.join()) changeTrio(kept.trio);
+      if (chosen !== kept.chosen) choose(kept.chosen);
+      cloudView.putBack(kept.view);
+    },
+  });
   steps.goTo(STEP_YOU);
   whoInput.placeholder = t('s9typeone');
 

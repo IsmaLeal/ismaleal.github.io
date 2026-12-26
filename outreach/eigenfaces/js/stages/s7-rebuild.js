@@ -28,6 +28,7 @@ import {
 } from '../draw.js';
 import {
   byId, setVisible, setHighlighted, pointerPosition, showKeyIdea, createSteps, seeAndDo,
+  onPointerMoves, held, heldIn,
 } from '../dom.js';
 import { t } from '../i18n.js';
 import { loadFaces } from '../faces.js';
@@ -151,6 +152,7 @@ export default function setup() {
     [firstFace, ...playFaces] = faces.samples.filter(({ name }) => !SEEN_EARLIER.includes(name));
     // a mystery whom the computer does not find even with all the numbers has no count to give
     mysteries = faces.mystery.filter(({ coords, index }) => isFound(coords, index));
+    steps.begins();
     startStep(steps.step);
     showControls();
   }
@@ -828,10 +830,36 @@ export default function setup() {
     showControls();
   });
   canvas.addEventListener('pointerdown', onPointerDown);
-  canvas.addEventListener('pointermove', onPointerMove);
+  onPointerMoves(canvas, onPointerMove);
   canvas.addEventListener('pointerup', onPointerRelease);
   canvas.addEventListener('pointercancel', onPointerRelease);
 
+  /* What the reader changes in the game (see chooseMystery). */
+  const gameNow = ({ coords, shown, knownAt, knownIn, changed }) => (
+    { coords, shown, knownAt, knownIn, changed });
+  steps.undoes({
+    draw,
+    scene: () => (faces && showsMystery() ? `mystery ${mysteryIndex}` : `face ${face && face.name}`),
+    get: () => ({
+      count, countTouched, sawAlike, face: held(face), coords: face && face.coords, nextPlayFace,
+      guess: held(guess), game: guess && gameNow(guess), mysteryIndex, playMode, edited,
+    }),
+    set(kept) {
+      ({ countTouched, sawAlike, nextPlayFace, mysteryIndex, playMode, edited } = kept);
+      face = heldIn(kept.face);
+      if (face) face.coords = kept.coords;
+      guess = heldIn(kept.guess);
+      if (guess) {
+        Object.assign(guess, kept.game);
+        updateGuess();
+      }
+      const stop = countStops.indexOf(kept.count);
+      countSlider.value = stop;
+      setCount(stop);
+      dragging = false;
+      showControls();
+    },
+  });
   countReadout.textContent = count;
   steps.goTo(STEP_BUILD);
 
