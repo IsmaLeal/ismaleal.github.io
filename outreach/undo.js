@@ -63,6 +63,7 @@ export function createUndo(stage, { figures = () => [], get = () => ({}), set = 
 
   const coming = (event) => {
     before = null;
+    if (event.type === "keydown" && event.key === "Tab") counted = false;      // to another control: what comes is something else
     if (event.type === "keydown" && !KEYS.includes(event.key)) return;
     if (event.type === "pointerdown") { counted = false; pressed = true; }
     else if (event.type === "keydown") { if (!event.repeat) counted = false; pressed = false; }
