@@ -27,6 +27,7 @@ const MADE = 1;                 // a step at least this long, let go, is made
 const LONGEST = 2.5, TINY = 0.01;
 const SNAP = 0.07;              // a step shorter than this becomes TINY; before the step is made, no step
 const LINE_SECONDS = 0.6;       // the straight line and its fraction coming, once the step is made
+const LIMIT_SECONDS = 0.7;      // "lim" and the derivative coming before the fraction, once the step is tiny
 const SAMPLES = 120;
 const KNOB = 11;                // px
 const GRAB_REACH = 50;          // px
@@ -42,10 +43,12 @@ export default function setup() {
   let step = 0;                 // Δx; 0: no step yet
   let made = false;             // has a step been made? Then the straight line and its fraction are there
   let coming = 1;               // the straight line and its fraction coming, from 0 to 1
+  let limiting = 1;             // "lim" and the derivative coming before the fraction, from 0 to 1
   let dragged = false;
   let grabbed = null;           // px from the finger to the knob, while dragging
   let letter = 'x';             // of the bottom axis: x or t
   let seenLimit = false;        // has the reader made the step tiny?
+  let wasTiny = false;          // was the step tiny the last time the words were written?
   let seenTime = false;         // has the reader put the time along the bottom?
   let time = 0;
 
@@ -71,6 +74,8 @@ export default function setup() {
   }
 
   function update() {
+    if (tiny() && !wasTiny) limiting = 0;      // the step has just become tiny
+    wasTiny = tiny();
     if (tiny()) seenLimit = true;
     for (const button of Object.values(letterButtons)) {
       setVisible(button, made && seenLimit);
@@ -318,7 +323,7 @@ export default function setup() {
     const y = 1.7 * room() + 4;
     const withLimit = tiny();
     const value = `= ${t('decimals')(withLimit ? SLOPE : secant())}`;
-    const alpha = smoothStep(coming);
+    let alpha = smoothStep(coming);
     /* Draws it, or only measures it: returns the x where it ends. */
     const write = (size, paint) => {
       let x = 10;
@@ -341,15 +346,19 @@ export default function setup() {
         x += textWidth(ctx, text, size) + gap;
       };
       if (withLimit) {
+        // what the tiny step brings comes in gently
+        const whole = alpha;
+        alpha = smoothStep(limiting);
         fraction('df', `d${letter}`);
         word('=');
         const under = `Δ${letter}→0`;
         const width = Math.max(textWidth(ctx, 'lim', size), textWidth(ctx, under, 0.6 * size));
         if (paint) {
-          label(ctx, 'lim', x + width / 2, y, { size, align: 'center', base: 'middle', alpha: 1 });
-          label(ctx, under, x + width / 2, y + 0.65 * big(size), { size: 0.6 * size, align: 'center', base: 'top', italic: true, alpha: 1 });
+          label(ctx, 'lim', x + width / 2, y, { size, align: 'center', base: 'middle', alpha });
+          label(ctx, under, x + width / 2, y + 0.65 * big(size), { size: 0.6 * size, align: 'center', base: 'top', italic: true, alpha });
         }
         x += width + gap;
+        alpha = whole;
       }
       fraction(`f(${letter}₀ + Δ${letter}) − f(${letter}₀)`, `Δ${letter}`);
       word(value);
@@ -363,6 +372,7 @@ export default function setup() {
   function draw(dt) {
     time += dt;
     coming = Math.min(1, coming + dt / LINE_SECONDS);
+    limiting = Math.min(1, limiting + dt / LIMIT_SECONDS);
     clear(view);
     const box = layout();
     drawAxes(box);

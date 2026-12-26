@@ -19,6 +19,7 @@ const MARKS = [100, 200, 300, 400].map((km) => ({ km, text: `${km} km` }));
 const NEAR = 15;                // km: a prediction this close to the car is a hit
 const HOURS_PER_SECOND = 0.6;   // how fast the hours pass on screen
 const GRAB_REACH = 50;          // px
+const SHINE_SECONDS = 0.9;      // the straight line shines this long when the prediction is right
 
 export default function setup() {
   const view = openCanvas('c1');
@@ -34,6 +35,7 @@ export default function setup() {
   let guess = SPEED * WATCHED;  // km: where the ghost is
   let dragged = false;          // has the reader moved the ghost?
   let grabbed = null;           // px from the finger to the ghost, while dragging
+  let shining = SHINE_SECONDS;  // seconds since the prediction was right
   let time = 0;
 
   function update() {
@@ -83,7 +85,10 @@ export default function setup() {
   /* The car is where it was asked for: a ghost near enough is a hit, and goes to the car. */
   function arrive() {
     phase = Math.abs(guess - SPEED * ASKED) <= NEAR ? 'hit' : 'miss';
-    if (phase === 'hit') guess = SPEED * ASKED;
+    if (phase === 'hit') {
+      guess = SPEED * ASKED;
+      shining = 0;
+    }
   }
 
   goButton.addEventListener('click', () => {
@@ -156,6 +161,7 @@ export default function setup() {
 
   function draw(dt) {
     time += dt;
+    shining += dt;
     advance(dt);
     clear(view);
     const plot = plotNow();
@@ -176,6 +182,13 @@ export default function setup() {
       ctx.moveTo(plot.px(0), plot.py(0));
       ctx.lineTo(plot.px(hours), plot.py(SPEED * hours));
     });
+    if (phase === 'hit' && shining < SHINE_SECONDS) {
+      // right: the straight line, whole, shines and fades
+      stroke(ctx, { color: REAL, width: 9, cap: 'round', alpha: 0.7 * (1 - shining / SHINE_SECONDS) }, () => {
+        ctx.moveTo(plot.px(0), plot.py(0));
+        ctx.lineTo(plot.px(ASKED), plot.py(SPEED * ASKED));
+      });
+    }
     if (phase === 'miss') {
       // the miss: from where the reader said, to where the car is
       stroke(ctx, { color: GUESS, width: 5 }, () => {
