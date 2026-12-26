@@ -245,6 +245,11 @@ export class Cloud {
     this.loop.stop();
   }
 
+  /* What is not in this object, after it has been put back as it was (../../undo.js). */
+  restored() {
+    this.tag.classList.toggle("on", this.state === "run");
+  }
+
   resume() {
     this.draw();
     if (this.from || this.state === "run" || (this.state === "rest" && this.after < READ + GROW)) this.loop.start();

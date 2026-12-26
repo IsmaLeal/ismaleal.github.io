@@ -196,6 +196,11 @@ export class Many {
     if (this.held) { this.held = null; this.state = "flow"; }
   }
 
+  /* What is not in this object, after it has been put back as it was (../../undo.js). */
+  restored() {
+    this.show(this.state === "dish");
+  }
+
   resume() {
     this.draw();
     if (this.state === "dish") this.dish.resume();

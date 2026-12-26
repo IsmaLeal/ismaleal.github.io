@@ -303,6 +303,11 @@ export class Plane {
     this.loop.stop();
   }
 
+  /* What is not in this object, after it has been put back as it was (../../undo.js). */
+  restored() {
+    this.fresh = true;             // the picture of the trails is painted again
+  }
+
   resume() {
     this.draw();
     this.loop.start();

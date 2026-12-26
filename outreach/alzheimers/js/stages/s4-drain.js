@@ -12,6 +12,7 @@ export default function setup() {
   const caption = byId("s4cap");
   const slider = byId("s4open");
   let active = false;
+  let opened = "0";                // where the slider of the drain is; the slider itself moves before the page is told
   let emptied = false;             // the reader has seen the drain win
   let refilled = false;            // and then, with the drain closed again, the glass fill
   const seen = new Set();          // how the levels let go have ended in the step BLOCK: first "clean", then "ill" (the marks of drain.js)
@@ -46,7 +47,8 @@ export default function setup() {
     emptied = false;
     refilled = false;
     seen.clear();
-    slider.value = "0";
+    opened = "0";
+    slider.value = opened;
     if (active) drawing().resume();
     write();
   });
@@ -71,7 +73,23 @@ export default function setup() {
   }
   slider.addEventListener("input", () => {
     fold(byId("s4"));              // on a phone the glass takes the place of the first words
-    glasses.open(Number(slider.value));
+    opened = slider.value;
+    glasses.open(Number(opened));
+  });
+
+  steps.undoes({
+    figures: () => [drawing()],
+    leave: ["aimed"],
+    get: () => ({ opened, quiet: { emptied, refilled, seen } }),
+    set({ quiet, ...kept }) {
+      ({ opened } = kept);
+      slider.value = opened;
+      ({ emptied, refilled } = quiet);
+      seen.clear();
+      for (const one of quiet.seen) seen.add(one);
+      if (active) drawing().resume();
+      write();
+    },
   });
 
   steps.goTo(0);

@@ -180,6 +180,29 @@ export default function setup(world) {
     write();
   });
 
+  const own = () => ({ [MANY]: [many, many.dish], [BRAIN]: [] })[steps.step] || [toys[steps.step]];
+  steps.undoes({
+    figures: own,
+    leave: ["chosen"],
+    get: () => ({ led, conc, taps, fromLast, evened, selected: brain.selected, quiet: { shown, seen: done.has(steps.step) } }),
+    set(kept) {
+      ({ led, conc, taps, fromLast, evened } = kept);
+      shown = kept.quiet.shown;
+      if (!kept.quiet.seen) done.delete(steps.step);
+      hideCard();
+      if (steps.step === BRAIN) {
+        running = false;
+        brain.selected = kept.selected;
+        brain.show(conc);
+        if (active && shown === "flow") run();
+      } else {
+        if (!led) crowd.reminds = false;
+        if (active) toys[steps.step].resume();
+      }
+      write();
+    },
+  });
+
   steps.goTo(CROWD);
   return {
     brain,

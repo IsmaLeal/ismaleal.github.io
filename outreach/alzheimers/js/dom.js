@@ -1,5 +1,6 @@
 /* The page's elements and its language: finding elements, writing texts and numbers, and the
    back / next controls of a stage that is told step by step (after ../zebra/js/dom.js). */
+import { createUndo } from "../../undo.js";
 import { T } from "./texts.js";
 
 const state = { lang: "es" };
@@ -148,10 +149,11 @@ function shift(stage, smooth, change) {
   last.finished.then(() => stage.dispatchEvent(new CustomEvent("told", { bubbles: true })), () => {});
 }
 
-/* Any stage: a touch of its figure or its controls folds its first words. */
+/* Any stage: a touch of its figure or its controls folds its first words. Not of back, which may bring them again; next
+   folds them by itself (createSteps). */
 export function foldOnTouch(stage) {
   stage.addEventListener("click", (event) => {
-    if (event.target.matches("canvas") || event.target.closest(".ctl, .eqn")) fold(stage);
+    if (event.target.matches("canvas") || event.target.closest(".ctl:not(.nav), .eqn")) fold(stage);
   });
 }
 
@@ -233,12 +235,14 @@ export function createParts(id, count, current, goTo) {
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
    From the second step on (or once a figure has been touched) its first words are folded away (fold, above).
-   onStep(step) is called after every change. */
+   onStep(step) is called after every change.
+   Back takes back first what the reader has done in this step (../../undo.js), once the stage has called steps.undoes. */
 export function createSteps(id, lastStep, onStep) {
   const stage = byId(id);
   const back = byId(`${id}prev`);
   const next = byId(`${id}next`);
   const steps = { step: 0 };
+  let undo = null;
   const done = new Set();          // the steps where the reader has done what they ask for
   let reached = false;             // the reader has got to the last step: from then on the arrow is there
   let shown = false;               // the stage is the one on screen: only then is the arrow its own
@@ -256,6 +260,7 @@ export function createSteps(id, lastStep, onStep) {
     steps.step = Math.max(0, Math.min(lastStep, step));
     if (steps.step === lastStep) reached = true;
     back.disabled = steps.step === 0;
+    if (undo) undo.clear();
     next.disabled = steps.step === lastStep;
     const count = `${steps.step + 1}/${lastStep + 1}`;
     byId(`${id}count`).textContent = count;
@@ -276,7 +281,27 @@ export function createSteps(id, lastStep, onStep) {
   // the stage comes on screen (true) or goes (false)
   steps.onScreen = (on) => { shown = on; lead(); };
 
+  /* What the reader does in a step can be taken back: figures(), get() and set(kept) are those of ../../undo.js. */
+  steps.undoes = ({ get = () => ({}), set, ...rest }) => {
+    undo = createUndo(stage, {
+      ...rest,
+      get() {
+        const { quiet = null, ...own } = get();
+        return { ...own, quiet: { own: quiet, ready: done.has(steps.step), told: stage.classList.contains("told") } };
+      },
+      set({ quiet, ...own }) {
+        if (!quiet.ready) done.delete(steps.step);
+        stage.classList.toggle("told", quiet.told);
+        set({ ...own, quiet: quiet.own });
+        lead();
+        stage.dispatchEvent(new CustomEvent("told", { bubbles: true }));
+      },
+      onChange() { back.disabled = steps.step === 0 && !(undo && undo.any); },
+    });
+  };
+
   back.addEventListener("click", () => {
+    if (undo && undo.back()) return;
     done.delete(steps.step - 1);   // the step before begins again
     steps.goTo(steps.step - 1);
   });

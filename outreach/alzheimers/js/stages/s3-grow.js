@@ -257,6 +257,31 @@ export default function setup(world) {
   byId("s3dD").value = String(dishes.D);
   byId("s3dA").value = String(dishes.alpha);
 
+  steps.undoes({
+    figures: () => (steps.step < SWITCHES ? [toys[steps.step]] : []),
+    get: () => ({
+      on, begun, close,
+      quiet: { seen, verdict, toyDone, toyState, emptied, meetState, dropped: dishesDone.has(steps.step), frame: timeline.frame, playing: timeline.playing },
+    }),
+    set({ quiet, ...kept }) {
+      Object.assign(on, kept.on);
+      ({ begun, close } = kept);
+      ({ verdict, toyDone, toyState, emptied, meetState } = quiet);
+      seen.clear();
+      for (const one of quiet.seen) seen.add(one);
+      if (!quiet.dropped) dishesDone.delete(steps.step);
+      byId("s3dD").value = String(dishes.D);
+      byId("s3dA").value = String(dishes.alpha);
+      hideCard();
+      if (steps.step < SWITCHES) { if (active) resumeToy(); } else {
+        jump(() => timeline.goTo(quiet.frame));
+        if (active && quiet.playing) timeline.start(false);
+      }
+      write();
+      if (close) comeClose();
+    },
+  });
+
   steps.goTo(MEET);
   return {
     brain,

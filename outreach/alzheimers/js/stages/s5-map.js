@@ -12,6 +12,7 @@ export default function setup(world) {
   const caption = byId("s5cap");
   const key = byId("s5key");
   const ends = new Set();          // the ends of the brain that the reader has seen: ill or not
+  let level = null;                // the protein that the brain shows, or null: none yet
   let active = false;
 
   const sceneNow = () => steps.step + RAIN;      // the first scene of the map is in the stage before
@@ -29,6 +30,7 @@ export default function setup(world) {
     }
     write();
   }, (c, begins) => {
+    level = c;
     brain.show(new Float32Array(regions.length).fill(lightOf(c)), { smooth: begins, phase: small.time * 0.8 });
   });
   const brain = world.brain("c5", {
@@ -50,6 +52,7 @@ export default function setup(world) {
       small.use(BRAIN);
       small.beside = 0;
       ends.clear();
+      level = null;
       brain.show(new Float64Array(regions.length));
       if (active) small.resume();
     }
@@ -72,6 +75,20 @@ export default function setup(world) {
   }
 
   const show = () => { if (sceneNow() === BRAIN) { small.draw(); brain.draw(); } else plane.draw(); };
+  steps.undoes({
+    figures: () => [sceneNow() === BRAIN ? small : plane],
+    leave: ["aimed"],
+    get: () => ({ quiet: { ends, level } }),
+    set({ quiet }) {
+      ends.clear();
+      for (const end of quiet.ends) ends.add(end);
+      level = quiet.level;
+      if (sceneNow() === BRAIN) brain.show(new Float32Array(regions.length).fill(level === null ? 0 : lightOf(level)), { smooth: true });
+      if (active) (sceneNow() === BRAIN ? small : plane).resume();
+      write();
+    },
+  });
+
   steps.goTo(0);
   return {
     brain,

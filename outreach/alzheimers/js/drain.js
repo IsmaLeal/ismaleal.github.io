@@ -272,6 +272,11 @@ export class DrainGlasses {
     this.loop.stop();
   }
 
+  /* What is not in this object, after it has been put back as it was (../../undo.js). */
+  restored() {
+    this.tag.classList.toggle("on", this.tagged);
+  }
+
   resume() {
     this.draw();
     this.loop.start();

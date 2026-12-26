@@ -3,9 +3,11 @@
    First only words: what to try. The button under them brings the brain (class "asking" of the
    section, until then), alone, with a line under it until the first seed, where the name of the region goes later.
    The dare comes when the first seed has filled the whole brain (class "dared" of the section), and then stays.
-   A small button beside the time brings those words back.
+   A small button beside the time takes back what the reader has done, one thing at a time (../../../undo.js), and then
+   brings those words back.
    Beside the dare, a small button shows its answer: the brainstem, which is joined to both sides alike. With a seed,
    another one under the brain empties it. */
+import { createUndo } from "../../../undo.js";
 import { hideCard, showCard } from "../card.js";
 import { byId, language, say, setGuided, setHighlighted } from "../dom.js";
 import { regionName } from "../names.js";
@@ -74,7 +76,23 @@ export default function setup(world) {
     translate();
   }
   byId("s1empty").addEventListener("click", empty);
+  const undo = createUndo(byId("s1"), {
+    words: () => `${seed} ${shown}`,
+    ignore: (event) => event.target.closest("#s1back, #s1go"),
+    get: () => ({ seed, shown, quiet: { marked: brain.marked, dared: byId("s1").classList.contains("dared"), frame: timeline.frame, playing: timeline.playing } }),
+    set({ quiet, ...kept }) {
+      ({ seed, shown } = kept);
+      brain.selected = seed;
+      brain.marked = quiet.marked;
+      byId("s1").classList.toggle("dared", quiet.dared);
+      hideCard();
+      timeline.goTo(quiet.frame);
+      if (active && quiet.playing) timeline.start(false);
+      translate();
+    },
+  });
   byId("s1back").addEventListener("click", () => {
+    if (undo.back()) return;
     shown = false;
     brain.marked = [];
     empty();

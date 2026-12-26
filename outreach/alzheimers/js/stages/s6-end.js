@@ -206,6 +206,23 @@ export default function setup(world) {
   });
 
   const redraw = () => { fit(); paint(); };
+  steps.undoes({
+    ignore: () => held,            // the label that waits belongs to the firework that brought it
+    get: () => ({ fired, equations: state === "equations" }),
+    set(kept) {
+      loop.stop();
+      works.clear();
+      held = false;
+      pause.hidden = true;
+      fired = kept.fired;
+      state = kept.equations ? "equations" : "brain";
+      if (kept.equations) Object.assign(brain, { yaw: first, zoom: 1 });
+      look();
+      paint();
+      write();
+      if (!kept.equations) loop.start();
+    },
+  });
   steps.goTo(0);
   document.fonts.addEventListener("loadingdone", fit);
   return {
