@@ -23,7 +23,7 @@
 
    The colours: what is of x in REAL, as in stage 7; what is of y in ALONG_Y; the arrow in GUESS. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, setVisible, tell } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, drawLock, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 
@@ -171,7 +171,7 @@ export default function setup() {
   function update() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
-    say(line, 's8' + (name() === 'hill' && !canGoOn() ? 'hill0' : name() === 'arrow' && flat ? 'flat' : name()), TOUCH);
+    tell(line, 's8' + (name() === 'hill' && !canGoOn() ? 'hill0' : name() === 'arrow' && flat ? 'flat' : name()), TOUCH);
     parts();
   }
 

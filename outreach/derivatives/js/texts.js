@@ -6,7 +6,15 @@
      the scripts ask for the others with t('key').
    A text that contains a number is a function that builds the sentence.
 
-   Names of the keys of a stage N:  sNh its title · the rest, the one sentence of each moment. */
+   Names of the keys of a stage N:  sNh its title · the rest, the words of each moment.
+
+   The words of a moment have up to three parts, separated by " | " (tell() in dom.js):
+     what you see | what to do now
+     what you see | the idea | what to do now
+   What you see is white, the idea is gold, and what to do now is red, with a finger that taps. A
+   part may be empty: "what you see | the idea | " has nothing to do now, and " | what to do now"
+   only that. Where the only thing to do is to press the button that leads (gold, and beating),
+   there is no red part. */
 
 /* A distance given in km, in the unit in which it reads best: "60 km", "1.7 km", "71 m", "2 cm". */
 function distance(km) {
@@ -68,257 +76,410 @@ export const TEXTS = {
 
   /* ---------- 1 · Rule of three ---------- */
   s1h: { es: 'Regla de tres', en: 'Rule of three' },
-  s1parked: { es: 'Este coche va siempre igual de rápido.', en: 'This car always goes equally fast.' },
-  s1ask: {
-    es: (time) => `Arrastra el coche hasta donde estará a las ${time}.`,
-    en: (time) => `Drag the car to where it will be at ${time}.`,
+  s1parked: {
+    es: 'Este coche va siempre igual de rápido. | Pulsa ▶ y míralo durante 1 hora.',
+    en: 'This car always goes equally fast. | Press ▶ and watch it for 1 hour.',
   },
-  s1hit: { es: 'Predecir es alargar la recta.', en: 'To predict is to extend the line.' },
-  s1miss: { es: 'La recta sigue recta.', en: 'The line stays straight.' },
+  s1watching: { es: 'Este coche va siempre igual de rápido.', en: 'This car always goes equally fast.' },
+  s1ask: {
+    es: (time) => `En 1 hora ha hecho 100 km. | Arrastra el coche hasta donde estará a las ${time}.`,
+    en: (time) => `In 1 hour it has gone 100 km. | Drag the car to where it will be at ${time}.`,
+  },
+  s1check: {
+    es: (time) => `En 1 hora ha hecho 100 km. | Pulsa ▶ y mira dónde está a las ${time}.`,
+    en: (time) => `In 1 hour it has gone 100 km. | Press ▶ and see where it is at ${time}.`,
+  },
+  s1driving: { es: 'En 1 hora ha hecho 100 km.', en: 'In 1 hour it has gone 100 km.' },
+  s1hit: {
+    es: 'Justo ahí. | Predecir es alargar la recta. | ',
+    en: 'Right there. | To predict is to extend the line. | ',
+  },
+  s1miss: {
+    es: (km) => `Has fallado por ${km} km. Cada hora el coche hace 100 km más. | Pulsa “otra vez”.`,
+    en: (km) => `You missed by ${km} km. Every hour the car goes 100 km more. | Press "again".`,
+  },
   again: { es: 'otra vez', en: 'again' },
 
   /* ---------- 2 · The rule fails ---------- */
   s2h: { es: 'La regla falla', en: 'The rule fails' },
   s2start: {
-    es: 'En el mundo real, las cosas cambian continuamente. ¿Y si piso el acelerador?',
-    en: 'In the real world, things change continuously. What if I step on the accelerator?',
+    es: 'En el mundo real nada va siempre igual de rápido. | Pulsa ▶ y mira el velocímetro.',
+    en: 'In the real world nothing always goes equally fast. | Press ▶ and watch the speedometer.',
+  },
+  s2arriving: {
+    es: 'En el mundo real nada va siempre igual de rápido.',
+    en: 'In the real world nothing always goes equally fast.',
   },
   s2now: {
-    es: (speed) => `Por ejemplo, ahora mismo vamos a ${speed} km/h. Puedo intentar hacerlo como antes, y hacer una regla de tres: extender la recta. A ${speed} km/h, ¿cuánto habrá avanzado el coche en 1 h?`,
-    en: (speed) => `For example, right now we are going at ${speed} km/h. I can try to do as before, and make a rule of three: extend the line. At ${speed} km/h, how far will the car have gone in 1 h?`,
+    es: (speed) => `Ahora mismo voy a ${speed} km/h. Hago lo de antes: una regla de tres, que es alargar la recta. | Toca “1 hora”.`,
+    en: (speed) => `Right now I am going at ${speed} km/h. I do as before: a rule of three, which is to extend the line. | Tap "1 hour".`,
   },
   hour: { es: '1 hora', en: '1 hour' },
   minute: { es: '1 minuto', en: '1 minute' },
   second: { es: '1 segundo', en: '1 second' },
-  s2brake: {
-    es: (km) => `¿Pero y si piso el freno? Mi predicción falla por ${withComma(distance(km))}.`,
-    en: (km) => `But what if I step on the brake? My prediction misses by ${distance(km)}.`,
+  // a prediction: its rule, before the drive and during it
+  s2hour: {
+    es: (speed, time, km) => `A ${speed} km/h, en ${time} haré ${withComma(distance(km))}. | Pulsa ▶ y compruébalo.`,
+    en: (speed, time, km) => `At ${speed} km/h, in ${time} I will go ${distance(km)}. | Press ▶ and check it.`,
   },
-  s2shorter: { es: 'Puedo hacer mi regla de 3 a más corto plazo.', en: 'I can make my rule of 3 over a shorter time.' },
+  s2hourRun: {
+    es: (speed, time, km) => `A ${speed} km/h, en ${time} haré ${withComma(distance(km))}.`,
+    en: (speed, time, km) => `At ${speed} km/h, in ${time} I will go ${distance(km)}.`,
+  },
   s2rule: {
-    es: (speed, time, km) => `A ${speed} km/h, en ${time}: ${withComma(distance(km))}.`,
-    en: (speed, time, km) => `At ${speed} km/h, in ${time}: ${distance(km)}.`,
+    es: (speed, time, km) => `La misma regla, para ${time}: a ${speed} km/h, ${withComma(distance(km))}. | Pulsa ▶.`,
+    en: (speed, time, km) => `The same rule, for ${time}: at ${speed} km/h, ${distance(km)}. | Press ▶.`,
+  },
+  s2ruleRun: {
+    es: (speed, time, km) => `La misma regla, para ${time}: a ${speed} km/h, ${withComma(distance(km))}.`,
+    en: (speed, time, km) => `The same rule, for ${time}: at ${speed} km/h, ${distance(km)}.`,
+  },
+  // what is left of each prediction once the car has driven it
+  s2brake: {
+    es: (km, shorter) => `He frenado, y la regla de tres ha fallado por ${withComma(distance(km))}. | Prueba con menos tiempo: toca “${shorter}”.`,
+    en: (km, shorter) => `I have braked, and the rule of three has missed by ${distance(km)}. | Try a shorter time: tap "${shorter}".`,
   },
   s2miss: {
-    es: (km) => `Ahora fallo solo por ${withComma(distance(km))}.`,
-    en: (km) => `Now I miss by only ${distance(km)}.`,
+    es: (km, shorter) => `Ahora falla solo por ${withComma(distance(km))}. | Menos tiempo todavía: toca “${shorter}”.`,
+    en: (km, shorter) => `Now it misses by only ${distance(km)}. | A shorter time still: tap "${shorter}".`,
+  },
+  s2last: {
+    es: (km) => `Ahora falla solo por ${withComma(distance(km))}. | Cuanto menos tiempo, menos falla la regla de tres. | `,
+    en: (km) => `Now it misses by only ${distance(km)}. | The shorter the time, the less the rule of three misses. | `,
   },
   s2missed: {
-    es: (time, km) => `En ${time}, mi predicción falla por ${withComma(distance(km))}.`,
-    en: (time, km) => `In ${time}, my prediction misses by ${distance(km)}.`,
+    es: (time, km) => `En ${time}, la regla falla por ${withComma(distance(km))}.`,
+    en: (time, km) => `In ${time}, the rule misses by ${distance(km)}.`,
   },
 
   /* ---------- 3 · Small steps ---------- */
   s3h: { es: 'De regla de 3 en regla de 3...', en: 'From rule of 3 to rule of 3...' },
-  s3line: {
-    es: 'Partamos el tiempo concatenando muchas reglas de 3.',
-    en: 'Let us split the time by chaining many rules of 3.',
+  s3parked: {
+    es: 'El mismo coche, y su viaje entero: dos horas. | Pulsa ▶.',
+    en: 'The same car, and its whole trip: two hours. | Press ▶.',
+  },
+  s3driving: {
+    es: 'El mismo coche, y su viaje entero: dos horas.',
+    en: 'The same car, and its whole trip: two hours.',
+  },
+  s3driven: {
+    es: 'Quiero predecir todo el viaje con reglas de tres. La velocidad me la da el velocímetro. | Pulsa “Usar 1 regla de 3”.',
+    en: 'I want to predict the whole trip with rules of three. The speedometer gives me the speed. | Press "Use 1 rule of 3".',
   },
   s3one: { es: 'Usar 1 regla de 3', en: 'Use 1 rule of 3' },
+  s3first: {
+    es: (speed) => `Una sola regla de tres para las dos horas: al salir iba a ${speed} km/h. Lo rojo es lo que falla. | Usa más reglas: mueve el control de abajo.`,
+    en: (speed) => `One rule of three for the two hours: I set off at ${speed} km/h. What is red is the miss. | Use more rules: move the slider below.`,
+  },
+  s3more: {
+    es: (count) => `${count} reglas de tres seguidas. Cada una mira el velocímetro al empezar. | Usa todavía más.`,
+    en: (count) => `${count} rules of three in a row. Each one reads the speedometer as it begins. | Use still more.`,
+  },
+  s3smooth: {
+    es: (count) => `${count} reglas de tres seguidas. | Muchas reglas de tres pequeñas siguen la curva. | `,
+    en: (count) => `${count} rules of three in a row. | Many small rules of three follow the curve. | `,
+  },
   s3ask: {
     es: (count) => `¿Cuántas reglas de 3 quieres usar? ${count}`,
     en: (count) => `How many rules of 3 do you want to use? ${count}`,
   },
-  s3smooth: { es: 'Muchas reglas de tres pequeñas siguen la curva.', en: 'Many small rules of three follow the curve.' },
 
   /* ---------- 4 · No speedometer ---------- */
   s4h: { es: 'La velocidad sale de la curva', en: 'The speed comes out of the curve' },
-  s4start: { es: '¿En qué momento voy más rápido?', en: 'At what moment do I go fastest?' },
+  s4start: {
+    es: 'Se me ha roto el velocímetro. Solo tengo la curva de mi viaje. | Arrastra el punto rojo y busca el momento en que voy más rápido.',
+    en: 'My speedometer has broken. All I have is the curve of my trip. | Drag the red point and look for the moment at which I go fastest.',
+  },
+  s4found: {
+    es: 'Se me ha roto el velocímetro. Solo tengo la curva de mi viaje. | Cuando lo tengas, pulsa “Aquí voy más rápido”.',
+    en: 'My speedometer has broken. All I have is the curve of my trip. | When you have it, press "Here I go fastest".',
+  },
   s4here: { es: 'Aquí voy más rápido', en: 'Here I go fastest' },
   s4miss: {
-    es: (speed) => `Aquí voy a ${speed} km/h. En otro momento voy más rápido.`,
-    en: (speed) => `Here I go at ${speed} km/h. At another moment I go faster.`,
+    es: (speed) => `Aquí voy a ${speed} km/h. En otro momento voy más rápido. | Sigue buscando con el punto rojo.`,
+    en: (speed) => `Here I go at ${speed} km/h. At another moment I go faster. | Keep looking with the red point.`,
   },
   // the ending, step by step
-  s4hit: { es: 'Cuanto más inclinada está la curva, más rápido voy.', en: 'The steeper the curve, the faster I go.' },
+  s4hit: {
+    es: 'Aquí es. | Cuanto más inclinada está la curva, más rápido voy. | ',
+    en: 'Here it is. | The steeper the curve, the faster I go. | ',
+  },
   s4ratio: {
-    es: 'Mi velocidad es lo que avanzo dividido entre el tiempo que tardo.',
-    en: 'My speed is how far I go divided by the time it takes me.',
+    es: 'De muy cerca, la curva es una recta. | Mi velocidad es lo que avanzo dividido entre el tiempo que tardo. | ',
+    en: 'From very close, the curve is a straight line. | My speed is how far I go divided by the time it takes me. | ',
   },
   s4tiny: {
-    es: 'Con trocitos muy pequeños se escribe así: dx es un trocito de camino y dt es un trocito de tiempo.',
-    en: 'With very small pieces it is written like this: dx is a small piece of road and dt is a small piece of time.',
+    es: 'Con trocitos muy pequeños se escribe así: dx es un trocito de camino y dt, un trocito de tiempo. | Esto es una derivada. | ',
+    en: 'With very small pieces it is written like this: dx is a small piece of road and dt a small piece of time. | This is a derivative. | ',
   },
   s4axis: {
-    es: 'Abajo está el tiempo, t. Por eso esta derivada se llama derivada temporal.',
-    en: 'Time, t, is along the bottom. That is why this derivative is called a derivative in time.',
+    es: 'Abajo está el tiempo, t: por eso esta se llama derivada temporal. | La derivada es mi velocímetro. | Mueve el punto rojo y compruébalo.',
+    en: 'Time, t, is along the bottom: that is why this one is called a derivative in time. | The derivative is my speedometer. | Move the red point and check it.',
   },
 
   /* ---------- 5 · The curve as a road ---------- */
   s5h: { es: '¿Y si la curva fuera una carretera?', en: 'What if the curve were a road?' },
-  s5intro: { es: 'Esta es la curva de mi viaje. Ahora la miro como una montaña.', en: 'This is the curve of my trip. Now I look at it as a mountain.' },
-  s5start: { es: '¿Dónde me cuesta más subir?', en: 'Where is it hardest for me to climb?' },
+  s5intro: {
+    es: 'Esta es la curva de mi viaje. Ahora la voy a mirar de otra forma. | Pulsa ▶.',
+    en: 'This is the curve of my trip. Now I am going to look at it in another way. | Press ▶.',
+  },
+  s5introRun: {
+    es: 'Esta es la curva de mi viaje. Ahora la voy a mirar de otra forma.',
+    en: 'This is the curve of my trip. Now I am going to look at it in another way.',
+  },
+  s5start: {
+    es: 'La misma curva es ahora una carretera de montaña, vista de lado. | Arrastra el punto rojo y busca dónde me cuesta más subir.',
+    en: 'The same curve is now a mountain road, seen from the side. | Drag the red point and look for where it is hardest for me to climb.',
+  },
+  s5found: {
+    es: 'La misma curva es ahora una carretera de montaña, vista de lado. | Cuando lo tengas, pulsa “Aquí me cuesta más”.',
+    en: 'The same curve is now a mountain road, seen from the side. | When you have it, press "Here it is hardest".',
+  },
   s5here: { es: 'Aquí me cuesta más', en: 'Here it is hardest' },
   s5miss: {
-    es: (slope) => `Aquí la pendiente es del ${slope}. En otro sitio me cuesta más.`,
-    en: (slope) => `Here the slope is ${slope}. Somewhere else it is harder.`,
+    es: (slope) => `Aquí la pendiente es del ${slope}. En otro sitio me cuesta más. | Sigue buscando con el punto rojo.`,
+    en: (slope) => `Here the slope is ${slope}. Somewhere else it is harder. | Keep looking with the red point.`,
   },
   s5hit: {
-    es: 'Cuanto más inclinada está la carretera, más me cuesta subir.',
-    en: 'The steeper the road, the harder it is for me to climb.',
+    es: 'Aquí es: el mismo punto donde antes iba más rápido. | Cuanto más inclinada está la carretera, más me cuesta subir. | ',
+    en: 'Here it is: the same point where I went fastest before. | The steeper the road, the harder it is for me to climb. | ',
   },
   s5ratio: {
-    es: 'La pendiente es lo que subo dividido entre lo que avanzo.',
-    en: 'The slope is how much I climb divided by how far I go.',
+    es: 'De muy cerca, la carretera es una recta. | La pendiente es lo que subo dividido entre lo que avanzo. | ',
+    en: 'From very close, the road is a straight line. | The slope is how much I climb divided by how far I go. | ',
   },
   s5tiny: {
-    es: 'Con trocitos muy pequeños se escribe así: dh es un trocito de altura y dx es un trocito de camino.',
-    en: 'With very small pieces it is written like this: dh is a small piece of height and dx is a small piece of road.',
+    es: 'Con trocitos muy pequeños: dh es un trocito de altura y dx, un trocito de camino. | Es otra derivada. | ',
+    en: 'With very small pieces: dh is a small piece of height and dx a small piece of road. | It is another derivative. | ',
   },
   s5axis: {
-    es: 'Abajo está el espacio, x. Por eso esta derivada se llama derivada espacial.',
-    en: 'Space, x, is along the bottom. That is why this derivative is called a derivative in space.',
+    es: 'Abajo está el espacio, x: por eso esta se llama derivada espacial.',
+    en: 'Space, x, is along the bottom: that is why this one is called a derivative in space.',
   },
   s5both: {
-    es: 'Las dos son derivadas: dicen cuánto cambia lo de arriba por cada trocito de lo de abajo.',
-    en: 'Both are derivatives: they say how much the top changes for each small piece of the bottom.',
+    es: ' | Una derivada dice cuánto cambia lo de arriba por cada trocito de lo de abajo. | ',
+    en: ' | A derivative says how much the top changes for each small piece of the bottom. | ',
   },
 
   /* ---------- 6 · What a derivative is, exactly ---------- */
   s6h: { es: '¿Qué es exactamente una derivada?', en: 'What exactly is a derivative?' },
-  s6curve: { es: (v) => `Esta es una curva cualquiera, f(${v}). Elijo un punto: ${v}₀.`, en: (v) => `This is any curve, f(${v}). I pick a point: ${v}₀.` },
+  s6curve: { es: (v) => `Una curva cualquiera, f(${v}). Elijo un punto: ${v}₀.`, en: (v) => `Any curve, f(${v}). I pick a point: ${v}₀.` },
   s6step: { es: (v) => `Doy un paso a la derecha: Δ${v}.`, en: (v) => `I take a step to the right: Δ${v}.` },
-  s6triangle: { es: 'En ese paso la curva sube. Ya tengo un triángulo.', en: 'Over that step the curve goes up. Now I have a triangle.' },
-  s6division: { es: 'La pendiente es lo que sube dividido entre el paso.', en: 'The slope is how much it goes up divided by the step.' },
+  s6triangle: {
+    es: 'En ese paso la curva sube. Ya tengo un triángulo, y una recta que pasa por sus dos puntos.',
+    en: 'Over that step the curve goes up. Now I have a triangle, and a straight line through its two points.',
+  },
+  s6division: {
+    es: 'La pendiente de esa recta es lo que sube dividido entre el paso.',
+    en: 'The slope of that line is how much it goes up divided by the step.',
+  },
   s6shrink0: {
-    es: 'Pero la recta no sigue a la curva. Haz el paso muy pequeño.',
-    en: 'But the straight line does not follow the curve. Make the step very small.',
+    es: 'Pero esa recta no sigue a la curva. | Arrastra el punto rojo hacia la izquierda: haz el paso muy pequeño.',
+    en: 'But that line does not follow the curve. | Drag the red point to the left: make the step very small.',
   },
   s6shrink: {
-    es: 'Con un paso minúsculo, la recta y la curva son la misma.',
-    en: 'With a tiny step, the straight line and the curve are the same.',
+    es: ' | Con un paso minúsculo, la recta y la curva son la misma. | ',
+    en: ' | With a tiny step, the straight line and the curve are the same. | ',
   },
   s6limit: {
-    es: 'Hacer el paso minúsculo se escribe “lim”. Esto es la derivada.',
-    en: 'Making the step tiny is written "lim". This is the derivative.',
+    es: 'Hacer el paso minúsculo se escribe “lim”. | Esto es la derivada. | ',
+    en: 'Making the step tiny is written "lim". | This is the derivative. | ',
+  },
+  s6time0: {
+    es: 'Esta curva puede ser de cualquier cosa. | Toca “f(t)”: pon el tiempo abajo.',
+    en: 'This curve can be of anything. | Tap "f(t)": put time along the bottom.',
   },
   s6time: {
-    es: 'Si abajo pongo el tiempo, t, la cuenta es la misma: es la derivada temporal.',
-    en: 'If I put time, t, along the bottom, the calculation is the same: it is the derivative in time.',
+    es: 'Con el tiempo abajo, la cuenta es la misma: es la derivada temporal.',
+    en: 'With time along the bottom, the calculation is the same: it is the derivative in time.',
   },
   s6space: {
-    es: 'Si abajo pongo el espacio, x, la cuenta es la misma: es la derivada espacial.',
-    en: 'If I put space, x, along the bottom, the calculation is the same: it is the derivative in space.',
+    es: 'Con el espacio abajo, la cuenta es la misma: es la derivada espacial.',
+    en: 'With space along the bottom, the calculation is the same: it is the derivative in space.',
   },
   decimals: { es: (value) => withComma(value.toFixed(2)), en: (value) => value.toFixed(2) },
 
   /* ---------- 7 · Two things at once ---------- */
+  // each part: what it asks for, and (…Done) what it says once the reader has done it
   s7h: { es: '¿Y si cambian dos cosas a la vez?', en: 'What if two things change at once?' },
   s7drive: {
-    es: 'Conduzco. La hora también se mueve. ¿Cuál de las dos cambió mi temperatura?',
-    en: 'I drive. The hour moves too. Which one changed my temperature?',
+    es: 'Subo un puerto, y mientras conduzco pasan las horas. | Arrastra el coche cuesta arriba y mira mi termómetro.',
+    en: 'I drive up a mountain pass, and as I drive the hours go by. | Drag the car uphill and watch my thermometer.',
   },
-  s7hour: { es: 'Me quedo. Solo se mueve la hora.', en: 'I stay. Only the hour moves.' },
-  s7place: { es: 'La hora se queda. Solo me muevo yo.', en: 'The hour stays. Only I move.' },
+  s7driveDone: {
+    es: 'Mi temperatura ha cambiado. ¿Por la hora, o por el lugar?',
+    en: 'My temperature has changed. Because of the hour, or of the place?',
+  },
+  s7hour: {
+    es: 'Me quedo quieto. Solo se mueve la hora. | Arrastra el sol.',
+    en: 'I stay where I am. Only the hour moves. | Drag the sun.',
+  },
+  s7hourDone: {
+    es: 'Me quedo quieto. Solo se mueve la hora: esta curva es mi temperatura a cada hora.',
+    en: 'I stay where I am. Only the hour moves: this curve is my temperature at each hour.',
+  },
+  s7place: {
+    es: 'Ahora la hora se queda quieta. Solo me muevo yo. | Arrastra el coche.',
+    en: 'Now the hour stays. Only I move. | Drag the car.',
+  },
+  s7placeDone: {
+    es: 'La hora se queda quieta. Solo me muevo yo: esta curva es mi temperatura en cada lugar.',
+    en: 'The hour stays. Only I move: this curve is my temperature at each place.',
+  },
   s7names: {
-    es: 'Cada una tiene su propia pendiente. La ∂ dice: la otra está quieta.',
-    en: 'Each one has its own slope. The ∂ says: the other one is locked.',
+    es: 'Cada curva tiene su propia pendiente: su propia derivada. | La ∂ dice: la otra cosa está quieta. | Mueve el punto de cada curva.',
+    en: 'Each curve has its own slope: its own derivative. | The ∂ says: the other thing is held still. | Move the point of each curve.',
+  },
+  s7namesDone: {
+    es: 'Cada curva tiene su propia pendiente: su propia derivada. | La ∂ dice: la otra cosa está quieta. | ',
+    en: 'Each curve has its own slope: its own derivative. | The ∂ says: the other thing is held still. | ',
   },
   s7task: {
-    es: 'Mueve la hora y el lugar de modo que mi termómetro no cambie.',
-    en: 'Move the hour and the place so that my thermometer does not change.',
+    es: ' | Mueve la hora y el lugar de modo que mi termómetro no se mueva de la marca.',
+    en: ' | Move the hour and the place so that my thermometer stays on the mark.',
   },
-  s7kept: { es: 'Un cambio deshizo el otro.', en: 'One change undid the other.' },
+  s7kept: {
+    es: 'El termómetro sigue en la marca. | Un cambio ha deshecho el otro. | ',
+    en: 'The thermometer is still on the mark. | One change has undone the other. | ',
+  },
   s7hillhour: {
-    es: 'Mi temperatura es una colina. Mueve solo la hora: recorro la colina hacia un lado.',
-    en: 'My temperature is a hill. Move only the hour: I cross the hill one way.',
+    es: 'Mi temperatura es una colina. | Mueve solo la hora: recorro la colina hacia un lado.',
+    en: 'My temperature is a hill. | Move only the hour: I cross the hill one way.',
+  },
+  s7hillhourDone: {
+    es: 'Mi temperatura es una colina. Con el lugar quieto, la recorro hacia un lado.',
+    en: 'My temperature is a hill. With the place held still, I cross it one way.',
   },
   s7hillplace: {
-    es: 'Ahora mueve solo el lugar: recorro la colina hacia el otro lado.',
-    en: 'Now move only the place: I cross the hill the other way.',
+    es: ' | Ahora mueve solo el lugar: recorro la colina hacia el otro lado.',
+    en: ' | Now move only the place: I cross the hill the other way.',
+  },
+  s7hillplaceDone: {
+    es: 'Con la hora quieta, recorro la colina hacia el otro lado.',
+    en: 'With the hour held still, I cross the hill the other way.',
   },
   s7hillboth: {
-    es: 'Ahora las dos a la vez: arrástrame por la colina. Mis dos curvas son dos cortes de la colina.',
-    en: 'Now both at once: drag me over the hill. My two curves are two cuts of the hill.',
+    es: ' | Mis dos curvas son dos cortes de la colina. | Ahora las dos a la vez: arrástrame por la colina.',
+    en: ' | My two curves are two cuts of the hill. | Now both at once: drag me over the hill.',
   },
 
   /* ---------- 8 · A hill ---------- */
   s8h: { es: 'Una colina tiene dos pendientes', en: 'A hill has two slopes' },
   s8hill0: {
-    es: (touch) => `Estoy en una colina. Muéveme con ${touch ? 'la palanca' : 'las flechas del teclado'}. Arrastra para girar la colina.`,
-    en: (touch) => `I am on a hill. Move me with the ${touch ? 'stick' : 'arrow keys'}. Drag to turn the hill.`,
+    es: (touch) => `Estoy en una colina. | Muéveme con ${touch ? 'la palanca' : 'las flechas del teclado'}. Arrastra para girar la colina.`,
+    en: (touch) => `I am on a hill. | Move me with the ${touch ? 'stick' : 'arrow keys'}. Drag to turn the hill.`,
   },
   s8hill: {
     es: 'Mi altura cambia si voy hacia x, y también si voy hacia y.',
     en: 'My height changes if I go along x, and also if I go along y.',
   },
-  s8close: { es: 'Justo donde estoy, la colina es como una hoja plana.', en: 'Right where I am, the hill is like a flat sheet.' },
+  s8close: { es: 'De muy cerca, la colina es como una hoja plana.', en: 'From very close, the hill is like a flat sheet.' },
   s8plane: {
-    es: 'La pendiente en 3 dimensiones es un plano, no una recta.',
-    en: 'The slope in 3 dimensions is a plane, not a line.',
+    es: ' | De cerca, una curva es una recta. De cerca, una colina es una hoja plana. | ',
+    en: ' | From close, a curve is a straight line. From close, a hill is a flat sheet. | ',
   },
   s8cutX: {
     es: 'Corto la colina por donde estoy, a lo largo de x. El corte es una cuesta, con su pendiente.',
     en: 'I cut the hill where I am, along x. The cut is a climb, with its slope.',
   },
   s8lineX: {
-    es: 'La y está quieta: esta es la derivada parcial en x.',
-    en: 'The y is locked: this is the partial derivative in x.',
+    es: ' | La y está quieta: esta es la derivada parcial en x. | ',
+    en: ' | The y is held still: this is the partial derivative in x. | ',
   },
   s8cutY: {
     es: 'Ahora corto a lo largo de y. Sale otra cuesta, con otra pendiente.',
     en: 'Now I cut along y. Another climb comes out, with another slope.',
   },
   s8slopes: {
-    es: 'La hoja tiene dos pendientes: dos derivadas parciales.',
-    en: 'The sheet has two slopes: two partial derivatives.',
+    es: ' | La hoja tiene dos pendientes: dos derivadas parciales. | ',
+    en: ' | The sheet has two slopes: two partial derivatives. | ',
   },
   s8arrow: {
-    es: 'Juntas dan una flecha: señala hacia donde más se sube.',
-    en: 'Together they give an arrow: it points to where the climb is steepest.',
+    es: ' | Juntas dan una flecha: señala hacia donde más se sube. | ',
+    en: ' | Together they give an arrow: it points to where the climb is steepest. | ',
   },
   s8flat: {
-    es: 'Aquí la hoja está plana, y no hay flecha. Muéveme un poco.',
-    en: 'Here the sheet is flat, and there is no arrow. Move me a little.',
+    es: 'Aquí la hoja está plana, y no hay flecha. | Muéveme un poco.',
+    en: 'Here the sheet is flat, and there is no arrow. | Move me a little.',
   },
-  s8fog: { es: 'Otra colina, con niebla. Sigue la flecha hasta la cima.', en: 'Another hill, in fog. Follow the arrow to the top.' },
+  s8fog: {
+    es: 'Otra colina, con niebla. | Sigue la flecha hasta la cima.',
+    en: 'Another hill, in fog. | Follow the arrow to the top.',
+  },
   s8top: {
-    es: 'En la cima la hoja está plana: las dos derivadas valen cero.',
-    en: 'At the top the sheet is flat: both derivatives are zero.',
+    es: ' | En la cima la hoja está plana: las dos derivadas valen cero. | ',
+    en: ' | At the top the sheet is flat: both derivatives are zero. | ',
   },
 
   /* ---------- 9 · An arrow at every place ---------- */
   s9h: { es: 'Las derivadas dicen hacia dónde va el mundo', en: 'Derivatives say where the world goes' },
   s9stamp0: {
-    es: 'La flecha roja son las dos derivadas juntas: dice hacia dónde sube la colina. Arrastra para mover el punto.',
-    en: 'The red arrow is the two derivatives together: it says which way the hill goes up. Drag to move the point.',
+    es: 'La flecha roja son las dos derivadas juntas: dice hacia dónde sube la colina. | Arrastra el punto por la colina.',
+    en: 'The red arrow is the two derivatives together: it says which way the hill goes up. | Drag the point over the hill.',
   },
   s9stamp: {
-    es: 'En cada lugar las derivadas son otras, y la flecha es otra. La dejo marcada en el suelo. Sigue moviendo el punto.',
-    en: 'At each place the derivatives are different, and so is the arrow. I leave it marked on the ground. Keep moving the point.',
+    es: 'En cada lugar las derivadas son otras, y la flecha es otra. La dejo marcada en el suelo. | Sigue moviendo el punto.',
+    en: 'At each place the derivatives are different, and so is the arrow. I leave it marked on the ground. | Keep moving the point.',
+  },
+  s9stampDone: {
+    es: 'En cada lugar las derivadas son otras, y la flecha es otra. La dejo marcada en el suelo.',
+    en: 'At each place the derivatives are different, and so is the arrow. I leave it marked on the ground.',
   },
   s9above: {
-    es: 'Desde arriba queda un mapa de flechas: en cada lugar, hacia dónde cambian las cosas y cómo de rápido.',
-    en: 'From above, a map of arrows is left: at every place, which way things change and how fast.',
+    es: 'Desde arriba queda un mapa de flechas. | En cada lugar, hacia dónde cambian las cosas y cómo de rápido. | ',
+    en: 'From above, a map of arrows is left. | At every place, which way things change and how fast. | ',
   },
   s9hill0: {
-    es: 'Toca un lugar para ponerme ahí.',
-    en: 'Tap a place to put me there.',
+    es: ' | Toca un lugar del mapa para ponerme ahí.',
+    en: ' | Tap a place of the map to put me there.',
   },
   s9hill: {
-    es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. Juntas dicen hacia dónde voy, y cómo de rápido. Pulsa “un paso”.',
-    en: 'My arrow is two speeds: one along x, one along y. Together they say where I go, and how fast. Press "one step".',
+    es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. Juntas dicen hacia dónde voy, y cómo de rápido. | Pulsa “un paso”.',
+    en: 'My arrow is two speeds: one along x, one along y. Together they say where I go, and how fast. | Press "one step".',
   },
-  s9parts: {
-    es: (x, y) => `Aquí no hay colina, pero la flecha se hace igual, con dos velocidades: hacia la derecha, lo rápido que cambia “${x}”; hacia arriba, lo rápido que cambia “${y}”. Mueve la bola.`,
-    en: (x, y) => `There is no hill here, but the arrow is made the same way, from two speeds: to the right, how fast "${x}" changes; upwards, how fast "${y}" changes. Move the ball.`,
+  s9hillDone: {
+    es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. | Cada paso es una regla de tres: sigo mi flecha un rato, y miro la flecha del sitio nuevo. | ',
+    en: 'My arrow is two speeds: one along x, one along y. | Each step is a rule of three: I follow my arrow for a while, and look at the arrow of the new place. | ',
   },
   s9many: {
-    es: 'Ahora pon más coches. Toca más lugares, y pulsa “un paso”.',
-    en: 'Now put more cars. Tap more places, and press "one step".',
+    es: ' | Ahora pon más coches: toca más lugares, y pulsa “un paso”.',
+    en: ' | Now put more cars: tap more places, and press "one step".',
   },
-  s9flow: { es: 'Con pasos muy pequeños, el camino fluye. Pulsa ▶.', en: 'With very small steps, the way flows. Press ▶.' },
-  s9bare: { es: 'La colina se va. Las flechas se quedan, y bastan para moverse.', en: 'The hill goes. The arrows stay, and they are enough to move.' },
-  s9comb: {
-    es: 'Ahora las flechas las pones tú. Péinalas con el dedo, también en círculo, y toca para soltar bolas.',
-    en: 'Now the arrows are yours. Comb them with your finger, in a circle too, and tap to drop balls.',
+  s9manyDone: {
+    es: 'Cada coche sigue la flecha del lugar donde está.',
+    en: 'Each car follows the arrow of the place where it is.',
+  },
+  s9flow: { es: 'Con pasos muy pequeños, el camino fluye. | Pulsa ▶.', en: 'With very small steps, the way flows. | Press ▶.' },
+  s9flowDone: { es: 'Con pasos muy pequeños, el camino fluye.', en: 'With very small steps, the way flows.' },
+  s9bare: {
+    es: 'La colina se va. | Las flechas se quedan, y bastan para moverse. | ',
+    en: 'The hill goes. | The arrows stay, and they are enough to move. | ',
   },
   s9comb0: {
-    es: 'Ahora las flechas las pones tú. Péinalas con el dedo, también en círculo, toca para soltar bolas y pulsa ▶.',
-    en: 'Now the arrows are yours. Comb them with your finger, in a circle too, tap to drop balls and press ▶.',
+    es: 'Ahora las flechas las pones tú. | Péinalas con el dedo, también en círculo. Toca para soltar bolas, y pulsa ▶.',
+    en: 'Now the arrows are yours. | Comb them with your finger, in a circle too. Tap to drop balls, and press ▶.',
   },
-  // in the tries of a thing of the world, after its sentence, until the reader knows what to do
-  s9try: { es: 'Suelta la bola en el aro y pulsa ▶.', en: 'Let the ball go in the ring and press ▶.' },
+  s9comb: {
+    es: 'Ahora las flechas las pones tú. | Péinalas con el dedo, también en círculo, y toca para soltar bolas.',
+    en: 'Now the arrows are yours. | Comb them with your finger, in a circle too, and tap to drop balls.',
+  },
+  s9combDone: {
+    es: 'Ahora las flechas las pones tú: las bolas van por donde las peinas.',
+    en: 'Now the arrows are yours: the balls go the way you comb them.',
+  },
+  // in a step of a thing of the world, in red: what the reader has not done yet
+  s9move: { es: 'Mueve la bola.', en: 'Move the ball.' },
+  s9moveArrow: { es: 'Mueve la bola y mira su flecha.', en: 'Move the ball and watch its arrow.' },
+  s9press: { es: 'Pulsa ▶.', en: 'Press ▶.' },
+  s9ring: { es: 'Suelta la bola en el aro.', en: 'Let the ball go in the ring.' },
+  s9other: {
+    es: (thing) => `Ahora otra cosa del mundo: toca “${thing}”.`,
+    en: (thing) => `Now another thing of the world: tap "${thing}".`,
+  },
+  s9parts: {
+    es: (x, y) => `Aquí no hay colina, pero la flecha se hace igual, con dos velocidades: hacia la derecha, lo rápido que cambia “${x}”; hacia arriba, lo rápido que cambia “${y}”.`,
+    en: (x, y) => `There is no hill here, but the arrow is made the same way, from two speeds: to the right, how fast "${x}" changes; upwards, how fast "${y}" changes.`,
+  },
   // each thing of the world in three steps: what it is and its two numbers; the ball; the arrows
   s9pendulum1: {
     es: 'Un péndulo. En cada instante tiene un ángulo y una velocidad.',
@@ -337,12 +498,12 @@ export const TEXTS = {
     en: 'A planet turns around its sun. It has a distance to the sun and a speed at which it moves away.',
   },
   s9planets2: {
-    es: 'La bola es el planeta: más a la derecha, más lejos del sol; más arriba, se aleja más deprisa. Muévela.',
-    en: 'The ball is the planet: further right, farther from the sun; further up, moving away faster. Move it.',
+    es: 'La bola es el planeta: más a la derecha, más lejos del sol; más arriba, se aleja más deprisa.',
+    en: 'The ball is the planet: further right, farther from the sun; further up, moving away faster.',
   },
   s9planets3: {
-    es: 'Las flechas son su regla: el sol tira del planeta, y el giro lo empuja hacia fuera. Pulsa ▶.',
-    en: 'The arrows are its rule: the sun pulls the planet, and the turning pushes it outwards. Press ▶.',
+    es: 'Las flechas son su regla: el sol tira del planeta, y el giro lo empuja hacia fuera.',
+    en: 'The arrows are its rule: the sun pulls the planet, and the turning pushes it outwards.',
   },
   s9epidemic1: {
     es: 'Una epidemia. En cada instante hay una parte de sanos y una parte de enfermos.',
@@ -421,20 +582,20 @@ export const TEXTS = {
     en: 'A lot of speed.',
   },
   s9planets4: {
-    es: 'Suelta la bola en el aro. El planeta está cerca del sol, y no se aleja. Pulsa ▶.',
-    en: 'Let the ball go in the ring. The planet is near the sun, and not moving away. Press ▶.',
+    es: 'El planeta está cerca del sol, y no se aleja.',
+    en: 'The planet is near the sun, and not moving away.',
   },
   s9planets5: {
-    es: 'Ahora más a la derecha. Misma altura: no se aleja. Solo está más lejos. Pulsa ▶.',
-    en: 'Now further right. Same height: not moving away. It is only farther. Press ▶.',
+    es: 'Misma altura: no se aleja. Solo está más lejos del sol.',
+    en: 'Same height: not moving away. It is only farther from the sun.',
   },
   s9planets6: {
-    es: 'Ahora hacia arriba. Igual de lejos, pero se aleja despacio. Pulsa ▶.',
-    en: 'Now upwards. As far, but moving away slowly. Press ▶.',
+    es: 'Igual de lejos que antes, pero se aleja despacio.',
+    en: 'As far as before, but moving away slowly.',
   },
   s9planets7: {
-    es: 'Más arriba todavía: se aleja deprisa. Pulsa ▶.',
-    en: 'Higher still: moving away fast. Press ▶.',
+    es: 'Más arriba todavía: se aleja deprisa.',
+    en: 'Higher still: moving away fast.',
   },
   s9epidemic4: {
     es: 'Hay pocos sanos y pocos enfermos.',
@@ -629,8 +790,8 @@ export const TEXTS = {
     en: 'Moving away fast.',
   },
   s9end: {
-    es: 'El mundo no sabe a dónde va. Solo sabe cómo cambia a corto plazo. A infinitamente corto plazo. Eso es una ecuación diferencial.',
-    en: 'The world does not know where it is going. It only knows how it changes in the short run. In the infinitely short run. That is a differential equation.',
+    es: ' | El mundo no sabe a dónde va. Solo sabe cómo cambia a corto plazo. A infinitamente corto plazo. Eso es una ecuación diferencial. | ',
+    en: ' | The world does not know where it is going. It only knows how it changes in the short run. In the infinitely short run. That is a differential equation. | ',
   },
   s9step: { es: 'un paso', en: 'one step' },
   s9high: { es: 'altura del medio', en: 'height of the middle' },

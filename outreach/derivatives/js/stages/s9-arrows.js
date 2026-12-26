@@ -25,7 +25,7 @@
      end      once three of them are seen whole: the last sentence. The seven are still there
    Nothing moves unless the reader has pressed the button that starts the flow. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, setVisible, tell, tellWords } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 import { createTrail } from '../scenes/trail.js';
@@ -284,7 +284,6 @@ export default function setup() {
   let ended = false;            // has the reader got to it?
   let placed = false;           // in a try: is the ball where the ring says?
   let tried = false;            // in a try: has the reader started the flow from there?
-  let taught = null;            // the thing of the world with whose tries the reader has learnt what to do in one
   let past = [];                // the ways of the tries before: { way, color }
   let finger = null;            // { at, from, moved }: a finger on the sheet
   let around = 0;               // the angle of the planet around its sun
@@ -335,19 +334,30 @@ export default function setup() {
           : from('world') && shown === ARROWS && !flowed ? playButton
             : !flowing && !tried && atRing() ? playButton
               : from('world') && shown === STEPS - 1 && tried ? ruleButtons[nextUnseen()] : undefined);
-    if (closing) say(line, 's9end');
-    else if (from('world') && shown === PARTS) say(line, 's9parts', t(RULES[rule].axes[0]), t(RULES[rule].axes[1]));
-    // the sentences of a thing keep their numbers: the step of the two parts is between its second and its third
-    else if (from('world')) {
-      say(line, 's9' + rule + (shown < PARTS ? shown + 1 : shown));
-      // the planets say what to do in a try; a reader whose first tries are of another thing is told there
-      if (target() && rule !== 'planets' && (taught ?? rule) === rule) line.append(' ' + t('s9try'));
-    }
+    if (closing) tell(line, 's9end');
+    else if (from('world')) tellWords(line, worldWords());
     else {
+      // before the reader has begun what the part asks for; and once it is done, where its words say so
       const first = { stamp: stamped.size === 0, hill: dropped === 0, flow: !flowing && nobodyGoes(), comb: !flowed }[name()];
-      say(line, 's9' + (first ? { stamp: 'stamp0', hill: 'hill0', flow: 'hill0', comb: 'comb0' }[name()] : name()));
+      const done = canGoOn() && ['stamp', 'hill', 'many', 'comb'].includes(name());
+      tell(line, 's9' + (first ? { stamp: 'stamp0', hill: 'hill0', flow: 'hill0', comb: 'comb0' }[name()]
+        : done ? name() + 'Done' : name() === 'flow' && flowed ? 'flowDone' : name()));
     }
     parts();
+  }
+  /* The words of a step of a thing of the world: what the step says and, in red, what the reader has
+     not done yet. The sentences of a thing keep their numbers: the step of the two parts of an
+     arrow is between its second and its third. */
+  function worldWords() {
+    const see = shown === PARTS ? t('s9parts')(t(RULES[rule].axes[0]), t(RULES[rule].axes[1])) : t('s9' + rule + (shown < PARTS ? shown + 1 : shown));
+    let todo = null;
+    if (shown === 1) todo = t('s9move');
+    else if (shown === PARTS) todo = t('s9moveArrow');
+    else if (shown === ARROWS) todo = flowed ? null : t('s9press');
+    else if (shown > ARROWS && !tried) todo = atRing() ? t('s9press') : t('s9ring');
+    // after its last try: another thing, until enough of them have been seen
+    else if (shown === STEPS - 1 && !canGoOn() && nextUnseen()) todo = t('s9other')(t(nextUnseen()));
+    return see + (todo ? ' | ' + todo : '');
   }
 
   /* ---------- the arrows ---------- */
@@ -494,10 +504,7 @@ export default function setup() {
     }
     flowing = !flowing;
     flowed = true;
-    if (placed) {
-      tried = true;
-      taught ??= rule;
-    }
+    if (placed) tried = true;
     update();
   });
   for (const key of WORLD) {

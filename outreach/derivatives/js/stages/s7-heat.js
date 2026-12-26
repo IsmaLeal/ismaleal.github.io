@@ -30,7 +30,7 @@
    What is of the hour is drawn in the colour ALONG_T, what is of the place in the colour REAL:
    the colours of the cuts along y and along x of stage 8. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, setVisible, tell } from '../dom.js';
 import { COLOR, REAL, big, clear, dot, drawLock, label, openCanvas, pulseAt, stroke } from '../draw.js';
 import { positionAt, speedAt } from '../car.js';
 import { placePlot } from '../plot.js';
@@ -144,7 +144,9 @@ export default function setup() {
   function update() {
     setVisible(nextButton, canGoOn());
     lead(canGoOn() ? nextButton : undefined);
-    say(line, name() === 'task' && kept ? 's7kept' : 's7' + name());
+    // a part whose drag has been done says what it has shown, and no longer what to do
+    const done = canGoOn() && ['drive', 'hour', 'place', 'names', 'hillhour', 'hillplace'].includes(name());
+    tell(line, name() === 'task' && kept ? 's7kept' : 's7' + name() + (done ? 'Done' : ''));
     parts();
   }
 

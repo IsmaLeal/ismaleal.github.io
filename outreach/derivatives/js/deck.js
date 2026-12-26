@@ -14,6 +14,7 @@
 import { byId } from './dom.js';
 import { clamp } from './math.js';
 import { t, onLanguageChange, startLanguage } from './i18n.js';
+import { lightOrders } from './glint.js';
 
 const deck = byId('deck');
 const sections = [...document.querySelectorAll('.stage')];
@@ -72,7 +73,14 @@ function setActive(index) {
   stageAt(activeIndex)?.leave?.();
   activeIndex = index;
   stageAt(activeIndex)?.enter?.();
+  markHere();
   updateNavigation();
+}
+
+/* The section that fills the screen has the class "here": what should run only there goes by it
+   (the light round what to do now, in ../derivatives.css). */
+function markHere() {
+  sections.forEach((section, index) => section.classList.toggle('here', index === activeIndex));
 }
 
 /* The browser calls the observer whenever a section crosses 0 %, SEEN_FRACTION or ACTIVE_FRACTION
@@ -136,6 +144,8 @@ export function startDeck(stageById) {
     updateNavigation();
   });
   startLanguage();
+  lightOrders();
+  markHere();
 
   startAnimation();
 }

@@ -12,7 +12,7 @@
    The colours are those of stages 4 and 5: the curve REAL, what goes up GUESS, the step in ink;
    the straight line through the two points has its own colour, LINE. */
 import { TAU, clamp } from '../math.js';
-import { byId, createLead, createParts, pointerPosition, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, pointerPosition, setVisible, tell } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
 import { t } from '../i18n.js';
 
@@ -74,8 +74,10 @@ export default function setup() {
     setVisible(nextButton, canGoOn());
     for (const button of Object.values(letterButtons)) setVisible(button, name() === 'time');
     lead(canGoOn() ? nextButton : name() === 'time' && !seenTime ? letterButtons.t : undefined);
-    const key = name() === 'shrink' && !tiny() ? 'shrink0' : name() === 'time' && letter === 'x' && seenTime ? 'space' : name();
-    say(line, 's6' + key, letter);
+    // the last part: before the time has been put along the bottom, with it there, and with the space again
+    const key = name() === 'shrink' && !tiny() ? 'shrink0'
+      : name() !== 'time' ? name() : letter === 't' ? 'time' : seenTime ? 'space' : 'time0';
+    tell(line, 's6' + key, letter);
     parts();
   }
 

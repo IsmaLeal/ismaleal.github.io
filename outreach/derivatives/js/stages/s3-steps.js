@@ -6,7 +6,7 @@
                 which starts where the link before it ended and goes as fast as the speedometer says
                 at its start. The reader chooses with the slider how many links the chain has, and
                 the chain closes on the curve */
-import { byId, createLead, createParts, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, say, setVisible, tell } from '../dom.js';
 import { GUESS, REAL, big, clear, dot, openCanvas, penStroke, stroke } from '../draw.js';
 import { drawSpeedometer, positionAt, speedAt } from '../car.js';
 import { drawCarAt, drawRoad, drawTimeAxis, placePlot } from '../plot.js';
@@ -69,8 +69,11 @@ export default function setup() {
     setVisible(ask, phase === 'comparing');
     lead(phase === 'parked' ? goButton : phase === 'driven' ? oneButton : undefined);
     slider.classList.toggle('hint', phase === 'comparing' && !smoothSeen);
-    say(askWords, 's3ask', LINK_COUNTS[Number(slider.value)]);
-    say(line, smoothSeen && Number(slider.value) === LINK_COUNTS.length - 1 ? 's3smooth' : 's3line');
+    const count = LINK_COUNTS[Number(slider.value)];
+    say(askWords, 's3ask', count);
+    if (phase !== 'comparing') tell(line, 's3' + phase);
+    else if (count === 1) tell(line, 's3first', Math.round(speedAt(0)));
+    else tell(line, Number(slider.value) === LINK_COUNTS.length - 1 ? 's3smooth' : 's3more', count);
     parts();
   }
   /* The slider goes to this number of links. */

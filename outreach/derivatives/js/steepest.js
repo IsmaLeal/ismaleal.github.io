@@ -23,7 +23,7 @@
      others                     the derivatives of earlier stages, [{ top, bottom }], for the last step
      missWords(hours)           what the sentence of a miss says of the place chosen */
 import { TAU, clamp, mix, smoothStep } from './math.js';
-import { byId, createLead, createParts, pointerPosition, say, setVisible } from './dom.js';
+import { byId, createLead, createParts, pointerPosition, setVisible, tell } from './dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pencilLine, pulseAt, stroke, textWidth } from './draw.js';
 import { FASTEST_AT, positionAt, speedAt } from './car.js';
 import { drawRuleOfThree, drawTimeAxis, placePlot } from './plot.js';
@@ -74,10 +74,10 @@ export function setupSteepest(id, scene, { intro = false } = {}) {
       : asking() && dragged && answer === 'none' ? hereButton
         : step >= 0 && step < lastStep ? nextButton : undefined);
 
-    if (shown < 1) say(line, id + 'intro');
-    else if (step >= 0) say(line, id + STEP_KEYS[step]);
-    else if (answer === 'miss') say(line, id + 'miss', scene.missWords(hours));
-    else say(line, id + 'start');
+    if (shown < 1) tell(line, id + (showing ? 'introRun' : 'intro'));
+    else if (step >= 0) tell(line, id + STEP_KEYS[step]);
+    else if (answer === 'miss') tell(line, id + 'miss', scene.missWords(hours));
+    else tell(line, id + (dragged ? 'found' : 'start'));      // once the knob has been moved: how to answer
     parts();
   }
   /* The parts: the intro, if any; the question; and the steps of the ending. */

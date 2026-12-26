@@ -10,7 +10,7 @@
    Inside this file times are in hours from NOW and positions in km from where the car is at
    NOW, so that enlarging the graph is dividing the numbers of its range. */
 import { clamp, mix, smoothStep } from '../math.js';
-import { byId, createLead, createParts, say, setVisible } from '../dom.js';
+import { byId, createLead, createParts, setVisible, tell } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, openCanvas, stroke } from '../draw.js';
 import { NOW, SPEED_NOW, drawSpeedometer, positionAt, speedAt } from '../car.js';
 import { drawCarAt, drawRoad, drawTimeAxis, placePlot, rangeBetween, roadMarks } from '../plot.js';
@@ -87,23 +87,16 @@ export default function setup() {
     });
     lead(canGo ? goButton : moving ? undefined : next);
 
-    if (arrival < 1) say(line, 's2start');
-    else if (selected < 0) say(line, 's2now', SPEED_NOW);
-    else if (selected === 0) {
-      // the hour: one sentence, from the button to the end of the drive; then, in a paragraph of
-      // its own, what the button that comes with it is for
-      say(line, 's2brake', missOf(0));
-      if (driven[0] === 1) {
-        const more = document.createElement('span');
-        more.className = 'more';
-        say(more, 's2shorter');
-        line.append(more);
-      }
+    if (arrival < 1) tell(line, arriving ? 's2arriving' : 's2start');
+    else if (selected < 0) tell(line, 's2now', SPEED_NOW);
+    // a prediction not driven yet: its rule, and while the car is not driving, what to press
+    else if (driven[selected] < 1) {
+      tell(line, (selected === 0 ? 's2hour' : 's2rule') + (driving ? 'Run' : ''), SPEED_NOW, t(HORIZONS[selected].key), SPEED_NOW * HORIZONS[selected].ahead);
     }
-    else if (driven[selected] < 1) say(line, 's2rule', SPEED_NOW, t(HORIZONS[selected].key), SPEED_NOW * HORIZONS[selected].ahead);
+    else if (selected === HORIZONS.length - 1) tell(line, 's2last', missOf(selected));
     // once the reader has been at the shortest time, a longer one does not miss by "only" so much
-    else if (lastReached && selected < HORIZONS.length - 1) say(line, 's2missed', t(HORIZONS[selected].key), missOf(selected));
-    else say(line, 's2miss', missOf(selected));
+    else if (lastReached) tell(line, 's2missed', t(HORIZONS[selected].key), missOf(selected));
+    else tell(line, selected === 0 ? 's2brake' : 's2miss', missOf(selected), t(HORIZONS[selected + 1].key));
     parts();
   }
 
