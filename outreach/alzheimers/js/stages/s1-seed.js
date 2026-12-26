@@ -1,7 +1,8 @@
 /* Stage 1 · the reader seeds a region, and the protein spreads along the connections: the model without
    clearance, which comes in the last stage, so that the colours get to the end of their scale.
    First only words: what to try. The button under them brings the brain (class "asking" of the
-   section, until then), with a dare and, until the first seed, a line under the brain, where the name of the region goes later.
+   section, until then), alone, with a line under it until the first seed, where the name of the region goes later.
+   The dare comes when the first seed has filled the whole brain (class "dared" of the section), and then stays.
    A small button beside the time brings those words back.
    Beside the dare, a small button shows its answer: the brainstem, which is joined to both sides alike. With a seed,
    another one under the brain empties it. */
@@ -47,7 +48,10 @@ export default function setup(world) {
       const conc = seed === null ? null : world.run([seed], false).c[k];
       brain.show(conc, { phase: k * DROPS_PER_STEP * (world.steps / FRAMES) });
       say(byId("s1read"), conc ? regionName(regions[seed], language()) : "");
-      if (conc && (k === FRAMES - 1 || conc.every((c) => c > FULL))) done = true;
+      if (conc && (k === FRAMES - 1 || conc.every((c) => c > FULL))) {
+        done = true;
+        byId("s1").classList.add("dared");        // the whole brain is full: the dare comes
+      }
       if (active) setHighlighted(byId("next"), done);
     },
   });

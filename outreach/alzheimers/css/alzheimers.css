@@ -110,8 +110,15 @@ body { font-size: 1rem; }
 .stage .intro { display: none; }
 .stage.asking .intro { display: block; grid-column: 1 / -1; align-self: center; justify-self: center; max-width: 36rem; margin: auto; }
 .stage.asking .txt, .stage.asking .fig { display: none; }
-/* then the brain, with the dare beside it; until the first seed, a line under the brain says what to do */
-.stage#s1 .dare { font-size: 1.3rem; line-height: 1.35; }
+/* then the brain, alone, with a line that says what to do until the first seed. The dare has its place from the start
+   and comes into it, lit for a moment, when the first seed has filled the whole brain (.dared, js/stages/s1-seed.js) */
+.stage#s1 .dare { font-size: 1.3rem; line-height: 1.35; opacity: 0; visibility: hidden; transform: translateY(0.5rem); border-radius: 0.4rem; transition: opacity 0.6s ease, transform 0.6s ease, visibility 0.6s; }
+.stage#s1.dared .dare { opacity: 1; visibility: visible; transform: none; animation: dare-in 2.2s ease-out; }
+@keyframes dare-in { from { box-shadow: 0 0 0 0.5rem rgba(205, 200, 122, 0.3); background: rgba(205, 200, 122, 0.3); } to { box-shadow: 0 0 0 0.5rem rgba(205, 200, 122, 0); background: rgba(205, 200, 122, 0); } }
+@media (prefers-reduced-motion: reduce) { .stage#s1 .dare { transition: none; } .stage#s1.dared .dare { animation: none; } }
+.stage#s1 .dare .quiet { font-size: 1em; padding: 0.2rem 0.8rem 0.3rem; }        /* its answer: a little larger than the other small buttons */
+/* the switch of the connections is much smaller here (3/7 of its length): the brain is what is asked about */
+.stage#s1 .edges { transform: scale(0.43); transform-origin: 0 50%; }
 /* small and grey, beside the dare: its answer */
 .stage .quiet {
   position: relative; font: inherit; font-size: 0.8em; line-height: 1.2; padding: 0.1rem 0.55rem 0.2rem; vertical-align: baseline; white-space: nowrap;
