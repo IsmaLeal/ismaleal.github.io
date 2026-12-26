@@ -111,20 +111,25 @@ export const TEXTS = {
     en: 'In the real world nothing always goes equally fast.',
   },
   s2now: {
-    es: (speed) => `Ahora mismo voy a ${speed} km/h. Hago lo de antes: una regla de tres, que es alargar la recta. | Toca “1 hora”.`,
-    en: (speed) => `Right now I am going at ${speed} km/h. I do as before: a rule of three, which is to extend the line. | Tap "1 hour".`,
+    es: (speed) => `Ahora mismo voy a ${speed} km/h. | Haz lo de antes: arrastra el coche hasta donde estaré dentro de 1 hora.`,
+    en: (speed) => `Right now I am going at ${speed} km/h. | Do as before: drag the car to where I will be in 1 hour.`,
+  },
+  // the ghost has been let go away from where the rule of three says
+  s2astray: {
+    es: (speed) => `A ${speed} km/h, en 1 hora se hacen ${speed} km. | Lleva el coche hasta la marca de ${speed} km.`,
+    en: (speed) => `At ${speed} km/h, in 1 hour one goes ${speed} km. | Take the car to the mark of ${speed} km.`,
   },
   hour: { es: '1 hora', en: '1 hour' },
   minute: { es: '1 minuto', en: '1 minute' },
   second: { es: '1 segundo', en: '1 second' },
   // a prediction: its rule, before the drive and during it
   s2hour: {
-    es: (speed, time, km) => `A ${speed} km/h, en ${time} haré ${withComma(distance(km))}. | Pulsa ▶ y compruébalo.`,
-    en: (speed, time, km) => `At ${speed} km/h, in ${time} I will go ${distance(km)}. | Press ▶ and check it.`,
+    es: (speed, time, km) => `Regla de tres: a ${speed} km/h, en ${time} haré ${withComma(distance(km))}. | Pulsa ▶ y compruébalo.`,
+    en: (speed, time, km) => `Rule of three: at ${speed} km/h, in ${time} I will go ${distance(km)}. | Press ▶ and check it.`,
   },
   s2hourRun: {
-    es: (speed, time, km) => `A ${speed} km/h, en ${time} haré ${withComma(distance(km))}.`,
-    en: (speed, time, km) => `At ${speed} km/h, in ${time} I will go ${distance(km)}.`,
+    es: (speed, time, km) => `Regla de tres: a ${speed} km/h, en ${time} haré ${withComma(distance(km))}.`,
+    en: (speed, time, km) => `Rule of three: at ${speed} km/h, in ${time} I will go ${distance(km)}.`,
   },
   s2rule: {
     es: (speed, time, km) => `La misma regla, para ${time}: a ${speed} km/h, ${withComma(distance(km))}. | Pulsa ▶.`,

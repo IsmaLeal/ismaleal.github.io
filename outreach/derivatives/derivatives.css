@@ -352,8 +352,9 @@ html {
 }
 
 /* ---------- figures dragged up and down ----------
-   On stage 1 a finger moving up or down moves the ghost of the car, and does not scroll the page. */
-#c1 {
+   On stages 1 and 2 a finger moving up or down moves the ghost of the car, and does not scroll the page. */
+#c1,
+#c2 {
   touch-action: none;
 }
 
