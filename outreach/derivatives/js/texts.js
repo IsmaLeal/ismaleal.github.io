@@ -157,8 +157,8 @@ export const TEXTS = {
     en: (time, km) => `In ${time}, the rule misses by ${distance(km)}.`,
   },
 
-  /* ---------- 3 · Small steps ---------- */
-  s3h: { es: 'De regla de 3 en regla de 3...', en: 'From rule of 3 to rule of 3...' },
+  /* ---------- 3 · From rule to rule ---------- */
+  s3h: { es: 'De regla en regla', en: 'From rule to rule' },
   s3parked: {
     es: 'El mismo coche, y su viaje entero: dos horas. | Pulsa ▶.',
     en: 'The same car, and its whole trip: two hours. | Press ▶.',
@@ -168,25 +168,30 @@ export const TEXTS = {
     en: 'The same car, and its whole trip: two hours.',
   },
   s3driven: {
-    es: 'Quiero predecir todo el viaje con reglas de tres. La velocidad me la da el velocímetro. | Pulsa “Usar 1 regla de 3”.',
-    en: 'I want to predict the whole trip with rules of three. The speedometer gives me the speed. | Press "Use 1 rule of 3".',
+    es: 'Quiero predecir ese viaje mirando solo el velocímetro. | Pulsa “Usar 1 regla de tres”.',
+    en: 'I want to predict that trip by looking only at the speedometer. | Press "Use 1 rule of three".',
   },
-  s3one: { es: 'Usar 1 regla de 3', en: 'Use 1 rule of 3' },
+  s3one: { es: 'Usar 1 regla de tres', en: 'Use 1 rule of three' },
   s3first: {
-    es: (speed) => `Una sola regla de tres para las dos horas: al salir iba a ${speed} km/h. Lo rojo es lo que falla. | Usa más reglas: mueve el control de abajo.`,
-    en: (speed) => `One rule of three for the two hours: I set off at ${speed} km/h. What is red is the miss. | Use more rules: move the slider below.`,
+    es: (speed) => `Una sola regla para las dos horas: salgo a ${speed} km/h y sigo así. | Usa más reglas: mueve el control de abajo.`,
+    en: (speed) => `One rule for the two hours: I set off at ${speed} km/h and keep to it. | Use more rules: move the slider below.`,
   },
   s3more: {
-    es: (count) => `${count} reglas de tres seguidas. Cada una mira el velocímetro al empezar. | Usa todavía más.`,
-    en: (count) => `${count} rules of three in a row. Each one reads the speedometer as it begins. | Use still more.`,
+    es: (count) => `${count} reglas seguidas: cada una mira el velocímetro al empezar. | Usa todavía más.`,
+    en: (count) => `${count} rules in a row: each one reads the speedometer as it begins. | Use still more.`,
   },
   s3smooth: {
-    es: (count) => `${count} reglas de tres seguidas. | Muchas reglas de tres pequeñas siguen la curva. | `,
-    en: (count) => `${count} rules of three in a row. | Many small rules of three follow the curve. | `,
+    es: (count) => `${count} reglas seguidas. | Solo con el velocímetro, muchas reglas pequeñas dan mi viaje entero. | `,
+    en: (count) => `${count} rules in a row. | With the speedometer alone, many small rules give my whole trip. | `,
   },
   s3ask: {
-    es: (count) => `¿Cuántas reglas de 3 quieres usar? ${count}`,
-    en: (count) => `How many rules of 3 do you want to use? ${count}`,
+    es: (count) => `¿Cuántas reglas de tres? ${count}`,
+    en: (count) => `How many rules of three? ${count}`,
+  },
+  // on the figure, at the end of the chain: how far it is from the car
+  s3miss: {
+    es: (km) => `falla por ${withComma(distance(km))}`,
+    en: (km) => `misses by ${distance(km)}`,
   },
 
   /* ---------- 4 · No speedometer ---------- */

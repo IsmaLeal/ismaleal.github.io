@@ -133,10 +133,9 @@ html {
   100% { background-color: transparent; }
 }
 
-/* On a computer what you saw before the idea came stays, in grey: the idea has its full strength.
-   On a narrow screen it goes, and the idea has its place (the block "a narrow screen"). */
+/* beside the idea, what you see is fainter: the idea has its full strength */
 .caption:has(.key) .see {
-  opacity: 0.5;
+  opacity: 0.62;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -430,16 +429,11 @@ html {
     font-size: 1.3rem;
   }
 
-  /* room for two lines of what you see and two of what to do now; with the idea, what you saw
-     before it goes, and the idea has its place */
+  /* room for four lines and the box of what to do now: no moment has more words than that */
   .stage .caption {
     min-height: 7.1em;
     font-size: 1.06rem;
     line-height: 1.3;
-  }
-
-  .caption:has(.key) .see {
-    display: none;
   }
 
   .caption .see + .key,
@@ -508,10 +502,6 @@ html {
     min-height: 0;
     font-size: 0.98rem;
     line-height: 1.25;
-  }
-
-  .caption:has(.key) .see {
-    display: none;
   }
 
   .stage .ctl {

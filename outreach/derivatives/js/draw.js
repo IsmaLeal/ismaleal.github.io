@@ -162,6 +162,24 @@ export function textWidth(ctx, text, size) {
   return width;
 }
 
+/* A few words on the drawing, beside the thing they are about: on a backing of the colour of the
+   page, so that what passes behind does not cross them. align: 'left' | 'center' | 'right';
+   base: 'top' | 'middle' | 'bottom': where (x, y) is on the words. */
+export function tag(ctx, text, x, y, options = {}) {
+  const { size = 13, color = COLOR.ink, align = 'left', base = 'middle', alpha = 1, italic = false } = options;
+  const width = textWidth(ctx, text, size), height = big(size);
+  const left = align === 'left' ? x : align === 'center' ? x - width / 2 : x - width;
+  const top = base === 'top' ? y : base === 'middle' ? y - height / 2 : y - height;
+  ctx.save();
+  ctx.globalAlpha = 0.82 * alpha;
+  ctx.fillStyle = COLOR.bg;
+  ctx.beginPath();
+  ctx.roundRect(left - 5, top - 3, width + 10, height + 6, 5);
+  ctx.fill();
+  ctx.restore();
+  label(ctx, text, x, top + height / 2, { size, color, align, base: 'middle', alpha, italic });
+}
+
 /* ---------- "touch this" marks ---------- */
 
 /* Goes back and forth between 0 and 1 about every 1.6 s: the rhythm of everything that pulses. */
