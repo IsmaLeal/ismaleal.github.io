@@ -119,14 +119,14 @@ export default function setup() {
   const beaten = new Set();           //         the stars that have been as wide as you, or wider
   let shareDone = false;              //         both have, and the finger is up
   let shareTrying = 0;
-  let won = false;                    // step 3: your corner has been closed below 60, and let go
+  let yours = YOUR_ANGLE;             // step 3: your corner, where the slider is; the slider itself moves before the page is told
+  let won = false;                    //         it has been closed below 60, and let go
 
   /* The triangle of a step. */
   function shapeOf(step) {
     if (step === TEAR) return START;
     if (step === FACE) return free;
     if (step === SHARE) return [starAt(-1, PINNED_ARM, YOUR_ANGLE), [0, 0], starAt(1, along, YOUR_ANGLE)];
-    const yours = Number(slider.value);
     return [starAt(-1, ARM, yours), [0, 0], starAt(1, ARM, yours)];
   }
 
@@ -148,7 +148,10 @@ export default function setup() {
       torn = [true, true, true];
       flown = [1, 1, 1];
     }
-    if (step === CLOSE && !won) slider.value = YOUR_ANGLE;
+    if (step === CLOSE && !won) {
+      yours = YOUR_ANGLE;
+      slider.value = yours;
+    }
     update();
   }, (step) => {
     // the step as the reader first found it (see createSteps)
@@ -211,7 +214,7 @@ export default function setup() {
     const { step } = steps;
     const done = isDone(step);
     setVisible(sliderLine, step === CLOSE);
-    byId('s3value').textContent = t('degrees')(Number(slider.value));
+    byId('s3value').textContent = t('degrees')(yours);
     if (done && step < CLOSE) steps.lead(steps.nextButton);
     else if (step === CLOSE && !done) steps.lead(sliderLine);
     else steps.lead();
@@ -220,9 +223,13 @@ export default function setup() {
     steps.say(done ? answered(step) : asked(step), !done);
   }
 
-  slider.addEventListener('input', update);
+  slider.addEventListener('input', () => {
+    steps.did();
+    yours = Number(slider.value);
+    update();
+  });
   slider.addEventListener('change', () => {       // the slider has been let go
-    if (Number(slider.value) < 60) won = true;
+    if (yours < 60) won = true;
     update();
   });
   stacked.addEventListener?.('change', update);
@@ -231,6 +238,27 @@ export default function setup() {
   document.fonts?.ready.then(() => {
     reserved = '';
     reserve();
+  });
+
+  steps.undoes({
+    get: () => ({
+      torn, flown, free, along, morph, glow, faceMoved, faceDone, faceTrying, shareMoved, beaten, shareDone, shareTrying,
+      yours, won,
+    }),
+    set(kept) {
+      ({
+        torn, flown, along, morph, glow, faceMoved, faceDone, faceTrying, shareMoved, shareDone, shareTrying, yours, won,
+      } = kept);
+      kept.free.forEach((point, i) => {
+        free[i] = point;
+      });
+      beaten.clear();
+      for (const star of kept.beaten) beaten.add(star);
+      slider.value = yours;
+      press = null;
+      attention = 0;
+      update();
+    },
   });
 
   /* ---------- where things are on the canvas ---------- */
@@ -289,6 +317,7 @@ export default function setup() {
       return;
     }
     faceMoved = true;
+    steps.did();
   }
 
   /* Step 1: is the short side the one between the stars? */
@@ -301,6 +330,7 @@ export default function setup() {
   function slideStar(distance) {
     along = clamp(distance, ...TRACK);
     shareMoved = true;
+    steps.did();
     const whole = wholeAngles(anglesOf(shapeOf(SHARE)));
     for (const star of [LEFT, RIGHT]) {
       if (whole[star] >= whole[ME]) beaten.add(star);
@@ -342,9 +372,15 @@ export default function setup() {
   element.addEventListener('pointerup', () => {
     if (!press) return;
     const { step } = steps;
-    if (step === TEAR) torn[press.corner] = true;
+    if (step === TEAR && !torn[press.corner]) {
+      torn[press.corner] = true;
+      steps.did();
+    }
     if (step === FACE && isGold()) faceDone = true;
-    if (step === SHARE && (beaten.size === 2 || shareTrying > GIVE_UP_SECONDS)) shareDone = true;
+    if (step === SHARE && !shareDone && (beaten.size === 2 || shareTrying > GIVE_UP_SECONDS)) {
+      shareDone = true;
+      steps.did();
+    }
     press = null;
     update();
   });

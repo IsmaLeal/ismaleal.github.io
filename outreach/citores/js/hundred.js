@@ -5,6 +5,7 @@
    createHundred(view) gives an object with
      skip()                they are all counted at once
      restart()             none is counted, as at the start
+     keep(), putBack(kept) how many are counted, as it is now and as it was
      draw(dt, area, yours, counting)
                            area: { x, y, width, height } free for them; yours: how many are lilac;
                            counting: are they being counted? They come out mixed, as the pairs do,
@@ -57,6 +58,11 @@ export function createHundred(view) {
       out = 0;
       sinceLast = 0;
       dots = null;
+    },
+    keep: () => ({ out, sinceLast }),
+    putBack(kept) {
+      if (kept.out < out) dots = null;
+      ({ out, sinceLast } = kept);
     },
     draw(dt, area, yours, counting) {
       if (counting) out = Math.min(COUNT, out + COUNT * dt / COUNT_SECONDS);

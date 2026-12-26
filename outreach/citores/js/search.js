@@ -9,10 +9,12 @@
 
    createSearch(field, list, onChoose)   field: the <input>, list: the <ul> under it;
                                          onChoose(id) gets the three letters of the IAU, or the
-                                         index of the star
+                                         index of the star, and calls show(id)
    gives an object with
      addStars(stars)   from now on it finds the stars too (see stars.js)
+     show(id)      writes that name in the field; null empties it
      clear()       empties the field
+     chosen()      the id of the name in the field, or null
      translate()   after a change of language */
 import { t } from './i18n.js';
 import { TEXTS } from './texts.js';
@@ -97,6 +99,7 @@ export function createSearch(field, list, onChoose) {
   let found = [];
   let marked = 0;
   let chosen = '';        // the name in the field when the reader leaves it without choosing
+  let chosenId = null;    // and whose it is
 
   const isOpen = () => !list.hidden;
 
@@ -121,8 +124,13 @@ export function createSearch(field, list, onChoose) {
     if (below > list.scrollTop) list.scrollTop = below;
   }
 
-  function choose({ id, name }) {
-    chosen = name;
+  function show(id) {
+    chosenId = id;
+    chosen = id === null ? '' : shownName(id);
+    field.value = chosen;
+  }
+
+  function choose({ id }) {
     close();
     field.blur();     // the keyboard of a phone goes away and leaves the sky in view
     onChoose(id);
@@ -193,6 +201,7 @@ export function createSearch(field, list, onChoose) {
     field.setAttribute('aria-label', t('s5searchLabel'));
     list.setAttribute('aria-label', t('s5searchLabel'));
     chosen = '';
+    chosenId = null;
     if (!isOpen()) field.value = '';
   }
   translate();
@@ -202,10 +211,9 @@ export function createSearch(field, list, onChoose) {
       stars = loaded;
       starList = starEntries(stars);
     },
-    clear() {
-      chosen = '';
-      field.value = '';
-    },
+    show,
+    clear: () => show(null),
+    chosen: () => chosenId,
     translate,
   };
 }

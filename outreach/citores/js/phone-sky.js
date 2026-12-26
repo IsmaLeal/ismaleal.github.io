@@ -33,7 +33,8 @@
    compass is read only while the phone lies more or less flat, to learn how far alpha is from the
    north, and alpha is followed from then on.
 
-   createPhoneSky(onAim, onState) gives { canTry, start(), stop(), turnNorth(degrees), knowsPlace() }.
+   createPhoneSky(onAim, onState) gives { canTry, start(), stop(), turnNorth(degrees), knowsPlace(), keep(),
+   putBack(kept) }.
      onAim(forward, up)   two directions among the stars, of length 1: where the back of the phone
                           points, and where the top of its screen points
      onState(state)       'asking', 'off', 'denied' (the reader said no to the sensor), 'noSensor' (no
@@ -41,7 +42,8 @@
                           following the phone 'on', 'flat' (the phone has to lie flat for a moment, for
                           the compass) or 'noNorth' (the reader has to drag the sky)
      turnNorth(degrees)   corrects by hand where the north is, clockwise
-     knowsPlace()         false while the place is a guess */
+     knowsPlace()         false while the place is a guess
+     keep(), putBack(kept)   as it is now, and as it was: it stops, or starts again */
 
 const DEGREE = Math.PI / 180;
 const NO_SENSOR_MS = 6000;     // without a single reading by then, say so; and go on listening
@@ -185,17 +187,17 @@ export function createPhoneSky(onAim, onState) {
     }, PLACE_OPTIONS);
   }
 
-  return {
+  const phone = {
     /* Worth offering: a device held in the hand, whose browser knows of orientation at all. */
     canTry: 'DeviceOrientationEvent' in window && window.matchMedia('(any-pointer: coarse)').matches,
     knowsPlace: () => placeKnown,
 
     /* Called from the tap on the button: Safari asks for the sensor only from inside a tap. The place
        is asked for once that is answered: of two questions at once, a browser may show only one. */
-    async start() {
+    async start(turned = 0) {
       attempt += 1;
       const mine = attempt;
-      byHand = 0;
+      byHand = turned;
       setState('asking');
       let answer = 'granted';
       try {
@@ -221,5 +223,16 @@ export function createPhoneSky(onAim, onState) {
     turnNorth(degrees) {
       byHand += degrees;
     },
+
+    keep: () => ({ state, byHand }),
+    putBack(kept) {
+      const isIdle = ['off', 'denied'].includes(state);
+      if (['off', 'denied'].includes(kept.state)) {
+        if (!isIdle || state !== kept.state) phone.stop();
+        if (kept.state === 'denied') setState('denied');
+      } else if (isIdle) phone.start(kept.byHand);
+      else byHand = kept.byHand;
+    },
   };
+  return phone;
 }

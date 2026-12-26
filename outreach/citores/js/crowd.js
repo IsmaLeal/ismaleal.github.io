@@ -8,7 +8,8 @@
      step(dt)      they move
      nearest(i)    the angle from that one to the one nearest to it, in degrees; 360 if it is alone
      narrowest()   the smallest of those angles
-     clear() */
+     clear()
+     keep(), putBack(kept)   as it is now, and as it was */
 import { clamp, mix, smoothStep } from './math.js';
 import { add, cross, dot, normalize, scale } from './space.js';
 
@@ -73,6 +74,11 @@ export function createCrowd(isFlat) {
     narrowest: () => Math.min(360, ...places.map((_, i) => crowd.nearest(i))),
     clear() {
       places.length = 0;
+    },
+    keep: () => ({ places, settling }),
+    putBack(kept) {
+      places.splice(0, places.length, ...kept.places);
+      settling = kept.settling;
     },
   };
   return crowd;

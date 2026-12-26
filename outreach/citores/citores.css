@@ -497,6 +497,26 @@ summary {
   pointer-events: auto;
 }
 
+/* ---------- the way back of a stage without steps ----------
+   A small button (.parts in ../outreach.css; createBack in js/dom.js) in the corner of the figure, where it takes
+   no room from anything. */
+.stage .cv .parts {
+  right: auto;
+  left: 0;
+  pointer-events: auto;
+}
+
+.cv .parts button {
+  position: relative;
+  background: rgba(0, 33, 71, 0.85);
+}
+
+.cv .parts button::after {        /* room for a finger */
+  content: "";
+  position: absolute;
+  inset: -0.35rem;
+}
+
 /* ---------- stage 4 ---------- */
 #s4anglel {
   flex: 1;

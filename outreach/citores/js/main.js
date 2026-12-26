@@ -20,7 +20,7 @@
      stars.js           the stars: where they are, their names, the counts over every pair
      deck.js            moving between stages, and the animation loop
      draw.js            drawing on a canvas: palette, pen, pencil, labels
-     dom.js             the page's elements, and the back / next steps of a stage
+     dom.js             the page's elements, the back / next steps of a stage, and taking back what has been done
      fresh.js           which texts are of now, and which have been read (on a computer)
      i18n.js            the language shown
      math.js            small numeric helpers

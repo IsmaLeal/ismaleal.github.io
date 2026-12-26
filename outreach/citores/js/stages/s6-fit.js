@@ -91,6 +91,23 @@ export default function setup() {
     return t('s6cCount')(count);
   }
 
+  steps.undoes({
+    get: () => ({
+      crowds: crowds.map((crowd) => crowd.keep()), since, settled, finished, guess, joining, joined, turn, spun,
+      names: placer.keep(),
+    }),
+    set(kept) {
+      crowds.forEach((crowd, i) => crowd.putBack(kept.crowds[i]));
+      ({ guess, joining, joined, turn, spun } = kept);
+      for (const step of [PAPER, SKY]) {
+        [since[step], settled[step], finished[step]] = [kept.since[step], kept.settled[step], kept.finished[step]];
+      }
+      placer.putBack(kept.names);
+      press = null;
+      update();
+    },
+  });
+
   function update() {
     const { step } = steps;
     const done = isDone(step);
@@ -106,8 +123,8 @@ export default function setup() {
     else if (done && step < TRUE) steps.lead(steps.nextButton);
     else if (canJoin) steps.lead(joinButton);
     else steps.lead();
-    // in the sky the row has more buttons: until next leads, back is only its arrow too (class short in ../../citores.css)
-    steps.backButton.classList.toggle('short', step === SKY && !done);
+    // with a star to put the row has more buttons: until next leads, back is only its arrow too (class short in ../../citores.css)
+    steps.backButton.classList.toggle('short', canAdd || (step !== TRUE && !done));
     // back, the four guesses and next: on a small phone the row is tighter (class crowded in ../../citores.css)
     steps.backButton.parentNode.classList.toggle('crowded', guessing);
     showKeyIdea(key, done ? `s6k${step}` : '');
@@ -120,6 +137,7 @@ export default function setup() {
   function addStar(place) {
     const { step } = steps;
     if (step === TRUE || (step === SKY && !guess) || isOver(step)) return;
+    steps.did();
     crowds[step].add(place);
     since[step] = 0;
     settled[step] = false;
@@ -130,6 +148,7 @@ export default function setup() {
   guessButtons.forEach((button, i) => {
     button.textContent = GUESSES[i];
     button.addEventListener('click', () => {
+      steps.did();
       guess = GUESSES[i];
       update();
     });
@@ -146,10 +165,12 @@ export default function setup() {
     addStar(add(scale(forward, -1), add(scale(right, x), scale(up, y))));
   });
   againButton.addEventListener('click', () => {
+    steps.did();
     crowds[steps.step].clear();
     update();
   });
   joinButton.addEventListener('click', () => {
+    steps.did();
     joining = true;
     update();
   });
@@ -176,6 +197,7 @@ export default function setup() {
     if (!press.moved && Math.hypot(x - press.x, y - press.y) < TAP) return;
     press.moved = true;
     if (steps.step !== PAPER) {
+      steps.did();
       spun = true;
       turn = combine(turn, combine(turnAbout([0, 1, 0], -ORBIT * (x - press.lastX)), turnAbout([1, 0, 0], -ORBIT * (y - press.lastY))));
     }

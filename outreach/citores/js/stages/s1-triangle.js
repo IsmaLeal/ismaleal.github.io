@@ -73,12 +73,22 @@ export default function setup() {
   }
 
   function answer(choice) {
+    steps.did();
     guess = choice;
     voyage.leave();
     update();
   }
   themButton.addEventListener('click', () => answer('them'));
   meButton.addEventListener('click', () => answer('me'));
+
+  steps.undoes({
+    get: () => ({ guess, finished, voyage: voyage?.keep() }),
+    set(kept) {
+      ({ guess, finished } = kept);
+      voyage.putBack(kept.voyage);
+      update();
+    },
+  });
 
   steps.goTo(0);
   loadStars().then((loaded) => {
@@ -87,6 +97,7 @@ export default function setup() {
     voyage.named = ['Vega', 'Deneb', 'Altair'].map(stars.find);
     voyage.lookAt(voyage.named, true);
     voyage.onPick = update;
+    voyage.onDeed = steps.did;
     voyage.onArrive = update;
     voyage.onReturn = () => {
       begin();

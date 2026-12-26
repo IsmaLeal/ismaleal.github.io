@@ -7,7 +7,7 @@
    of the sky are circles here. North is up and east at the left, as when lying with the head to
    the north. The sky is that of Citores, or of where the reader is if the reader says so. */
 import { clamp, TAU } from '../math.js';
-import { byId, say, createFold, createLead, pointerPosition } from '../dom.js';
+import { byId, say, createBack, createFold, createLead, pointerPosition } from '../dom.js';
 import { COLOR, YOU, big, openCanvas, clear, dot as drawDot, label, labelWidth, stroke, touchMark } from '../draw.js';
 import { t, currentLanguage } from '../i18n.js';
 import { loadStars, TINTS } from '../stars.js';
@@ -33,7 +33,7 @@ export default function setup() {
   const slider = byId('s7hour');
   const hereButton = byId('s7here');
   const lead = createLead('s7');
-  createFold('s7');
+  const fold = createFold('s7');
   const placer = createLabelPlacer();
 
   let stars = null;
@@ -41,13 +41,15 @@ export default function setup() {
   let failed = false;
   let place = CITORES;
   let night = nightAt(Date.now(), place.latitude, place.longitude);
+  let chosen = 0;                // where the slider is, in steps; the slider itself moves before the page is told
   let state = '';                // of the search for the reader's place: '', 'finding', 'noPlace' or 'yours'
+  let attempt = 0;               // each search for the place, and each way back, is another one: late answers to an old one do nothing
   let picks = [];                // what has been touched, none to two: the index of a star, or the id of a planet
   let measured = false;
   let time = 0;
   let sky = null;                // { axes, wanderers, sun }, at the hour of the slider
 
-  const hour = () => night.from + Number(slider.value) * STEP;
+  const hour = () => night.from + chosen * STEP;
   const clock = () => new Intl.DateTimeFormat(currentLanguage(), {
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: place.zone,
   }).format(hour());
@@ -67,12 +69,19 @@ export default function setup() {
     if (stars) picks = picks.filter((one) => heightOf(directionOf(one)) > 0);      // what has set is let go
   }
 
+  const lastStep = () => Math.round((night.to - night.from) / STEP);
+
   function setNight() {
     night = nightAt(Date.now(), place.latitude, place.longitude);
-    const last = Math.round((night.to - night.from) / STEP);
+    const last = lastStep();
     const now = Math.round((Date.now() - night.from) / STEP);
-    slider.max = last;
-    slider.value = now >= 0 && now <= last ? now : Math.min(USUAL_HOUR * 6, Math.round(last / 2));
+    chosen = now >= 0 && now <= last ? now : Math.min(USUAL_HOUR * 6, Math.round(last / 2));
+    showHour();
+  }
+
+  function showHour() {
+    slider.max = lastStep();
+    slider.value = chosen;
     setHour();
   }
 
@@ -121,24 +130,45 @@ export default function setup() {
   }
 
   slider.addEventListener('input', () => {
+    undo.did();
+    chosen = Number(slider.value);
     setHour();
     update();
   });
-  hereButton.addEventListener('click', () => {
+  function findPlace() {
+    attempt += 1;
+    const mine = attempt;
     state = 'finding';
     update();
     navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (mine !== attempt) return;
       place = { latitude: coords.latitude, longitude: coords.longitude, zone: undefined };
       state = 'yours';
       picks = [];
       setNight();
       update();
     }, () => {
-      if (state !== 'finding') return;       // the reader has gone on touching stars
+      if (mine !== attempt || state !== 'finding') return;       // the reader has gone on touching stars
       state = 'noPlace';
       picks = [];
       update();
     }, { timeout: 20000, maximumAge: 86400000 });
+  }
+  hereButton.addEventListener('click', () => {
+    undo.did();
+    findPlace();
+  });
+
+  const undo = createBack('s7', fold, {
+    get: () => ({ place, night, chosen, state, picks, measured, names: placer.keep() }),
+    set(kept) {
+      attempt += 1;
+      ({ place, night, chosen, state, picks, measured } = kept);
+      placer.putBack(kept.names);
+      showHour();
+      if (state === 'finding') findPlace();
+      else update();
+    },
   });
 
   /* ---------- touching ---------- */
@@ -162,8 +192,9 @@ export default function setup() {
     for (let i = 0; i < stars.count && stars.magnitude[i] < TOUCHABLE; i++) consider(i, stars.magnitude[i]);
     for (const { id } of sky.wanderers) consider(id, -2);
     const touched = picks.find((one) => gapTo(one) < ON_PICK && (best === null || gapTo(one) <= gapTo(best)));
+    if (touched === undefined && best === null) return;
+    undo.did();
     if (touched !== undefined) picks = picks.filter((one) => one !== touched);
-    else if (best === null) return;
     else picks = picks.length === 2 ? [best] : [...picks, best];
     if (state === 'noPlace' || state === 'finding') state = '';
     if (picks.length === 2) measured = true;

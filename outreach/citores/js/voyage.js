@@ -17,6 +17,8 @@
        onPick()       called when a star has been touched or let go, or the view dragged away
        onArrive()     called at the end of the way out
        onReturn()     called at the end of the way back
+       onDeed()       called when the reader has changed something: a star, the view, the zoom
+       act(change)    does a change that the wheel brings (see createUndoing in dom.js)
        alone          the sky is all there is on the screen: no hints, and the wheel only zooms
      what the stage reads:
        picks          the stars touched, none to two
@@ -34,6 +36,7 @@
        pickUp()             forgets the stars touched
        pick(star)           touches that star; with two touched, it is the first of another pair
        leave(), goBack()
+       keep(), putBack(kept)   the stars touched, the view and the way out, as they are now and as they were
        draw(dt)
    box: the element of the page whose place on the canvas is free for the figure; the sky itself
    fills the whole canvas. */
@@ -83,6 +86,7 @@ const ZOOM_PACE = 13;                       // per second: how quickly the view 
 const WHEEL_RESTS = 300;                    // ms without a turn of the wheel: the next one is another gesture
 const PINCH_WANDERS = 60;                   // px two fingers may slide together without leaving the place
 const ON_PICK = 26;                         // px from a star already touched: a tap there lets go of it
+const SETTLES = 0.8;                        // seconds: the words over the figure have unfolded
 const PERSON = 38;                          // px
 
 const rectsOverlap = (a, b) => (
@@ -97,7 +101,7 @@ export function createVoyage(view, box, stars) {
 
   const voyage = {
     wanted: [], suggested: null, constellations: null, named: [], canLook: false, alone: false,
-    onPick() {}, onArrive() {}, onReturn() {}, onAimDrag() {},
+    onPick() {}, onArrive() {}, onReturn() {}, onAimDrag() {}, onDeed() {}, act: (change) => change(),
     picks: [], place: 'ground', wandered: false,
   };
 
@@ -118,6 +122,7 @@ export function createVoyage(view, box, stars) {
   let glide = null;            // [x, y], px per second, while the sky glides on after a drag
   let aimed = null;            // the turn that the phone asks for, while it aims (see aim)
   const placer = createLabelPlacer();
+  let names = null;            // { kept, until }: just put back, those of then while the words over the figure unfold
   let spots = new Map();       // where each label was last put, so that it does not jump
 
   /* ---------- the figure's place on the canvas ---------- */
@@ -264,6 +269,29 @@ export function createVoyage(view, box, stars) {
     zoomLeft = null;
   };
 
+  voyage.keep = () => {
+    const { picks, place, wandered, suggested, wanted, named } = voyage;
+    return {
+      told: { picks, place, wandered, suggested, wanted, named },
+      sky: voyage.constellations?.keep() ?? null,
+      names: placer.keep(),
+      sway: time - swayFrom,
+      journey, arrived, groundTurn, viewRadius, turning, spaceTurn, triangle, orbited, zoomed, spaceZoom, spots,
+    };
+  };
+
+  voyage.putBack = (kept) => {
+    Object.assign(voyage, kept.told);
+    if (kept.sky) voyage.constellations.putBack(kept.sky);
+    ({
+      journey, arrived, groundTurn, viewRadius, turning, spaceTurn, triangle, orbited, zoomed, spaceZoom, spots,
+    } = kept);
+    names = { kept: kept.names, until: time + SETTLES };
+    view.stale = true;         // the frame goes to its place at once: on its way it could ask for another side of the triangle
+    swayFrom = time - kept.sway;
+    [glide, zoomLeft, press, pinch] = [null, null, null, null];
+  };
+
   /* Turns the view as if the sky had been dragged that many px. */
   function dragSky(dx, dy) {
     if (aimed && voyage.picks.length < 2) {      // the phone decides where the view looks
@@ -364,12 +392,16 @@ export function createVoyage(view, box, stars) {
     const star = starAt(x, y);
     const picked = pickAt(x, y, star);
     if (picked >= 0) {
+      voyage.onDeed();
       voyage.picks = voyage.picks.filter((i) => i !== picked);
       voyage.onPick();
       return;
     }
     // a third star lets go of the two before it, and is the first of another pair
-    if (star >= 0 && (voyage.picks.length < 2 || voyage.canLook)) voyage.pick(star);
+    if (star >= 0 && (voyage.picks.length < 2 || voyage.canLook)) {
+      voyage.onDeed();
+      voyage.pick(star);
+    }
   }
 
   function wander() {
@@ -379,6 +411,7 @@ export function createVoyage(view, box, stars) {
   }
 
   const startPress = ([x, y], event, dragging) => {
+    names = null;
     press = { x, y, lastX: x, lastY: y, dragging, speed: [0, 0], movedAt: event.timeStamp };
   };
 
@@ -392,6 +425,7 @@ export function createVoyage(view, box, stars) {
 
   function followPinch() {
     const now = measurePinch();
+    voyage.onDeed();
     zoomBy(pinch.gap / now.gap, now.x, now.y);
     if (voyage.place === 'ground') {
       const [dx, dy] = [now.x - pinch.x, now.y - pinch.y];
@@ -435,9 +469,11 @@ export function createVoyage(view, box, stars) {
     press.lastY = y;
     if (voyage.place === 'space') {
       orbited = true;
+      voyage.onDeed();
       spaceTurn = combine(spaceTurn, combine(turnAbout(UPWARDS, -ORBIT * dx), turnAbout(ACROSS, -ORBIT * dy)));
     } else if (voyage.place === 'ground' && voyage.canLook) {
       turning = null;
+      voyage.onDeed();
       wander();
       dragSky(dx, dy);
       const seconds = Math.max(0.004, (event.timeStamp - press.movedAt) / 1000);
@@ -495,6 +531,7 @@ export function createVoyage(view, box, stars) {
   /* The same little by little: amount is the logarithm of the factor. */
   function zoomSmoothly(amount, x, y) {
     if (!isStill()) return;
+    voyage.onDeed();
     zoomLeft = { amount: clamp((zoomLeft?.amount ?? 0) + amount, -2, 2), x, y };
   }
 
@@ -531,7 +568,7 @@ export function createVoyage(view, box, stars) {
     event.preventDefault();
     zoomedAt = now;
     const px = event.deltaY * [1, 16, 400][event.deltaMode];
-    zoomSmoothly(clamp(px * (isPinch ? 0.01 : 0.0018), -0.5, 0.5), ...pointerPosition(element, event));
+    voyage.act(() => zoomSmoothly(clamp(px * (isPinch ? 0.01 : 0.0018), -0.5, 0.5), ...pointerPosition(element, event)));
   }
   element.addEventListener('wheel', onWheel, { passive: false });
 
@@ -749,6 +786,8 @@ export function createVoyage(view, box, stars) {
 
   voyage.draw = (dt) => {
     time += dt;
+    if (names) placer.putBack(names.kept);
+    if (names && time > names.until) names = null;
     followBox(dt);
     travel(dt);
     element.style.cursor = voyage.place === 'space' || (voyage.canLook && press?.dragging) ? 'grab' : 'pointer';

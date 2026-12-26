@@ -63,10 +63,11 @@ export default function setup() {
   let hurried = false;          // is the last one of a ten?
   let coinSaid = false;         // enough pairs have come out: it is like a coin
   let counting = false;         // step 4
-  let moved = false;            // step 5: has the slider been moved?
+  let chosen = GLUED;           // step 5: where the slider is; the slider itself moves before the page is told
+  let moved = false;            //         has it been moved?
   let reachedAll = false;       // has it been to 60 degrees?
 
-  const degree = () => Number(slider.value);
+  const degree = () => chosen;
 
   const steps = createSteps('s4', SLIDE, (step) => {
     grabbed = null;
@@ -202,6 +203,7 @@ export default function setup() {
   /* ---------- the controls ---------- */
 
   function answer(guess) {
+    steps.did();
     shown[steps.step].guess = guess;
     update();
   }
@@ -214,22 +216,44 @@ export default function setup() {
     hurried = isHurried;
   }
   tossButton.addEventListener('click', () => {
+    steps.did();
     toss(false);                 // a tap in a hurry does not wait for the one before
     update();
   });
   tenButton.addEventListener('click', () => {
+    steps.did();
     queued = Math.min(BURST, MOST_TOSSES - tosses.length) - 1;      // one comes out now, the others after it
     toss(true);
     update();
   });
   countButton.addEventListener('click', () => {
+    steps.did();
     counting = true;
     update();
   });
   slider.addEventListener('input', () => {
+    steps.did();
+    chosen = Number(slider.value);
     moved = true;
     if (degree() >= 60) reachedAll = true;
     update();
+  });
+
+  steps.undoes({
+    get: () => ({
+      shown, pulled, pullSpan, crossed, tosses, reveal, queued, hurried, coinSaid, counting, chosen, moved, reachedAll,
+      hundred: hundred?.keep(),
+    }),
+    set(kept) {
+      shown.forEach((one, i) => Object.assign(one, kept.shown[i]));
+      ({
+        pulled, pullSpan, crossed, tosses, reveal, queued, hurried, coinSaid, counting, chosen, moved, reachedAll,
+      } = kept);
+      hundred.putBack(kept.hundred);
+      slider.value = chosen;
+      grabbed = null;
+      update();
+    },
   });
 
   /* ---------- pulling the star behind ---------- */
@@ -237,7 +261,9 @@ export default function setup() {
   function pullTo(x) {
     const { side } = pairs.place(false);
     const far = (x - pairs.headX(side)) / pairs.lengthOf(side) * PULL_SPAN * pulled.near;
+    const wasFar = pulled.far;
     pulled.far = clamp(far, shown[SECOND].pair.far, PULL_LARGEST * pulled.near);
+    if (Math.abs(pulled.far - wasFar) > 1e-6 * pulled.near) steps.did();
     // closer to the near one than they are to each other? By the law of cosines:
     const wasYours = pulled.yours;
     pulled.yours = pulled.far > 2 * pulled.near * Math.cos(pulled.angle * Math.PI / 180);
@@ -367,7 +393,7 @@ export default function setup() {
       shown[i].pair = pairs.pairOf(...names.map(stars.find));
     });
     pulled = { ...shown[SECOND].pair };
-    slider.value = GLUED;
+    slider.value = chosen;
     update();
   }, () => {
     failed = true;

@@ -18,6 +18,7 @@
    createConstellations(figures) gives an object with
      prefer(id)                    that one leads until follow() is called
      follow()                      the one nearest the middle of the view leads
+     keep(), putBack(kept)         which one leads and how each one looks, as it is now and as it was
      takeAlong(stars)              the Earth is left: the leading one and those of these stars go along
      drawLines(ctx, scene)         scene: { camera, view, frame, dt, away }, away from 0 on the ground
                                    to 1 out there
@@ -85,6 +86,7 @@ export function loadConstellations(stars) {
    out if not. A label already there needs less room than a new one: without that difference, one
    at the limit would flicker while the sky is dragged.
    start(dt, edges, taken) begins a frame; taken: the rectangles in use.
+   keep() and putBack(kept): which labels are written, as it is now and as it was.
    fits(rect) says whether a new label has room there, isGone(id) whether that one is not written. */
 export function createLabelPlacer() {
   const KEEP = -2;        // px of room around a label already there
@@ -101,6 +103,13 @@ export function createLabelPlacer() {
   return {
     fits,
     isGone: (id) => (alphas.get(id) ?? 0) < GONE,
+    keep: () => ({ alphas, isThere }),
+    putBack(kept) {
+      for (const [now, before] of [[alphas, kept.alphas], [isThere, kept.isThere]]) {
+        now.clear();
+        before.forEach((value, id) => now.set(id, value));
+      }
+    },
     start(dt, newEdges, newTaken) {
       step = 1 - Math.exp(-dt * 1.6 * FADE);
       edges = newEdges;
@@ -242,6 +251,16 @@ export function createConstellations(figures) {
     },
     follow() {
       preferred = null;
+    },
+    keep: () => ({
+      preferred, leader: shown.indexOf(leader), along: [...along].map((figure) => figures.indexOf(figure)),
+      looks: shown.map(({ light, lead, spot }) => ({ light, lead, spot })),
+    }),
+    putBack(kept) {
+      preferred = kept.preferred;
+      leader = shown[kept.leader] ?? null;
+      along = new Set(kept.along.map((i) => figures[i]));
+      shown.forEach((one, i) => Object.assign(one, kept.looks[i]));
     },
     takeAlong(stars) {
       along = new Set(figures.filter((figure) => (

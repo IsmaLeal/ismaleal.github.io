@@ -3,7 +3,7 @@
    the constellations come and go as the sky moves, and a field finds one, or a star, by its name; those of the stars picked leave the Earth too,
    and come apart. The sky can be zoomed, and can take the whole screen. On a phone, a button makes
    the view follow where the phone points (phone-sky.js). */
-import { byId, say, createFold, createLead, setVisible } from '../dom.js';
+import { byId, say, createBack, createFold, createLead, setVisible } from '../dom.js';
 import { openCanvas, clear } from '../draw.js';
 import { t } from '../i18n.js';
 import { loadStars } from '../stars.js';
@@ -101,9 +101,18 @@ export default function setup() {
     update();
   }
 
+  // the field keeps its keys for itself: act
   function showFound(id) {
-    fold.turnPage();
-    fold.tell();
+    undo.act(() => {
+      undo.did();
+      search.show(id);
+      fold.turnPage();
+      fold.tell();
+      goToFound(id);
+    });
+  }
+
+  function goToFound(id) {
     if (typeof id === 'number') {
       showStar(id);
       return;
@@ -184,7 +193,26 @@ export default function setup() {
     statusElement.textContent = played > 0 ? t('s5score')(right, played) : '';
   }
 
+  const undo = createBack('s5', fold, {
+    get: () => ({
+      sky, found, strayed, guess, right, played, hadPicks, knowsDrop, knowsAim, turnedNorth,
+      written: search.chosen(), phone: phone.keep(), voyage: voyage?.keep(),
+    }),
+    set(kept) {
+      phone.putBack(kept.phone);
+      voyage.putBack(kept.voyage);
+      ({ sky, found, strayed, guess, right, played, hadPicks, knowsDrop, knowsAim, turnedNorth } = kept);
+      if (!kept.voyage.sky && voyage.constellations) {      // the lines have arrived since
+        if (voyage.wandered) voyage.constellations.follow();
+        else voyage.constellations.prefer(SKIES[sky].leader);
+      }
+      search.show(kept.written);
+      update();
+    },
+  });
+
   function answer(choice) {
+    undo.did();
     guess = choice;
     voyage.leave();
     update();
@@ -192,18 +220,22 @@ export default function setup() {
   themButton.addEventListener('click', () => answer('them'));
   meButton.addEventListener('click', () => answer('me'));
   homeButton.addEventListener('click', () => {
+    undo.did();
     voyage.goBack();
     update();
   });
   aimButton.addEventListener('click', () => {
+    if (voyage) undo.did();
     if (isAiming()) phone.stop();
     else if (voyage) phone.start();
   });
   dropButton.addEventListener('click', () => {
+    undo.did();
     voyage.pickUp();
     voyage.onPick();
   });
   otherButton.addEventListener('click', () => {
+    undo.did();
     stopAiming();
     sky = (sky + 1) % SKIES.length;
     voyage.pickUp();
@@ -213,8 +245,8 @@ export default function setup() {
 
   document.addEventListener('keydown', (event) => {
     if (!voyage || !isActive('s5') || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === '+') voyage.zoom(-KEY_ZOOM);
-    else if (event.key === '-') voyage.zoom(KEY_ZOOM);
+    if (event.key === '+') undo.act(() => voyage.zoom(-KEY_ZOOM), true);
+    else if (event.key === '-') undo.act(() => voyage.zoom(KEY_ZOOM), true);
   });
 
   update();
@@ -222,6 +254,8 @@ export default function setup() {
     stars = loaded;
     voyage = createVoyage(view, byId('s5box'), stars);
     voyage.canLook = true;
+    voyage.onDeed = undo.did;
+    voyage.act = (change) => undo.act(change, true);
     voyage.onAimDrag = (degrees) => {
       phone.turnNorth(degrees);
       turnedNorth = true;

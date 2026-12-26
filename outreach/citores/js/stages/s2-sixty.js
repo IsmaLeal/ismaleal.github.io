@@ -9,7 +9,7 @@
    The golden zone: closer to the fixed star than you are (above the line y = 1/2) and within a
    distance 1 of it. */
 import { clamp } from '../math.js';
-import { byId, say, createFold, createLead, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
+import { byId, say, createBack, createFold, createLead, pointerPosition, setVisible, showKeyIdea } from '../dom.js';
 import {
   COLOR, THEM, YOU, atMost, big, onComputer, openCanvas, clear, dot, label, lyingPerson, penStroke, pencilLine,
   stroke, touchMark,
@@ -119,6 +119,7 @@ export default function setup() {
   }
 
   function moveTo(point) {
+    undo.did();
     const place = layout();
     const edgeX = (view.width / 2 - 8) / place.unit;
     star = [clamp(point[0], -edgeX, edgeX), clamp(point[1], 0.03, (place.ground - 10) / place.unit)];
@@ -157,6 +158,16 @@ export default function setup() {
     showKeyIdea(key, done ? 's2k' : '');
   }
 
+  const undo = createBack('s2', fold, {
+    get: () => ({ star, trail, touched, opening, record, done, reveal, trying }),
+    set(kept) {
+      ({ star, trail, touched, opening, record, done, reveal, trying } = kept);
+      grabbed = null;
+      paperKey = '';         // what was painted after that goes: the paper is painted again
+      update();
+    },
+  });
+
   showButton.addEventListener('click', () => moveTo(CORNER));
 
   /* ---------- dragging ---------- */
@@ -172,6 +183,7 @@ export default function setup() {
     // near the star the drag is relative; anywhere else the star comes to the finger
     const near = apart(point, star) * layout().unit < GRAB_REACH;
     grabbed = near ? [star[0] - point[0], star[1] - point[1]] : [0, 0];
+    if (!touched) undo.did();        // the angle comes in the place of what to touch
     touched = true;
     element.setPointerCapture?.(event.pointerId);
     if (!near) moveTo(point);
