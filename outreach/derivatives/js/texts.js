@@ -237,12 +237,12 @@ export const TEXTS = {
   /* ---------- 5 · The curve as a road ---------- */
   s5h: { es: 'Cuesta arriba', en: 'Uphill' },
   s5intro: {
-    es: 'Esta es la curva de mi viaje. Ahora la voy a mirar de otra forma. | Pulsa ▶.',
-    en: 'This is the curve of my trip. Now I am going to look at it in another way. | Press ▶.',
+    es: 'Esta es la curva de mi viaje. ¿Y si fuera una carretera de montaña? | Pulsa ▶.',
+    en: 'This is the curve of my trip. What if it were a mountain road? | Press ▶.',
   },
   s5introRun: {
-    es: 'Esta es la curva de mi viaje. Ahora la voy a mirar de otra forma.',
-    en: 'This is the curve of my trip. Now I am going to look at it in another way.',
+    es: 'Esta es la curva de mi viaje. ¿Y si fuera una carretera de montaña?',
+    en: 'This is the curve of my trip. What if it were a mountain road?',
   },
   s5start: {
     es: 'La misma curva es ahora una carretera de montaña, vista de lado. | Arrastra el punto rojo y busca dónde me cuesta más subir.',
@@ -277,13 +277,13 @@ export const TEXTS = {
   /* ---------- 6 · What a derivative is, exactly ---------- */
   s6h: { es: 'Al límite', en: 'To the limit' },
   s6curve: {
-    es: (v) => `Una curva cualquiera, f(${v}), y un punto: ${v}₀. | Da un paso: arrastra el punto rojo hacia la derecha.`,
-    en: (v) => `Any curve, f(${v}), and a point: ${v}₀. | Take a step: drag the red point to the right.`,
+    es: (v) => `¿Qué es exactamente una derivada? Una curva cualquiera, y un punto: ${v}₀. | Da un paso: arrastra el punto rojo hacia la derecha.`,
+    en: (v) => `What exactly is a derivative? Any curve, and a point: ${v}₀. | Take a step: drag the red point to the right.`,
   },
   // a step too short has been let go
   s6small: {
-    es: (v) => `Una curva cualquiera, f(${v}), y un punto: ${v}₀. | Un paso más largo: arrastra más hacia la derecha.`,
-    en: (v) => `Any curve, f(${v}), and a point: ${v}₀. | A longer step: drag further to the right.`,
+    es: (v) => `¿Qué es exactamente una derivada? Una curva cualquiera, y un punto: ${v}₀. | Un paso más largo: arrastra más hacia la derecha.`,
+    en: (v) => `What exactly is a derivative? Any curve, and a point: ${v}₀. | A longer step: drag further to the right.`,
   },
   s6slope: {
     es: (v) => `La pendiente de la recta verde: lo que sube la curva, entre el paso Δ${v}. | Ahora haz el paso muy pequeño: arrastra hacia la izquierda.`,
@@ -359,8 +359,8 @@ export const TEXTS = {
   s8h: { es: 'Dos pendientes', en: 'Two slopes' },
   // a part with something to try: its words while it asks for it (…0), and once it has been tried
   s8hill0: {
-    es: (touch) => `Estoy en una colina. | Muéveme con ${touch ? 'la palanca' : 'las flechas del teclado'}. Arrastra para girar la colina.`,
-    en: (touch) => `I am on a hill. | Move me with the ${touch ? 'stick' : 'arrow keys'}. Drag to turn the hill.`,
+    es: (touch) => `Ahora estoy en una colina de verdad. | Muéveme con ${touch ? 'la palanca' : 'las flechas del teclado'}. Arrastra para girar la colina.`,
+    en: (touch) => `Now I am on a real hill. | Move me with the ${touch ? 'stick' : 'arrow keys'}. Drag to turn the hill.`,
   },
   s8hill: {
     es: 'Mi altura cambia si voy hacia x, y también si voy hacia y.',
@@ -497,8 +497,8 @@ export const TEXTS = {
     en: (thing) => `Now another thing of the world: tap "${thing}".`,
   },
   s9parts: {
-    es: (x, y) => `Sin colina, la flecha se hace igual: a la derecha, lo rápido que cambia “${x}”; arriba, lo rápido que cambia “${y}”.`,
-    en: (x, y) => `With no hill, the arrow is made the same way: to the right, how fast "${x}" changes; upwards, how fast "${y}" changes.`,
+    es: (x, y) => `Sin colina, la flecha se hace igual: a la derecha, lo rápido que cambia “${x}”; arriba, “${y}”.`,
+    en: (x, y) => `No hill, but the same arrow: to the right, how fast "${x}" changes; upwards, "${y}".`,
   },
   // each thing of the world in three steps: what it is and its two numbers; the ball; the arrows
   s9pendulum1: {
