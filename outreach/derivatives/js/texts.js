@@ -419,7 +419,7 @@ export const TEXTS = {
   s8golineX: { es: 'corta por y', en: 'cut along y' },
   s8gocutY: { es: 'vuelve', en: 'come back' },
   s8goslopes: { es: 'junta las dos', en: 'join the two' },
-  s8goarrow: { es: 'pon niebla', en: 'bring the fog' },
+  s8goarrow: { es: 'ahora, con niebla', en: 'now, in fog' },
 
   /* ---------- 9 · An arrow at every place ---------- */
   s9h: { es: 'A dónde va el mundo', en: 'Where the world goes' },
