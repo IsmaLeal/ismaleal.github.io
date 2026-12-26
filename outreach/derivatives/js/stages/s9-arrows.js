@@ -1,33 +1,41 @@
 /* Stage 9 · an arrow at every place. A square sheet with a little arrow at every place: the
    arrow says how whatever is there changes. A ball left on the sheet follows the arrow under it.
-   One thing more at each press of "go on":
-     hill     the hill of stage 8 seen from above, without fog, with an arrow at every place (each
-              points to where the climb is steepest). The reader taps a place to put there the car
-              of the page, seen from above and turned the way its arrow points; each press of "one step" moves it one rule of
-              three along the arrow under it. The arrow is drawn as long as that step is
+   A part whose thing is done brings the next by itself where the picture stays the same; where the
+   picture changes, a button does it, and its words say how ("look from above", "take the hill
+   away"…):
+     stamp    the hill of stage 8 with its red arrow; the reader drags the point, and the arrow
+              stays marked on the ground of every place the point goes by
+     above    the camera goes over the hill: the ground is a map of arrows (each points to where
+              the climb is steepest)
+     hill     the reader taps a place to put there the car of the page, seen from above and turned
+              the way its arrow points; each press of "one step" moves it one rule of three along
+              the arrow under it. The arrow is drawn as long as that step is
      many     the reader taps more places: several start at once, each with its own way
      flow     a button starts and stops them flowing: very many very small steps
      bare     the hill goes from under the arrows, which stay, and the flow goes on
      comb     the arrows lie flat, and the reader combs them with a finger; a tap drops a ball: from
               here on, what follows the arrows is a ball
-     world    seven things of the world, one button each: a pendulum, a planet, an epidemic, a
-              weight on a spring, somebody who falls, hares and foxes, a heart. Each comes in three
-              steps, one per press of "go on": the thing alone, with the two numbers that say how
-              it is; the sheet with one ball, which is the thing (the reader puts the ball anywhere,
-              and the thing follows); the arrows, and the button that makes the ball flow. With the
-              arrows comes a dashed mark, with a word or two: the line that parts the sheet in two
-              kinds of life of the thing (the pendulum that goes back and forth from the one that
-              goes round), or the place or loop where every ball ends. Then four tries: a ring
+     world    eleven things of the world, one button each: a planet, a pendulum, a string, the
+              weather, an epidemic… Each comes in steps that the reader makes: the thing alone,
+              with the two numbers that say how it is, and an empty sheet; a touch of the sheet
+              puts the ball there, and the ball is the thing (the reader moves it, and the thing
+              follows); the ball moved and let go, the arrow at the ball, made of its two speeds;
+              moved and let go again, all the arrows, and the button that makes the ball flow. With
+              the arrows comes a dashed mark, with a word or two: the line that parts the sheet in
+              two kinds of life of the thing (the pendulum that goes back and forth from the one
+              that goes round), or the place or loop where every ball ends. Then four tries: a ring
               on the sheet says where to let the ball go, the sentence says what that place means
-              for the thing, and the reader starts the flow; the ways of the tries before stay, faint.
-              The first two tries are on one line from left to right, the last two on one line up
-              or down: that line is drawn, and the name of its side of the sheet is lit
-     end      once three of them are seen whole: the last sentence. The seven are still there
+              for the thing, and the reader starts the flow; then the ring of the next try comes,
+              and the ways of the tries before stay, faint. The first two tries are on one line
+              from left to right, the last two on one line up or down: that line is drawn, and the
+              name of its side of the sheet is lit
+     end      once three of them are seen whole, a button brings the last sentence. The things are
+              still there
    Nothing moves unless the reader has pressed the button that starts the flow. */
 import { TAU, clamp, mix, smoothStep } from '../math.js';
 import { byId, createLead, createParts, pointerPosition, setVisible, tell, tellWords } from '../dom.js';
 import { COLOR, GUESS, REAL, big, clear, dot, label, openCanvas, pulseAt, stroke, textWidth } from '../draw.js';
-import { t } from '../i18n.js';
+import { setText, t } from '../i18n.js';
 import { createTrail } from '../scenes/trail.js';
 import { hillAt } from './s8-hill.js';
 import { drawCar } from '../car.js';
@@ -251,6 +259,7 @@ const ACROSS = 2;               // the tries that go from left to right
 Object.assign(TRIES, MORE_TRIES);
 const STEPS = 8;                // the steps of each thing: the thing, the ball, the arrows, four tries
 const NEAR_ENOUGH = 0.12;       // of the side: a ball let go this near the ring goes to the ring
+const MOVED_BALL = 30;          // px: a ball dragged this far, and let go, has been moved
 const FIELD = 36;               // the most hares, and the most foxes, drawn in the field
 // where each hare and each fox of the field is, in radii of the frame: always the same, and scattered
 const scatter = (seed) => (Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1) * 1.7 - 0.85;
@@ -297,53 +306,70 @@ export default function setup() {
 
   const name = () => MOMENTS[moment];
   const from = (other) => moment >= MOMENTS.indexOf(other);
+  /* Is the button to go on there? Only where a press changes the picture: its words say how.
+     Everywhere else the next thing comes when the reader has done what the words ask for. */
   const canGoOn = () => (name() === 'stamp' ? stamped.size >= STAMPED_ENOUGH * arrowsAcross(layout().side) ** 2
-    : name() === 'above' ? turned >= 1
-    : name() === 'hill' ? steps >= STEPS_ENOUGH
-    : name() === 'many' ? balls.length >= MANY && stepsMany >= 1
     : name() === 'flow' ? flowed
     : name() === 'bare' ? true
       : name() === 'comb' ? combed >= COMB_ENOUGH && dropped > 0
-        : !from('world') ? false
-          : shown < ARROWS ? true
-            : shown === ARROWS ? flowed
-              : tried && (shown < STEPS - 1 || (name() === 'world' && seen.size >= SEEN_ENOUGH)));
+        : name() === 'world' ? shown === STEPS - 1 && tried && seen.size >= SEEN_ENOUGH : false);
   /* The thing of the world after this one that the reader has not seen yet, if any. */
   const nextUnseen = () => [...WORLD.slice(WORLD.indexOf(rule) + 1), ...WORLD].find((key) => !seen.has(key));
+  /* The ring of the try that is on. */
   const target = () => (from('world') && shown > ARROWS ? TRIES[rule][shown - ARROWS - 1] : null);
+  /* Is the ring of the next try there already? Once the flow of this step has been started. */
+  const upcoming = () => from('world') && shown < STEPS - 1 && ((shown === ARROWS && flowed) || (shown > ARROWS && tried));
+  /* The ring to take the ball to, if any: that of the next try, or that of the try that is on. */
+  const ring = () => (upcoming() ? TRIES[rule][shown - ARROWS] : placed ? null : target());
   /* In a try: is the ball near enough to the ring to go to it? */
   const atRing = () => target() !== null && Math.hypot(balls[0].x - target()[0], balls[0].y - target()[1]) <= NEAR_ENOUGH;
   /* In the flow over the hill: is there no car, or none that still has where to go? */
   const nobodyGoes = () => name() === 'flow' && balls.every(({ x, y }) => hillAt(x, y).height > ARRIVED);
   // the side of the sheet that the tries now change: 'x' or 'y'
-  const changing = () => (target() ? (shown - ARROWS - 1 < ACROSS ? 'x' : 'y') : null);
+  const changing = () => {
+    const index = from('world') ? shown - ARROWS - (upcoming() ? 0 : 1) : -1;
+    return index < 0 ? null : index < ACROSS ? 'x' : 'y';
+  };
 
   function update() {
-    setVisible(stepButton, name() === 'hill' || name() === 'many');
+    setVisible(stepButton, ['hill', 'many', 'flow'].includes(name()) && balls.length > 0);
     setVisible(playButton, from('flow') && (!from('world') || shown >= ARROWS));
     for (const key of WORLD) {
       setVisible(ruleButtons[key], from('world'));
       ruleButtons[key].setAttribute('aria-pressed', rule === key ? 'true' : 'false');
     }
     setVisible(nextButton, canGoOn());
+    if (canGoOn()) setText(nextButton, 's9go' + name());      // its words say what a press does
     playButton.textContent = flowing ? '❚❚' : '▶';
-    lead(canGoOn() ? nextButton
+    const leading = canGoOn() ? nextButton
       : name() === 'hill' && balls.length > 0 ? stepButton
         : name() === 'many' && balls.length >= MANY ? stepButton
         : name() === 'flow' ? (nobodyGoes() ? undefined : playButton)
           : from('world') && shown === ARROWS && !flowed ? playButton
             : !flowing && !tried && atRing() ? playButton
-              : from('world') && shown === STEPS - 1 && tried ? ruleButtons[nextUnseen()] : undefined);
+              : from('world') && shown === STEPS - 1 && tried ? ruleButtons[nextUnseen()] : undefined;
+    lead(leading);
+    // on a narrow screen the buttons of the things are one row that slides: the one that leads, or else the one chosen, comes in sight
+    const inSight = Object.values(ruleButtons).includes(leading) ? leading : ruleButtons[rule];
+    if (from('world') && inSight) {
+      const row = inSight.parentElement;
+      if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: inSight.offsetLeft - (row.clientWidth - inSight.offsetWidth) / 2, behavior: 'smooth' });
+    }
     if (closing) tell(line, 's9end');
     else if (from('world')) tellWords(line, worldWords());
-    else {
-      // before the reader has begun what the part asks for; and once it is done, where its words say so
-      const first = { stamp: stamped.size === 0, hill: dropped === 0, flow: !flowing && nobodyGoes(), comb: !flowed }[name()];
-      const done = canGoOn() && ['stamp', 'hill', 'many', 'comb'].includes(name());
-      tell(line, 's9' + (first ? { stamp: 'stamp0', hill: 'hill0', flow: 'hill0', comb: 'comb0' }[name()]
-        : done ? name() + 'Done' : name() === 'flow' && flowed ? 'flowDone' : name()));
-    }
+    else tell(line, 's9' + wordsBefore());
     parts();
+  }
+  /* Which words a part before the things of the world has: by what the reader has done in it. */
+  function wordsBefore() {
+    if (name() === 'stamp') return stamped.size === 0 ? 'stamp0' : canGoOn() ? 'stampDone' : 'stamp';
+    // from above, until the car has a place: the same words while the camera goes and once it is there
+    if (name() === 'above' || (name() === 'hill' && dropped === 0)) return 'above';
+    if (name() === 'hill') return 'hill';
+    if (name() === 'many') return balls.length >= MANY ? 'many' : 'many0';
+    if (name() === 'flow') return flowed ? 'flowDone' : !flowing && nobodyGoes() ? 'nobody' : 'flow';
+    if (name() === 'bare') return 'bare';
+    return !flowed ? 'comb0' : canGoOn() ? 'combDone' : 'comb';
   }
   /* The words of a step of a thing of the world: what the step says and, in red, what the reader has
      not done yet. The sentences of a thing keep their numbers: the step of the two parts of an
@@ -351,12 +377,14 @@ export default function setup() {
   function worldWords() {
     const see = shown === PARTS ? t('s9parts')(t(RULES[rule].axes[0]), t(RULES[rule].axes[1])) : t('s9' + rule + (shown < PARTS ? shown + 1 : shown));
     let todo = null;
-    if (shown === 1) todo = t('s9move');
+    if (shown === 0) todo = t('s9tap');
+    else if (shown === 1) todo = t('s9move');
     else if (shown === PARTS) todo = t('s9moveArrow');
-    else if (shown === ARROWS) todo = flowed ? null : t('s9press');
+    else if (shown === ARROWS && !flowed) todo = t('s9press');
     else if (shown > ARROWS && !tried) todo = atRing() ? t('s9press') : t('s9ring');
+    else if (upcoming()) todo = t(shown === ARROWS ? 's9ring' : 's9ringNext');
     // after its last try: another thing, until enough of them have been seen
-    else if (shown === STEPS - 1 && !canGoOn() && nextUnseen()) todo = t('s9other')(t(nextUnseen()));
+    else if (!canGoOn() && nextUnseen()) todo = t('s9other')(t(nextUnseen()));
     return see + (todo ? ' | ' + todo : '');
   }
 
@@ -493,6 +521,9 @@ export default function setup() {
     for (const ball of balls) stepBall(ball, hillStep(layout().side), true);
     steps++;
     if (name() === 'many') stepsMany++;
+    // three steps taken: more cars may come; several cars have taken a step: they may flow
+    if (name() === 'hill' && steps >= STEPS_ENOUGH) moment = MOMENTS.indexOf('many');
+    else if (name() === 'many' && balls.length >= MANY && stepsMany >= 1) moment = MOMENTS.indexOf('flow');
     update();
   });
   playButton.addEventListener('click', () => {
@@ -550,6 +581,7 @@ export default function setup() {
         closing = false;
       } else {
         moment--;
+        if (name() === 'above') moment--;      // the camera does not stay on its way: the hill from its side again
         if (name() === 'comb') {
           beginComb();
         } else {
@@ -584,6 +616,7 @@ export default function setup() {
     moment++;
     closing = name() === 'end';
     if (closing) ended = true;
+    if (name() === 'hill') turned = 1;        // the camera is over the hill
     if (name() === 'comb') beginComb();
     if (name() === 'world') choose(WORLD[0]);
     update();
@@ -601,12 +634,23 @@ export default function setup() {
       return;
     }
     const place = layout().onSheet(...at);
-    if (!inside(...place) || (from('world') && shown === 0)) return;
+    if (!inside(...place)) return;
     finger = { at, from: at, moved: 0, ball: null };
     if (from('world')) {
+      if (shown === 0) {
+        // the first touch of the sheet puts the ball there: the ball is the thing
+        shown = 1;
+        finger.first = true;
+      } else if (upcoming()) {
+        // the ball is taken to the ring of the next try: the way so far stays, faint
+        past.push({ way: [...balls[0].way, [balls[0].x, balls[0].y]], color: balls[0].color });
+        shown++;
+        beginTry();
+      }
       // the one ball goes under the finger
       finger.ball = balls[0];
       putBall(place);
+      update();
     }
     element.setPointerCapture?.(event.pointerId);
   });
@@ -656,6 +700,11 @@ export default function setup() {
         putBall(goal);
         flowing = false;
       }
+      update();
+    } else if (finger.ball && !finger.first && finger.moved > MOVED_BALL && (shown === 1 || shown === PARTS)) {
+      // the ball has been moved, and let go: its arrow comes, and after it all the arrows
+      shown++;
+      if (shown === ARROWS) seen.add(rule);
       update();
     }
     finger = null;
@@ -958,7 +1007,7 @@ export default function setup() {
 
   function drawBalls({ at }) {
     // the line of the tries, and where each try before began
-    const goal = target(), [left, low] = at(0, 0), [right, high] = at(1, 1);
+    const goal = upcoming() ? TRIES[rule][shown - ARROWS] : target(), [left, low] = at(0, 0), [right, high] = at(1, 1);
     if (goal) {
       stroke(ctx, { color: GUESS, width: 2, alpha: 0.75 }, () => {
         if (changing() === 'x') {
@@ -988,9 +1037,9 @@ export default function setup() {
       dot(ctx, ...at(...way[0]), 3.5, color);
     }
     // where the reader is asked to let the ball go
-    if (goal && !placed) {
+    if (ring()) {
       const beat = pulseAt(time);
-      stroke(ctx, { color: GUESS, width: 2.6, alpha: 1 - 0.45 * beat }, () => ctx.arc(...at(...goal), 12 + 6 * beat, 0, TAU));
+      stroke(ctx, { color: GUESS, width: 2.6, alpha: 1 - 0.45 * beat }, () => ctx.arc(...at(...ring()), 12 + 6 * beat, 0, TAU));
     }
     for (const ball of balls) {
       stroke(ctx, { color: ball.color, width: 2.2, alpha: 0.9, join: 'round', cap: 'round' }, () => {
@@ -1133,17 +1182,27 @@ export default function setup() {
     if (from('bare')) fade = Math.min(1, fade + dt / FADE_SECONDS);
     if (flowing && (!from('world') || shown >= ARROWS)) flowFor(dt);
     clear(view);
-    if (name() === 'above' && turned < 1) {
+    if (name() === 'above') {
       turned = Math.min(1, turned + dt / TURN_SECONDS);
-      if (turned === 1) update();
+      if (turned === 1) {
+        // the camera is over the hill: the ground is the map, and the car may have its place
+        moment = MOMENTS.indexOf('hill');
+        update();
+      }
     }
     if (name() === 'stamp' || name() === 'above') {
       drawHill();
       return;
     }
     const where = layout();
-    if (!from('world') || shown > 0) {
-      drawSheet(where, !from('world') || shown >= ARROWS);      // at the step of the two parts: the sheet with no arrows yet
+    drawSheet(where, !from('world') || shown >= ARROWS);      // until the arrows of a thing come: its sheet with none
+    if (from('world') && shown === 0) {
+      // the sheet with no ball yet: a ring beats where a touch would put it
+      const beat = pulseAt(time);
+      stroke(ctx, { color: GUESS, width: 2.6, alpha: 1 - 0.45 * beat }, () => {
+        ctx.arc(...where.at(...RULES[rule].start), 12 + 6 * beat, 0, TAU);
+      });
+    } else {
       if (from('world') && shown >= ARROWS) drawMarks(where);
       drawBalls(where);
     }

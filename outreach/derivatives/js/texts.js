@@ -115,8 +115,8 @@ export const TEXTS = {
     en: 'In the real world nothing always goes equally fast.',
   },
   s2now: {
-    es: (speed) => `Ahora mismo voy a ${speed} km/h. | Haz lo de antes: arrastra el coche hasta donde estaré dentro de 1 hora.`,
-    en: (speed) => `Right now I am going at ${speed} km/h. | Do as before: drag the car to where I will be in 1 hour.`,
+    es: (speed) => `Ahora mismo voy a ${speed} km/h. | Como antes: arrastra el coche hasta donde estaré en 1 hora.`,
+    en: (speed) => `Right now I am going at ${speed} km/h. | As before: drag the car to where I will be in 1 hour.`,
   },
   // the ghost has been let go away from where the rule of three says
   s2astray: {
@@ -215,8 +215,8 @@ export const TEXTS = {
   },
   // the ending: the reader looks through the lens, and then moves the red point again
   s4hit: {
-    es: 'Aquí es. | Cuanto más inclinada está la curva, más rápido voy. | Toca la lupa: mira la curva de cerca.',
-    en: 'Here it is. | The steeper the curve, the faster I go. | Tap the lens: look at the curve from close.',
+    es: 'Aquí es. | Cuanto más inclinada está la curva, más rápido voy. | Toca la lupa y mira de cerca.',
+    en: 'Here it is. | The steeper the curve, the faster I go. | Tap the lens and look closer.',
   },
   s4close0: {
     es: 'De cerca, la curva es una recta. | Mi velocidad es lo que avanzo dividido entre el tiempo que tardo. | Toca la lupa otra vez: más cerca.',
@@ -259,8 +259,8 @@ export const TEXTS = {
     en: (slope) => `Here the slope is ${slope}. Somewhere else it is harder. | Keep looking with the red point.`,
   },
   s5hit: {
-    es: 'Aquí es: el mismo punto donde antes iba más rápido. | Toca la lupa: mira la carretera de cerca.',
-    en: 'Here it is: the same point where I went fastest before. | Tap the lens: look at the road from close.',
+    es: 'Aquí es: el mismo punto donde antes iba más rápido. | Toca la lupa y mira de cerca.',
+    en: 'Here it is: the same point where I went fastest before. | Tap the lens and look closer.',
   },
   s5close0: {
     es: 'De cerca, la carretera es una recta. | La pendiente es lo que subo dividido entre lo que avanzo. | Toca la lupa otra vez.',
@@ -271,8 +271,8 @@ export const TEXTS = {
     en: 'dh is a small piece of height and dx a small piece of road. | It is another derivative. | Now move the red point.',
   },
   s5axis: {
-    es: 'Abajo está el espacio, x: derivada espacial. | Una derivada dice cuánto cambia lo de arriba por cada trocito de lo de abajo. | ',
-    en: 'Space, x, is along the bottom: a derivative in space. | A derivative says how much the top changes for each small piece of the bottom. | ',
+    es: 'Abajo, el espacio: derivada espacial. | Una derivada dice cuánto cambia lo de arriba por cada trocito de lo de abajo. | ',
+    en: 'Space below: a derivative in space. | A derivative says how much the top changes for each small piece of the bottom. | ',
   },
 
   /* ---------- 6 · What a derivative is, exactly ---------- */
@@ -292,7 +292,7 @@ export const TEXTS = {
   },
   s6limit: {
     es: 'Con un paso minúsculo, la recta y la curva son la misma. Eso se escribe “lim”. | Esto es la derivada. | Toca “f(t)”: pon el tiempo abajo.',
-    en: 'With a tiny step, the line and the curve are the same. That is written "lim". | This is the derivative. | Tap "f(t)": put time along the bottom.',
+    en: 'With a tiny step, line and curve are the same. That is written "lim". | This is the derivative. | Tap "f(t)": time goes below.',
   },
   s6time: {
     es: ' | Con el tiempo abajo, la cuenta es la misma: es la derivada temporal. | ',
@@ -420,45 +420,47 @@ export const TEXTS = {
   s8goarrow: { es: 'pon niebla', en: 'bring the fog' },
 
   /* ---------- 9 · An arrow at every place ---------- */
-  s9h: { es: 'Las derivadas dicen hacia dónde va el mundo', en: 'Derivatives say where the world goes' },
+  s9h: { es: 'A dónde va el mundo', en: 'Where the world goes' },
   s9stamp0: {
     es: 'La flecha roja son las dos derivadas juntas: dice hacia dónde sube la colina. | Arrastra el punto por la colina.',
     en: 'The red arrow is the two derivatives together: it says which way the hill goes up. | Drag the point over the hill.',
   },
   s9stamp: {
-    es: 'En cada lugar las derivadas son otras, y la flecha es otra. La dejo marcada en el suelo. | Sigue moviendo el punto.',
-    en: 'At each place the derivatives are different, and so is the arrow. I leave it marked on the ground. | Keep moving the point.',
+    es: 'En cada lugar la flecha es otra. La dejo marcada en el suelo. | Sigue moviendo el punto.',
+    en: 'At each place the arrow is another. I leave it marked on the ground. | Keep moving the point.',
   },
   s9stampDone: {
-    es: 'En cada lugar las derivadas son otras, y la flecha es otra. La dejo marcada en el suelo.',
-    en: 'At each place the derivatives are different, and so is the arrow. I leave it marked on the ground.',
+    es: 'En cada lugar la flecha es otra. La dejo marcada en el suelo.',
+    en: 'At each place the arrow is another. I leave it marked on the ground.',
   },
+  // the camera goes over the hill, and the car has no place yet
   s9above: {
-    es: 'Desde arriba queda un mapa de flechas. | En cada lugar, hacia dónde cambian las cosas y cómo de rápido. | ',
-    en: 'From above, a map of arrows is left. | At every place, which way things change and how fast. | ',
-  },
-  s9hill0: {
-    es: ' | Toca un lugar del mapa para ponerme ahí.',
-    en: ' | Tap a place of the map to put me there.',
+    es: ' | Un mapa de flechas: hacia dónde cambia todo en cada lugar, y cómo de rápido. | Toca el mapa para ponerme ahí.',
+    en: ' | A map of arrows: which way everything changes at each place, and how fast. | Tap the map to put me there.',
   },
   s9hill: {
     es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. Juntas dicen hacia dónde voy, y cómo de rápido. | Pulsa “un paso”.',
     en: 'My arrow is two speeds: one along x, one along y. Together they say where I go, and how fast. | Press "one step".',
   },
-  s9hillDone: {
-    es: 'Mi flecha son dos velocidades: una hacia x, otra hacia y. | Cada paso es una regla de tres: sigo mi flecha un rato, y miro la flecha del sitio nuevo. | ',
-    en: 'My arrow is two speeds: one along x, one along y. | Each step is a rule of three: I follow my arrow for a while, and look at the arrow of the new place. | ',
+  // three steps taken: more cars; and once there are several, a step of them all
+  s9many0: {
+    es: ' | Cada paso es una regla de tres: sigo mi flecha, y miro la nueva. | Pon más coches: toca más lugares.',
+    en: ' | Each step is a rule of three: I follow my arrow, and look at the new one. | Put more cars: tap more places.',
   },
   s9many: {
-    es: ' | Ahora pon más coches: toca más lugares, y pulsa “un paso”.',
-    en: ' | Now put more cars: tap more places, and press "one step".',
+    es: ' | Cada paso es una regla de tres: sigo mi flecha, y miro la nueva. | Pulsa “un paso”.',
+    en: ' | Each step is a rule of three: I follow my arrow, and look at the new one. | Press "one step".',
   },
-  s9manyDone: {
-    es: 'Cada coche sigue la flecha del lugar donde está.',
-    en: 'Each car follows the arrow of the place where it is.',
+  s9flow: {
+    es: 'Cada coche sigue la flecha del lugar donde está. | Ahora, pasos muy pequeños: pulsa ▶.',
+    en: 'Each car follows the arrow of the place where it is. | Now, very small steps: press ▶.',
   },
-  s9flow: { es: 'Con pasos muy pequeños, el camino fluye. | Pulsa ▶.', en: 'With very small steps, the way flows. | Press ▶.' },
-  s9flowDone: { es: 'Con pasos muy pequeños, el camino fluye.', en: 'With very small steps, the way flows.' },
+  s9flowDone: {
+    es: ' | Con pasos muy pequeños, el camino fluye. | ',
+    en: ' | With very small steps, the way flows. | ',
+  },
+  // the flow is stopped and no car has where to go
+  s9nobody: { es: ' | Toca el mapa para poner un coche.', en: ' | Tap the map to put a car.' },
   s9bare: {
     es: 'La colina se va. | Las flechas se quedan, y bastan para moverse. | ',
     en: 'The hill goes. | The arrows stay, and they are enough to move. | ',
@@ -472,21 +474,29 @@ export const TEXTS = {
     en: 'Now the arrows are yours. | Comb them with your finger, in a circle too, and tap to drop balls.',
   },
   s9combDone: {
-    es: 'Ahora las flechas las pones tú: las bolas van por donde las peinas.',
-    en: 'Now the arrows are yours: the balls go the way you comb them.',
+    es: ' | Las bolas van por donde tú peinas las flechas. | ',
+    en: ' | The balls go the way you comb the arrows. | ',
   },
+  // the button that changes the picture: what a press does
+  s9gostamp: { es: 'míralo desde arriba', en: 'look from above' },
+  s9goflow: { es: 'quita la colina', en: 'take the hill away' },
+  s9gobare: { es: 'pon tú las flechas', en: 'set the arrows yourself' },
+  s9gocomb: { es: 'ahora, el mundo', en: 'now, the world' },
+  s9goworld: { es: '¿qué tienen en común?', en: 'what do they share?' },
   // in a step of a thing of the world, in red: what the reader has not done yet
+  s9tap: { es: 'Toca el cuadro: pon ahí la bola.', en: 'Tap the square: put the ball there.' },
   s9move: { es: 'Mueve la bola.', en: 'Move the ball.' },
   s9moveArrow: { es: 'Mueve la bola y mira su flecha.', en: 'Move the ball and watch its arrow.' },
   s9press: { es: 'Pulsa ▶.', en: 'Press ▶.' },
   s9ring: { es: 'Suelta la bola en el aro.', en: 'Let the ball go in the ring.' },
+  s9ringNext: { es: 'Ahora suelta la bola en el otro aro.', en: 'Now let the ball go in the other ring.' },
   s9other: {
     es: (thing) => `Ahora otra cosa del mundo: toca “${thing}”.`,
     en: (thing) => `Now another thing of the world: tap "${thing}".`,
   },
   s9parts: {
-    es: (x, y) => `Aquí no hay colina, pero la flecha se hace igual, con dos velocidades: hacia la derecha, lo rápido que cambia “${x}”; hacia arriba, lo rápido que cambia “${y}”.`,
-    en: (x, y) => `There is no hill here, but the arrow is made the same way, from two speeds: to the right, how fast "${x}" changes; upwards, how fast "${y}" changes.`,
+    es: (x, y) => `Sin colina, la flecha se hace igual: a la derecha, lo rápido que cambia “${x}”; arriba, lo rápido que cambia “${y}”.`,
+    en: (x, y) => `With no hill, the arrow is made the same way: to the right, how fast "${x}" changes; upwards, how fast "${y}" changes.`,
   },
   // each thing of the world in three steps: what it is and its two numbers; the ball; the arrows
   s9pendulum1: {
