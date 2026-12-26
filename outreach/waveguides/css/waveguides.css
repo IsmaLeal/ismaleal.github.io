@@ -44,6 +44,13 @@ body { font-size: 1.1rem; }
 .do b { color: var(--a2); }
 .stage .do.done { border-color: rgba(205, 200, 122, 0.6); background: rgba(205, 200, 122, 0.13); }
 .do.done b { display: none; }
+/* a stage without steps has its button of back (.parts in ../outreach.css) at the right of that box, once there is
+   something to take back */
+.stage .fig .do { position: relative; }
+.stage .do:has(> .parts:not([hidden])) { padding-right: 3.3rem; }
+.do .parts { top: 50%; right: 0.6rem; transform: translateY(-50%); }
+.do .parts button { position: relative; }
+.do .parts button::after { content: ""; position: absolute; inset: -0.45rem -0.6rem; }        /* room for a finger */
 
 /* ---------- the figures ---------- */
 /* a finger on a figure that is dragged (.drag) moves what is in it; on one that is touched (.tap) it sends
@@ -402,6 +409,8 @@ body { font-size: 1.1rem; }
    the left of the arrow to the next one, and the row of back / next leaves its room free (in stage 6, the row of the examples) */
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .stage .ctl.nav:has(.maths:not([hidden])), .stage.extra .ctl.nav, .stage#s6 .ctl { padding-right: 3.2rem; }
+  /* and on the steps before it, for a reader who has come back to them */
+  body:has(.next-stage:not(.guided)) .stage.steps .ctl.nav { padding-right: 3.2rem; }
 }
 
 /* the smallest phones held sideways: a little more for the figure's column, so that its controls stay in one row */

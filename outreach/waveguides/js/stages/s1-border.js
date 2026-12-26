@@ -112,6 +112,15 @@ export default function setup() {
     write();
   }
 
+  /* The ring of the handle of the ray beats until it is touched. */
+  let beat = null;
+  function pulse() {
+    cancelAnimationFrame(beat);
+    if (!active || rays.touched) return;
+    if (steps.step === 0) rays.draw();
+    beat = requestAnimationFrame(pulse);
+  }
+
   const steps = createSteps("s1", LAST, (step) => {
     rays.maths = step > LAST;
     if (step > LAST && rays.angle >= CRITICAL) rays.angle = 35;       // the maths begin with light on both sides
@@ -196,9 +205,31 @@ export default function setup() {
       sim.restart();
     });
 
+  steps.undoes({
+    get: () => ({
+      ray: rays.angle, rayTouched: rays.touched, angle, touched, finished, byHand, held: rays.held || aiming, quiet: { sent, yours },
+    }),
+    set({ quiet, ...was }) {
+      rays.angle = was.ray;
+      rays.touched = was.rayTouched;
+      ({ angle, touched, finished, byHand } = was);
+      ({ sent } = quiet);
+      yours.clear();
+      for (const [tilt, part] of quiet.yours) yours.set(tilt, part);
+      if (steps.step === 1) {
+        for (const b of choices) setPressed(b, Number(b.dataset.angle) === angle);
+        sim.restart();
+        if (active) sim.play();
+      } else {
+        rays.draw();
+        pulse();
+      }
+      write();
+    },
+  });
+
   setPressed(choices[0], true);
   steps.goTo(0);
-  let beat = null;                // the ring of the handle beats until it is touched
   return {
     enter() {
       active = true;
@@ -207,11 +238,6 @@ export default function setup() {
         if (sim.finished) sim.restart();       // the wave had ended when the reader left
         sim.play();
       }
-      const pulse = () => {
-        if (!active || rays.touched) return;
-        if (steps.step === 0) rays.draw();
-        beat = requestAnimationFrame(pulse);
-      };
       pulse();
     },
     leave() {

@@ -16,7 +16,10 @@ export default function setup() {
   const key = byId("s2key");
   const slider = byId("s2dt");
   let active = false;
-  let drops = 0;
+  let drops = 0;                  // that the reader has let fall
+  let taps = 0;                   // cells that the reader has put field in
+  let poked = 0;                  // drops of the reader in the world of the last step, since it was new
+  let dt = slider.value;          // where the slider is; the slider itself moves before the page is told
   let last = 0;
 
   const water = new Sim(byId("c2pond"), (aspect) => pond(aspect), {
@@ -44,6 +47,7 @@ export default function setup() {
   const cells = new YeeCells(byId("c2yee"), () => ({ magnetic: tr("s2magnetic"), electric: tr("s2electric") }));
   byId("c2yee").addEventListener("click", (event) => {
     if (!cells.tap(event)) return;
+    taps += 1;
     steps.ready(1);
     write();
   });
@@ -61,6 +65,8 @@ export default function setup() {
     },
   });
   const wild = () => {
+    dt = slider.value;
+    poked = 0;
     loose.use(loose.make);                      // a new world, with the step of the slider
     if (active) loose.play();
     write();
@@ -69,6 +75,7 @@ export default function setup() {
     if (blown || !loose.scene) { wild(); return; }
     const { x, y } = loose.view.place(event);
     loose.scene.drop(x, y);
+    poked += 1;
     if (active) loose.play();
   });
   byId("s2drop").addEventListener("click", wild);
@@ -122,21 +129,47 @@ export default function setup() {
     showKeyIdea(key, steps.done.has(step) ? tr(`s2k${step}`) : "");
   }
 
+  /* The cells, from their start. */
+  function freshCells() {
+    if (cells.grid) cells.grid.clear();
+    cells.chosen = null;
+    cells.phase = 1;
+    cells.quiet = 99;
+  }
+
   createParts(steps,
-    () => ({ drops, dx: slope.dx, slopeTouched: slope.touched, dt: slider.value }),
+    () => ({ drops, dx: slope.dx, slopeTouched: slope.touched, dt }),
     (was) => {
       ({ drops } = was);
       slope.dx = was.dx;
       slope.touched = was.slopeTouched;
-      slider.value = was.dt;
+      ({ dt } = was);
+      slider.value = dt;
+      poked = 0;
       // the three worlds: from their start
       water.restart();
-      if (cells.grid) cells.grid.clear();
-      cells.chosen = null;
-      cells.phase = 1;
-      cells.quiet = 99;
+      freshCells();
       loose.use(loose.make);
     });
+
+  steps.undoes({
+    also: () => poked > 0,
+    get: () => ({ drops, taps, dx: slope.dx, slopeTouched: slope.touched, dt, poked, held: slope.held }),
+    set(was) {
+      ({ drops, taps, dt, poked } = was);
+      slope.dx = was.dx;
+      slope.touched = was.slopeTouched;
+      slider.value = dt;
+      // the world of this step: from its start
+      const { step } = steps;
+      if (step === 0) water.restart();
+      if (step === 1 || step === 3) { freshCells(); cells.draw(); }
+      if (step === 2) slope.draw();
+      if (step === 4) loose.use(loose.make);
+      run(active ? step : -1);
+      write();
+    },
+  });
 
   steps.goTo(0);
   return {

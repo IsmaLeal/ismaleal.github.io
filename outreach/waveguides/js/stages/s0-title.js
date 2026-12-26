@@ -1,6 +1,6 @@
 /* Stage 0 · the title: light along a thread that bends. A pulse goes in by itself when the thread is empty;
    a tap sends another one, behind the ones that are there. */
-import { askFor, byId, setHighlighted, tr } from "../dom.js";
+import { askFor, byId, createBack, setHighlighted, tr } from "../dom.js";
 import { label } from "../draw.js";
 import { winding } from "../scenes.js";
 import { Sim } from "../sim.js";
@@ -10,10 +10,12 @@ const APART = 70;                         // the shortest time between two pulse
 export default function setup() {
   let last = -Infinity;
   let touched = false;
+  let taps = 0;                           // pulses that the reader has sent
   const send = (scene) => {
-    if (scene.grid.time - last < APART) return;
+    if (scene.grid.time - last < APART) return false;
     last = scene.grid.time;
     scene.launch();
+    return true;
   };
   const sim = new Sim(byId("c0"), winding, {
     speed: 7,
@@ -27,11 +29,21 @@ export default function setup() {
   });
   byId("c0").addEventListener("click", () => {
     if (!sim.scene) return;
-    send(sim.scene);
+    if (send(sim.scene)) taps += 1;
     if (!touched) { touched = true; setHighlighted(byId("next"), true); }
     write();
   });
   function write() { askFor("s0", tr(touched ? "doneStage" : "s0d"), touched); }
+
+  createBack("s0", {
+    get: () => ({ touched, taps }),
+    set(kept) {
+      ({ touched, taps } = kept);
+      setHighlighted(byId("next"), touched);
+      sim.restart();
+      write();
+    },
+  });
 
   return {
     enter() { setHighlighted(byId("next"), touched); sim.play(); },

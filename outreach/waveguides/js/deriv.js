@@ -14,16 +14,16 @@ export class Difference {
     this.onChange = onChange;
     this.dx = 1.3;
     this.touched = false;
-    let dragging = false;
+    this.held = false;            // a finger is on it
     const move = (event) => {
       this.touched = true;
       const box = canvas.getBoundingClientRect();
       const x = this.toX(event.clientX - box.left);
       this.setDx(Math.min(1.8, Math.max(0.05, Math.abs(x - X0))));
     };
-    canvas.addEventListener("pointerdown", (event) => { dragging = true; canvas.setPointerCapture(event.pointerId); move(event); });
-    canvas.addEventListener("pointermove", (event) => { if (dragging) move(event); });
-    canvas.addEventListener("pointerup", () => { dragging = false; });
+    canvas.addEventListener("pointerdown", (event) => { this.held = true; canvas.setPointerCapture(event.pointerId); move(event); });
+    canvas.addEventListener("pointermove", (event) => { if (this.held) move(event); });
+    canvas.addEventListener("pointerup", () => { this.held = false; });
     canvas.addEventListener("keydown", (event) => {
       const by = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05 }[event.key];
       if (by === undefined) return;

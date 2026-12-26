@@ -90,7 +90,8 @@ function bindPage() {
   }
 
   // On a phone every stage but the last starts with its heading and first paragraph alone, over the figure
-  // (class "fresh"); the button under them, or a touch anywhere, takes them away and they do not come back.
+  // (class "fresh"); the button under them, or a touch anywhere, takes them away, and only back brings them again
+  // (dom.js, unfold).
   for (const stage of document.querySelectorAll(".stage:not(#s7)")) {
     const go = document.createElement("button");
     go.type = "button";
@@ -98,9 +99,12 @@ function bindPage() {
     go.dataset.i18n = "go";
     stage.querySelector(".first").after(go);
     stage.classList.add("fresh");
-    stage.addEventListener("click", () => {
-      if (!small.matches || !stage.classList.contains("fresh")) return;
+    stage.addEventListener("click", (event) => {
+      if (!small.matches || !stage.classList.contains("fresh") || event.target.closest("[id$='prev']")) return;
       stage.classList.remove("fresh");
+      stage.dispatchEvent(new Event("fold"));
+    });
+    stage.addEventListener("fold", () => {
       stage.scrollTop = 0;
       stage.querySelector(".txt").scrollTop = 0;
       // its figure has another size now: it starts as when the stage comes on screen

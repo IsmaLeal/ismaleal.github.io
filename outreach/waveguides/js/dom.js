@@ -1,5 +1,6 @@
 /* The page's elements and its language: finding elements, writing texts and numbers, and the
    back / next controls of a stage that is told step by step (grown from ../alzheimers/js/dom.js). */
+import { createUndo } from "../../undo.js";
 import { T } from "./texts.js";
 
 const state = { lang: "es" };
@@ -83,9 +84,56 @@ export function askFor(id, words, done = false) {
   span.parentElement.classList.toggle("done", done);
 }
 
+/* Back takes back first what the reader has done (../../undo.js). What follows is common to the stages told step by step
+   (createSteps) and to the others (createBack). On a phone, once nothing else is left to take back, it brings again
+   the first words, which the reader has folded away (class "fresh", js/main.js, which hears the event "fold"). */
+const folded = (stage) => small.matches && !stage.classList.contains("fresh");
+
+function unfold(stage) {
+  stage.classList.add("fresh");
+  stage.dispatchEvent(new Event("fold"));
+}
+
+/* get() says under `held` whether a finger is on the figure: a drag then counts from the moment it begins, even when the
+   touch itself has moved nothing yet. A touch that has moved nothing in the end is passed over by back.
+   also(): what the reader sees change besides the words: two touches with another value of it are two things to undo. */
+function undoIn(stage, { also = () => "", ...options }) {
+  const words = [...stage.querySelectorAll(".do > span[id], .see, .key")];
+  const own = () => JSON.stringify({ ...options.get(), quiet: null, held: null }, (key, value) => (value instanceof Set ? [...value] : value));
+  const undo = createUndo(stage, {
+    words: () => [...words.map((element) => element.textContent), also()].join("|"),
+    ignore: () => small.matches && stage.classList.contains("fresh"),       // that touch only folds the first words
+    ...options,
+  });
+  return {
+    get any() { return undo.any; },
+    clear: undo.clear,
+    back() {
+      for (;;) {
+        const now = own();
+        if (!undo.back()) return false;
+        if (own() !== now) return true;
+      }
+    },
+  };
+}
+
+/* Back in a stage that is not told step by step: a small button (id + "prev", .parts in ../outreach.css) in the box
+   that says what to do, there only while there is something to take back. get, set, also: see createUndo and undoIn. */
+export function createBack(id, options) {
+  const stage = byId(id);
+  const back = byId(`${id}prev`);
+  const undo = undoIn(stage, { ...options, onChange: mark });
+  function mark() { back.parentElement.hidden = !undo.any && !folded(stage); }
+  stage.addEventListener("fold", mark);
+  small.addEventListener("change", mark);
+  back.addEventListener("click", () => { if (!undo.back()) unfold(stage); });
+}
+
 /* A stage told step by step. In index.html it has two buttons: ← back (id + "prev") and next → (id +
    "next"), and the places of each step carry data-step with the numbers of the steps that show them.
-   onStep(step) is called after every change.
+   onStep(step) is called after every change. Back takes back first what the reader has done in this step, once the
+   stage has called steps.undoes.
    extraSteps: how many optional steps follow the last one (the maths of the stage). They are reached only
    by the button id + "maths", which takes the place of "next" on the last step; inside them the stage has
    the class "extra", the counter counts them apart (∑ 1/6), and "back" on the first one, or the button
@@ -98,17 +146,22 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
   const close = byId(`${id}close`);
   const end = lastStep + extraSteps;
   const steps = { step: 0, extra: false, done: new Set(), guided: true };       // guided: until the last step is reached
+  let undo = null;
+  const mark = () => { back.disabled = steps.step === 0 && !(undo && undo.any) && !folded(stage); };
+  stage.addEventListener("fold", mark);
+  small.addEventListener("change", mark);
 
   steps.goTo = (step) => {
     steps.step = Math.max(0, Math.min(end, step));
     steps.extra = steps.step > lastStep;
     if (steps.step >= lastStep) steps.guided = false;
-    back.disabled = steps.step === 0;
     next.disabled = steps.step === lastStep || steps.step === end;
     byId(`${id}count`).textContent = steps.extra
       ? `∑ ${steps.step - lastStep}/${extraSteps}`
       : `${steps.step + 1}/${lastStep + 1}`;
     if (steps.step > 0) stage.classList.remove("fresh");
+    if (undo) undo.clear();                    // what was done in another step is not undone from here
+    mark();
     stage.classList.toggle("extra", steps.extra);
     for (const el of stage.querySelectorAll("[data-step]")) {
       el.hidden = !el.dataset.step.split(" ").includes(String(steps.step));
@@ -142,8 +195,29 @@ export function createSteps(id, lastStep, onStep, extraSteps = 0) {
     else askFor(id, task || tr(last ? "readStage" : "readStep"));
   };
 
+  /* What the reader does in a step can be taken back: get, set, also as in createBack. */
+  steps.undoes = ({ get, set, ...rest }) => {
+    undo = undoIn(stage, {
+      ...rest,
+      get() {
+        const { quiet = null, ...own } = get();
+        return { ...own, quiet: { own: quiet, done: [...steps.done] } };
+      },
+      set({ quiet, ...own }) {
+        steps.done.clear();
+        for (const step of quiet.done) steps.done.add(step);
+        set({ ...own, quiet: quiet.own });
+        steps.lead();
+      },
+      onChange: mark,
+    });
+  };
+
   steps.back = () => steps.goTo(steps.step - 1);        // createParts gives a stage another one
-  back.addEventListener("click", () => steps.back());
+  back.addEventListener("click", () => {
+    if (undo && undo.back()) return;
+    if (steps.step === 0) unfold(stage); else steps.back();
+  });
   next.addEventListener("click", () => steps.goTo(steps.step + 1));
   if (maths) {
     // the button that was pressed goes away: the keyboard goes on from the one that takes its place

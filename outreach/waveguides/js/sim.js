@@ -55,6 +55,18 @@ export class Sim {
     if (this.onStart) this.onStart(this);
   }
 
+  /* The world of now, kept: what comes back puts it again in the figure, whatever has taken its place, as it was made
+     (a figure that has another height meanwhile, on a phone held upright, does not make another one). */
+  hold() {
+    const { scene, aspect, wide } = this;
+    return () => {
+      this.fitUntil = 0;
+      if (!scene || scene === this.scene) return;
+      Object.assign(this, { scene, aspect, wide });
+      this.view.setScene(scene);
+    };
+  }
+
   /* Another world: make is the new recipe. */
   use(make) {
     this.make = make;

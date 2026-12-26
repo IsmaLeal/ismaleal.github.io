@@ -24,6 +24,7 @@ export default function setup() {
   let count = 1;                          // modes of the core of step 1
   let wait = null;
   let asked = false;                      // the pulse on its way is one that the reader has asked for
+  let pushed = false;                     // the reader has asked for one in this step
 
   const sim = new Sim(byId("c3sim"), (aspect) => straight(count, aspect), {
     speed: onComputer() ? 2.7 : 4,        // seen from closer (scenes.js, straight), it would go faster on the screen
@@ -62,7 +63,7 @@ export default function setup() {
       ctx.restore();
     },
   });
-  byId("s3again").addEventListener("click", () => { sim.restart(); asked = true; if (active) sim.play(); });
+  byId("s3again").addEventListener("click", () => { sim.restart(); asked = true; pushed = true; if (active) sim.play(); });
   const thick = byId("s3").querySelectorAll("[data-modes]");
   for (const b of thick) {
     b.addEventListener("click", () => {
@@ -81,11 +82,15 @@ export default function setup() {
   const picks = byId("s3").querySelectorAll("[data-mode]");
   for (const b of picks) {
     b.addEventListener("click", () => {
-      for (const other of picks) setPressed(other, other === b);
-      zigzag.angle = REPORT[Number(b.dataset.mode)][0];
+      pick(Number(b.dataset.mode));
       name();
       zigzag.draw();
     });
+  }
+  const picked = () => [...picks].findIndex((b) => b.getAttribute("aria-pressed") === "true");
+  function pick(mode) {
+    for (const b of picks) setPressed(b, Number(b.dataset.mode) === mode);
+    zigzag.angle = REPORT[mode][0];
   }
   function name() {
     const chosen = [...picks].find((b) => b.getAttribute("aria-pressed") === "true");
@@ -114,10 +119,13 @@ export default function setup() {
   const lamps = byId("s3").querySelectorAll("[data-lamp]");
   for (const b of lamps) {
     b.addEventListener("click", () => {
-      lit = Number(b.dataset.lamp);
-      for (const other of lamps) setPressed(other, other === b);
-      bright.use(bright.make);
+      light(Number(b.dataset.lamp));
     });
+  }
+  function light(modes) {
+    lit = modes;
+    for (const b of lamps) setPressed(b, Number(b.dataset.lamp) === lit);
+    bright.use(bright.make);
   }
 
   function run(step) {
@@ -126,6 +134,7 @@ export default function setup() {
   }
 
   const steps = createSteps("s3", LAST, (step) => {
+    pushed = false;
     if (step === 0) choose(1);
     if (step <= LAST && sim.finished) sim.restart();
     run(step);
@@ -177,19 +186,33 @@ export default function setup() {
   }
 
   createParts(steps,
-    () => ({ tried: [...tried], count, pick: [...picks].findIndex((b) => b.getAttribute("aria-pressed") === "true"), lit }),
+    () => ({ tried: [...tried], count, mode: picked(), lit }),
     (was) => {
       tried.clear();
       for (const m of was.tried) tried.add(m);
       choose(was.count);
       asked = false;
       sim.restart();
-      picks.forEach((b, n) => setPressed(b, n === was.pick));
-      zigzag.angle = REPORT[was.pick][0];
-      lit = was.lit;
-      for (const b of lamps) setPressed(b, Number(b.dataset.lamp) === lit);
-      bright.use(bright.make);
+      pick(was.mode);
+      light(was.lit);
     });
+
+  steps.undoes({
+    also: () => `${picked()} ${lit}`,
+    get: () => ({ count, tried, pushed, mode: picked(), lit, quiet: { asked } }),
+    set({ quiet, ...was }) {
+      const { step } = steps;
+      tried.clear();
+      for (const m of was.tried) tried.add(m);
+      ({ pushed } = was);
+      if (step <= LAST) { choose(was.count); sim.restart(); }
+      ({ asked } = quiet);
+      pick(was.mode);
+      if (step === 3) light(was.lit);
+      write();
+      if (step === 2) zigzag.draw();
+    },
+  });
 
   steps.goTo(0);
   return {

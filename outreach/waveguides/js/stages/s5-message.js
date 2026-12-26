@@ -3,7 +3,7 @@
    can bend (bender.js), a detector adds up the energy that crosses it while each digit should arrive, and
    takes it for a 1 if it is at least BAR of the energy of a pulse. */
 import { Bender } from "../bender.js";
-import { askFor, byId, say, setHighlighted, showKeyIdea, small, tr } from "../dom.js";
+import { askFor, byId, createBack, say, setHighlighted, showKeyIdea, small, tr } from "../dom.js";
 import { A3, onComputer } from "../draw.js";
 import { PULSE } from "../scenes.js";
 
@@ -14,6 +14,8 @@ export default function setup() {
   const key = byId("s5key");
   const input = byId("s5word");
   let typed = false;                      // the reader has written a word: the page does not change it
+  let text = "";                          // what is written there; the field itself changes before the page is told
+  let resent = null;                      // a word that back sends again, whatever is written
   let active = false;
   let broken = false;
   let sent = false;                       // the reader has sent a word: what is left is to break it
@@ -52,7 +54,7 @@ export default function setup() {
   function begin({ scene }) {
     over = false;
     scene.grid.clear();
-    word = clean(input.value) || tr("s5default");
+    word = resent || clean(input.value) || tr("s5default");
     digits = [...word].flatMap((c) => c.charCodeAt(0).toString(2).padStart(8, "0").split("").map((d) => d === "1"));
     sums = digits.map(() => 0);
     read = 0;
@@ -153,8 +155,11 @@ export default function setup() {
     return [...words.trim()].filter((c) => c.charCodeAt(0) > 32 && c.charCodeAt(0) < 256 && c.length === 1).slice(0, 7).join("");
   }
 
-  input.addEventListener("input", () => { typed = true; });
-  byId("s5form").addEventListener("submit", (event) => {
+  input.addEventListener("input", () => { typed = true; text = input.value; });
+  // on the click of the button, which the key of the keyboard makes too: what back takes back is what an event has
+  // changed (../../../undo.js), and the form is sent after it
+  byId("s5form").addEventListener("submit", (event) => event.preventDefault());
+  byId("s5form").querySelector("button").addEventListener("click", (event) => {
     event.preventDefault();
     sent = true;
     input.blur();                         // on a phone the keyboard goes away, and the figure is seen
@@ -162,11 +167,37 @@ export default function setup() {
     showAll();
   });
 
+  createBack("s5", {
+    also: () => `${text} ${bender.touched}`,
+    get: () => ({ text, typed, sent, over, bent: bender.bend(), held: bender.held !== null, quiet: { word, digits, sums, broken, result, told: byId("s5").classList.contains("told") } }),
+    set({ quiet, ...was }) {
+      ({ typed, sent } = was);
+      text = typed ? was.text : tr("s5default");
+      input.value = text;
+      ({ broken, result } = quiet);
+      byId("s5").classList.toggle("told", quiet.told);
+      bender.bendAs(was.bent);
+      resent = quiet.word;
+      sim.restart();
+      resent = null;
+      if (was.over) {
+        // the word had arrived: it is there again, and no light is on its way
+        ({ digits, sums } = quiet);
+        sentUp = digits.length;
+        read = digits.length;
+        over = true;
+        show();
+      }
+      write();
+      lead();
+    },
+  });
+
   return {
     enter() { active = true; lead(); sim.play(); write(); },
     leave() { active = false; sim.pause(); },
     translate() {
-      if (!typed) { input.value = tr("s5default"); if (sim.scene) sim.restart(); }
+      if (!typed) { text = tr("s5default"); input.value = text; if (sim.scene) sim.restart(); }
       write();
       sim.draw();
     },

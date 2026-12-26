@@ -58,9 +58,11 @@ export default function setup() {
   let chosen = false;                     // the reader has chosen a bend: from then on, once one is measured, another is asked for
   let least = 1;                          // the smallest part that has arrived through the reader's own bend
   let lastPart = null;
+  let told = false;                       // in the first step the words say what has come of the last pulse
 
   const turn = onePulse((part) => {
     yours.set(radius, part);
+    told = true;
     if (yours.size >= 2) steps.ready(0);
     write();
   });
@@ -103,12 +105,13 @@ export default function setup() {
     b.addEventListener("click", () => {
       radius = Number(b.dataset.radius);
       chosen = true;
+      told = false;
       sim.use(sim.make);
       if (active) sim.play();
       write();
     });
   }
-  byId("s4again").addEventListener("click", () => { sim.restart(); write(); });
+  byId("s4again").addEventListener("click", () => { told = false; sim.restart(); write(); });
 
   const own = onePulse((part) => {
     lastPart = part;
@@ -144,6 +147,7 @@ export default function setup() {
   const steps = createSteps("s4", LAST, (step) => {
     // a pulse that had ended while the figure was away: from the start
     if ((step === 0 || step === 3) && turn.over()) sim.restart();
+    told = turn.over();
     if (step === 1 && own.over()) bender.sim.restart();
     run(step);
     if (step === 2) { steps.ready(); chart(); }
@@ -183,7 +187,7 @@ export default function setup() {
     steps.ask(step === 2 ? "" : tr(step === 0 && chosen && yours.size ? "s4d0more" : `s4d${step}`), step < 2 && steps.done.has(step));
     if (step === 0) {
       const p = percent(yours.get(radius) || 0).replace(" %", "");
-      say(see, tr(turn.over() && yours.has(radius) ? "s4c0done" : "s4c0run", { r: radius, p }));
+      say(see, tr(told && yours.has(radius) ? "s4c0done" : "s4c0run", { r: radius, p }));
     } else if (step === 1) {
       const { scene } = bender.sim;
       const r = scene ? Math.round(scene.bent.r / MICRON) : "…";
@@ -197,18 +201,33 @@ export default function setup() {
   }
 
   createParts(steps,
-    () => ({ yours: [...yours], radius, chosen, least, lastPart, beads: bender.beads.map((bead) => [...bead]), bent: bender.touched }),
+    () => ({ yours: [...yours], radius, chosen, least, lastPart, bent: bender.bend() }),
     (was) => {
       yours.clear();
       for (const [r, part] of was.yours) yours.set(r, part);
       ({ radius, chosen, least, lastPart } = was);
       sim.use(sim.make);
-      was.beads.forEach((bead, n) => { bender.beads[n] = [...bead]; });
-      bender.touched = was.bent;
-      bender.moved = true;
-      if (bender.sim.scene) bender.lay();  // the glass, laid again where the beads are now
+      bender.bendAs(was.bent);
       bender.sim.restart();
     });
+
+  steps.undoes({
+    also: () => radius,
+    get: () => ({ radius, chosen, told: steps.step === 0 && told, bent: bender.bend(), held: bender.held !== null, quiet: { yours, least, lastPart } }),
+    set({ quiet, ...was }) {
+      yours.clear();
+      for (const [r, part] of quiet.yours) yours.set(r, part);
+      ({ least, lastPart } = quiet);
+      ({ radius, chosen, told } = was);
+      if (steps.step === 1) {
+        bender.bendAs(was.bent);
+        bender.sim.restart();
+      } else {
+        sim.use(sim.make);
+      }
+      write();
+    },
+  });
 
   steps.goTo(0);
   return {
@@ -216,6 +235,7 @@ export default function setup() {
       active = true;
       steps.lead();
       if (turn.over()) sim.restart();
+      told = turn.over();
       if (own.over()) bender.sim.restart();
       run(steps.step);
       write();

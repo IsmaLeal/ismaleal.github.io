@@ -87,12 +87,20 @@ export class RealBoard {
   /* A new thread: a list of points in pixels of the board as it is now; null: none. */
   setStroke(points) {
     this.stroke = null;
-    this.size = null;
     if (points && this.canvas.clientWidth) {
       const line = calm(points);
       const long = lengths(line);
       this.stroke = { line, light: along(line, PIXEL), long, w: this.canvas.clientWidth, h: this.canvas.clientHeight };
-      this.pace = Math.max(110, Math.min(360, long.at(-1) / 4.5));        // pixels per second
+    }
+    this.putStroke(this.stroke);
+  }
+
+  /* The thread is this one, as setStroke made it, or null; light goes in at its start. */
+  putStroke(stroke) {
+    this.stroke = stroke;
+    this.size = null;
+    if (stroke) {
+      this.pace = Math.max(110, Math.min(360, stroke.long.at(-1) / 4.5));        // pixels per second
       this.again();
     }
     this.lay();

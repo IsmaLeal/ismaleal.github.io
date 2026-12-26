@@ -52,6 +52,17 @@ export class Bender {
     });
   }
 
+  /* How the thread is bent, as a value of its own; and the thread bent again as it was then. */
+  bend() { return { beads: this.beads.map((bead) => [...bead]), touched: this.touched }; }
+
+  bendAs({ beads, touched }) {
+    beads.forEach((bead, n) => { this.beads[n] = [...bead]; });
+    this.touched = touched;
+    this.held = null;
+    this.moved = true;
+    if (this.sim.scene) this.lay();
+  }
+
   /* Lays the glass again, once per frame at most, if a bead has moved. */
   lay() {
     if (!this.moved) return;

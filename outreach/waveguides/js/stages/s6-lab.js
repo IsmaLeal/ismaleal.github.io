@@ -5,7 +5,7 @@
    come to it.
    At real size (real.js): the board is as big as it is on the screen, with one thread; the light lost in its
    bends is worked out (bendloss.js), and a magnifying glass shows the simulation inside the thread. */
-import { askFor, byId, numberText, percent, say, setHighlighted, setPressed, showKeyIdea, small, tr } from "../dom.js";
+import { askFor, byId, createBack, numberText, percent, say, setHighlighted, setPressed, showKeyIdea, small, tr } from "../dom.js";
 import { radiusThatLoses } from "../bendloss.js";
 import { CURVE, INK, label } from "../draw.js";
 import { smooth, tightest } from "../paths.js";
@@ -32,6 +32,7 @@ export default function setup() {
   let strokes = [];                       // the reader's threads, as fractions of the picture
   let drawing = null;                     // the stroke under the finger, in cells
   let short = false;
+  let lines = 0;                          // threads that the reader has drawn, at any size
   let drawn = false;
   let paired = false;                     // the reader has had two threads at a time on the board
   let light = null;
@@ -87,7 +88,7 @@ export default function setup() {
   const board = new RealBoard(byId("c6real"), {
     onStroke(isShort) {
       short = isShort;
-      if (!isShort) { own = true; arrived = false; }
+      if (!isShort) { own = true; arrived = false; lines += 1; }
       write();
     },
     onEnd() {
@@ -145,6 +146,7 @@ export default function setup() {
       const even = [line[0]];
       for (const p of line) if (Math.hypot(p[0] - even.at(-1)[0], p[1] - even.at(-1)[1]) >= 4) even.push(p);
       strokes.push(smooth(even, 30).map(([x, y]) => [(x - i0) / width, (y - j0) / height]));
+      lines += 1;
       if (strokes.length > 1) paired = true;
       if (!drawn) { drawn = true; setHighlighted(toggle, true); }
       lay(sim.scene);
@@ -183,8 +185,7 @@ export default function setup() {
     real = !real;
     short = false;
     setHighlighted(toggle, false);
-    byId("s6micro").hidden = real;
-    byId("s6real").hidden = !real;
+    size();
     if (real) {
       if (sim.scene) board.before = sim.scene.width / MICRON;
       own = strokes.length > 0;
@@ -201,6 +202,11 @@ export default function setup() {
     run();
     write();
   });
+
+  function size() {
+    byId("s6micro").hidden = real;
+    byId("s6real").hidden = !real;
+  }
 
   function run() {
     if (active && !real) sim.play(); else { clearTimeout(wait); sim.pause(); }
@@ -244,6 +250,28 @@ export default function setup() {
     say(byId("s6note"), tr("s6note"));
     showKeyIdea(byId("s6key"), drawn ? tr("s6k") : "");
   }
+
+  createBack("s6", {
+    also: () => `${real} ${example} ${lines} ${board.stroke === null}`,
+    get: () => ({
+      real, example, strokes, short, lines, thread: board.stroke,
+      quiet: { world: sim.hold(), drawn, paired, measured, arrived, own, seen, lit: toggle.classList.contains("hint"), told: byId("s6").classList.contains("told") },
+    }),
+    set({ quiet, thread, ...was }) {
+      ({ real, example, strokes, short, lines } = was);
+      ({ drawn, paired, measured, arrived, own, seen } = quiet);
+      setHighlighted(toggle, quiet.lit);
+      if (active) setHighlighted(byId("next"), seen);
+      byId("s6").classList.toggle("told", quiet.told);
+      size();
+      board.putStroke(thread);
+      run();
+      quiet.world();
+      if (sim.scene) lay(sim.scene);
+      write();
+      if (real) board.draw(); else sim.draw();
+    },
+  });
 
   return {
     enter() { active = true; setHighlighted(byId("next"), seen); if (ended && sim.scene) shine(sim.scene); run(); write(); },

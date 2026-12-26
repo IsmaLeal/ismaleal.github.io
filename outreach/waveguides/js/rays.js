@@ -28,7 +28,7 @@ export class Rays {
     this.angle = 25;
     this.touched = false;
     this.maths = false;           // the optional maths: the angles are written with their symbols
-    let dragging = false;
+    this.held = false;            // a finger is on it
     const move = (event) => {
       this.touched = true;
       const box = canvas.getBoundingClientRect();
@@ -38,10 +38,10 @@ export class Rays {
       if (dy <= 2) return;                                    // below the border: no ray comes from there
       this.setAngle(Math.min(88, Math.max(0, (Math.atan2(Math.abs(dx), dy) * 180) / Math.PI)));
     };
-    canvas.addEventListener("pointerdown", (event) => { dragging = true; canvas.setPointerCapture(event.pointerId); move(event); });
-    canvas.addEventListener("pointermove", (event) => { if (dragging) move(event); });
-    canvas.addEventListener("pointerup", () => { dragging = false; });
-    canvas.addEventListener("pointercancel", () => { dragging = false; });
+    canvas.addEventListener("pointerdown", (event) => { this.held = true; canvas.setPointerCapture(event.pointerId); move(event); });
+    canvas.addEventListener("pointermove", (event) => { if (this.held) move(event); });
+    canvas.addEventListener("pointerup", () => { this.held = false; });
+    canvas.addEventListener("pointercancel", () => { this.held = false; });
     // the keyboard: arrows tilt the ray a degree at a time
     canvas.addEventListener("keydown", (event) => {
       const by = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[event.key];
