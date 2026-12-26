@@ -44,7 +44,7 @@ const ZOOM_SECONDS = 3.2;       // enlarging the graph, the wait before it inclu
 const WAIT = 0.25;              // the part of it in which the frame shows up and the graph is still
 const DRIVE_SECONDS = 3;        // the drive to the end of a prediction
 const CURVE_POINTS = 80;
-const NEAR_RULE = 7;            // km: a ghost let go this near the place the rule gives goes to it
+const NEAR_RULE = 10;           // km: a ghost let go this near the place the rule gives goes to it
 const GRAB_REACH = 50;          // px
 const LOCK_SECONDS = 0.6;       // the line shines this long when the ghost has gone to its place
 
